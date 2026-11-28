@@ -21,7 +21,12 @@ SECTION_RE = re.compile(r"\\section\*?\{([^}]*)\}", re.MULTILINE)
 SUBSECTION_RE = re.compile(r"\\subsection\*?\{([^}]*)\}", re.MULTILINE)
 # \cite, natbib (\citep[pre][post]{…}, \citet, \citeauthor*, and the capitalised \Citep/\Citet/\Cite forms)
 # and biblatex (\parencite, \textcite, \autocite, \Textcite, …).
-CITE_RE = re.compile(r"\\([A-Za-z]*[Cc]ite[A-Za-z]*)\*?(?:\s*\[[^\]]*\]){0,2}\s*\{([^}]+)\}")
+#
+# The command name is one run of letters checked for "cite"/"Cite" by a lookahead, not
+# "[A-Za-z]*cite[A-Za-z]*": that form can split "\\citecitecite…" in many ways and is quadratic on
+# hostile input (CodeQL py/polynomial-redos). The optional [pre][post] notes are bounded and
+# whitespace is matched once around each, for the same reason.
+CITE_RE = re.compile(r"\\(?=[A-Za-z]*[Cc]ite)([A-Za-z]+)\*?\s*(?:\[[^\]\[\n]{0,300}\]\s*){0,2}\{([^}]+)\}")
 # Commands that match CITE_RE but do not cite a key in the text.
 _NON_CITE_COMMANDS = frozenset({"nocite", "citestyle", "setcitestyle"})
 # "@type{key," (or "@type(key,") — stripped from an entry's raw text to get its field body.

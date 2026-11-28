@@ -131,3 +131,12 @@ def test_parse_sections_stays_fast_on_unclosed_short_titles():
     start = time.perf_counter()
     parse_latex_sections(hostile)
     assert time.perf_counter() - start < 1.0
+
+
+def test_extract_cite_keys_stays_fast_on_hostile_command_names():
+    import time
+
+    start = time.perf_counter()
+    extract_cite_keys("\\" + "cite" * 20_000)
+    extract_cite_keys("\\cite" + "[x]" * 20_000)
+    assert time.perf_counter() - start < 1.0
