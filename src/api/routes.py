@@ -5,6 +5,7 @@ import contextlib
 import subprocess
 import uuid
 import zlib
+from dataclasses import asdict
 from functools import partial
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -15,7 +16,12 @@ from src.agents.graph import agent
 from src.api.agent_deps import assert_paper_session_access, get_agent_user_id
 from src.config import get_settings, is_llm_provider_enabled
 from src.db.engine import db_is_ready, is_db_enabled
-from src.models.citation_schemas import CitationRelevanceRequest, CitationRelevanceResponse
+from src.models.citation_schemas import (
+    CitationFormatRequest,
+    CitationFormatResponse,
+    CitationRelevanceRequest,
+    CitationRelevanceResponse,
+)
 from src.models.schemas import (
     ChatRequest,
     ChatResponse,
@@ -40,6 +46,7 @@ from src.models.schemas import (
 )
 from src.services.auth_service import decode_access_token
 from src.services.chat_stream import AGENT_NAME, flush_sse_stream, stream_chat
+from src.services.citations.formatter import BIBTEX_STYLE_HINT, format_references, thebibliography_block
 from src.services.citations.relevance import run_citation_relevance
 from src.services.citations.verifier import verify_citations
 from src.services.compile_policy import CompileRateLimitedError, check_compile_rate_limit
@@ -54,7 +61,7 @@ from src.services.latex_compile import (
 )
 from src.services.llm import list_providers
 from src.services.llm_errors import friendly_llm_error
-from src.services.parser.latex import extract_bib_content, extract_cite_keys, parse_bib_entries
+from src.services.parser.latex import extract_bib_content, extract_cite_keys, parse_bib_entries, parse_bib_records
 from src.services.quota_policy import QuotaExceededError, enforce_llm_quota_for_paper
 from src.services.sessions import session_store
 
@@ -407,6 +414,25 @@ async def check_citations_relevance(
         raise HTTPException(status_code=429, detail=str(e)) from e
     except ValueError as e:
         raise HTTPException(status_code=400, detail=friendly_llm_error(e)) from e
+
+
+@router.post("/citations/format", response_model=CitationFormatResponse)
+async def format_citations(
+    request: CitationFormatRequest,
+    _user_id: uuid.UUID | None = Depends(get_agent_user_id),
+):
+    """Format the bibliography as IEEE / APA / Vancouver — deterministic, read-only, no LLM or network."""
+    cite_order = extract_cite_keys(request.latex_content)
+    records = parse_bib_records(request.bib_content)
+    references = format_references(records, request.style, cite_order, include_uncited=request.include_uncited)
+    known = {record["key"] for record in records}
+    return CitationFormatResponse(
+        style=request.style,
+        bibtex_style=BIBTEX_STYLE_HINT[request.style],
+        references=[asdict(ref) for ref in references],
+        thebibliography=thebibliography_block(references),
+        missing_keys=[key for key in cite_order if key not in known],
+    )
 
 
 @router.get("/compile/status", response_model=CompileStatusResponse)

@@ -248,3 +248,19 @@ def check_length(src: PreflightSource, word_limit: int) -> list[Finding]:
     else:
         return []
     return [Finding(rule=rule, file=src.main_file, symbol=str(word_limit), count=count)]
+
+
+def check_page_count(page_count: int | None, page_limit: int) -> list[Finding]:
+    """``length.page_over_limit`` when the last compiled PDF has more pages than ``page_limit``.
+
+    Unlike the word count this is not an estimate — it is the PDF's own page count — but that PDF
+    may predate the latest edits, which is why the rule is a warning (see the catalogue). With no
+    compiled PDF at all, ``length.page_count_unknown`` says so instead of staying silent: an author
+    who declared a page limit must not read an empty report as "within the limit".
+    ``symbol`` carries the limit and ``count`` the measured pages, as ``check_length`` does.
+    """
+    if page_count is None:
+        return [Finding(rule="length.page_count_unknown", symbol=str(page_limit))]
+    if page_count > page_limit:
+        return [Finding(rule="length.page_over_limit", symbol=str(page_limit), count=page_count)]
+    return []

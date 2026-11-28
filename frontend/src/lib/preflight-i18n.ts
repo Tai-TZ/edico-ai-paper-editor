@@ -7,7 +7,9 @@ export type PreflightRuleCopy = { title: string; hint: string };
 // Mirrors `PreflightGroup` / `RequiredStatement` in src/models/preflight_schemas.py — small, fixed
 // literal unions, kept local (not imported from preflight-api.ts, which only mirrors rule ids) so
 // group/statement labels have somewhere typed to live.
-export type PreflightGroupId = "crossref" | "bib" | "statement" | "format" | "anon" | "length";
+export type PreflightGroupId =
+  "crossref" | "bib" | "statement" | "format" | "anon" | "length" | "report";
+export type ReportingGuidelineId = "consort" | "prisma" | "arrive";
 export type RequiredStatementId =
   "data_availability" | "ethics" | "coi" | "funding" | "author_contributions";
 
@@ -61,12 +63,36 @@ export type PreflightCopy = {
     wordLimitHint: string;
     statementsLabel: string;
     statementsHint: string;
+    pageLimitLabel: string;
+    pageLimitHint: string;
+    guidelineLabel: string;
+    guidelineHint: string;
+    guidelineNone: string;
+  };
+  // "Pages counted from the last compiled PDF: {n}" / no PDF yet.
+  pageCountFromPdf: (pages: number) => string;
+  pageCountUnavailable: string;
+  // Link text to the official checklist, shown under report.* findings.
+  checklistLink: string;
+  reportingGuidelineLabel: Record<ReportingGuidelineId, string>;
+  // The Preflight summary inside the Export dialog.
+  exportSection: {
+    eyebrow: string;
+    title: string;
+    description: string;
+    notRun: string;
+    clean: string;
+    noContent: string;
+    run: string;
+    rerun: string;
+    open: string;
   };
   requiredStatementLabel: Record<RequiredStatementId, string>;
   groupLabel: Record<PreflightGroupId, string>;
-  // Only "anon" and "length" are ever conditionally skipped (spec §3.5/§3.6); every other group
-  // always runs, so this record deliberately has no entries for them.
-  skippedReason: Record<"anon" | "length", string>;
+  // Only "anon", "length" and "report" are ever conditionally skipped (spec §3.5/§3.6 and the §8
+  // reporting-guideline follow-up); every other group always runs, so this record deliberately
+  // has no entries for them.
+  skippedReason: Record<"anon" | "length" | "report", string>;
   rules: Record<PreflightRuleId, PreflightRuleCopy>;
 };
 
@@ -112,6 +138,35 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       statementsLabel: "Required statements",
       statementsHint:
         "Choose which statements your venue requires, so only those are flagged when missing.",
+      pageLimitLabel: "Page limit (optional)",
+      pageLimitHint:
+        "Enter your venue's page limit. It is checked against the page count of the last compiled PDF, so compile before running the check.",
+      guidelineLabel: "Reporting guideline (optional)",
+      guidelineHint:
+        "Pick the guideline your study design follows to check that its key items are mentioned. This is a keyword check, not a full checklist audit.",
+      guidelineNone: "None",
+    },
+    pageCountFromPdf: (pages) =>
+      `Page count from the last compiled PDF: ${pages}. Compile again if you edited since then.`,
+    pageCountUnavailable:
+      "No compiled PDF yet, so the page limit cannot be checked. Compile first.",
+    checklistLink: "Open the official checklist",
+    exportSection: {
+      eyebrow: "Before you submit",
+      title: "Submission preflight",
+      description:
+        "Mechanical checks behind most desk rejections: broken references, missing statements, identity leaks, length.",
+      notRun: "Not run for this draft yet.",
+      clean: "No issues found in the last run.",
+      noContent: "The draft is still empty or just the template.",
+      run: "Run preflight",
+      rerun: "Run again",
+      open: "Open details",
+    },
+    reportingGuidelineLabel: {
+      consort: "CONSORT (randomised trials)",
+      prisma: "PRISMA 2020 (systematic reviews)",
+      arrive: "ARRIVE 2.0 (animal research)",
     },
     requiredStatementLabel: {
       data_availability: "Data availability",
@@ -127,10 +182,13 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       format: "Formatting",
       anon: "Anonymity",
       length: "Length",
+      report: "Reporting guideline",
     },
     skippedReason: {
       anon: "Not checked — declare this as a double-blind submission above to enable identity-leak checks.",
-      length: "Not checked — enter a word limit above to enable the length check.",
+      length: "Not checked — enter a word or page limit above to enable the length check.",
+      report:
+        "Not checked — pick a reporting guideline above (CONSORT, PRISMA or ARRIVE) to check its key items.",
     },
     rules: {
       "crossref.undefined_ref": {
@@ -168,6 +226,10 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       "bib.uncited_entry": {
         title: "Bibliography entry never cited",
         hint: "This entry is in your bibliography but no \\cite in the manuscript uses it. Remove it or cite it.",
+      },
+      "bib.doi_malformed": {
+        title: "DOI looks malformed",
+        hint: "This entry's doi field does not have the shape of a DOI (10.xxxx/…). It will not resolve — copy the DOI again from the publisher's page.",
       },
       "statement.data_availability_missing": {
         title: "Data availability statement missing",
@@ -241,6 +303,10 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
         title: "Non-anonymous repository link",
         hint: "A code or data link points to a repository under a named account or organisation. Use an anonymized mirror (e.g. anonymous.4open.science) for review.",
       },
+      "anon.pdf_metadata_identity": {
+        title: "Identity in the PDF's document properties",
+        hint: "The compiled PDF's metadata (shown in any viewer's Document Properties) names an author or contains an email/ORCID. Remove pdfauthor / pdfusetitle from \\hypersetup for the blinded version.",
+      },
       "length.over_limit": {
         title: "Over the word limit",
         hint: "The estimated word count exceeds the limit you set for this submission.",
@@ -248,6 +314,54 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       "length.near_limit": {
         title: "Close to the word limit",
         hint: "The estimated word count is close to the limit you set — leave some room in case the final count runs a little higher.",
+      },
+      "length.page_over_limit": {
+        title: "Over the page limit",
+        hint: "The last compiled PDF has more pages than the limit you set for this submission.",
+      },
+      "length.page_count_unknown": {
+        title: "Page count not available",
+        hint: "You set a page limit, but there is no compiled PDF to count pages from yet. Compile the document, then run the check again.",
+      },
+      "report.trial_registration_missing": {
+        title: "Trial registration not found",
+        hint: "No trial registry or registration number (e.g. ClinicalTrials.gov NCT…, ISRCTN…) was found. CONSORT and most medical journals require it.",
+      },
+      "report.flow_diagram_missing": {
+        title: "Flow diagram not found",
+        hint: "No participant/study flow diagram was mentioned. CONSORT and PRISMA both expect one showing how many were screened, included and analysed.",
+      },
+      "report.randomisation_missing": {
+        title: "Randomisation method not described",
+        hint: "Nothing describes how allocation was randomised (sequence generation, allocation concealment). Say how groups were assigned.",
+      },
+      "report.blinding_missing": {
+        title: "Blinding not described",
+        hint: "Nothing says who was blinded (or that the study was open-label). State it explicitly, even when blinding was not possible.",
+      },
+      "report.sample_size_missing": {
+        title: "Sample size justification not found",
+        hint: "No sample size or power calculation was found. Explain how the number of participants or animals was decided.",
+      },
+      "report.protocol_registration_missing": {
+        title: "Review protocol registration not found",
+        hint: "No registered protocol (e.g. PROSPERO CRD…, OSF) was found. PRISMA asks where the protocol can be accessed, or to say it was not registered.",
+      },
+      "report.search_strategy_missing": {
+        title: "Search strategy not found",
+        hint: "No databases or search strategy were mentioned. PRISMA expects every source searched and the full search for at least one database.",
+      },
+      "report.risk_of_bias_missing": {
+        title: "Risk-of-bias assessment not found",
+        hint: "No risk-of-bias or quality assessment (e.g. RoB 2, ROBINS-I, Newcastle–Ottawa) was mentioned.",
+      },
+      "report.eligibility_criteria_missing": {
+        title: "Eligibility criteria not found",
+        hint: "No inclusion/exclusion criteria were found. State which studies, participants or animals were included and why others were excluded.",
+      },
+      "report.animal_details_missing": {
+        title: "Animal details may be incomplete",
+        hint: "No strain, sex or age of the animals was found. ARRIVE asks for species, strain/substrain, sex, age and weight.",
       },
     },
   },
@@ -292,6 +406,35 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       statementsLabel: "Các tuyên bố bắt buộc",
       statementsHint:
         "Chọn những tuyên bố mà tạp chí/hội nghị của bạn yêu cầu, để chỉ những mục đó được cảnh báo khi thiếu.",
+      pageLimitLabel: "Giới hạn số trang (không bắt buộc)",
+      pageLimitHint:
+        "Nhập giới hạn số trang của tạp chí/hội nghị. Số trang được đếm từ bản PDF biên dịch gần nhất, nên hãy biên dịch trước khi chạy kiểm tra.",
+      guidelineLabel: "Chuẩn báo cáo (không bắt buộc)",
+      guidelineHint:
+        "Chọn chuẩn báo cáo theo thiết kế nghiên cứu để kiểm tra các mục chính đã được nhắc tới. Đây là kiểm tra theo từ khóa, không thay cho việc rà soát đầy đủ checklist.",
+      guidelineNone: "Không",
+    },
+    pageCountFromPdf: (pages) =>
+      `Số trang đếm từ bản PDF biên dịch gần nhất: ${pages}. Hãy biên dịch lại nếu bạn đã sửa sau đó.`,
+    pageCountUnavailable:
+      "Chưa có bản PDF biên dịch nên chưa kiểm tra được giới hạn số trang. Hãy biên dịch trước.",
+    checklistLink: "Mở checklist chính thức",
+    exportSection: {
+      eyebrow: "Trước khi nộp",
+      title: "Kiểm tra trước khi nộp",
+      description:
+        "Các kiểm tra tự động cho những lỗi hay khiến bài bị từ chối ngay: tham chiếu hỏng, thiếu tuyên bố, lộ danh tính, độ dài.",
+      notRun: "Chưa chạy cho bản thảo này.",
+      clean: "Lần chạy gần nhất không phát hiện vấn đề nào.",
+      noContent: "Bản thảo vẫn còn trống hoặc mới chỉ là mẫu.",
+      run: "Chạy kiểm tra",
+      rerun: "Chạy lại",
+      open: "Xem chi tiết",
+    },
+    reportingGuidelineLabel: {
+      consort: "CONSORT (thử nghiệm ngẫu nhiên)",
+      prisma: "PRISMA 2020 (tổng quan hệ thống)",
+      arrive: "ARRIVE 2.0 (nghiên cứu trên động vật)",
     },
     requiredStatementLabel: {
       data_availability: "Khả năng truy cập dữ liệu",
@@ -307,10 +450,14 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       format: "Định dạng",
       anon: "Ẩn danh",
       length: "Độ dài",
+      report: "Chuẩn báo cáo",
     },
     skippedReason: {
       anon: "Chưa kiểm tra — hãy khai báo đây là bài nộp phản biện kín ở trên để bật kiểm tra lộ danh tính.",
-      length: "Chưa kiểm tra — hãy nhập giới hạn số từ ở trên để bật kiểm tra độ dài.",
+      length:
+        "Chưa kiểm tra — hãy nhập giới hạn số từ hoặc số trang ở trên để bật kiểm tra độ dài.",
+      report:
+        "Chưa kiểm tra — hãy chọn chuẩn báo cáo ở trên (CONSORT, PRISMA hoặc ARRIVE) để kiểm tra các mục chính.",
     },
     rules: {
       "crossref.undefined_ref": {
@@ -348,6 +495,10 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       "bib.uncited_entry": {
         title: "Tài liệu tham khảo không được trích dẫn",
         hint: "Mục này có trong thư mục tài liệu nhưng không có \\cite nào trong bản thảo sử dụng nó. Hãy xóa hoặc trích dẫn nó.",
+      },
+      "bib.doi_malformed": {
+        title: "DOI có vẻ sai định dạng",
+        hint: "Trường doi của mục này không có dạng của một DOI (10.xxxx/…) nên sẽ không tra cứu được — hãy sao chép lại DOI từ trang của nhà xuất bản.",
       },
       "statement.data_availability_missing": {
         title: "Thiếu tuyên bố về khả năng truy cập dữ liệu",
@@ -421,6 +572,10 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
         title: "Liên kết mã nguồn/dữ liệu chưa được ẩn danh",
         hint: "Liên kết tới mã nguồn hoặc dữ liệu trỏ tới một tài khoản hoặc tổ chức có tên thật. Hãy dùng bản sao ẩn danh (ví dụ anonymous.4open.science) khi nộp phản biện kín.",
       },
+      "anon.pdf_metadata_identity": {
+        title: "Lộ danh tính trong thuộc tính tài liệu PDF",
+        hint: "Metadata của bản PDF biên dịch (hiện trong mục Document Properties của mọi trình đọc) có tên tác giả hoặc chứa email/ORCID. Hãy bỏ pdfauthor / pdfusetitle khỏi \\hypersetup cho bản phản biện kín.",
+      },
       "length.over_limit": {
         title: "Vượt quá giới hạn số từ",
         hint: "Số từ ước tính đã vượt quá giới hạn bạn đặt cho bài nộp này.",
@@ -428,6 +583,54 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       "length.near_limit": {
         title: "Gần đạt giới hạn số từ",
         hint: "Số từ ước tính đang gần chạm giới hạn bạn đặt — nên để dư một chút phòng khi số từ cuối cùng cao hơn.",
+      },
+      "length.page_over_limit": {
+        title: "Vượt quá giới hạn số trang",
+        hint: "Bản PDF biên dịch gần nhất có nhiều trang hơn giới hạn bạn đặt cho bài nộp này.",
+      },
+      "length.page_count_unknown": {
+        title: "Chưa đếm được số trang",
+        hint: "Bạn đã đặt giới hạn số trang nhưng chưa có bản PDF biên dịch để đếm. Hãy biên dịch tài liệu rồi chạy lại kiểm tra.",
+      },
+      "report.trial_registration_missing": {
+        title: "Không thấy thông tin đăng ký thử nghiệm",
+        hint: "Không tìm thấy tên cơ sở đăng ký hoặc mã đăng ký thử nghiệm (ví dụ ClinicalTrials.gov NCT…, ISRCTN…). CONSORT và hầu hết tạp chí y khoa yêu cầu mục này.",
+      },
+      "report.flow_diagram_missing": {
+        title: "Không thấy sơ đồ luồng",
+        hint: "Không có nhắc tới sơ đồ luồng người tham gia/nghiên cứu. Cả CONSORT và PRISMA đều cần sơ đồ cho thấy số lượng được sàng lọc, đưa vào và phân tích.",
+      },
+      "report.randomisation_missing": {
+        title: "Chưa mô tả cách phân bổ ngẫu nhiên",
+        hint: "Không có mô tả cách phân bổ ngẫu nhiên (tạo chuỗi ngẫu nhiên, che giấu phân bổ). Hãy nói rõ các nhóm được phân như thế nào.",
+      },
+      "report.blinding_missing": {
+        title: "Chưa mô tả việc làm mù",
+        hint: "Không nói rõ ai được làm mù (hoặc nghiên cứu là nhãn mở). Hãy ghi rõ, kể cả khi không thể làm mù.",
+      },
+      "report.sample_size_missing": {
+        title: "Không thấy cơ sở chọn cỡ mẫu",
+        hint: "Không tìm thấy cỡ mẫu hoặc phép tính lực thống kê (power). Hãy giải thích vì sao chọn số người tham gia hoặc số động vật này.",
+      },
+      "report.protocol_registration_missing": {
+        title: "Không thấy đăng ký đề cương tổng quan",
+        hint: "Không tìm thấy đề cương đã đăng ký (ví dụ PROSPERO CRD…, OSF). PRISMA yêu cầu nêu nơi truy cập đề cương, hoặc nói rõ là chưa đăng ký.",
+      },
+      "report.search_strategy_missing": {
+        title: "Không thấy chiến lược tìm kiếm",
+        hint: "Không có nhắc tới cơ sở dữ liệu hay chiến lược tìm kiếm. PRISMA cần liệt kê mọi nguồn đã tìm và chuỗi tìm kiếm đầy đủ cho ít nhất một cơ sở dữ liệu.",
+      },
+      "report.risk_of_bias_missing": {
+        title: "Không thấy đánh giá nguy cơ sai lệch",
+        hint: "Không có nhắc tới đánh giá nguy cơ sai lệch hay chất lượng nghiên cứu (ví dụ RoB 2, ROBINS-I, Newcastle–Ottawa).",
+      },
+      "report.eligibility_criteria_missing": {
+        title: "Không thấy tiêu chí lựa chọn",
+        hint: "Không tìm thấy tiêu chí lựa chọn/loại trừ. Hãy nêu rõ nghiên cứu, người tham gia hoặc động vật nào được đưa vào và vì sao loại các trường hợp khác.",
+      },
+      "report.animal_details_missing": {
+        title: "Thông tin về động vật có thể chưa đủ",
+        hint: "Không tìm thấy chủng, giới tính hoặc tuổi của động vật. ARRIVE yêu cầu nêu loài, chủng/dòng, giới tính, tuổi và cân nặng.",
       },
     },
   },

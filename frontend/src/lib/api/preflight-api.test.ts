@@ -23,6 +23,8 @@ const baseOptions: RunPreflightOptions = {
     doubleBlind: true,
     wordLimit: 8000,
     requiredStatements: ["ethics"],
+    pageLimit: null,
+    reportingGuideline: null,
   },
 };
 
@@ -92,11 +94,42 @@ describe("runPreflight", () => {
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     const body = JSON.parse(String(init.body)) as Record<string, unknown>;
 
-    expect(Object.keys(body).sort()).toEqual(["bib_content", "files", "main_file", "profile"]);
+    expect(Object.keys(body).sort()).toEqual([
+      "bib_content",
+      "files",
+      "main_file",
+      "page_count",
+      "pdf_metadata",
+      "profile",
+    ]);
     expect(Object.keys(body.profile as Record<string, unknown>).sort()).toEqual([
       "double_blind",
+      "page_limit",
+      "reporting_guideline",
       "required_statements",
       "word_limit",
     ]);
+    // No compiled PDF passed: both PDF-derived fields go as null, never omitted or guessed.
+    expect(body.page_count).toBeNull();
+    expect(body.pdf_metadata).toBeNull();
+  });
+
+  it("sends the page count, PDF metadata and new profile fields", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { findings: [] }));
+    const pdfMetadata = { author: "A", title: "", subject: "", keywords: "", creator: "" };
+
+    await runPreflight({
+      ...baseOptions,
+      profile: { ...baseOptions.profile, pageLimit: 10, reportingGuideline: "prisma" },
+      pageCount: 12,
+      pdfMetadata,
+    });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(init.body)) as Record<string, Record<string, unknown>>;
+    expect(body.profile.page_limit).toBe(10);
+    expect(body.profile.reporting_guideline).toBe("prisma");
+    expect(body.page_count).toBe(12);
+    expect(body.pdf_metadata).toEqual(pdfMetadata);
   });
 });

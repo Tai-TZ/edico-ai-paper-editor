@@ -1,4 +1,4 @@
-import { ArrowRight, MapPin, Sparkles, Wrench } from "lucide-react";
+import { ArrowRight, MapPin, Sparkles, SquarePlus, Wrench } from "lucide-react";
 
 import type { StructureSuggestion } from "@/lib/structure-suggestions";
 import { buildStructureAskPrompt } from "@/lib/structure-suggestions";
@@ -10,6 +10,8 @@ type StructureSuggestionsPanelProps = {
   onJumpToSection: (sectionName: string) => void;
   onAskDico: (prefill: string) => void;
   onApplyFix?: (suggestion: StructureSuggestion) => void;
+  /** Deterministic fix for "missing" suggestions: propose an empty section skeleton as a diff. */
+  onInsertSkeleton?: (suggestion: StructureSuggestion) => void;
   canJump: (sectionName: string) => boolean;
 };
 
@@ -28,6 +30,7 @@ export function StructureSuggestionsPanel({
   onJumpToSection,
   onAskDico,
   onApplyFix,
+  onInsertSkeleton,
   canJump,
 }: StructureSuggestionsPanelProps) {
   const { locale } = useLocale();
@@ -75,6 +78,16 @@ export function StructureSuggestionsPanel({
                   >
                     <MapPin className="h-3 w-3" />
                     {t.tools.structureJump}
+                  </button>
+                ) : null}
+                {onInsertSkeleton && (item.type ?? "").toLowerCase() === "missing" ? (
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-medium text-foreground transition hover:bg-secondary"
+                    onClick={() => onInsertSkeleton(item)}
+                  >
+                    <SquarePlus className="h-3 w-3" />
+                    {t.tools.structureInsertSkeleton}
                   </button>
                 ) : null}
                 {onApplyFix ? (

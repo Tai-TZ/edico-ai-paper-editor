@@ -182,6 +182,7 @@ def _patch_existing_layers(monkeypatch, *, s2_result: dict | None = None) -> Non
 
     monkeypatch.setattr(verifier, "_check_arxiv", not_found)
     monkeypatch.setattr(verifier, "_check_crossref", not_found)
+    monkeypatch.setattr(verifier, "_check_datacite", not_found)
     monkeypatch.setattr(verifier, "_check_semantic_scholar", s2)
 
 

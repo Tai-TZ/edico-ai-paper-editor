@@ -5,6 +5,7 @@ import logging
 import re
 import threading
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 from cachetools import TTLCache
@@ -50,6 +51,31 @@ async def _check_arxiv(arxiv_id: str, *, client: httpx.AsyncClient | None = None
                 if title.lower() == "error":
                     return {"found": False}
                 return {"found": True, "source": "arxiv", "title": title}
+    except Exception:
+        pass
+    return {"found": False}
+
+
+async def _check_datacite(doi: str, *, client: httpx.AsyncClient | None = None) -> dict[str, Any]:
+    """DataCite DOI lookup — the fallback for DOIs CrossRef does not register (datasets, Zenodo, arXiv DOIs)."""
+    url = f"https://api.datacite.org/dois/{quote(doi, safe='/')}"
+    try:
+        async with http_client(client, LOOKUP_TIMEOUT_SEC) as http:
+            resp = await http.get(url, headers={"User-Agent": "Edico/1.0"}, timeout=LOOKUP_TIMEOUT_SEC)
+            if resp.status_code == 404:
+                return {"found": False}
+            resp.raise_for_status()
+            attributes = (resp.json().get("data") or {}).get("attributes") or {}
+            titles = attributes.get("titles") or []
+            title = next((t.get("title", "") for t in titles if isinstance(t, dict) and t.get("title")), "")
+            year = attributes.get("publicationYear")
+            return {
+                "found": True,
+                "source": "datacite",
+                "title": title,
+                "doi": attributes.get("doi") or doi,
+                "year": str(year) if year else "",
+            }
     except Exception:
         pass
     return {"found": False}
@@ -222,8 +248,15 @@ async def _verify_with_client(
 
     if doi:
         result = await _check_crossref(doi, client=client)
+        registry = "CrossRef"
         if result.get("found"):
             layers.append("crossref")
+        else:
+            result = await _check_datacite(doi, client=client)
+            registry = "DataCite"
+            if result.get("found"):
+                layers.append("datacite")
+        if result.get("found"):
             verified_meta = result
             if _title_match(title, result.get("title", "")) or not title:
                 return {
@@ -231,7 +264,7 @@ async def _verify_with_client(
                     "status": "verified",
                     "layers": layers,
                     "metadata": verified_meta,
-                    "message": "Verified via CrossRef DOI.",
+                    "message": f"Verified via {registry} DOI.",
                 }
             return {
                 "key": key,

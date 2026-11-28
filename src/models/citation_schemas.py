@@ -73,3 +73,41 @@ class CitationRelevanceResponse(BaseModel):
     summary: str
     skipped_keys: list[str] = Field(default_factory=list)
     max_keys: int = RELEVANCE_MAX_KEYS_PER_REQUEST
+
+
+# --- Reference-list formatting (deterministic, no LLM) ------------------------------------------
+
+ReferenceStyle = Literal["ieee", "apa", "vancouver"]
+
+
+class CitationFormatRequest(BaseModel):
+    style: ReferenceStyle = "ieee"
+    # Manuscript source (every .tex concatenated is fine): only used for the order of first citation.
+    latex_content: str = Field(default="", max_length=2_000_000)
+    bib_content: str = Field(default="", max_length=2_000_000)
+    include_uncited: bool = False
+
+
+class FormattedReferencePart(BaseModel):
+    text: str
+    italic: bool = False
+
+
+class FormattedReferenceItem(BaseModel):
+    key: str
+    entry_type: str
+    label: str
+    text: str
+    latex: str
+    parts: list[FormattedReferencePart] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    cited: bool = True
+
+
+class CitationFormatResponse(BaseModel):
+    style: ReferenceStyle
+    bibtex_style: str
+    references: list[FormattedReferenceItem] = Field(default_factory=list)
+    thebibliography: str = ""
+    # Cited in the manuscript but absent from the bibliography.
+    missing_keys: list[str] = Field(default_factory=list)

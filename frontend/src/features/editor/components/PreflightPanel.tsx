@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Loader2, Play } from "lucide-react";
+import { ExternalLink, Loader2, Play } from "lucide-react";
 
 import { useLocale } from "@/components/locale-context";
 import { Switch } from "@/components/ui/switch";
@@ -8,11 +8,15 @@ import type {
   PreflightProfileInput,
   PreflightReport,
   PreflightSeverity,
+  ReportingGuideline,
 } from "@/lib/api/preflight-api";
 import { assessManuscriptMaturity } from "@/lib/paper-score";
 import { preflightCopy, type RequiredStatementId } from "@/lib/preflight-i18n";
 import {
+  PREFLIGHT_PAGE_LIMIT_MAX,
   PREFLIGHT_WORD_LIMIT_MAX,
+  REPORTING_GUIDELINE_URL,
+  sanitizePageLimitInput,
   preflightCrossFileCauseFiles,
   preflightCrossFileCauses,
   preflightSuppressionReason,
@@ -31,7 +35,13 @@ type PreflightPanelProps = {
   onRun: () => void;
   onJumpToFinding: (finding: PreflightFinding) => void;
   canJumpToFinding: (finding: PreflightFinding) => boolean;
+  /** Pages of the PDF the last run measured (null before a run, or when there was no PDF). */
+  measuredPageCount?: number | null;
+  /** Whether a compiled PDF exists right now (the page-limit rule needs one). */
+  hasPdf?: boolean;
 };
+
+const REPORTING_GUIDELINES: ReportingGuideline[] = ["consort", "prisma", "arrive"];
 
 const SEVERITY_ORDER: PreflightSeverity[] = ["critical", "warning", "info"];
 
@@ -73,6 +83,8 @@ export function PreflightPanel({
   onRun,
   onJumpToFinding,
   canJumpToFinding,
+  measuredPageCount = null,
+  hasPdf = false,
 }: PreflightPanelProps) {
   const { locale } = useLocale();
   const t = preflightCopy(locale);
@@ -106,6 +118,24 @@ export function PreflightPanel({
   const handleWordLimitChange = (raw: string) => {
     onProfileChange({ ...profile, wordLimit: sanitizeWordLimitInput(raw) });
   };
+
+  const handlePageLimitChange = (raw: string) => {
+    onProfileChange({ ...profile, pageLimit: sanitizePageLimitInput(raw) });
+  };
+
+  const handleGuidelineChange = (raw: string) => {
+    const next = REPORTING_GUIDELINES.find((g) => g === raw) ?? null;
+    onProfileChange({ ...profile, reportingGuideline: next });
+  };
+
+  const pageCountNote =
+    profile.pageLimit == null
+      ? null
+      : measuredPageCount != null
+        ? t.pageCountFromPdf(measuredPageCount)
+        : hasPdf
+          ? null
+          : t.pageCountUnavailable;
 
   return (
     <div className="flex flex-col gap-4">
@@ -142,6 +172,51 @@ export function PreflightPanel({
             onChange={(e) => handleWordLimitChange(e.target.value)}
             className="w-24 rounded-md border border-border/60 bg-background px-2 py-1 text-xs"
           />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col gap-0.5">
+            <label
+              htmlFor="preflight-page-limit"
+              className="text-[11px] font-medium text-foreground"
+            >
+              {t.profile.pageLimitLabel}
+            </label>
+            <span className="text-[11px] text-muted-foreground">{t.profile.pageLimitHint}</span>
+            {pageCountNote ? (
+              <span className="text-[10px] text-muted-foreground">{pageCountNote}</span>
+            ) : null}
+          </div>
+          <input
+            id="preflight-page-limit"
+            type="number"
+            min={1}
+            max={PREFLIGHT_PAGE_LIMIT_MAX}
+            inputMode="numeric"
+            value={profile.pageLimit ?? ""}
+            onChange={(e) => handlePageLimitChange(e.target.value)}
+            className="w-24 rounded-md border border-border/60 bg-background px-2 py-1 text-xs"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="preflight-guideline" className="text-[11px] font-medium text-foreground">
+            {t.profile.guidelineLabel}
+          </label>
+          <span className="text-[11px] text-muted-foreground">{t.profile.guidelineHint}</span>
+          <select
+            id="preflight-guideline"
+            value={profile.reportingGuideline ?? ""}
+            onChange={(e) => handleGuidelineChange(e.target.value)}
+            className="mt-1 w-full rounded-md border border-border/60 bg-background px-2 py-1.5 text-xs"
+          >
+            <option value="">{t.profile.guidelineNone}</option>
+            {REPORTING_GUIDELINES.map((g) => (
+              <option key={g} value={g}>
+                {t.reportingGuidelineLabel[g]}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -228,7 +303,19 @@ export function PreflightPanel({
                         finding.rule
                       ];
                       const jumpable = canJumpToFinding(finding);
-                      const isLength = finding.rule.startsWith("length.");
+                      // Only the word-count rules are estimates; the page count is the PDF's own.
+                      const isLength =
+                        finding.rule === "length.over_limit" ||
+                        finding.rule === "length.near_limit";
+                      // Over/near-limit findings carry the measured value in `count` and the
+                      // declared limit in `symbol`: show them as "measured / limit".
+                      const isMeasured =
+                        finding.rule === "length.over_limit" ||
+                        finding.rule === "length.near_limit" ||
+                        finding.rule === "length.page_over_limit";
+                      const guideline = finding.rule.startsWith("report.")
+                        ? REPORTING_GUIDELINES.find((g) => g.toUpperCase() === finding.symbol)
+                        : undefined;
                       return (
                         <li
                           key={finding.id}
@@ -238,7 +325,12 @@ export function PreflightPanel({
                             <span className="font-medium text-foreground">
                               {ruleCopy?.title ?? finding.rule}
                             </span>
-                            {finding.count > 1 ? (
+                            {isMeasured ? (
+                              <span className="text-[10px] tabular-nums text-muted-foreground">
+                                {finding.count.toLocaleString(locale)} /{" "}
+                                {Number(finding.symbol).toLocaleString(locale)}
+                              </span>
+                            ) : finding.count > 1 ? (
                               <span className="text-[10px] text-muted-foreground">
                                 ×{finding.count}
                               </span>
@@ -249,7 +341,10 @@ export function PreflightPanel({
                               {ruleCopy.hint}
                             </p>
                           ) : null}
-                          {finding.symbol ? (
+                          {finding.symbol &&
+                          !isMeasured &&
+                          !guideline &&
+                          finding.rule !== "length.page_count_unknown" ? (
                             <code className="mt-1.5 inline-block rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">
                               {finding.symbol}
                             </code>
@@ -263,6 +358,17 @@ export function PreflightPanel({
                             <p className="mt-1.5 text-[10px] text-muted-foreground">
                               {t.approximate}
                             </p>
+                          ) : null}
+                          {guideline ? (
+                            <a
+                              href={REPORTING_GUIDELINE_URL[guideline]}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={cn(SECONDARY_BTN, "mt-2 inline-flex items-center gap-1")}
+                            >
+                              {t.checklistLink}
+                              <ExternalLink className="h-3 w-3" aria-hidden />
+                            </a>
                           ) : null}
                           {jumpable ? (
                             <button

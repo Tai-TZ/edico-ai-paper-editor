@@ -5,7 +5,7 @@ import type { UiLanguage } from "@/lib/locale-store";
 
 const API_BASE = resolveApiBase();
 
-// Mirrors `PREFLIGHT_RULE_IDS` in src/services/preflight/catalogue.py exactly — all 29 ids, same
+// Mirrors `PREFLIGHT_RULE_IDS` in src/services/preflight/catalogue.py exactly — every id, same
 // group order. tests/test_preflight/test_catalogue_parity.py asserts this union, read as text,
 // equals that tuple; keep the two in lockstep by hand, there is no codegen here.
 export type PreflightRuleId =
@@ -20,6 +20,7 @@ export type PreflightRuleId =
   | "bib.missing_required_field"
   | "bib.missing_doi"
   | "bib.uncited_entry"
+  | "bib.doi_malformed"
   // statement.* (3.3)
   | "statement.data_availability_missing"
   | "statement.ethics_missing"
@@ -41,9 +42,23 @@ export type PreflightRuleId =
   | "anon.funding_identifiers"
   | "anon.self_reference"
   | "anon.repository_link"
+  | "anon.pdf_metadata_identity"
   // length.* (3.6)
   | "length.over_limit"
-  | "length.near_limit";
+  | "length.near_limit"
+  | "length.page_over_limit"
+  | "length.page_count_unknown"
+  // report.* (§8 follow-up: reporting guidelines)
+  | "report.trial_registration_missing"
+  | "report.flow_diagram_missing"
+  | "report.randomisation_missing"
+  | "report.blinding_missing"
+  | "report.sample_size_missing"
+  | "report.protocol_registration_missing"
+  | "report.search_strategy_missing"
+  | "report.risk_of_bias_missing"
+  | "report.eligibility_criteria_missing"
+  | "report.animal_details_missing";
 
 export type PreflightSeverity = "critical" | "warning" | "info";
 
@@ -79,10 +94,23 @@ export type PreflightReport = {
   no_content: boolean;
 };
 
+export type ReportingGuideline = "consort" | "prisma" | "arrive";
+
 export type PreflightProfileInput = {
   doubleBlind: boolean;
   wordLimit: number | null;
   requiredStatements: string[];
+  pageLimit: number | null;
+  reportingGuideline: ReportingGuideline | null;
+};
+
+/** Document-information fields of the last compiled PDF (read with pdf.js `getMetadata`). */
+export type PreflightPdfMetadata = {
+  author: string;
+  title: string;
+  subject: string;
+  keywords: string;
+  creator: string;
 };
 
 export type PreflightFileInput = { path: string; content: string };
@@ -92,6 +120,9 @@ export type RunPreflightOptions = {
   files: PreflightFileInput[];
   bibContent?: string;
   profile: PreflightProfileInput;
+  /** Pages of the last compiled PDF; `null` when there is none yet. */
+  pageCount?: number | null;
+  pdfMetadata?: PreflightPdfMetadata | null;
   locale?: UiLanguage;
   signal?: AbortSignal;
 };
@@ -110,6 +141,8 @@ export async function runPreflight({
   files,
   bibContent = "",
   profile,
+  pageCount = null,
+  pdfMetadata = null,
   locale,
   signal,
 }: RunPreflightOptions): Promise<PreflightReport> {
@@ -126,7 +159,11 @@ export async function runPreflight({
           double_blind: profile.doubleBlind,
           word_limit: profile.wordLimit,
           required_statements: profile.requiredStatements,
+          page_limit: profile.pageLimit,
+          reporting_guideline: profile.reportingGuideline,
         },
+        page_count: pageCount,
+        pdf_metadata: pdfMetadata,
       }),
       signal,
     });

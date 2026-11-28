@@ -20,8 +20,9 @@ from src.services.preflight.catalogue import Finding
 from src.services.preflight.source import PreflightSource, is_unresolvable_key
 
 # Capitalized natbib forms (\Cite, \Citep, \Citet, \Citeauthor, \Citeyear) with their optional
-# notes and star. CITE_RE's literal "cite" is lowercase, so it cannot match these (spec §4.4) —
-# longest names are listed first so the alternation can't stop one prefix short.
+# notes and star. CITE_RE now matches these too (spec §8 follow-up); this pattern is kept so the
+# preflight's own position scan stays explicit and independent of that shared regex — longest
+# names are listed first so the alternation can't stop one prefix short.
 _CAPITALIZED_NATBIB_CITE_RE = re.compile(
     r"\\(?:Citeauthor|Citeyear|Citep|Citet|Cite)\*?(?:\s*\[[^\]]*\]){0,2}\s*\{([^}]+)\}"
 )
@@ -178,6 +179,18 @@ def collect_cite_keys(src: PreflightSource) -> dict[str, tuple[str, int]]:
     return result
 
 
+# A DOI is "10." + a registrant code of 4-9 digits (optionally dotted sub-codes) + "/" + a suffix
+# without whitespace. Resolver prefixes ("https://doi.org/", "doi:") are accepted and ignored.
+_DOI_PREFIX_RE = re.compile(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", re.IGNORECASE)
+_DOI_RE = re.compile(r"^10\.\d{4,9}(?:\.\d+)*/\S+$")
+
+
+def is_well_formed_doi(value: str) -> bool:
+    """Syntax only (no network): could ``value`` be a DOI at all?"""
+    doi = _DOI_PREFIX_RE.sub("", value.strip().strip("{}").strip())
+    return bool(_DOI_RE.match(doi))
+
+
 def check_bibliography(src: PreflightSource, bib_content: str) -> list[Finding]:
     """Cite-key and BibTeX-entry hygiene.
 
@@ -205,6 +218,8 @@ def check_bibliography(src: PreflightSource, bib_content: str) -> list[Finding]:
                 findings.append(Finding(rule="bib.missing_required_field", symbol=field, excerpt=key))
         if not entry.get("doi", "").strip() and not entry.get("eprint", "").strip():
             findings.append(Finding(rule="bib.missing_doi", symbol=key))
+        elif entry.get("doi", "").strip() and not is_well_formed_doi(entry["doi"]):
+            findings.append(Finding(rule="bib.doi_malformed", symbol=key, excerpt=entry["doi"].strip()[:200]))
 
     # bib.duplicate_entry — group by lowercased, stripped DOI when present (DOIs are case-
     # insensitive), else by normalized title. One finding per duplicate GROUP, not per entry.

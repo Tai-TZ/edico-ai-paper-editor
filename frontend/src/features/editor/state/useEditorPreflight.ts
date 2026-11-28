@@ -7,12 +7,15 @@ import {
   type PreflightReport,
 } from "@/lib/api/preflight-api";
 import { toUserFacingMessage } from "@/lib/api/api-errors";
+import { updatePaper } from "@/lib/api/papers-api";
+import { readPdfInfo } from "@/lib/pdf-info";
 import type { UiLanguage } from "@/lib/locale-store";
 import type { ProjectFile } from "@/lib/project-store";
 import {
   canJumpToPreflightFinding,
   collectPreflightBibContent,
   loadPreflightProfile,
+  samePreflightProfile,
   savePreflightProfile,
 } from "@/lib/preflight-panel";
 
@@ -26,6 +29,10 @@ export type UseEditorPreflightOptions = {
   switchActiveFile: (path: string) => void;
   /** 1-based — see `useLatexWorkspace.ts:299`. */
   jumpToOutlineLine: (line: number) => void;
+  /** Last successfully compiled PDF: its page count and metadata feed the page-limit and PDF-leak rules. */
+  pdfData?: Uint8Array | null;
+  /** Profile saved on the paper (`metadata.preflight_profile`), once the project has booted. */
+  serverProfile?: PreflightProfileInput | null;
 };
 
 /**
@@ -43,6 +50,8 @@ export function useEditorPreflight({
   projectFiles,
   switchActiveFile,
   jumpToOutlineLine,
+  pdfData = null,
+  serverProfile = null,
 }: UseEditorPreflightOptions) {
   // `projectId` is `string | undefined`; the localStorage key needs a plain `string`, and an
   // empty one deliberately disables persistence rather than writing under a shared "" key.
@@ -54,6 +63,8 @@ export function useEditorPreflight({
   const [profile, setProfileState] = useState<PreflightProfileInput>(() =>
     loadPreflightProfile(paperId),
   );
+  // Page count of the PDF the last run measured, shown next to the page-limit field.
+  const [measuredPageCount, setMeasuredPageCount] = useState<number | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
 
@@ -66,8 +77,20 @@ export function useEditorPreflight({
     setLoading(false);
     setError(null);
     setReport(null);
+    setMeasuredPageCount(null);
     setProfileState(loadPreflightProfile(paperId));
   }, [paperId]);
+
+  // The paper's saved profile wins over the local cache once the project has booted: it is the
+  // copy shared across devices. Adopted without writing it back (it already is the server's).
+  useEffect(() => {
+    if (!paperId || !serverProfile) return;
+    setProfileState((current) => {
+      if (samePreflightProfile(current, serverProfile)) return current;
+      savePreflightProfile(paperId, serverProfile);
+      return serverProfile;
+    });
+  }, [paperId, serverProfile]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -75,6 +98,11 @@ export function useEditorPreflight({
     (next: PreflightProfileInput) => {
       setProfileState(next);
       savePreflightProfile(paperId, next);
+      // Durable copy on the paper itself (debounced and coalesced by the papers queue). A failed
+      // save keeps the local cache, so the declared profile is never lost for this device.
+      if (paperId) {
+        updatePaper(paperId, { metadata: { preflight_profile: next } }).catch(() => {});
+      }
     },
     [paperId],
   );
@@ -87,15 +115,26 @@ export function useEditorPreflight({
     setLoading(true);
     setError(null);
 
-    runPreflightRequest({
-      mainFile,
-      files: projectFiles,
-      // Every `.bib`, not the first one: see `collectPreflightBibContent`.
-      bibContent: collectPreflightBibContent(projectFiles),
-      profile,
-      locale,
-      signal: abort.signal,
-    })
+    // The PDF is read only when a rule needs it: a page limit, or the double-blind metadata check.
+    const needsPdf = profile.pageLimit != null || profile.doubleBlind;
+    const pdfInfo = needsPdf && pdfData ? readPdfInfo(pdfData) : Promise.resolve(null);
+
+    pdfInfo
+      .then((info) => {
+        if (abort.signal.aborted) throw new DOMException("Aborted", "AbortError");
+        setMeasuredPageCount(info?.pageCount ?? null);
+        return runPreflightRequest({
+          mainFile,
+          files: projectFiles,
+          // Every `.bib`, not the first one: see `collectPreflightBibContent`.
+          bibContent: collectPreflightBibContent(projectFiles),
+          profile,
+          pageCount: info?.pageCount ?? null,
+          pdfMetadata: profile.doubleBlind ? (info?.metadata ?? null) : null,
+          locale,
+          signal: abort.signal,
+        });
+      })
       .then((next) => {
         if (abort.signal.aborted) return;
         setReport(next);
@@ -110,7 +149,7 @@ export function useEditorPreflight({
         if (abort.signal.aborted) return;
         setLoading(false);
       });
-  }, [mainFile, projectFiles, profile, locale]);
+  }, [mainFile, projectFiles, profile, locale, pdfData]);
 
   const canJumpToFinding = useCallback(
     (finding: PreflightFinding) => canJumpToPreflightFinding(finding, projectFiles),
@@ -138,5 +177,7 @@ export function useEditorPreflight({
     setProfile,
     jumpToFinding,
     canJumpToFinding,
+    measuredPageCount,
+    hasPdf: Boolean(pdfData),
   };
 }

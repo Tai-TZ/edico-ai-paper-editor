@@ -403,20 +403,20 @@ Rủi ro thật nằm ở chất lượng luật, không ở tích hợp:
 
 ## 8. Để sau
 
-Không thuộc v1, ghi lại để không mất:
+Không thuộc v1, ghi lại để không mất. Các mục đánh dấu ✅ đã làm ở v2 (28/11/2026):
 
-- DOI resolve thật qua DataCite/CrossRef (cần network + cache; gắn với workstream Citation reformat)
-- Page count thật từ compile output
-- Reporting checklist theo chuẩn (CONSORT, PRISMA, ARRIVE)
-- Quét PDF metadata tìm rò danh tính sau compile
-- Preflight trong Export dialog, không chỉ panel Tools
-- Đồng bộ profile qua DB thay cho localStorage
-- `CITE_RE` không match natbib viết hoa (`\Citep`, `\Citet`, `\Cite`) — sửa riêng, có test
+- DOI resolve thật qua DataCite/CrossRef (cần network + cache). v2 chỉ thêm `bib.doi_malformed` (kiểm cú pháp, không network); DataCite đã vào luồng verify citations
+- ✅ Page count thật từ compile output — `length.page_over_limit` / `length.page_count_unknown`, đọc bằng pdf.js ở client
+- ✅ Reporting checklist (CONSORT, PRISMA, ARRIVE) — nhóm `report.*`, heuristic từ khóa, không có luật critical
+- ✅ Quét PDF metadata tìm rò danh tính sau compile — `anon.pdf_metadata_identity`
+- ✅ Preflight trong Export dialog, không chỉ panel Tools
+- ✅ Đồng bộ profile qua DB — `paper.metadata.preflight_profile` (localStorage giữ làm cache)
+- ✅ `CITE_RE` không match natbib viết hoa (`\Citep`, `\Citet`, `\Cite`) — sửa riêng, có test
   cho citation verification, vì nó đổi hành vi flow đang chạy (xem §4.4)
-- `parse_latex_sections` để section cuối ăn luôn `\end{document}` và khối bibliography
+- ✅ `parse_latex_sections` để section cuối ăn luôn `\end{document}` và khối bibliography
   (`parser/latex.py:77-82`); `SECTION_RE` dùng `[^}]*` nên title có brace bị cắt
   (`\section{The \textbf{Big} Idea}` → `The \textbf{Big`)
-- `STANDARD_SECTIONS` khai hai lần trùng nội dung (`parser/latex.py:22` và `:175`), bản đầu là
+- ✅ `STANDARD_SECTIONS` khai hai lần trùng nội dung (`parser/latex.py:22` và `:175`), bản đầu là
   dead binding và không có consumer nào
 
 ---

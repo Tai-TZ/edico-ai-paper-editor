@@ -136,12 +136,12 @@ export function EditorWorkspace() {
     return () => window.clearTimeout(timer);
   }, [project.latex]);
 
-  const chatBridgeRef = useRef<
-    Pick<EditorToolsChatBridge, "queueChatFollowUp" | "runAgentEdit" | "openChatPanel">
-  >({
+  const chatBridgeRef = useRef<EditorToolsChatBridge>({
     queueChatFollowUp: () => {},
     runAgentEdit: () => {},
     openChatPanel: () => {},
+    proposeLocalEdits: () => {},
+    resolveFileContent: () => "",
   });
 
   const tools = useEditorTools({
@@ -173,6 +173,8 @@ export function EditorWorkspace() {
     projectFiles: project.projectFiles,
     switchActiveFile: project.switchActiveFile,
     jumpToOutlineLine: latexWs.jumpToOutlineLine,
+    pdfData: latexWs.pdfData,
+    serverProfile: bootAudit?.preflightProfile ?? null,
   });
 
   const chat = useEditorChat({
@@ -258,6 +260,8 @@ export function EditorWorkspace() {
     queueChatFollowUp,
     runAgentEdit,
     openChatPanel,
+    proposeLocalEdits: chat.proposeLocalEdits,
+    resolveFileContent: chat.resolveFileContent,
   };
 
   const {
@@ -512,6 +516,10 @@ export function EditorWorkspace() {
       onRunPreflight: preflight.runPreflight,
       onJumpToPreflightFinding: preflight.jumpToFinding,
       canJumpToPreflightFinding: preflight.canJumpToFinding,
+      preflightPageCount: preflight.measuredPageCount,
+      preflightHasPdf: preflight.hasPdf,
+      projectFiles: project.projectFiles,
+      mainFile: project.mainFile,
     }),
     [
       tools.toolsPanelProps,
@@ -526,6 +534,10 @@ export function EditorWorkspace() {
       preflight.runPreflight,
       preflight.jumpToFinding,
       preflight.canJumpToFinding,
+      preflight.measuredPageCount,
+      preflight.hasPdf,
+      project.projectFiles,
+      project.mainFile,
     ],
   );
 
@@ -873,6 +885,10 @@ export function EditorWorkspace() {
             pdfData={latexWs.pdfData}
             citationResults={toolsPanelBindings.citationResults}
             paperId={projectId}
+            preflightReport={preflight.report}
+            preflightLoading={preflight.loading}
+            preflightError={preflight.error}
+            onRunPreflight={preflight.runPreflight}
             {...tools.exportDialogProps}
           />
           <EditorOnboardingDialog open={onboardingOpen} onOpenChange={setOnboardingOpen} />

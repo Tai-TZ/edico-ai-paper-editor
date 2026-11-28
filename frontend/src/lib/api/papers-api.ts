@@ -1,4 +1,5 @@
 import { getAccessToken, logoutUser } from "@/lib/auth-store";
+import { normalizePreflightProfile } from "@/lib/preflight-panel";
 import { resolveApiBase } from "@/lib/api/base-url";
 import { mapApiHttpError, networkErrorMsg } from "@/lib/api/api-errors";
 import { fetchDedupe, invalidateFetchPrefix } from "@/lib/api/fetch-dedupe";
@@ -62,10 +63,15 @@ function toStoredProject(paper: PaperResponse): StoredProject {
     typeof metadata.logic_gate_audit_fingerprint === "string"
       ? metadata.logic_gate_audit_fingerprint
       : undefined;
+  const preflightProfile =
+    metadata.preflight_profile && typeof metadata.preflight_profile === "object"
+      ? normalizePreflightProfile(metadata.preflight_profile)
+      : undefined;
   return {
     id: paper.id,
     name: paper.name,
     latex: paper.latex,
+    preflightProfile,
     assets,
     files,
     mainFile,

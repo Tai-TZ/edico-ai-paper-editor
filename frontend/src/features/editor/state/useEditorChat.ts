@@ -1087,6 +1087,18 @@ export function useEditorChat(options: UseEditorChatOptions) {
     [activeFile, mainFile, latex, mainLatexSource, projectFiles],
   );
 
+  /**
+   * Queue edits built on the client (deterministic, no LLM, no server revision) behind the same
+   * Human Gate as agent edits: they show in the pending-edits diff and only apply on Accept.
+   * Edits with an id already pending are replaced, everything else pending is kept.
+   */
+  const proposeLocalEdits = useCallback((edits: PendingEdit[]) => {
+    if (!edits.length) return;
+    const ids = new Set(edits.map((e) => e.id));
+    setPendingEdits((prev) => [...(prev ?? []).filter((e) => !ids.has(e.id)), ...edits]);
+    setActiveEditId(edits[0].id);
+  }, []);
+
   const applyEditToProject = useCallback(
     (edit: PendingEdit): string | null => {
       const { nextActiveLatex, nextProjectFiles } = applyEditToProjectFiles({
@@ -1531,6 +1543,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
     activeEditId,
     setActiveEditId,
     resolveFileContent,
+    proposeLocalEdits,
     handleNewChat,
     handleSwitchChat,
     handleRenameChat,

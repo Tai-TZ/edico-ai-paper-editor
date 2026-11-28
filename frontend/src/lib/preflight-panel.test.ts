@@ -1,14 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_PREFLIGHT_PROFILE,
+  PREFLIGHT_PAGE_LIMIT_MAX,
   PREFLIGHT_WORD_LIMIT_MAX,
   canJumpToPreflightFinding,
   collectPreflightBibContent,
   loadPreflightProfile,
+  normalizePreflightProfile,
   preflightCrossFileCauseFiles,
   preflightCrossFileCauses,
   preflightLineCount,
   preflightSuppressionReason,
+  samePreflightProfile,
+  sanitizePageLimitInput,
   sanitizeWordLimitInput,
   savePreflightProfile,
 } from "./preflight-panel";
@@ -171,6 +175,8 @@ describe("preflight profile persistence", () => {
       doubleBlind: false,
       wordLimit: null,
       requiredStatements: ["data_availability", "ethics", "coi", "funding"],
+      pageLimit: null,
+      reportingGuideline: null,
     });
   });
 
@@ -182,7 +188,13 @@ describe("preflight profile persistence", () => {
   });
 
   it("round-trips a saved profile exactly", () => {
-    const profile = { doubleBlind: true, wordLimit: 8000, requiredStatements: ["ethics"] };
+    const profile = {
+      doubleBlind: true,
+      wordLimit: 8000,
+      requiredStatements: ["ethics"],
+      pageLimit: null,
+      reportingGuideline: null,
+    };
     savePreflightProfile(paperId, profile);
     expect(loadPreflightProfile(paperId)).toEqual(profile);
   });
@@ -193,17 +205,31 @@ describe("preflight profile persistence", () => {
   });
 
   it("never touches localStorage for an empty paperId (unsaved project)", () => {
-    savePreflightProfile("", { doubleBlind: true, wordLimit: 1, requiredStatements: [] });
+    savePreflightProfile("", {
+      doubleBlind: true,
+      wordLimit: 1,
+      requiredStatements: [],
+      pageLimit: null,
+      reportingGuideline: null,
+    });
     expect(store.length).toBe(0);
     expect(loadPreflightProfile("")).toEqual(DEFAULT_PREFLIGHT_PROFILE);
   });
 
   it("keeps two papers' profiles independent", () => {
-    savePreflightProfile("paper-a", { doubleBlind: true, wordLimit: null, requiredStatements: [] });
+    savePreflightProfile("paper-a", {
+      doubleBlind: true,
+      wordLimit: null,
+      requiredStatements: [],
+      pageLimit: null,
+      reportingGuideline: null,
+    });
     savePreflightProfile("paper-b", {
       doubleBlind: false,
       wordLimit: 500,
       requiredStatements: ["coi"],
+      pageLimit: null,
+      reportingGuideline: null,
     });
     expect(loadPreflightProfile("paper-a").doubleBlind).toBe(true);
     expect(loadPreflightProfile("paper-b").wordLimit).toBe(500);
@@ -331,5 +357,53 @@ describe("preflightCrossFileCauseFiles", () => {
     expect(preflightCrossFileCauseFiles("unexamined_files", report)).toEqual([
       "sections/intro.tex",
     ]);
+  });
+});
+
+describe("normalizePreflightProfile", () => {
+  it("fills fields an older saved profile does not have", () => {
+    expect(
+      normalizePreflightProfile({ doubleBlind: true, wordLimit: 500, requiredStatements: ["coi"] }),
+    ).toEqual({
+      doubleBlind: true,
+      wordLimit: 500,
+      requiredStatements: ["coi"],
+      pageLimit: null,
+      reportingGuideline: null,
+    });
+  });
+
+  it("keeps valid new fields and drops invalid ones", () => {
+    const ok = normalizePreflightProfile({ pageLimit: 8.7, reportingGuideline: "arrive" });
+    expect(ok.pageLimit).toBe(8);
+    expect(ok.reportingGuideline).toBe("arrive");
+    const bad = normalizePreflightProfile({ pageLimit: -3, reportingGuideline: "strobe" });
+    expect(bad.pageLimit).toBeNull();
+    expect(bad.reportingGuideline).toBeNull();
+    expect(normalizePreflightProfile({ pageLimit: 5000 }).pageLimit).toBe(PREFLIGHT_PAGE_LIMIT_MAX);
+  });
+
+  it("returns the default for non-objects", () => {
+    expect(normalizePreflightProfile(null)).toEqual(DEFAULT_PREFLIGHT_PROFILE);
+    expect(normalizePreflightProfile("x")).toEqual(DEFAULT_PREFLIGHT_PROFILE);
+  });
+});
+
+describe("samePreflightProfile", () => {
+  it("ignores statement order", () => {
+    const a = { ...DEFAULT_PREFLIGHT_PROFILE, requiredStatements: ["coi", "ethics"] };
+    const b = { ...DEFAULT_PREFLIGHT_PROFILE, requiredStatements: ["ethics", "coi"] };
+    expect(samePreflightProfile(a, b)).toBe(true);
+    expect(samePreflightProfile(a, { ...b, pageLimit: 4 })).toBe(false);
+  });
+});
+
+describe("sanitizePageLimitInput", () => {
+  it("clears on empty and clamps to the backend bounds", () => {
+    expect(sanitizePageLimitInput("")).toBeNull();
+    expect(sanitizePageLimitInput("0")).toBe(1);
+    expect(sanitizePageLimitInput("12.9")).toBe(12);
+    expect(sanitizePageLimitInput("99999")).toBe(PREFLIGHT_PAGE_LIMIT_MAX);
+    expect(sanitizePageLimitInput("abc")).toBeNull();
   });
 });

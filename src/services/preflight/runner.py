@@ -64,7 +64,9 @@ from src.services.preflight.rules.anonymity import check_anonymity
 from src.services.preflight.rules.bibliography import check_bibliography
 from src.services.preflight.rules.crossref import check_crossref
 from src.services.preflight.rules.formatting import check_formatting
-from src.services.preflight.rules.length import check_length
+from src.services.preflight.rules.length import check_length, check_page_count
+from src.services.preflight.rules.pdf_metadata import check_pdf_metadata
+from src.services.preflight.rules.reporting import check_reporting
 from src.services.preflight.rules.statements import check_statements
 from src.services.preflight.source import PreflightSource, build_source
 
@@ -135,17 +137,28 @@ def run_preflight(request: PreflightRequest) -> PreflightReport:
     raw.extend(check_statements(src, profile.required_statements))
     raw.extend(check_formatting(src))
 
-    # anon (§3.5) only applies under double-blind review.
+    # anon (§3.5) only applies under double-blind review. The PDF metadata check rides along: it
+    # only sees what the editor read from the last compiled PDF (nothing, when there is none).
     if profile.double_blind:
         raw.extend(check_anonymity(src))
+        raw.extend(check_pdf_metadata(request.pdf_metadata))
     else:
         skipped.append("anon")
 
-    # length (§3.6) only applies when the author declared a limit.
-    if profile.word_limit is not None:
-        raw.extend(check_length(src, profile.word_limit))
+    # length (§3.6) only applies when the author declared a word limit and/or a page limit.
+    if profile.word_limit is not None or profile.page_limit is not None:
+        if profile.word_limit is not None:
+            raw.extend(check_length(src, profile.word_limit))
+        if profile.page_limit is not None:
+            raw.extend(check_page_count(request.page_count, profile.page_limit))
     else:
         skipped.append("length")
+
+    # report (§8 follow-up) only applies when the author declared a reporting guideline.
+    if profile.reporting_guideline is not None:
+        raw.extend(check_reporting(src, profile.reporting_guideline))
+    else:
+        skipped.append("report")
 
     suppressed: list[str] = []
     suppressed_rules: set[str] = set()
