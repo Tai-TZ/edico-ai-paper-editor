@@ -174,3 +174,15 @@ def test_lowercase_grade_is_not_the_grade_framework():
 def test_unknown_guideline_rejected_by_schema():
     with pytest.raises(ValidationError):
         PreflightProfile(reporting_guideline="strobe")
+
+
+# --- regex cost on hostile input (CodeQL py/polynomial-redos) -----------------------------------
+
+
+def test_hostile_metadata_is_checked_in_linear_time():
+    import time
+
+    meta = PreflightPdfMetadata(subject="+" * 2000, keywords="a." * 1000, author="anonymous" + " " * 1990)
+    start = time.perf_counter()
+    check_pdf_metadata(meta)
+    assert time.perf_counter() - start < 0.5

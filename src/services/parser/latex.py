@@ -11,8 +11,11 @@ logger = logging.getLogger(__name__)
 
 # Heading openers only; the title itself is read with brace balancing (``_read_braced``) so a
 # title such as ``\section{The \textbf{Big} Idea}`` is not cut at the first inner ``}``.
-SECTION_OPEN_RE = re.compile(r"\\section\*?(?:\s*\[[^\]]*\])?\s*\{")
-SUBSECTION_OPEN_RE = re.compile(r"\\subsection\*?(?:\s*\[[^\]]*\])?\s*\{")
+# The optional short title is bounded and cannot cross a line or another bracket, and whitespace
+# is matched once on each side of it: no two quantifiers can claim the same characters, so a
+# hostile run of "\section[\section[..." stays linear (CodeQL py/polynomial-redos).
+SECTION_OPEN_RE = re.compile(r"\\section\*?\s*(?:\[[^\]\[\n]{0,300}\]\s*)?\{")
+SUBSECTION_OPEN_RE = re.compile(r"\\subsection\*?\s*(?:\[[^\]\[\n]{0,300}\]\s*)?\{")
 # Kept for callers that only need a quick, flat match (titles without nested braces).
 SECTION_RE = re.compile(r"\\section\*?\{([^}]*)\}", re.MULTILINE)
 SUBSECTION_RE = re.compile(r"\\subsection\*?\{([^}]*)\}", re.MULTILINE)

@@ -22,7 +22,8 @@ const GROUPS: Group[] = [
   { label: "Conclusion", aliases: ["conclusion", "kết luận", "ket luan"] },
 ];
 
-const SECTION_RE = /\\section\*?\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}/g;
+// Bounded, non-overlapping quantifiers (see SECTION_OPEN_RE in src/services/parser/latex.py).
+const SECTION_RE = /\\section\*?\s*(?:\[[^\][\n]{0,300}\]\s*)?\{([^}\n]{0,500})\}/g;
 const TAIL_RE =
   /\\appendix\b|\\bibliographystyle\{|\\bibliography\{|\\printbibliography\b|\\begin\{thebibliography\}|\\end\{document\}/;
 

@@ -122,3 +122,12 @@ def test_parse_sections_last_section_without_bibliography_stops_at_end_document(
 def test_parse_sections_subsections_with_nested_braces():
     latex = r"\section{Methods}\subsection{Data \& \textit{setup}}x\subsection*{Model}y"
     assert parse_latex_sections(latex)[0]["subsections"] == [r"Data \& \textit{setup}", "Model"]
+
+
+def test_parse_sections_stays_fast_on_unclosed_short_titles():
+    import time
+
+    hostile = "\\section[" * 20_000 + "\\subsection[" * 20_000 + " " * 20_000
+    start = time.perf_counter()
+    parse_latex_sections(hostile)
+    assert time.perf_counter() - start < 1.0

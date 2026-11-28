@@ -14,12 +14,12 @@ import re
 
 from src.models.preflight_schemas import PreflightPdfMetadata
 from src.services.preflight.catalogue import Finding
+from src.services.preflight.rules.anonymity import EMAIL_RE as _EMAIL_RE
 
-_EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _ORCID_RE = re.compile(r"\b\d{4}-\d{4}-\d{4}-\d{3}[\dX]\b")
 # Placeholder authors that do not identify anyone.
 _ANONYMOUS_AUTHOR_RE = re.compile(
-    r"^\s*(?:anonymous(?:\s+authors?)?|anon\.?|blinded|author\(s\)|ẩn\s+danh|an\s+danh)\s*$", re.IGNORECASE
+    r"(?:anonymous(?: authors?)?|anon\.?|blinded|author\(s\)|ẩn danh|an danh)", re.IGNORECASE
 )
 
 
@@ -28,7 +28,8 @@ def check_pdf_metadata(metadata: PreflightPdfMetadata | None) -> list[Finding]:
         return []
     findings: list[Finding] = []
     author = metadata.author.strip()
-    if author and not _ANONYMOUS_AUTHOR_RE.match(author):
+    # Whitespace is normalised first so the placeholder pattern needs no \s quantifiers at all.
+    if author and not _ANONYMOUS_AUTHOR_RE.fullmatch(" ".join(author.split())):
         findings.append(Finding(rule="anon.pdf_metadata_identity", symbol="author", excerpt=author[:200]))
     for field in ("title", "subject", "keywords"):
         value = getattr(metadata, field).strip()
