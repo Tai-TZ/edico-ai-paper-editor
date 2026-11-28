@@ -9,28 +9,21 @@ from bibtexparser.model import Block, Entry, ParsingFailedBlock
 
 logger = logging.getLogger(__name__)
 
+# Heading openers only; the title itself is read with brace balancing (``_read_braced``) so a
+# title such as ``\section{The \textbf{Big} Idea}`` is not cut at the first inner ``}``.
+SECTION_OPEN_RE = re.compile(r"\\section\*?(?:\s*\[[^\]]*\])?\s*\{")
+SUBSECTION_OPEN_RE = re.compile(r"\\subsection\*?(?:\s*\[[^\]]*\])?\s*\{")
+# Kept for callers that only need a quick, flat match (titles without nested braces).
 SECTION_RE = re.compile(r"\\section\*?\{([^}]*)\}", re.MULTILINE)
 SUBSECTION_RE = re.compile(r"\\subsection\*?\{([^}]*)\}", re.MULTILINE)
-# \cite, natbib (\citep[pre][post]{…}, \citet, \citeauthor*) and biblatex (\parencite, \textcite, \autocite, …).
-CITE_RE = re.compile(r"\\([A-Za-z]*cite[A-Za-z]*)\*?(?:\s*\[[^\]]*\]){0,2}\s*\{([^}]+)\}")
+# \cite, natbib (\citep[pre][post]{…}, \citet, \citeauthor*, and the capitalised \Citep/\Citet/\Cite forms)
+# and biblatex (\parencite, \textcite, \autocite, \Textcite, …).
+CITE_RE = re.compile(r"\\([A-Za-z]*[Cc]ite[A-Za-z]*)\*?(?:\s*\[[^\]]*\]){0,2}\s*\{([^}]+)\}")
 # Commands that match CITE_RE but do not cite a key in the text.
 _NON_CITE_COMMANDS = frozenset({"nocite", "citestyle", "setcitestyle"})
 # "@type{key," (or "@type(key,") — stripped from an entry's raw text to get its field body.
 _BIB_ENTRY_HEADER_RE = re.compile(r"^\s*@\s*\w+\s*[{(]\s*[^,\s]*\s*,?")
 _REMOVE_ENCLOSING = RemoveEnclosingMiddleware(allow_inplace_modification=True)
-
-STANDARD_SECTIONS = [
-    "abstract",
-    "introduction",
-    "related work",
-    "methods",
-    "methodology",
-    "materials and methods",
-    "experiments",
-    "results",
-    "discussion",
-    "conclusion",
-]
 
 
 def find_section_for_query(query: str, sections: list[dict]) -> dict | None:
@@ -62,6 +55,47 @@ def find_section_for_query(query: str, sections: list[dict]) -> dict | None:
     return None
 
 
+def _read_braced(text: str, open_brace: int) -> tuple[str, int] | None:
+    """The text inside the ``{`` at ``open_brace`` up to its matching ``}``, and the index after it.
+
+    ``None`` when the group never closes. Escaped braces (``\\{``/``\\}``) do not count.
+    """
+    depth = 0
+    i = open_brace
+    while i < len(text):
+        ch = text[i]
+        if ch == "\\":
+            i += 2
+            continue
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return text[open_brace + 1 : i], i + 1
+        i += 1
+    return None
+
+
+def _headings(pattern: re.Pattern[str], text: str) -> list[tuple[int, str, int]]:
+    """``(start, title, end_of_heading)`` for every heading ``pattern`` opens in ``text``."""
+    found: list[tuple[int, str, int]] = []
+    for match in pattern.finditer(text):
+        braced = _read_braced(text, match.end() - 1)
+        if braced is None:
+            continue
+        title, after = braced
+        found.append((match.start(), title.strip(), after))
+    return found
+
+
+# Where the last section's body stops: the end of the document or the start of the bibliography
+# (neither belongs to the section's prose).
+_BODY_TAIL_RE = re.compile(
+    r"\\end\{document\}|\\bibliography\{|\\printbibliography\b|\\begin\{thebibliography\}|\\bibliographystyle\{"
+)
+
+
 def parse_latex_sections(latex: str) -> list[dict]:
     sections: list[dict] = []
     abstract_match = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", latex, re.DOTALL | re.IGNORECASE)
@@ -74,13 +108,15 @@ def parse_latex_sections(latex: str) -> list[dict]:
             }
         )
 
-    for match in SECTION_RE.finditer(latex):
-        name = match.group(1).strip()
-        start = match.end()
-        next_section = SECTION_RE.search(latex, start)
-        end = next_section.start() if next_section else len(latex)
-        body = latex[start:end].strip()
-        subsections = [sub.group(1).strip() for sub in SUBSECTION_RE.finditer(body) if sub.group(1).strip()]
+    headings = _headings(SECTION_OPEN_RE, latex)
+    for index, (_start, name, after) in enumerate(headings):
+        if index + 1 < len(headings):
+            end = headings[index + 1][0]
+        else:
+            tail = _BODY_TAIL_RE.search(latex, after)
+            end = tail.start() if tail else len(latex)
+        body = latex[after:end].strip()
+        subsections = [title for _s, title, _a in _headings(SUBSECTION_OPEN_RE, body) if title]
         sections.append(
             {
                 "name": name,
@@ -131,21 +167,18 @@ def _usable_entry(block: Block, library: bibtexparser.Library) -> Entry | None:
     return inner
 
 
-def parse_bib_entries(bib: str) -> dict[str, dict]:
-    """Map cite key → ``{key, type, title, author, year, doi, eprint, journal, raw}`` (all strings).
+def _iter_bib_entries(bib: str, caller: str):
+    """Yield ``(key, type, fields, raw_entry)`` for every usable entry; never raises.
 
-    Field values are the BibTeX field text with only the outer ``{…}`` / ``"…"`` removed — inner braces and
-    LaTeX macros are kept and ``@string`` macros are resolved. ``raw`` is the entry body after ``key,``.
-    Blocks that cannot be parsed are skipped (and logged); this never raises.
+    ``fields`` maps lower-cased field names to their text with only the outer ``{…}`` / ``"…"`` removed.
     """
-    entries: dict[str, dict] = {}
     if not bib.strip():
-        return entries
+        return
     try:
         library = bibtexparser.parse_string(bib)
     except Exception:
-        logger.warning("parse_bib_entries: bibtexparser failed on the bibliography", exc_info=True)
-        return entries
+        logger.warning("%s: bibtexparser failed on the bibliography", caller, exc_info=True)
+        return
 
     skipped = 0
     for block in library.blocks:
@@ -155,21 +188,45 @@ def parse_bib_entries(bib: str) -> dict[str, dict]:
                 skipped += 1
             continue
         fields = {field.key.lower(): str(field.value).strip() for field in entry.fields}
-        key = entry.key.strip()
+        yield entry.key.strip(), entry.entry_type.lower(), fields, entry.raw or ""
+    if skipped:
+        logger.warning("%s: skipped %d BibTeX block(s) that could not be parsed", caller, skipped)
+
+
+def parse_bib_entries(bib: str) -> dict[str, dict]:
+    """Map cite key → ``{key, type, title, author, year, doi, eprint, journal, raw}`` (all strings).
+
+    Field values are the BibTeX field text with only the outer ``{…}`` / ``"…"`` removed — inner braces and
+    LaTeX macros are kept and ``@string`` macros are resolved. ``raw`` is the entry body after ``key,``.
+    Blocks that cannot be parsed are skipped (and logged); this never raises.
+    """
+    entries: dict[str, dict] = {}
+    for key, entry_type, fields, raw in _iter_bib_entries(bib, "parse_bib_entries"):
         entries[key] = {
             "key": key,
-            "type": entry.entry_type.lower(),
+            "type": entry_type,
             "title": fields.get("title", ""),
             "author": fields.get("author", ""),
             "year": fields.get("year", ""),
             "doi": fields.get("doi", ""),
             "eprint": fields.get("eprint", ""),
             "journal": fields.get("journal", ""),
-            "raw": _BIB_ENTRY_HEADER_RE.sub("", entry.raw or "", count=1).strip(),
+            "raw": _BIB_ENTRY_HEADER_RE.sub("", raw, count=1).strip(),
         }
-    if skipped:
-        logger.warning("parse_bib_entries: skipped %d BibTeX block(s) that could not be parsed", skipped)
     return entries
+
+
+def parse_bib_records(bib: str) -> list[dict]:
+    """Every usable entry as ``{key, type, fields}`` in file order, with *all* fields kept.
+
+    The fixed-shape ``parse_bib_entries`` drops volume/pages/booktitle/publisher; the reference
+    formatter needs them. A duplicated key keeps its last occurrence (as ``parse_bib_entries`` does).
+    """
+    records: dict[str, dict] = {}
+    for key, entry_type, fields, _raw in _iter_bib_entries(bib, "parse_bib_records"):
+        records.pop(key, None)
+        records[key] = {"key": key, "type": entry_type, "fields": fields}
+    return list(records.values())
 
 
 STANDARD_SECTIONS = [
