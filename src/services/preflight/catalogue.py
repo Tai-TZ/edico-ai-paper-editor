@@ -16,7 +16,16 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-PREFLIGHT_GROUPS: tuple[str, ...] = ("crossref", "bib", "statement", "format", "anon", "length", "report")
+PREFLIGHT_GROUPS: tuple[str, ...] = (
+    "crossref",
+    "bib",
+    "statement",
+    "format",
+    "anon",
+    "length",
+    "report",
+    "writing",
+)
 
 # Every rule id (the 29 of the design spec, section 3, plus the §8 follow-ups), in group order. This is the one place the
 # full catalogue is enumerated; the runner, the rule modules, and the frontend's mirrored
@@ -72,6 +81,10 @@ PREFLIGHT_RULE_IDS: tuple[str, ...] = (
     "report.risk_of_bias_missing",
     "report.eligibility_criteria_missing",
     "report.animal_details_missing",
+    # writing.* — always runs (silent for papers that use the acronym/glossaries packages)
+    "writing.acronym_undefined",
+    "writing.acronym_used_before_definition",
+    "writing.acronym_redefined",
 )
 
 # rule id -> "critical" | "warning" | "info". `critical` is reserved for rules that are certain
@@ -135,6 +148,10 @@ RULE_SEVERITY: Mapping[str, str] = {
     "report.risk_of_bias_missing": "warning",
     "report.eligibility_criteria_missing": "warning",
     "report.animal_details_missing": "info",
+    # Acronym detection is a heuristic over prose: advisory only.
+    "writing.acronym_undefined": "info",
+    "writing.acronym_used_before_definition": "info",
+    "writing.acronym_redefined": "info",
 }
 
 

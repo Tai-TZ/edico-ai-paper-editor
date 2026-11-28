@@ -19,6 +19,8 @@ from src.db.engine import db_is_ready, is_db_enabled
 from src.models.citation_schemas import (
     CitationFormatRequest,
     CitationFormatResponse,
+    CitationLookupRequest,
+    CitationLookupResponse,
     CitationRelevanceRequest,
     CitationRelevanceResponse,
 )
@@ -47,6 +49,7 @@ from src.models.schemas import (
 from src.services.auth_service import decode_access_token
 from src.services.chat_stream import AGENT_NAME, flush_sse_stream, stream_chat
 from src.services.citations.formatter import BIBTEX_STYLE_HINT, format_references, thebibliography_block
+from src.services.citations.lookup import find_duplicate, lookup_reference, make_cite_key, to_bibtex
 from src.services.citations.relevance import run_citation_relevance
 from src.services.citations.verifier import verify_citations
 from src.services.compile_policy import CompileRateLimitedError, check_compile_rate_limit
@@ -432,6 +435,42 @@ async def format_citations(
         references=[asdict(ref) for ref in references],
         thebibliography=thebibliography_block(references),
         missing_keys=[key for key in cite_order if key not in known],
+    )
+
+
+@router.post("/citations/lookup", response_model=CitationLookupResponse)
+async def lookup_citation(
+    request: CitationLookupRequest,
+    _user_id: uuid.UUID | None = Depends(get_agent_user_id),
+):
+    """DOI / arXiv ID → a BibTeX entry built from the registry record (read-only, no LLM).
+
+    Only CrossRef, DataCite and the arXiv API are contacted; the identifier is validated first.
+    """
+    result = await lookup_reference(request.identifier, mailto=get_settings().openalex_mailto)
+    if not result.found:
+        return CitationLookupResponse(
+            found=False,
+            reason=result.reason or "not_found",
+            identifier_type=result.identifier_type or None,
+            identifier=result.identifier,
+        )
+    records = parse_bib_records(request.bib_content)
+    key = make_cite_key(result, {record["key"] for record in records})
+    fields = result.fields
+    return CitationLookupResponse(
+        found=True,
+        identifier_type=result.identifier_type,
+        identifier=result.identifier,
+        source=result.source,
+        key=key,
+        bibtex=to_bibtex(result, key),
+        entry_type=result.entry_type,
+        title=fields.get("title", ""),
+        authors=[f"{given} {family}".strip() for family, given in result.authors],
+        year=fields.get("year", ""),
+        container=fields.get("journal") or fields.get("booktitle") or fields.get("publisher", ""),
+        duplicate_key=find_duplicate(result, records),
     )
 
 

@@ -58,7 +58,11 @@ export type PreflightRuleId =
   | "report.search_strategy_missing"
   | "report.risk_of_bias_missing"
   | "report.eligibility_criteria_missing"
-  | "report.animal_details_missing";
+  | "report.animal_details_missing"
+  // writing.* (acronym consistency, always runs)
+  | "writing.acronym_undefined"
+  | "writing.acronym_used_before_definition"
+  | "writing.acronym_redefined";
 
 export type PreflightSeverity = "critical" | "warning" | "info";
 

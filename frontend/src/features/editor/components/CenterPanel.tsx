@@ -152,8 +152,8 @@ export const CenterPanel = memo(function CenterPanel({
   const t = editorCopy(locale);
   // Stable reference so the memoized LatexEditor skips re-rendering when only chat state changes.
   const inlineSuggestion = useMemo(
-    () => toInlineSuggestion(pendingEdits, activeEditId, pendingSuggestion),
-    [pendingEdits, activeEditId, pendingSuggestion],
+    () => toInlineSuggestion(pendingEdits, activeEditId, pendingSuggestion, activeFile),
+    [pendingEdits, activeEditId, pendingSuggestion, activeFile],
   );
 
   return (

@@ -46,10 +46,13 @@ Edico là nền tảng **Assisted Editing** — AI đóng vai biên tập viên 
 | **L4 Audit** | `revisionAction` on Accept/Reject, `GET /sessions/{id}/revisions` | ✅ |
 | **Persistence** | `revision_history` + `citation_registry` qua DB session store | ✅ |
 | **DevOps** | CI (pytest + ruff), Docker backend | |
-| **Preflight** | Submission Preflight — 43 luật tĩnh, không LLM (cross-reference, BibTeX hygiene, required statements, formatting manipulation, anonymity, word-count) qua `POST /api/v1/preflight/run`, tab Tools → Preflight | Advisory only (`comment_only`), như `logic_audit` |
+| **Preflight** | Submission Preflight — 46 luật tĩnh, không LLM (cross-reference, BibTeX hygiene, required statements, formatting manipulation, anonymity, word-count) qua `POST /api/v1/preflight/run`, tab Tools → Preflight | Advisory only (`comment_only`), như `logic_audit` |
 | **Preflight v2** | Giới hạn số trang từ PDF đã biên dịch (pdf.js), quét metadata PDF khi double-blind, `bib.doi_malformed`, nhóm `report.*` (CONSORT / PRISMA 2020 / ARRIVE 2.0), mục Preflight trong hộp thoại Export, hồ sơ lưu ở `paper.metadata.preflight_profile` | ✅ 28/11/2026 |
 | **Citation** | Định dạng danh mục IEEE / APA 7 / Vancouver (`POST /citations/format`, deterministic) + chèn `thebibliography` qua diff Accept/Reject; DataCite fallback cho DOI CrossRef không có | ✅ 28/11/2026 |
 | **Structure** | Gợi ý "thiếu section" có nút chèn khung section trống (không LLM) qua Human Gate | ✅ 28/11/2026 |
+| **Citation** | Thêm tài liệu từ DOI / arXiv ID (`POST /citations/lookup`): BibTeX từ bản ghi gốc, khóa không trùng, báo DOI đã có, thêm vào `.bib` qua diff | ✅ 28/11/2026 |
+| **Preflight** | Nhóm `writing.*`: từ viết tắt chưa định nghĩa / dùng trước khi định nghĩa / định nghĩa lại (info, tôn trọng abstract và thứ tự `\input`) | ✅ 28/11/2026 |
+| **Export** | Tải mã nguồn `.zip` (tex, bib, hình) với tùy chọn xóa comment kiểu arXiv, trong Tools → Project Info | ✅ 28/11/2026 |
 
 ### ⚠️ Còn thiếu / partial (P2+)
 
@@ -337,6 +340,8 @@ gantt
 
 Đã xong (16/06): Peer-Review Response Agent, DOCX/PDF import, OpenAlex + Citation L4, journal templates (Springer/Elsevier), AI Contribution Report.
 
+Đã xong (28/11, đợt 2): thêm tài liệu từ DOI/arXiv, kiểm tra từ viết tắt, xuất mã nguồn ZIP cho arXiv; diff inline không còn vẽ edit của file khác lên file đang mở.
+
 Đã xong (28/11): Citation reformat IEEE / APA 7 / Vancouver + DataCite fallback; Preflight v2 (page limit từ PDF, metadata PDF, DOI sai định dạng, CONSORT/PRISMA/ARRIVE, mục trong Export, hồ sơ lưu theo paper); khung section trống cho gợi ý "missing"; parser: natbib viết hoa (`\Citep`, `\Citet`), tiêu đề section có brace, section cuối không còn nuốt bibliography.
 
 1. **Collaborative edit** — mở link chia sẻ Yjs sang chế độ cùng sửa (phân quyền, presence, đồng bộ với coalesced saves)  
@@ -345,6 +350,7 @@ gantt
 4. **Template ACM** — cần font Libertine/newtx (`texlive-fonts-extra` hoặc gói font tối thiểu) trong image  
 5. **Preflight — còn lại**: DOI resolve thật qua network (hiện chỉ kiểm cú pháp; verify citations đã có DataCite); thêm chuẩn báo cáo khác (STROBE, CARE, TRIPOD)  
 6. **Citation** — sentence case cho tiêu đề APA/Vancouver (cần phân biệt danh từ riêng)
+7. **Export arXiv** — kèm file `.bbl` từ lần compile (compile hiện chỉ trả PDF + SyncTeX)
 
 ---
 

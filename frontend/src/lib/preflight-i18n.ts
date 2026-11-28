@@ -8,7 +8,7 @@ export type PreflightRuleCopy = { title: string; hint: string };
 // literal unions, kept local (not imported from preflight-api.ts, which only mirrors rule ids) so
 // group/statement labels have somewhere typed to live.
 export type PreflightGroupId =
-  "crossref" | "bib" | "statement" | "format" | "anon" | "length" | "report";
+  "crossref" | "bib" | "statement" | "format" | "anon" | "length" | "report" | "writing";
 export type ReportingGuidelineId = "consort" | "prisma" | "arrive";
 export type RequiredStatementId =
   "data_availability" | "ethics" | "coi" | "funding" | "author_contributions";
@@ -183,6 +183,7 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       anon: "Anonymity",
       length: "Length",
       report: "Reporting guideline",
+      writing: "Writing",
     },
     skippedReason: {
       anon: "Not checked — declare this as a double-blind submission above to enable identity-leak checks.",
@@ -363,6 +364,18 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
         title: "Animal details may be incomplete",
         hint: "No strain, sex or age of the animals was found. ARRIVE asks for species, strain/substrain, sex, age and weight.",
       },
+      "writing.acronym_undefined": {
+        title: "Acronym never spelled out",
+        hint: 'This acronym is used several times but never introduced as "Long Form (ABC)". Spell it out at first use in the body.',
+      },
+      "writing.acronym_used_before_definition": {
+        title: "Acronym used before it is spelled out",
+        hint: "This acronym appears before the place where it is introduced. Move the spelled-out form to its first use.",
+      },
+      "writing.acronym_redefined": {
+        title: "Acronym spelled out more than once",
+        hint: "This acronym is introduced more than once in the body. Keep the first definition and use the short form afterwards (the abstract may define it separately).",
+      },
     },
   },
   vi: {
@@ -451,6 +464,7 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       anon: "Ẩn danh",
       length: "Độ dài",
       report: "Chuẩn báo cáo",
+      writing: "Văn phong",
     },
     skippedReason: {
       anon: "Chưa kiểm tra — hãy khai báo đây là bài nộp phản biện kín ở trên để bật kiểm tra lộ danh tính.",
@@ -631,6 +645,18 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       "report.animal_details_missing": {
         title: "Thông tin về động vật có thể chưa đủ",
         hint: "Không tìm thấy chủng, giới tính hoặc tuổi của động vật. ARRIVE yêu cầu nêu loài, chủng/dòng, giới tính, tuổi và cân nặng.",
+      },
+      "writing.acronym_undefined": {
+        title: "Từ viết tắt chưa được định nghĩa",
+        hint: 'Từ viết tắt này được dùng nhiều lần nhưng chưa bao giờ được giới thiệu dạng "Tên đầy đủ (ABC)". Hãy viết đầy đủ ở lần dùng đầu tiên trong thân bài.',
+      },
+      "writing.acronym_used_before_definition": {
+        title: "Từ viết tắt được dùng trước khi định nghĩa",
+        hint: "Từ viết tắt này xuất hiện trước chỗ nó được giới thiệu. Hãy chuyển dạng viết đầy đủ lên lần dùng đầu tiên.",
+      },
+      "writing.acronym_redefined": {
+        title: "Từ viết tắt được định nghĩa nhiều lần",
+        hint: "Từ viết tắt này được giới thiệu nhiều hơn một lần trong thân bài. Giữ định nghĩa đầu tiên và dùng dạng viết tắt về sau (phần tóm tắt có thể định nghĩa riêng).",
       },
     },
   },

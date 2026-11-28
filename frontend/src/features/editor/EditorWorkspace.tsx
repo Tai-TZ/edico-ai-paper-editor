@@ -142,6 +142,7 @@ export function EditorWorkspace() {
     openChatPanel: () => {},
     proposeLocalEdits: () => {},
     resolveFileContent: () => "",
+    openFile: () => {},
   });
 
   const tools = useEditorTools({
@@ -252,8 +253,15 @@ export function EditorWorkspace() {
   persistActiveThreadNowRef.current = persistActiveThreadNow;
 
   const inlineSuggestion = useMemo(
-    () => toInlineSuggestion(pendingEdits, activeEditId, pendingSuggestion),
-    [pendingEdits, activeEditId, pendingSuggestion],
+    () =>
+      toInlineSuggestion(
+        pendingEdits,
+        activeEditId,
+        pendingSuggestion,
+        project.activeFile,
+        project.mainFile,
+      ),
+    [pendingEdits, activeEditId, pendingSuggestion, project.activeFile, project.mainFile],
   );
 
   chatBridgeRef.current = {
@@ -262,6 +270,7 @@ export function EditorWorkspace() {
     openChatPanel,
     proposeLocalEdits: chat.proposeLocalEdits,
     resolveFileContent: chat.resolveFileContent,
+    openFile: project.switchActiveFile,
   };
 
   const {
@@ -520,6 +529,8 @@ export function EditorWorkspace() {
       preflightHasPdf: preflight.hasPdf,
       projectFiles: project.projectFiles,
       mainFile: project.mainFile,
+      projectAssets: project.assets,
+      projectName: project.projectName,
     }),
     [
       tools.toolsPanelProps,
@@ -538,6 +549,8 @@ export function EditorWorkspace() {
       preflight.hasPdf,
       project.projectFiles,
       project.mainFile,
+      project.assets,
+      project.projectName,
     ],
   );
 

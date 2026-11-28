@@ -18,8 +18,15 @@ import { editorCopy, revisionActionLabel, translateCitationSummary } from "@/lib
 import { peerReviewCopy } from "@/lib/peer-review-i18n";
 import { preflightCopy } from "@/lib/preflight-i18n";
 import { buildCitationFixPrompt } from "@/lib/citation-prompts";
-import { formatTimeAgo, parseApiTimestamp, type ProjectFile } from "@/lib/project-store";
+import {
+  formatTimeAgo,
+  parseApiTimestamp,
+  type ProjectAsset,
+  type ProjectFile,
+} from "@/lib/project-store";
 import { ReferencesPanel } from "@/components/editor/references-panel";
+import { AddReferencePanel } from "@/components/editor/add-reference-panel";
+import { SourceExportSection } from "@/components/editor/source-export-section";
 import { collectPreflightBibContent } from "@/lib/preflight-panel";
 import type { LogicAuditMode, LogicAuditScope } from "@/lib/logic-audit";
 import type { StructureSuggestion } from "@/lib/structure-suggestions";
@@ -45,7 +52,10 @@ export const ToolsPanel = memo(function ToolsPanel({
   onApplyStructureFix,
   onInsertStructureSkeleton,
   onInsertBibliography,
+  onAddBibEntry,
   projectFiles = [],
+  projectAssets = [],
+  projectName = "",
   mainFile = "main.tex",
   onAskDicoCitation,
   onRunLogicAudit,
@@ -91,7 +101,10 @@ export const ToolsPanel = memo(function ToolsPanel({
   onApplyStructureFix?: (suggestion: StructureSuggestion) => void;
   onInsertStructureSkeleton?: (suggestion: StructureSuggestion) => void;
   onInsertBibliography?: (block: string, styleLabel: string) => boolean;
+  onAddBibEntry?: (path: string, entry: string, key: string) => boolean;
   projectFiles?: ProjectFile[];
+  projectAssets?: ProjectAsset[];
+  projectName?: string;
   mainFile?: string;
   onAskDicoCitation: (prefill: string, citeKey?: string) => void;
   onRunLogicAudit: (mode: LogicAuditMode, scope: LogicAuditScope, sections: string[]) => void;
@@ -257,6 +270,12 @@ export const ToolsPanel = memo(function ToolsPanel({
                 </div>
               ))}
             </div>
+
+            <SourceExportSection
+              projectName={projectName}
+              files={projectFiles}
+              assets={projectAssets}
+            />
           </div>
         ) : tab === "structure" ? (
           <div className="tools-section">
@@ -380,6 +399,7 @@ export const ToolsPanel = memo(function ToolsPanel({
                 </li>
               ))}
             </ul>
+            <AddReferencePanel projectFiles={projectFiles} onAddBibEntry={onAddBibEntry} />
             <ReferencesPanel
               projectFiles={projectFiles}
               mainFile={mainFile}

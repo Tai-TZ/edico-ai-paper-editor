@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import type { ProjectFile } from "@/lib/project-store";
+import type { ProjectAsset, ProjectFile } from "@/lib/project-store";
 import { useLocale } from "@/components/locale-context";
 import { editorCopy } from "@/lib/editor-i18n";
 import type { LLMProvider, LogicAuditReport, RevisionRecord } from "@/lib/api/academic";
@@ -32,7 +32,10 @@ export function MobileToolsSheet({
   onApplyStructureFix,
   onInsertStructureSkeleton,
   onInsertBibliography,
+  onAddBibEntry,
   projectFiles = [],
+  projectAssets = [],
+  projectName = "",
   mainFile = "main.tex",
   onAskDicoCitation,
   onRunLogicAudit,
@@ -78,7 +81,10 @@ export function MobileToolsSheet({
   onApplyStructureFix?: (suggestion: StructureSuggestion) => void;
   onInsertStructureSkeleton?: (suggestion: StructureSuggestion) => void;
   onInsertBibliography?: (block: string, styleLabel: string) => boolean;
+  onAddBibEntry?: (path: string, entry: string, key: string) => boolean;
   projectFiles?: ProjectFile[];
+  projectAssets?: ProjectAsset[];
+  projectName?: string;
   mainFile?: string;
   onAskDicoCitation: (prefill: string, citeKey?: string) => void;
   onRunLogicAudit: (mode: LogicAuditMode, scope: LogicAuditScope, sections: string[]) => void;
@@ -141,7 +147,10 @@ export function MobileToolsSheet({
           onApplyStructureFix={onApplyStructureFix}
           onInsertStructureSkeleton={onInsertStructureSkeleton}
           onInsertBibliography={onInsertBibliography}
+          onAddBibEntry={onAddBibEntry}
           projectFiles={projectFiles}
+          projectAssets={projectAssets}
+          projectName={projectName}
           mainFile={mainFile}
           onAskDicoCitation={onAskDicoCitation}
           onRunLogicAudit={onRunLogicAudit}

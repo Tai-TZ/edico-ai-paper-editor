@@ -111,3 +111,31 @@ class CitationFormatResponse(BaseModel):
     thebibliography: str = ""
     # Cited in the manuscript but absent from the bibliography.
     missing_keys: list[str] = Field(default_factory=list)
+
+
+# --- Add a reference from a DOI / arXiv ID ------------------------------------------------------
+
+LookupFailure = Literal["invalid_identifier", "not_found", "unavailable"]
+
+
+class CitationLookupRequest(BaseModel):
+    identifier: str = Field(..., min_length=1, max_length=400)
+    # The project's bibliography: used for a key that does not collide and to report duplicates.
+    bib_content: str = Field(default="", max_length=2_000_000)
+
+
+class CitationLookupResponse(BaseModel):
+    found: bool
+    reason: LookupFailure | None = None
+    identifier_type: Literal["doi", "arxiv"] | None = None
+    identifier: str = ""
+    source: Literal["crossref", "datacite", "arxiv"] | None = None
+    key: str = ""
+    bibtex: str = ""
+    entry_type: str = ""
+    title: str = ""
+    authors: list[str] = Field(default_factory=list)  # "Given Family", for display
+    year: str = ""
+    container: str = ""  # journal / proceedings / publisher, for display
+    # Cite key of an entry already in the bibliography with the same DOI / arXiv ID.
+    duplicate_key: str = ""

@@ -24,6 +24,25 @@ export type ReferencesCopy = {
   bibtexHint: (style: string) => string;
   urlHint: string;
   titleCaseNote: string;
+  add: {
+    title: string;
+    description: string;
+    label: string;
+    placeholder: string;
+    lookup: string;
+    looking: string;
+    sources: Record<"crossref" | "datacite" | "arxiv", string>;
+    invalid: string;
+    notFound: string;
+    unavailable: string;
+    duplicate: (key: string) => string;
+    addTo: (file: string) => string;
+    noBibFile: string;
+    copyBibtex: string;
+    copyCite: string;
+    proposed: string;
+    editDescription: (key: string) => string;
+  };
 };
 
 const EN: ReferencesCopy = {
@@ -52,6 +71,26 @@ const EN: ReferencesCopy = {
   urlHint: "Links use \\url, so the LaTeX version needs \\usepackage{url} or hyperref.",
   titleCaseNote:
     "Titles keep the capitalisation in your .bib. APA and Vancouver use sentence case, so adjust titles there if your venue checks it.",
+  add: {
+    title: "Add a reference",
+    description:
+      "Paste a DOI or an arXiv ID (or its link). The entry is built from the CrossRef, DataCite or arXiv record, never guessed.",
+    label: "DOI or arXiv ID",
+    placeholder: "10.1109/CVPR.2016.90 or 1706.03762",
+    lookup: "Look up",
+    looking: "Looking up…",
+    sources: { crossref: "CrossRef", datacite: "DataCite", arxiv: "arXiv" },
+    invalid: "That does not look like a DOI (10.xxxx/…) or an arXiv ID (2101.00001).",
+    notFound: "No record was found for this identifier. Check it on the publisher's page.",
+    unavailable: "The registry did not answer. Try again in a moment.",
+    duplicate: (key) => `Already in your bibliography as ${key}.`,
+    addTo: (file) => `Add to ${file}`,
+    noBibFile: "This project has no .bib file. Copy the entry into a new refs.bib.",
+    copyBibtex: "Copy BibTeX",
+    copyCite: "Copy \\cite",
+    proposed: "Proposed as an edit to the .bib file. Accept it to add the entry.",
+    editDescription: (key) => `Add reference ${key} (from its registry record)`,
+  },
 };
 
 const VI: ReferencesCopy = {
@@ -80,6 +119,26 @@ const VI: ReferencesCopy = {
   urlHint: "Liên kết dùng \\url, nên bản LaTeX cần \\usepackage{url} hoặc hyperref.",
   titleCaseNote:
     "Tiêu đề giữ nguyên cách viết hoa trong file .bib. APA và Vancouver dùng kiểu viết hoa đầu câu, hãy chỉnh trong .bib nếu tạp chí kiểm tra điều này.",
+  add: {
+    title: "Thêm tài liệu tham khảo",
+    description:
+      "Dán DOI hoặc mã arXiv (hoặc đường link). Mục BibTeX được tạo từ bản ghi CrossRef, DataCite hoặc arXiv, không phỏng đoán.",
+    label: "DOI hoặc mã arXiv",
+    placeholder: "10.1109/CVPR.2016.90 hoặc 1706.03762",
+    lookup: "Tra cứu",
+    looking: "Đang tra cứu…",
+    sources: { crossref: "CrossRef", datacite: "DataCite", arxiv: "arXiv" },
+    invalid: "Đây không giống một DOI (10.xxxx/…) hay mã arXiv (2101.00001).",
+    notFound: "Không tìm thấy bản ghi cho mã này. Hãy kiểm tra lại trên trang của nhà xuất bản.",
+    unavailable: "Cơ sở dữ liệu chưa phản hồi. Hãy thử lại sau ít phút.",
+    duplicate: (key) => `Đã có trong danh mục với khóa ${key}.`,
+    addTo: (file) => `Thêm vào ${file}`,
+    noBibFile: "Dự án chưa có file .bib. Hãy sao chép mục này vào một file refs.bib mới.",
+    copyBibtex: "Sao chép BibTeX",
+    copyCite: "Sao chép \\cite",
+    proposed: "Đã đề xuất thành chỉnh sửa file .bib. Hãy chấp nhận để thêm mục này.",
+    editDescription: (key) => `Thêm tài liệu ${key} (từ bản ghi gốc)`,
+  },
 };
 
 export function referencesCopy(locale: UiLanguage): ReferencesCopy {

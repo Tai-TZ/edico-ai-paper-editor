@@ -42,3 +42,38 @@ async def test_format_endpoint_apa_with_uncited(client):
 async def test_format_endpoint_rejects_unknown_style(client):
     res = await client.post("/api/v1/citations/format", json={"style": "mla", "bib_content": BIB})
     assert res.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_lookup_endpoint_builds_an_entry_and_flags_duplicates(client, monkeypatch):
+    from src.services.citations import lookup
+
+    async def fake_lookup(text, **_kwargs):
+        return lookup.LookupResult(
+            True,
+            "doi",
+            "10.1109/CVPR.2016.90",
+            "crossref",
+            "inproceedings",
+            {"title": "Deep Residual Learning", "booktitle": "CVPR", "year": "2016", "doi": "10.1109/CVPR.2016.90"},
+            [("He", "Kaiming")],
+        )
+
+    monkeypatch.setattr("src.api.routes.lookup_reference", fake_lookup)
+    bib = "@inproceedings{he2016deep, title={X}, doi={10.1109/CVPR.2016.90}}"
+    res = await client.post("/api/v1/citations/lookup", json={"identifier": "10.1109/CVPR.2016.90", "bib_content": bib})
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["found"] is True
+    assert body["key"] == "he2016deepa"  # he2016deep is taken
+    assert body["duplicate_key"] == "he2016deep"
+    assert body["bibtex"].startswith("@inproceedings{he2016deepa,")
+    assert body["authors"] == ["Kaiming He"]
+    assert body["container"] == "CVPR"
+
+
+@pytest.mark.asyncio
+async def test_lookup_endpoint_reports_invalid_identifier(client):
+    res = await client.post("/api/v1/citations/lookup", json={"identifier": "hello"})
+    assert res.status_code == 200
+    assert res.json() == {**res.json(), "found": False, "reason": "invalid_identifier"}

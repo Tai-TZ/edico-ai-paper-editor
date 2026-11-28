@@ -60,6 +60,7 @@ from __future__ import annotations
 
 from src.models.preflight_schemas import PreflightFinding, PreflightReport, PreflightRequest
 from src.services.preflight.catalogue import PREFLIGHT_GROUPS, RULE_SEVERITY, Finding
+from src.services.preflight.rules.acronyms import check_acronyms
 from src.services.preflight.rules.anonymity import check_anonymity
 from src.services.preflight.rules.bibliography import check_bibliography
 from src.services.preflight.rules.crossref import check_crossref
@@ -136,6 +137,7 @@ def run_preflight(request: PreflightRequest) -> PreflightReport:
     raw.extend(check_bibliography(src, request.bib_content))
     raw.extend(check_statements(src, profile.required_statements))
     raw.extend(check_formatting(src))
+    raw.extend(check_acronyms(src))
 
     # anon (§3.5) only applies under double-blind review. The PDF metadata check rides along: it
     # only sees what the editor read from the last compiled PDF (nothing, when there is none).

@@ -20,7 +20,7 @@ _TS = pathlib.Path(__file__).resolve().parents[2] / "frontend/src/lib/api/prefli
 
 def test_the_typescript_union_matches_the_python_catalogue():
     text = _TS.read_text(encoding="utf-8")
-    union = set(re.findall(r'"((?:crossref|bib|statement|format|anon|length|report)\.[a-z_]+)"', text))
+    union = set(re.findall(r'"((?:crossref|bib|statement|format|anon|length|report|writing)\.[a-z_]+)"', text))
     assert union == set(PREFLIGHT_RULE_IDS)
 
 
@@ -30,5 +30,5 @@ def test_the_typescript_union_has_no_duplicate_literals():
     # as long as the *set* of distinct ids still matched — the count would not. Comparing the raw
     # match count to the set size catches that even though the set-equality test above would not.
     text = _TS.read_text(encoding="utf-8")
-    matches = re.findall(r'"((?:crossref|bib|statement|format|anon|length|report)\.[a-z_]+)"', text)
+    matches = re.findall(r'"((?:crossref|bib|statement|format|anon|length|report|writing)\.[a-z_]+)"', text)
     assert len(matches) == len(set(matches))

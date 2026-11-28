@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field, field_validator
 from src.models.schemas import validate_main_file_path
 
 PreflightSeverity = Literal["critical", "warning", "info"]
-PreflightGroup = Literal["crossref", "bib", "statement", "format", "anon", "length", "report"]
+PreflightGroup = Literal["crossref", "bib", "statement", "format", "anon", "length", "report", "writing"]
 ReportingGuideline = Literal["consort", "prisma", "arrive"]
 RequiredStatement = Literal["data_availability", "ethics", "coi", "funding", "author_contributions"]
 

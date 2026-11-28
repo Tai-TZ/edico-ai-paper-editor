@@ -26,6 +26,8 @@ import {
 } from "@/lib/structure-suggestions";
 import type { UiLanguage, ResearcherProfile } from "@/lib/researcher-profile";
 import { planBibliographyEdit } from "@/lib/bibliography-insert";
+import { planBibAppend } from "@/lib/api/citation-format-api";
+import { referencesCopy } from "@/lib/references-i18n";
 import { contentFingerprint } from "@/lib/pending-edit-utils";
 import { planSectionSkeleton } from "@/lib/structure-skeleton";
 import type { PendingEdit, ToolsTab } from "../types";
@@ -39,6 +41,8 @@ export type EditorToolsChatBridge = {
   proposeLocalEdits: (edits: PendingEdit[]) => void;
   /** Current content of a project file (active buffer for the active file). */
   resolveFileContent: (path: string) => string;
+  /** Make `path` the active file, so its proposed edit is the diff on screen. */
+  openFile: (path: string) => void;
 };
 
 export type UseEditorToolsOptions = {
@@ -322,6 +326,7 @@ export function useEditorTools({
           sourceFingerprint: contentFingerprint(content),
         },
       ]);
+      bridge.openFile(mainFile);
       setMobileToolsOpen(false);
     },
     [locale, mainFile, setMobileToolsOpen, chatBridgeRef],
@@ -348,10 +353,38 @@ export function useEditorTools({
           sourceFingerprint: contentFingerprint(content),
         },
       ]);
+      bridge.openFile(mainFile);
       setMobileToolsOpen(false);
       return true;
     },
     [locale, mainFile, setMobileToolsOpen, chatBridgeRef],
+  );
+
+  /** Propose appending a looked-up BibTeX entry to a .bib file (document edit behind Accept/Reject). */
+  const addBibEntry = useCallback(
+    (path: string, entry: string, key: string): boolean => {
+      const bridge = chatBridgeRef.current;
+      const content = bridge.resolveFileContent(path);
+      const plan = planBibAppend(content, entry);
+      bridge.proposeLocalEdits([
+        {
+          id: `add-bib-entry-${key}`,
+          file: path,
+          section: key,
+          applyMode: plan.applyMode,
+          originalText: plan.originalText,
+          replacementText: plan.replacementText,
+          description: referencesCopy(locale).add.editDescription(key),
+          flags: [],
+          accepted: false,
+          sourceFingerprint: contentFingerprint(content),
+        },
+      ]);
+      bridge.openFile(path);
+      setMobileToolsOpen(false);
+      return true;
+    },
+    [locale, setMobileToolsOpen, chatBridgeRef],
   );
 
   const applyStructureFix = useCallback(
@@ -448,6 +481,7 @@ export function useEditorTools({
       onApplyStructureFix: applyStructureFix,
       onInsertStructureSkeleton: insertStructureSkeleton,
       onInsertBibliography: insertBibliography,
+      onAddBibEntry: addBibEntry,
       onAskDicoCitation: askDicoCitation,
       onJumpToLogicIssue: jumpToLogicIssue,
       onAskDicoLogic: askDicoLogicIssue,
@@ -477,6 +511,7 @@ export function useEditorTools({
       applyStructureFix,
       insertStructureSkeleton,
       insertBibliography,
+      addBibEntry,
       askDicoCitation,
       jumpToLogicIssue,
       askDicoLogicIssue,
