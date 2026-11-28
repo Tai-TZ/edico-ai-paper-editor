@@ -172,3 +172,12 @@ def test_malformed_doi_is_not_printed_and_is_reported(style):
     (ref,) = format_references(recs, style, ["x"])
     assert "publisher site" not in ref.text and "doi.org" not in ref.text
     assert "doi" in ref.warnings
+
+
+def test_long_whitespace_fields_render_quickly():
+    import time
+
+    recs = parse_bib_records("@misc{w, title={" + "T" + " " * 20_000 + "}}")
+    start = time.perf_counter()
+    format_references(recs, "ieee", ["w"])
+    assert time.perf_counter() - start < 1.0

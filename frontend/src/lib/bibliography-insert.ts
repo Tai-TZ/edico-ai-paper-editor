@@ -17,9 +17,12 @@ export type BibliographyEditPlan = {
   mode: "replace_environment" | "replace_bibtex" | "append";
 };
 
-const ENVIRONMENT_RE = /\\begin\{thebibliography\}[\s\S]*?\\end\{thebibliography\}/;
+// Bounded quantifiers only: whitespace around the line break and the braced arguments are capped
+// so no run of spaces or letters can be split two ways (keeps matching linear on any input).
 const BIBTEX_RE =
-  /(?:\\bibliographystyle\{[^}]*\}[ \t]*\r?\n?[ \t]*)?\\bibliography\{[^}]*\}|\\printbibliography(?:\[[^\]]*\])?/;
+  /(?:\\bibliographystyle\{[^}\n]{0,200}\}[ \t]{0,40}(?:\r?\n)?[ \t]{0,40})?\\bibliography\{[^}\n]{0,500}\}|\\printbibliography(?:\[[^\]\n]{0,200}\])?/;
+const ENV_BEGIN = "\\begin{thebibliography}";
+const ENV_END = "\\end{thebibliography}";
 const END_DOCUMENT = "\\end{document}";
 
 /** Index of the first match of `re` that is not inside a `%` comment on its own line. */
@@ -27,11 +30,28 @@ function findUncommented(content: string, re: RegExp): RegExpExecArray | null {
   const global = new RegExp(re.source, "g");
   let match: RegExpExecArray | null;
   while ((match = global.exec(content))) {
-    const lineStart = content.lastIndexOf("\n", match.index) + 1;
-    const before = content.slice(lineStart, match.index);
-    if (!/(^|[^\\])%/.test(before)) return match;
+    if (!isCommentedAt(content, match.index)) return match;
   }
   return null;
+}
+
+function isCommentedAt(content: string, index: number): boolean {
+  const lineStart = content.lastIndexOf("\n", index) + 1;
+  return /(^|[^\\])%/.test(content.slice(lineStart, index));
+}
+
+/** The first uncommented `thebibliography` environment, found with indexOf (no regex backtracking). */
+function findUncommentedEnvironment(content: string): string | null {
+  let from = 0;
+  for (;;) {
+    const start = content.indexOf(ENV_BEGIN, from);
+    if (start === -1) return null;
+    from = start + ENV_BEGIN.length;
+    if (isCommentedAt(content, start)) continue;
+    const end = content.indexOf(ENV_END, from);
+    if (end === -1) return null;
+    return content.slice(start, end + ENV_END.length);
+  }
 }
 
 function commentOut(text: string): string {
@@ -44,9 +64,9 @@ function commentOut(text: string): string {
 export function planBibliographyEdit(content: string, block: string): BibliographyEditPlan | null {
   if (!block.trim()) return null;
 
-  const env = findUncommented(content, ENVIRONMENT_RE);
+  const env = findUncommentedEnvironment(content);
   if (env) {
-    return { originalText: env[0], replacementText: block, mode: "replace_environment" };
+    return { originalText: env, replacementText: block, mode: "replace_environment" };
   }
 
   const bibtex = findUncommented(content, BIBTEX_RE);

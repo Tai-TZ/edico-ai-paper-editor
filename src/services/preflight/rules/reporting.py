@@ -57,7 +57,8 @@ _FLOW_DIAGRAM = _terms(
     r"\bflowchart\b",
     r"\b(?:CONSORT|PRISMA)\s+(?:\d{4}\s+)?(?:diagram|flow|figure)\b",
     r"\b(?:participant|patient|study|selection)\s+flow\b",
-    r"\\includegraphics(?:\[[^\]]*\])?\{[^}]*(?:consort|prisma|flow)[^}]*\}",
+    # Bounded on both sides of the keyword: "[^}]*flow[^}]*" is quadratic on a long unclosed path.
+    r"\\includegraphics(?:\[[^\]\n]{0,200}\])?\{[^}\n]{0,200}(?:consort|prisma|flow)[^}\n]{0,200}\}",
     r"sơ\s+đồ\s+(?:luồng|dòng|chọn|PRISMA|CONSORT)",
     r"so\s+do\s+(?:luong|dong|chon|PRISMA|CONSORT)",
 )

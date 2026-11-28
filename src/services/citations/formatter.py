@@ -237,12 +237,13 @@ class FormattedReference:
 _DOUBLE_PERIOD_RE = re.compile(r"(?<!\.)\.\.(?!\.)")
 
 
-# A trailing space left before the closing period when the fields after it were all missing.
-_SPACE_BEFORE_FINAL_PERIOD_RE = re.compile(r"\s+\.$")
-
-
 def _tidy(rendered: str) -> str:
-    return _SPACE_BEFORE_FINAL_PERIOD_RE.sub(".", _DOUBLE_PERIOD_RE.sub(".", rendered))
+    tidied = _DOUBLE_PERIOD_RE.sub(".", rendered)
+    # A trailing space left before the closing period when the fields after it were all missing.
+    # String ops, not r"\s+\.$": that regex is quadratic on long whitespace runs.
+    if tidied.endswith(".") and tidied[:-1] != tidied[:-1].rstrip():
+        tidied = tidied[:-1].rstrip() + "."
+    return tidied
 
 
 class _Builder:

@@ -44,3 +44,13 @@ describe("planBibliographyEdit", () => {
     expect(planBibliographyEdit("\\end{document}", "  ")).toBeNull();
   });
 });
+
+describe("planBibliographyEdit on hostile input", () => {
+  it("stays fast on long unclosed commands and whitespace", () => {
+    const start = performance.now();
+    planBibliographyEdit("\\begin{thebibliography}".repeat(20_000), BLOCK);
+    planBibliographyEdit(`\\bibliographystyle{x}${" ".repeat(50_000)}`, BLOCK);
+    planBibliographyEdit(`\\bibliography{${"a".repeat(50_000)}`, BLOCK);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+});

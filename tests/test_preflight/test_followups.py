@@ -186,3 +186,11 @@ def test_hostile_metadata_is_checked_in_linear_time():
     start = time.perf_counter()
     check_pdf_metadata(meta)
     assert time.perf_counter() - start < 0.5
+
+
+def test_reporting_patterns_stay_fast_on_unclosed_paths():
+    import time
+
+    start = time.perf_counter()
+    check_reporting(_src("\\includegraphics{" + "flow" * 20_000 + "\n"), "prisma")
+    assert time.perf_counter() - start < 1.0
