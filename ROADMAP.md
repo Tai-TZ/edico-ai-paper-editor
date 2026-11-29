@@ -356,7 +356,7 @@ gantt
 
 Đã xong (28/11): Citation reformat IEEE / APA 7 / Vancouver + DataCite fallback; Preflight v2 (page limit từ PDF, metadata PDF, DOI sai định dạng, CONSORT/PRISMA/ARRIVE, mục trong Export, hồ sơ lưu theo paper); khung section trống cho gợi ý "missing"; parser: natbib viết hoa (`\Citep`, `\Citet`), tiêu đề section có brace, section cuối không còn nuốt bibliography.
 
-1. **Collaborative edit** — mở link chia sẻ Yjs sang chế độ cùng sửa (phân quyền, presence, đồng bộ với coalesced saves)  
+1. **Collaborative edit** — thiết kế chờ duyệt: [2026-11-29-realtime-collaboration-design.md](docs/superpowers/specs/2026-11-29-realtime-collaboration-design.md) (vai trò + mời, Y.Doc theo bài với `pycrdt-websocket`, neo pending edit bằng RelativePosition, 3 phase)  
 2. **PDF import** — dựng lại bảng/hình (hiện chỉ text)  
 3. **Structure auto-apply (phần còn lại)** — "misplaced" (sắp xếp lại section) và "length" vẫn cần Dico; có thể làm diff sắp xếp lại deterministic  
 4. **Template ACM** — cần font Libertine/newtx (`texlive-fonts-extra` hoặc gói font tối thiểu) trong image  
