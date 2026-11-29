@@ -41,6 +41,16 @@ export const COLLAB_ERROR_CODES = [
   "invite_email_mismatch",
   "only_owner_can_remove",
   "collaborator_not_found",
+  // Comments (Phase C)
+  "empty_comment",
+  "comment_too_long",
+  "too_many_comments",
+  "reply_to_reply",
+  "comment_not_found",
+  "not_your_comment",
+  "cannot_resolve",
+  "invalid_file",
+  "anchor_too_long",
 ] as const;
 
 export type CollabErrorCode = (typeof COLLAB_ERROR_CODES)[number];
@@ -55,7 +65,7 @@ export class CollabError extends Error {
   }
 }
 
-async function collabFetch<T>(path: string, init?: RequestInit): Promise<T> {
+export async function collabFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getAccessToken();
   if (!token) throw new Error("Not authenticated.");
   let res: Response;

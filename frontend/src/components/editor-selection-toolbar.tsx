@@ -1,4 +1,4 @@
-import { MessageCircle, PencilLine, Quote, X } from "lucide-react";
+import { MessageCircle, MessageSquarePlus, PencilLine, Quote, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import type { EditorSelectionContext, SelectionAnchor } from "@/lib/editor-selection-anchor";
@@ -21,10 +21,16 @@ type EditorSelectionToolbarProps = {
   context: EditorSelectionContext;
   anchor: SelectionAnchor;
   copy: SelectionToolbarCopy;
-  onAskSelection: () => void;
-  onEditSelection: () => void;
+  /** Absent for a role that cannot use Dico on the paper. */
+  onAskSelection?: () => void;
+  /** Absent for a read-only role. */
+  onEditSelection?: () => void;
   /** Find papers that support the selected sentence (Tools → Research). */
   onCiteSelection?: () => void;
+  /** Comment on the passage (shared papers, commenter and up). */
+  onCommentSelection?: () => void;
+  commentLabel?: string;
+  commentTitle?: string;
   onDismiss: () => void;
 };
 
@@ -35,6 +41,9 @@ export function EditorSelectionToolbar({
   onAskSelection,
   onEditSelection,
   onCiteSelection,
+  onCommentSelection,
+  commentLabel,
+  commentTitle,
   onDismiss,
 }: EditorSelectionToolbarProps) {
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -89,16 +98,30 @@ export function EditorSelectionToolbar({
         {lineLabel}
       </span>
       <span className="editor-selection-toolbar-divider" aria-hidden />
-      <button
-        type="button"
-        className="editor-selection-toolbar-btn"
-        onMouseDown={preventBlur}
-        onClick={onAskSelection}
-        title={copy.askSelectionTitle}
-      >
-        <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        <span>{copy.askSelection}</span>
-      </button>
+      {onAskSelection ? (
+        <button
+          type="button"
+          className="editor-selection-toolbar-btn"
+          onMouseDown={preventBlur}
+          onClick={onAskSelection}
+          title={copy.askSelectionTitle}
+        >
+          <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span>{copy.askSelection}</span>
+        </button>
+      ) : null}
+      {onCommentSelection ? (
+        <button
+          type="button"
+          className="editor-selection-toolbar-btn"
+          onMouseDown={preventBlur}
+          onClick={onCommentSelection}
+          title={commentTitle}
+        >
+          <MessageSquarePlus className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span>{commentLabel}</span>
+        </button>
+      ) : null}
       {onCiteSelection ? (
         <button
           type="button"
@@ -111,17 +134,19 @@ export function EditorSelectionToolbar({
           <span>{copy.citeSelection}</span>
         </button>
       ) : null}
-      <button
-        type="button"
-        className="editor-selection-toolbar-btn editor-selection-toolbar-btn-primary"
-        onMouseDown={preventBlur}
-        onClick={onEditSelection}
-        title={`${copy.editSelectionTitle} (${shortcut})`}
-      >
-        <PencilLine className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        <span>{copy.editSelection}</span>
-        <kbd className="editor-selection-kbd">{shortcut}</kbd>
-      </button>
+      {onEditSelection ? (
+        <button
+          type="button"
+          className="editor-selection-toolbar-btn editor-selection-toolbar-btn-primary"
+          onMouseDown={preventBlur}
+          onClick={onEditSelection}
+          title={`${copy.editSelectionTitle} (${shortcut})`}
+        >
+          <PencilLine className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span>{copy.editSelection}</span>
+          <kbd className="editor-selection-kbd">{shortcut}</kbd>
+        </button>
+      ) : null}
       <button
         type="button"
         className="editor-selection-toolbar-icon"

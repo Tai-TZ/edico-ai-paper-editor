@@ -40,6 +40,35 @@ export type CollabCopy = {
   liveHelp: Record<"off" | "connecting" | "live" | "offline" | "denied", string>;
   peersLabel: (n: number) => string;
   peerIn: (name: string, file: string) => string;
+  comments: {
+    tab: string;
+    tabCount: (n: number) => string;
+    empty: string;
+    notLive: string;
+    composerLabel: string;
+    placeholder: string;
+    post: string;
+    posting: string;
+    cancel: string;
+    reply: string;
+    replyPlaceholder: string;
+    resolve: string;
+    reopen: string;
+    resolved: string;
+    edit: string;
+    save: string;
+    delete: string;
+    confirmDelete: string;
+    showResolved: (n: number) => string;
+    hideResolved: string;
+    jump: string;
+    passageGone: string;
+    readOnly: string;
+    formerMember: string;
+    toolbar: string;
+    toolbarTitle: string;
+    failed: string;
+  };
 };
 
 const EN: CollabCopy = {
@@ -51,7 +80,7 @@ const EN: CollabCopy = {
   roles: { owner: "Owner", editor: "Editor", commenter: "Commenter", viewer: "Viewer" },
   roleHelp: {
     editor: "Edits the paper and accepts Dico's suggestions",
-    commenter: "Reads the paper and chats with Dico, edits nothing",
+    commenter: "Reads, comments on passages and chats with Dico, edits nothing",
     viewer: "Reads the paper only",
   },
   emailLabel: "E-mail address",
@@ -82,6 +111,16 @@ const EN: CollabCopy = {
     invite_email_mismatch: "This invitation was sent to a different e-mail address.",
     only_owner_can_remove: "Only the owner can remove other people.",
     collaborator_not_found: "This person is no longer on the paper.",
+    empty_comment: "Write something first.",
+    comment_too_long: "Comments are limited to 5,000 characters.",
+    too_many_comments:
+      "This paper has reached its comment limit. Delete resolved threads to add more.",
+    reply_to_reply: "Reply to the thread instead.",
+    comment_not_found: "That comment was deleted.",
+    not_your_comment: "Only its author can change this comment.",
+    cannot_resolve: "Only its author or an editor can resolve this thread.",
+    invalid_file: "Select a passage in a file to comment on it.",
+    anchor_too_long: "That passage could not be pinned. Select it again.",
   },
   shared: "Shared with me",
   sharedBy: (owner) => `Shared by ${owner}`,
@@ -110,6 +149,36 @@ const EN: CollabCopy = {
   },
   peersLabel: (n) => `${n} other ${n === 1 ? "person" : "people"} here`,
   peerIn: (name, file) => `${name} · ${file}`,
+  comments: {
+    tab: "Comments",
+    tabCount: (n) => `Comments (${n})`,
+    empty: "No comments yet. Select a passage in the editor and choose Comment.",
+    notLive:
+      "Comments follow their passage while the paper is open live. Offline, they are matched by the quoted text.",
+    composerLabel: "Comment on",
+    placeholder: "Write a comment…",
+    post: "Comment",
+    posting: "Sending…",
+    cancel: "Cancel",
+    reply: "Reply",
+    replyPlaceholder: "Reply…",
+    resolve: "Resolve",
+    reopen: "Reopen",
+    resolved: "Resolved",
+    edit: "Edit",
+    save: "Save",
+    delete: "Delete",
+    confirmDelete: "Delete this comment? Its replies are deleted too.",
+    showResolved: (n) => `Show resolved (${n})`,
+    hideResolved: "Hide resolved",
+    jump: "Show in the editor",
+    passageGone: "The passage was deleted",
+    readOnly: "Your role lets you read comments only.",
+    formerMember: "Former member",
+    toolbar: "Comment",
+    toolbarTitle: "Comment on this passage",
+    failed: "Could not load comments.",
+  },
 };
 
 const VI: CollabCopy = {
@@ -121,7 +190,7 @@ const VI: CollabCopy = {
   roles: { owner: "Chủ bài", editor: "Biên tập", commenter: "Bình luận", viewer: "Xem" },
   roleHelp: {
     editor: "Sửa bài và chấp nhận đề xuất của Dico",
-    commenter: "Đọc bài và trò chuyện với Dico, không sửa gì",
+    commenter: "Đọc, bình luận từng đoạn và trò chuyện với Dico, không sửa gì",
     viewer: "Chỉ đọc bài",
   },
   emailLabel: "Địa chỉ email",
@@ -151,6 +220,15 @@ const VI: CollabCopy = {
     invite_email_mismatch: "Lời mời này được gửi tới một địa chỉ email khác.",
     only_owner_can_remove: "Chỉ chủ bài mới gỡ được người khác.",
     collaborator_not_found: "Người này không còn trong bài.",
+    empty_comment: "Hãy viết nội dung trước.",
+    comment_too_long: "Bình luận tối đa 5.000 ký tự.",
+    too_many_comments: "Bài đã đạt giới hạn bình luận. Hãy xóa bớt các chuỗi đã xong.",
+    reply_to_reply: "Hãy trả lời vào chuỗi bình luận.",
+    comment_not_found: "Bình luận này đã bị xóa.",
+    not_your_comment: "Chỉ người viết mới sửa được bình luận này.",
+    cannot_resolve: "Chỉ người viết hoặc biên tập viên mới đánh dấu xong được.",
+    invalid_file: "Hãy chọn một đoạn trong file để bình luận.",
+    anchor_too_long: "Không ghim được đoạn này. Hãy chọn lại.",
   },
   shared: "Được chia sẻ với tôi",
   sharedBy: (owner) => `Chia sẻ bởi ${owner}`,
@@ -179,6 +257,36 @@ const VI: CollabCopy = {
   },
   peersLabel: (n) => `${n} người khác đang ở đây`,
   peerIn: (name, file) => `${name} · ${file}`,
+  comments: {
+    tab: "Bình luận",
+    tabCount: (n) => `Bình luận (${n})`,
+    empty: "Chưa có bình luận. Hãy chọn một đoạn trong bài rồi bấm Bình luận.",
+    notLive:
+      "Khi bài đang mở trực tiếp, bình luận đi theo đoạn văn của nó. Khi không trực tiếp, đoạn được tìm theo phần trích dẫn.",
+    composerLabel: "Bình luận về",
+    placeholder: "Viết bình luận…",
+    post: "Gửi bình luận",
+    posting: "Đang gửi…",
+    cancel: "Hủy",
+    reply: "Trả lời",
+    replyPlaceholder: "Trả lời…",
+    resolve: "Đánh dấu xong",
+    reopen: "Mở lại",
+    resolved: "Đã xong",
+    edit: "Sửa",
+    save: "Lưu",
+    delete: "Xóa",
+    confirmDelete: "Xóa bình luận này? Các trả lời cũng bị xóa theo.",
+    showResolved: (n) => `Hiện chuỗi đã xong (${n})`,
+    hideResolved: "Ẩn chuỗi đã xong",
+    jump: "Xem trong bài",
+    passageGone: "Đoạn văn đã bị xóa",
+    readOnly: "Vai trò của bạn chỉ đọc được bình luận.",
+    formerMember: "Người đã rời",
+    toolbar: "Bình luận",
+    toolbarTitle: "Bình luận về đoạn này",
+    failed: "Không tải được bình luận.",
+  },
 };
 
 export function collabCopy(locale: UiLanguage): CollabCopy {

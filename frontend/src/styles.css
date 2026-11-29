@@ -686,6 +686,43 @@
   display: none;
 }
 
+/* Live editing: other people's carets and selections; commented passages (collaboration Phase C). */
+.editor-shell .latex-remote-caret,
+.editor-shell .latex-mark-selection,
+.editor-shell .latex-mark-comment {
+  position: absolute;
+  pointer-events: none;
+}
+
+.editor-shell .latex-remote-caret {
+  width: 2px;
+  margin-left: -1px;
+}
+
+.editor-shell .latex-remote-caret-label {
+  position: absolute;
+  bottom: 100%;
+  left: -1px;
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 3px 3px 3px 0;
+  padding: 0 4px;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 10px;
+  line-height: 15px;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.editor-shell .latex-mark-selection {
+  border-radius: 2px;
+}
+
+.editor-shell .latex-mark-comment {
+  border-bottom: 2px solid transparent;
+}
+
 .editor-shell .latex-code-row {
   line-height: inherit;
   white-space: inherit;

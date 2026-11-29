@@ -8,6 +8,8 @@ export type PendingEditLike = {
   selectionStart?: number;
   selectionEnd?: number;
   sourceFingerprint?: string;
+  /** Replace exactly [selectionStart, selectionEnd) with replacementText (may be an insert). */
+  exact?: boolean;
 };
 
 /** Fast deterministic fingerprint (djb2) for file content at proposal time. */
@@ -29,7 +31,9 @@ export function isPendingEditStale(edit: PendingEditLike, currentContent: string
     edit.applyMode === "selection" &&
     edit.selectionStart != null &&
     edit.selectionEnd != null &&
-    edit.selectionEnd > edit.selectionStart &&
+    (edit.exact
+      ? edit.selectionEnd >= edit.selectionStart
+      : edit.selectionEnd > edit.selectionStart) &&
     edit.selectionEnd <= currentContent.length
   ) {
     const slice = currentContent.slice(edit.selectionStart, edit.selectionEnd);

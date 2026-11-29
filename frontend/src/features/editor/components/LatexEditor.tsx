@@ -4,6 +4,7 @@ import { LatexCodeEditor, type LatexCodeEditorHandle } from "@/components/latex-
 import type { EditorSelectionContext, SelectionAnchor } from "@/lib/editor-selection-anchor";
 import type { SynctexWordHighlight } from "@/lib/synctex-highlight";
 import type { InlineSuggestionInput } from "@/lib/inline-suggestion";
+import type { EditorMark } from "@/lib/editor-marks";
 
 export const LatexEditor = memo(function LatexEditor({
   latex,
@@ -17,6 +18,7 @@ export const LatexEditor = memo(function LatexEditor({
   inlineSuggestion = null,
   editorRef,
   readOnly = false,
+  marks,
 }: {
   latex: string;
   onLatexChange: (v: string) => void;
@@ -35,6 +37,8 @@ export const LatexEditor = memo(function LatexEditor({
   editorRef?: React.Ref<LatexCodeEditorHandle>;
   /** A viewer or commenter on a shared paper. */
   readOnly?: boolean;
+  /** Other people's carets and selections, commented passages. */
+  marks?: EditorMark[];
 }) {
   return (
     <LatexCodeEditor
@@ -46,6 +50,7 @@ export const LatexEditor = memo(function LatexEditor({
       onQuickEditRequest={onQuickEditRequest}
       fullHeight={fullHeight}
       readOnly={readOnly}
+      marks={marks}
       highlightLine={highlightLine}
       synctexHighlight={synctexHighlight}
       inlineSuggestion={

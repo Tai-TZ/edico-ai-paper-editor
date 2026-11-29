@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { WebsocketProvider } from "y-websocket";
 import * as Y from "yjs";
 
@@ -10,7 +10,7 @@ import type { ProjectFile } from "@/lib/project-store";
 import { useLatestRef } from "@/lib/use-latest-ref";
 
 /**
- * Live editing of a shared paper (collaboration Phase B, design §6).
+ * Live editing of a shared paper (collaboration Phases B and C, design §6–§8).
  *
  * One Y.Doc per paper with a `files` map of Y.Text, synced through `WS /ws/collab/{paperId}`
  * (y-websocket protocol; the server keeps the document, drops writes from read-only roles, and
@@ -22,17 +22,43 @@ import { useLatestRef } from "@/lib/use-latest-ref";
  * - other local changes (Accept of an AI edit, a new or deleted file) are pushed by an effect;
  *   it skips values it already handled, so a render that started before a remote change can
  *   never push stale text over it;
- * - remote changes update the editor, keeping your caret where it was relative to the text.
+ * - remote changes update the editor, keeping your caret where it was relative to the text;
+ * - while an input method composes a word (Telex, VNI, CJK), nothing is pushed and remote changes
+ *   wait: the composed word is merged into the document when the composition ends;
+ * - everyone's caret and selection travel in awareness as Yjs relative positions;
+ * - every change to a file is reported to `subscribeText` listeners (pending AI edits follow it).
  */
 
 const LOCAL = { origin: "edico-local" };
 const DENIED_CODES = new Set([4401, 4403, 4404]);
 const COLORS = ["#2563eb", "#db2777", "#059669", "#d97706", "#7c3aed", "#0891b2", "#dc2626"];
 const HANDLED_MAX = 64;
+/** The server's "comments changed" message (see `collab_room.COMMENTS_CHANGED`). */
+const MESSAGE_COMMENTS = 100;
 
 export type CollabStatus = "off" | "connecting" | "live" | "offline" | "denied";
 
 export type CollabPeer = { userId: string; name: string; color: string; file: string };
+
+/** Another person's caret (`head`) and selection in the active file, as text indexes. */
+export type CollabCursor = {
+  clientId: number;
+  userId: string;
+  name: string;
+  color: string;
+  anchor: number;
+  head: number;
+};
+
+/** A passage pinned with Yjs relative positions (serialised), e.g. a comment's anchor. */
+export type CollabAnchor = { start: string; end: string };
+
+export type TextChangeListener = (
+  path: string,
+  before: string,
+  after: string,
+  delta: TextDelta,
+) => void;
 
 type Options = {
   paperId: string | undefined;
@@ -47,6 +73,12 @@ type Options = {
   onRemoteFiles: (update: (files: ProjectFile[]) => ProjectFile[]) => void;
   /** Show remote text in the active file. */
   onRemoteActive: (text: string) => void;
+};
+
+type AwarenessState = {
+  user?: { id?: string; name?: string };
+  file?: string;
+  cursor?: { file?: string; anchor?: unknown; head?: unknown } | null;
 };
 
 function colorFor(id: string): string {
@@ -68,6 +100,28 @@ function editorTextarea(): HTMLTextAreaElement | null {
     : document.querySelector<HTMLTextAreaElement>("textarea.latex-input");
 }
 
+function isEditorTextarea(target: EventTarget | null): target is HTMLTextAreaElement {
+  return target instanceof HTMLTextAreaElement && target.classList.contains("latex-input");
+}
+
+function relativeJson(text: Y.Text, index: number, assoc: number): unknown {
+  const clamped = Math.max(0, Math.min(index, text.length));
+  return Y.relativePositionToJSON(Y.createRelativePositionFromTypeIndex(text, clamped, assoc));
+}
+
+function absoluteIndex(doc: Y.Doc, text: Y.Text, json: unknown): number | null {
+  if (!json || typeof json !== "object") return null;
+  try {
+    const abs = Y.createAbsolutePositionFromRelativePosition(
+      Y.createRelativePositionFromJSON(json),
+      doc,
+    );
+    return abs && abs.type === text ? abs.index : null;
+  } catch {
+    return null;
+  }
+}
+
 export function useCollabSync({
   paperId,
   enabled,
@@ -81,6 +135,7 @@ export function useCollabSync({
 }: Options) {
   const [status, setStatus] = useState<CollabStatus>("off");
   const [peers, setPeers] = useState<CollabPeer[]>([]);
+  const [cursors, setCursors] = useState<CollabCursor[]>([]);
   const docRef = useRef<Y.Doc | null>(null);
   const providerRef = useRef<WebsocketProvider | null>(null);
   const undoRef = useRef<Y.UndoManager | null>(null);
@@ -88,7 +143,16 @@ export function useCollabSync({
   const mirrorRef = useRef(new Map<string, string>());
   // Fingerprints of values already reconciled, per path (see the module comment).
   const handledRef = useRef(new Map<string, string[]>());
+  // Each file's text before the change being reported to text listeners.
+  const snapshotRef = useRef(new Map<string, string>());
+  const textListenersRef = useRef(new Set<TextChangeListener>());
+  const commentListenersRef = useRef(new Set<() => void>());
   const liveRef = useRef(false);
+  // Input-method composition in the editor: base text, and remote changes that arrived meanwhile.
+  const composingRef = useRef<{ base: string; deltas: TextDelta[] } | null>(null);
+  // Where the caret goes once React has put `text` into the textarea (setting `value` moves the
+  // caret to the end, so it is restored after the commit, in a layout effect).
+  const pendingCaretRef = useRef<{ text: string; start: number; end: number } | null>(null);
   const activeRef = useLatestRef(activeFile);
   const canWriteRef = useLatestRef(canWrite);
   const remoteFilesRef = useLatestRef(onRemoteFiles);
@@ -107,6 +171,46 @@ export function useCollabSync({
   const wasHandled = (path: string, text: string) =>
     (handledRef.current.get(path) ?? []).includes(contentFingerprint(text));
 
+  /** Other people's carets in the active file, resolved against the document as it is now. */
+  const refreshCursors = useCallback(() => {
+    const doc = docRef.current;
+    const provider = providerRef.current;
+    if (!doc || !provider || !liveRef.current) {
+      setCursors([]);
+      return;
+    }
+    const text = doc.getMap<Y.Text>("files").get(activeRef.current);
+    const next: CollabCursor[] = [];
+    if (text) {
+      provider.awareness.getStates().forEach((raw, clientId) => {
+        if (clientId === doc.clientID) return;
+        const state = raw as AwarenessState;
+        const cursor = state.cursor;
+        if (!state.user?.id || !cursor || cursor.file !== activeRef.current) return;
+        const anchor = absoluteIndex(doc, text, cursor.anchor);
+        const head = absoluteIndex(doc, text, cursor.head);
+        if (anchor === null || head === null) return;
+        next.push({
+          clientId,
+          userId: state.user.id,
+          name: state.user.name || "?",
+          color: colorFor(state.user.id),
+          anchor,
+          head,
+        });
+      });
+    }
+    setCursors((prev) =>
+      prev.length === next.length &&
+      prev.every(
+        (c, i) =>
+          c.clientId === next[i].clientId && c.anchor === next[i].anchor && c.head === next[i].head,
+      )
+        ? prev
+        : next,
+    );
+  }, [activeRef]);
+
   // Connect while the paper is shared; one document per paper.
   useEffect(() => {
     const token = getAccessToken();
@@ -121,11 +225,16 @@ export function useCollabSync({
       // Tabs must not sync with each other behind the server's role checks.
       disableBc: true,
     });
+    provider.messageHandlers[MESSAGE_COMMENTS] = () => {
+      commentListenersRef.current.forEach((listener) => listener());
+    };
     docRef.current = doc;
     providerRef.current = provider;
     mirrorRef.current = new Map();
     handledRef.current = new Map();
+    snapshotRef.current = new Map();
     liveRef.current = false;
+    composingRef.current = null;
     setStatus("connecting");
 
     provider.on("status", ({ status: next }: { status: string }) => {
@@ -147,6 +256,7 @@ export function useCollabSync({
       const contents = new Map<string, string>();
       files.forEach((text, path) => contents.set(path, text.toString()));
       mirrorRef.current = new Map(contents);
+      snapshotRef.current = new Map(contents);
       contents.forEach((text, path) => markHandled(path, text));
       // What this tab loaded before going live may be older than the document: never push it.
       for (const f of projectFilesRef.current) markHandled(f.path, f.content);
@@ -162,6 +272,29 @@ export function useCollabSync({
       const active = contents.get(activeRef.current);
       if (active !== undefined) remoteActiveRef.current(active);
       setStatus("live");
+      refreshCursors();
+    });
+
+    // Every change, whoever made it: report it to text listeners (pending edits follow it).
+    files.observeDeep((events) => {
+      if (!liveRef.current) return;
+      for (const event of events) {
+        if (event.target === files) {
+          event.changes.keys.forEach((change, key) => {
+            if (change.action === "delete") snapshotRef.current.delete(key);
+            else snapshotRef.current.set(key, files.get(key)?.toString() ?? "");
+          });
+          continue;
+        }
+        const path = String(event.path[0] ?? "");
+        if (!path) continue;
+        const before = snapshotRef.current.get(path) ?? "";
+        const after = files.get(path)?.toString() ?? "";
+        snapshotRef.current.set(path, after);
+        const delta = (event as Y.YTextEvent).delta as TextDelta;
+        textListenersRef.current.forEach((listener) => listener(path, before, after, delta));
+      }
+      refreshCursors();
     });
 
     // Remote changes (and undo/redo, which are not LOCAL either).
@@ -189,9 +322,13 @@ export function useCollabSync({
         mirrorRef.current.set(path, text);
         markHandled(path, text);
       }
+      const active = activeRef.current;
+      const composing = composingRef.current;
       remoteFilesRef.current((prev) => {
         const next = prev.filter((f) => !removed.has(f.path));
         for (const path of changed) {
+          // The active file waits for the composition to end (its merge sets it).
+          if (composing && path === active) continue;
           const content = mirrorRef.current.get(path) ?? "";
           const i = next.findIndex((f) => f.path === path);
           if (i >= 0) next[i] = { ...next[i], content };
@@ -199,41 +336,47 @@ export function useCollabSync({
         }
         return next;
       });
-      const active = activeRef.current;
-      if (changed.has(active)) {
-        // Keep the caret where it was relative to the text around it.
-        const ta = editorTextarea();
-        const focused = ta !== null && document.activeElement === ta;
-        const selection = focused && activeDelta ? [ta.selectionStart, ta.selectionEnd] : null;
-        remoteActiveRef.current(mirrorRef.current.get(active) ?? "");
-        if (selection && activeDelta) {
-          const delta = activeDelta;
-          const start = transformPosition(selection[0], delta);
-          const end = transformPosition(selection[1], delta);
-          requestAnimationFrame(() => {
-            const el = editorTextarea();
-            if (el && document.activeElement === el) el.setSelectionRange(start, end);
-          });
-        }
+      if (!changed.has(active)) return;
+      if (composing) {
+        // Changing the textarea now would break the word being composed: merge at the end.
+        if (activeDelta) composing.deltas.push(activeDelta);
+        return;
       }
+      // Keep the caret where it was relative to the text around it.
+      const ta = editorTextarea();
+      const focused = ta !== null && document.activeElement === ta;
+      const nextText = mirrorRef.current.get(active) ?? "";
+      if (focused && activeDelta) {
+        // Several updates can arrive before React renders: move the caret still waiting, if any.
+        const waiting = pendingCaretRef.current;
+        const from = waiting ?? { start: ta.selectionStart, end: ta.selectionEnd };
+        pendingCaretRef.current = {
+          text: nextText,
+          start: transformPosition(from.start, activeDelta),
+          end: transformPosition(from.end, activeDelta),
+        };
+      }
+      remoteActiveRef.current(nextText);
     });
 
-    // Presence: who is here and in which file (cursors come in Phase C).
+    // Presence: who is here, in which file, and where their caret is.
     const awareness = provider.awareness;
     const refreshPeers = () => {
       const seen = new Map<string, CollabPeer>();
-      awareness.getStates().forEach((state, clientId) => {
+      awareness.getStates().forEach((raw, clientId) => {
         if (clientId === doc.clientID) return;
-        const u = (state as { user?: { id?: string; name?: string }; file?: string }).user;
+        const state = raw as AwarenessState;
+        const u = state.user;
         if (!u?.id || seen.has(u.id)) return;
         seen.set(u.id, {
           userId: u.id,
           name: u.name || "?",
           color: colorFor(u.id),
-          file: String((state as { file?: string }).file ?? ""),
+          file: String(state.file ?? ""),
         });
       });
       setPeers([...seen.values()]);
+      refreshCursors();
     };
     awareness.on("change", refreshPeers);
 
@@ -246,10 +389,21 @@ export function useCollabSync({
       docRef.current = null;
       providerRef.current = null;
       liveRef.current = false;
+      composingRef.current = null;
       setPeers([]);
+      setCursors([]);
       setStatus("off");
     };
-  }, [enabled, paperId, activeRef, remoteActiveRef, remoteFilesRef, projectFilesRef, latexRef]);
+  }, [
+    enabled,
+    paperId,
+    activeRef,
+    remoteActiveRef,
+    remoteFilesRef,
+    projectFilesRef,
+    latexRef,
+    refreshCursors,
+  ]);
 
   // Who I am and which file I am in.
   useEffect(() => {
@@ -261,17 +415,63 @@ export function useCollabSync({
       color: colorFor(user.id),
     });
     provider.awareness.setLocalStateField("file", activeFile);
-  }, [user, activeFile, status]);
+    refreshCursors();
+  }, [user, activeFile, status, refreshCursors]);
 
-  // Undo/redo of my own changes only, in the active file.
+  // After React put remote text into the textarea, put the caret back where it belongs.
+  useLayoutEffect(() => {
+    const waiting = pendingCaretRef.current;
+    if (!waiting || waiting.text !== latex) return;
+    pendingCaretRef.current = null;
+    const el = editorTextarea();
+    if (el && document.activeElement === el && el.value === latex) {
+      el.setSelectionRange(waiting.start, waiting.end);
+    }
+  }, [latex]);
+
+  // My caret and selection, as relative positions (they stay right while others type).
   useEffect(() => {
-    const doc = docRef.current;
-    undoRef.current?.destroy();
-    undoRef.current = null;
-    if (!doc || status !== "live") return;
-    const text = doc.getMap<Y.Text>("files").get(activeFile);
-    if (text) undoRef.current = new Y.UndoManager(text, { trackedOrigins: new Set([LOCAL]) });
-  }, [activeFile, status]);
+    if (status !== "live") return;
+    let frame = 0;
+    const publish = () => {
+      frame = 0;
+      const doc = docRef.current;
+      const provider = providerRef.current;
+      const ta = editorTextarea();
+      if (!doc || !provider || !ta || document.activeElement !== ta) return;
+      const text = doc.getMap<Y.Text>("files").get(activeRef.current);
+      if (!text || composingRef.current) return;
+      const backward = ta.selectionDirection === "backward";
+      const anchor = backward ? ta.selectionEnd : ta.selectionStart;
+      const head = backward ? ta.selectionStart : ta.selectionEnd;
+      provider.awareness.setLocalStateField("cursor", {
+        file: activeRef.current,
+        anchor: relativeJson(text, anchor, 0),
+        head: relativeJson(text, head, 0),
+      });
+    };
+    const schedule = (event?: Event) => {
+      if (event && event.type !== "selectionchange" && !isEditorTextarea(event.target)) return;
+      if (!frame) frame = requestAnimationFrame(publish);
+    };
+    const clear = (event: Event) => {
+      if (isEditorTextarea(event.target))
+        providerRef.current?.awareness.setLocalStateField("cursor", null);
+    };
+    document.addEventListener("selectionchange", schedule);
+    for (const type of ["keyup", "mouseup", "input", "focus"]) {
+      document.addEventListener(type, schedule, true);
+    }
+    document.addEventListener("blur", clear, true);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      document.removeEventListener("selectionchange", schedule);
+      for (const type of ["keyup", "mouseup", "input", "focus"]) {
+        document.removeEventListener(type, schedule, true);
+      }
+      document.removeEventListener("blur", clear, true);
+    };
+  }, [status, activeRef]);
 
   /** Typing in the active file: into the document right away (called from the change handler). */
   const applyLocalActive = useCallback(
@@ -279,6 +479,7 @@ export function useCollabSync({
       const doc = docRef.current;
       const path = activeRef.current;
       if (!doc || !liveRef.current || !canWriteRef.current) return;
+      if (composingRef.current) return; // merged when the composition ends
       const prev = mirrorRef.current.get(path) ?? "";
       if (prev === next) return;
       const files = doc.getMap<Y.Text>("files");
@@ -295,6 +496,79 @@ export function useCollabSync({
     },
     [activeRef, canWriteRef],
   );
+  const applyLocalActiveRef = useLatestRef(applyLocalActive);
+
+  // Input-method composition (Vietnamese Telex/VNI, CJK…): push the word once it is composed.
+  useEffect(() => {
+    if (status !== "live") return;
+    const start = (event: Event) => {
+      if (!isEditorTextarea(event.target)) return;
+      composingRef.current = { base: mirrorRef.current.get(activeRef.current) ?? "", deltas: [] };
+    };
+    const end = (event: Event) => {
+      if (!isEditorTextarea(event.target)) return;
+      const composing = composingRef.current;
+      if (!composing) return;
+      // Some browsers fire the last input after compositionend: read the textarea a tick later.
+      window.setTimeout(() => {
+        composingRef.current = null;
+        const doc = docRef.current;
+        const ta = editorTextarea();
+        if (!doc || !ta || !liveRef.current) return;
+        const path = activeRef.current;
+        const value = ta.value;
+        if (!composing.deltas.length) {
+          applyLocalActiveRef.current(value);
+          return;
+        }
+        // Others changed the file meanwhile: move the composed replace through their changes.
+        const files = doc.getMap<Y.Text>("files");
+        const text = files.get(path);
+        const local = minimalEdit(composing.base, value);
+        if (text && local && canWriteRef.current) {
+          let from = local.index;
+          let to = local.index + local.deleteCount;
+          for (const delta of composing.deltas) {
+            from = transformPosition(from, delta, "right");
+            to = Math.max(from, transformPosition(to, delta, "left"));
+          }
+          doc.transact(() => {
+            if (to > from) text.delete(from, to - from);
+            if (local.insert) text.insert(from, local.insert);
+          }, LOCAL);
+          const caret = from + local.insert.length;
+          pendingCaretRef.current = {
+            text: files.get(path)?.toString() ?? "",
+            start: caret,
+            end: caret,
+          };
+        }
+        const merged = files.get(path)?.toString() ?? "";
+        mirrorRef.current.set(path, merged);
+        markHandled(path, merged);
+        remoteFilesRef.current((prev) =>
+          prev.map((f) => (f.path === path ? { ...f, content: merged } : f)),
+        );
+        remoteActiveRef.current(merged);
+      }, 0);
+    };
+    document.addEventListener("compositionstart", start, true);
+    document.addEventListener("compositionend", end, true);
+    return () => {
+      document.removeEventListener("compositionstart", start, true);
+      document.removeEventListener("compositionend", end, true);
+    };
+  }, [status, activeRef, canWriteRef, remoteActiveRef, remoteFilesRef, applyLocalActiveRef]);
+
+  // Undo/redo of my own changes only, in the active file.
+  useEffect(() => {
+    const doc = docRef.current;
+    undoRef.current?.destroy();
+    undoRef.current = null;
+    if (!doc || status !== "live") return;
+    const text = doc.getMap<Y.Text>("files").get(activeFile);
+    if (text) undoRef.current = new Y.UndoManager(text, { trackedOrigins: new Set([LOCAL]) });
+  }, [activeFile, status]);
 
   // Other local changes: programmatic edits of the active file, other files, new and deleted files.
   useEffect(() => {
@@ -306,6 +580,7 @@ export function useCollabSync({
     local.set(activeFile, latex);
     doc.transact(() => {
       for (const [path, content] of local) {
+        if (composingRef.current && path === activeFile) continue; // merged at compositionend
         const known = mirror.get(path);
         if (known === content || wasHandled(path, content)) continue;
         let text = files.get(path);
@@ -332,5 +607,59 @@ export function useCollabSync({
   const undo = useCallback(() => undoRef.current?.undo(), []);
   const redo = useCallback(() => undoRef.current?.redo(), []);
 
-  return { status, live: status === "live", peers, applyLocalActive, undo, redo };
+  /** Listen to every change of every file (returns the unsubscribe). */
+  const subscribeText = useCallback((listener: TextChangeListener) => {
+    textListenersRef.current.add(listener);
+    return () => {
+      textListenersRef.current.delete(listener);
+    };
+  }, []);
+
+  /** Called when someone adds, edits, resolves or deletes a comment on this paper. */
+  const subscribeComments = useCallback((listener: () => void) => {
+    commentListenersRef.current.add(listener);
+    return () => {
+      commentListenersRef.current.delete(listener);
+    };
+  }, []);
+
+  /** Pin [start, end) of a file so it follows its text while people type; null when not live. */
+  const anchorRange = useCallback((path: string, start: number, end: number) => {
+    const text = docRef.current?.getMap<Y.Text>("files").get(path);
+    if (!text || !liveRef.current) return null;
+    return {
+      start: JSON.stringify(relativeJson(text, start, 0)),
+      // assoc -1: text typed right after the passage stays outside it.
+      end: JSON.stringify(relativeJson(text, end, -1)),
+    } satisfies CollabAnchor;
+  }, []);
+
+  /** Where a pinned passage is now; null when it cannot be found (not live, or deleted). */
+  const resolveAnchor = useCallback((path: string, anchor: CollabAnchor) => {
+    const doc = docRef.current;
+    const text = doc?.getMap<Y.Text>("files").get(path);
+    if (!doc || !text || !liveRef.current) return null;
+    try {
+      const start = absoluteIndex(doc, text, JSON.parse(anchor.start));
+      const end = absoluteIndex(doc, text, JSON.parse(anchor.end));
+      if (start === null || end === null) return null;
+      return { start, end: Math.max(start, end) };
+    } catch {
+      return null;
+    }
+  }, []);
+
+  return {
+    status,
+    live: status === "live",
+    peers,
+    cursors,
+    applyLocalActive,
+    undo,
+    redo,
+    subscribeText,
+    subscribeComments,
+    anchorRange,
+    resolveAnchor,
+  };
 }

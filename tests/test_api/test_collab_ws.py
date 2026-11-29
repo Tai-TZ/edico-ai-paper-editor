@@ -1,4 +1,4 @@
-"""Live editing (collaboration Phase B): the y-websocket room of a shared paper.
+"""Live editing (collaboration Phases B and C): the y-websocket room of a shared paper, and comments.
 
 Each test client is a real Yjs peer (``pycrdt``) speaking the same protocol as the browser's
 ``y-websocket`` provider, over Starlette's TestClient WebSocket.
@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 import os
 import time
+import uuid
 
 import anyio
 import pytest
@@ -23,11 +24,12 @@ from pycrdt import (
     create_update_message,
     handle_sync_message,
 )
+from sqlalchemy import delete
 from starlette.websockets import WebSocketDisconnect
 
 from src.config import get_settings
 from src.db.engine import get_db, init_db, reset_db_state
-from src.db.models import PaperYDoc, UserTier
+from src.db.models import PaperCollaborator, PaperYDoc, UserTier
 from src.main import app
 from src.services import collab_room, collaboration_service
 from src.services.billing_service import get_or_create_subscription
@@ -383,3 +385,139 @@ async def _until(predicate, timeout=2.0):
     while not predicate():
         assert asyncio.get_running_loop().time() < deadline, "timed out"
         await asyncio.sleep(0.01)
+
+
+# --- comments (Phase C) ---------------------------------------------------------------------------------
+
+
+def _post(api, paper_id, who, **body):
+    return api.post(f"/api/v1/papers/{paper_id}/comments", headers=who["headers"], json=body)
+
+
+def _thread(api, paper_id, who, body="Check this claim"):
+    res = _post(api, paper_id, who, body=body, file="main.tex", anchor_start='{"a":1}', anchor_end='{"a":2}', quote="x")
+    assert res.status_code == 201, res.text
+    return res.json()
+
+
+@pytest.fixture
+def people(api, team):
+    paper_id, people = team
+    invite = api.post(
+        f"/api/v1/papers/{paper_id}/collaborators/invites",
+        headers=people["owner"]["headers"],
+        json={"email": "outsider@uni.edu", "role": "commenter"},
+    ).json()
+    token = invite["dev_invite_url"].rsplit("/", 1)[1]
+    assert api.post(f"/api/v1/invites/{token}/accept", headers=people["outsider"]["headers"]).status_code == 200
+    people["commenter"] = people.pop("outsider")
+    return paper_id, people
+
+
+def test_who_may_read_and_write_comments(api, people):
+    paper_id, p = people
+    # A viewer reads but cannot comment.
+    listed = api.get(f"/api/v1/papers/{paper_id}/comments", headers=p["viewer"]["headers"])
+    assert listed.status_code == 200 and listed.json() == {"comments": [], "can_comment": False}
+    assert _post(api, paper_id, p["viewer"], body="hi", file="main.tex").status_code == 403
+    # A commenter starts a thread; an editor replies.
+    thread = _thread(api, paper_id, p["commenter"])
+    assert thread["author"]["name"] == "outsider" and thread["can_edit"] and thread["can_resolve"]
+    reply = _post(api, paper_id, p["editor"], body="Agreed", parent_id=thread["id"])
+    assert reply.status_code == 201 and reply.json()["file"] == "main.tex"
+    assert _post(api, paper_id, p["editor"], body="x", parent_id=reply.json()["id"]).status_code == 422
+    seen = api.get(f"/api/v1/papers/{paper_id}/comments", headers=p["owner"]["headers"]).json()["comments"]
+    assert [c["body"] for c in seen] == ["Check this claim"] and seen[0]["replies"][0]["body"] == "Agreed"
+    assert seen[0]["can_delete"] and not seen[0]["can_edit"]  # the owner may delete, not rewrite
+    # Only the author edits the text.
+    url = f"/api/v1/papers/{paper_id}/comments/{thread['id']}"
+    assert api.patch(url, headers=p["editor"]["headers"], json={"body": "changed"}).status_code == 403
+    assert api.patch(url, headers=p["commenter"]["headers"], json={"body": "Check it"}).json()["body"] == "Check it"
+    # An editor resolves; a commenter cannot resolve someone else's thread.
+    other = _thread(api, paper_id, p["editor"], "Typo")
+    other_url = f"/api/v1/papers/{paper_id}/comments/{other['id']}"
+    assert api.patch(other_url, headers=p["commenter"]["headers"], json={"resolved": True}).status_code == 403
+    assert api.patch(url, headers=p["editor"]["headers"], json={"resolved": True}).json()["resolved"] is True
+    # The author or the owner deletes; deleting a thread takes its replies with it.
+    assert api.delete(url, headers=p["editor"]["headers"]).status_code == 403
+    assert api.delete(url, headers=p["owner"]["headers"]).status_code == 204
+    left = api.get(f"/api/v1/papers/{paper_id}/comments", headers=p["owner"]["headers"]).json()["comments"]
+    assert [c["body"] for c in left] == ["Typo"]
+
+
+def test_comments_are_private_to_the_paper(api, people):
+    paper_id, p = people
+    thread = _thread(api, paper_id, p["commenter"])
+    stranger = api.post(
+        "/api/v1/auth/register/send-code",
+        json={"name": "s", "email": "stranger@uni.edu", "password": "SecurePass1"},
+    ).json()["dev_verification_code"]
+    body = api.post("/api/v1/auth/register/verify", json={"email": "stranger@uni.edu", "code": stranger}).json()
+    headers = {"Authorization": f"Bearer {body['access_token']}"}
+    assert api.get(f"/api/v1/papers/{paper_id}/comments", headers=headers).status_code == 404
+    url = f"/api/v1/papers/{paper_id}/comments/{thread['id']}"
+    assert api.delete(url, headers=headers).status_code == 404
+    # A comment id from another paper is not found through this one.
+    mine = api.post("/api/v1/papers", headers=headers, json={"name": "Mine", "latex": "x"}).json()
+    assert api.delete(f"/api/v1/papers/{mine['id']}/comments/{thread['id']}", headers=headers).status_code == 404
+
+
+def test_bad_comments_are_refused(api, people):
+    paper_id, p = people
+    assert _post(api, paper_id, p["editor"], body="   ", file="main.tex").status_code == 422
+    assert _post(api, paper_id, p["editor"], body="hi").status_code == 422  # a thread needs a file
+    assert _post(api, paper_id, p["editor"], body="x" * 5001, file="main.tex").status_code == 422
+    assert _post(api, paper_id, p["editor"], body="hi", parent_id=str(uuid.uuid4())).status_code == 404
+
+
+def test_people_editing_live_hear_about_new_comments(api, people):
+    paper_id, p = people
+    with _connect(api, paper_id, p["viewer"]["token"]) as viewer:
+        _join(viewer)
+        _thread(api, paper_id, p["commenter"])
+        assert viewer.receive_bytes() == bytes([collab_room.COMMENTS_CHANGED])
+
+
+def test_a_flood_of_messages_closes_the_socket(api, team, monkeypatch):
+    paper_id, people = team
+    monkeypatch.setattr(collab_room, "RATE_BURST", 5.0)
+    monkeypatch.setattr(collab_room, "RATE_PER_SEC", 0.0)
+    with _connect(api, paper_id, people["editor"]["token"]) as editor:
+        _join(editor)  # two messages
+        empty_update = bytes([YMessageType.SYNC, YSyncMessageType.SYNC_UPDATE, 2, 0, 0])
+        with pytest.raises(WebSocketDisconnect) as info:
+            for _ in range(20):
+                editor.send_bytes(empty_update)
+            editor.receive_bytes()
+        assert info.value.code == collab_room.CLOSE_ROOM_FULL
+
+
+def test_the_room_rechecks_access(api, team, monkeypatch):
+    paper_id, people = team
+    monkeypatch.setattr(collab_room, "RECHECK_SEC", 0.05)
+    with _connect(api, paper_id, people["editor"]["token"]) as editor:
+        _join(editor)
+        # Removed behind the room's back (no route call): the periodic check still closes the socket.
+        with get_db() as db:
+            db.execute(delete(PaperCollaborator).where(PaperCollaborator.user_id == uuid.UUID(people["editor"]["id"])))
+        with pytest.raises(WebSocketDisconnect) as info:
+            for _ in range(20):
+                editor.receive_bytes()
+        assert info.value.code == collab_room.CLOSE_FORBIDDEN
+
+
+def test_an_expired_token_is_closed_by_the_recheck(api, team, monkeypatch):
+    paper_id, people = team
+    monkeypatch.setattr(collab_room, "RECHECK_SEC", 0.05)
+    real_serve = collab_room.CollabRoom.serve
+
+    async def serve_expired(self, websocket, user_id, role, expires_at=None):
+        await real_serve(self, websocket, user_id, role, 1.0)  # expired in 1970
+
+    monkeypatch.setattr(collab_room.CollabRoom, "serve", serve_expired)
+    with _connect(api, paper_id, people["editor"]["token"]) as editor:
+        _join(editor)
+        with pytest.raises(WebSocketDisconnect) as info:
+            for _ in range(20):
+                editor.receive_bytes()
+        assert info.value.code == collab_room.CLOSE_UNAUTHENTICATED

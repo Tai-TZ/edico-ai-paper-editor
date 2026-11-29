@@ -272,6 +272,7 @@ class Paper(Base):
         back_populates="paper", cascade="all, delete-orphan", passive_deletes=True
     )
     ydoc: Mapped[PaperYDoc | None] = relationship(back_populates="paper", passive_deletes=True)
+    comments: Mapped[list[PaperComment]] = relationship(back_populates="paper", passive_deletes=True)
     # Children are removed by the database (ON DELETE CASCADE / SET NULL in the migrations), so
     # deleting a paper never loads its sessions, citations or audit rows first.
     sections: Mapped[list[PaperSection]] = relationship(
@@ -596,3 +597,35 @@ class PaperYDoc(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
 
     paper: Mapped[Paper] = relationship(back_populates="ydoc")
+
+
+class PaperComment(Base):
+    """A comment on a passage of a shared paper; anchors are Yjs relative positions (JSON)."""
+
+    __tablename__ = "paper_comments"
+    __table_args__ = (
+        Index("paper_comments_paper_id_created_at_idx", "paper_id", "created_at"),
+        Index("paper_comments_parent_id_idx", "parent_id"),
+        Index("paper_comments_author_id_idx", "author_id"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    paper_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("papers.id", ondelete="CASCADE"), nullable=False
+    )
+    author_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("paper_comments.id", ondelete="CASCADE")
+    )
+    file_path: Mapped[str] = mapped_column(String(512), nullable=False)
+    anchor_start: Mapped[str | None] = mapped_column(String(512))
+    anchor_end: Mapped[str | None] = mapped_column(String(512))
+    quote: Mapped[str] = mapped_column(String(2000), default="", nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    resolved: Mapped[bool] = mapped_column(default=False, nullable=False)
+    resolved_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+    paper: Mapped[Paper] = relationship(back_populates="comments")
+    author: Mapped[User | None] = relationship()

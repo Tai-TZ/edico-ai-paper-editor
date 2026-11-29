@@ -5,6 +5,7 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   forwardRef,
 } from "react";
 import { useLatestRef } from "@/lib/use-latest-ref";
@@ -22,6 +23,23 @@ import {
   type SelectionAnchor,
 } from "@/lib/editor-selection-anchor";
 import type { SynctexWordHighlight } from "@/lib/synctex-highlight";
+import { markSegments, type EditorMark } from "@/lib/editor-marks";
+
+type MarkRect = {
+  key: string;
+  kind: EditorMark["kind"];
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+  color: string;
+  label?: string;
+};
+
+/** `#rrggbb` with an alpha channel (marks are translucent over the text). */
+function withAlpha(color: string, alpha: string): string {
+  return /^#[0-9a-f]{6}$/i.test(color) ? `${color}${alpha}` : color;
+}
 
 export type LatexCodeEditorHandle = {
   scrollToLine: (line: number, start?: number, end?: number) => void;
@@ -43,6 +61,8 @@ type LatexCodeEditorProps = {
   highlightLine?: number | null;
   synctexHighlight?: SynctexWordHighlight | null;
   inlineSuggestion?: InlineSuggestionInput | null;
+  /** Other people's carets and selections, commented passages. */
+  marks?: EditorMark[];
 };
 
 /** Line-number column; only re-renders when the line count or a highlighted range changes. */
@@ -134,6 +154,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
       highlightLine = null,
       synctexHighlight = null,
       inlineSuggestion = null,
+      marks,
     },
     ref,
   ) {
@@ -155,9 +176,11 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const measureProbeRef = useRef<HTMLSpanElement | null>(null);
 
+    const showingSuggestion = Boolean(suggestionView);
     const publishSelection = useCallback(() => {
       const ta = textareaRef.current;
-      if (!ta || readOnly) {
+      // A read-only role may still select a passage (to comment on it); a suggestion preview may not.
+      if (!ta || showingSuggestion) {
         onSelectionContextChange?.(null);
         return;
       }
@@ -169,7 +192,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
       }
       onSelectionChange?.("");
       onSelectionContextChange?.(null);
-    }, [readOnly, onSelectionChange, onSelectionContextChange]);
+    }, [showingSuggestion, onSelectionChange, onSelectionContextChange]);
 
     const syncScroll = () => {
       const ta = textareaRef.current;
@@ -301,6 +324,53 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
       scrollToLineRef,
     ]);
 
+    const segments = useMemo(
+      () => (marks?.length && !suggestionView ? markSegments(displayLatex, marks) : []),
+      [marks, displayLatex, suggestionView],
+    );
+    const [markRects, setMarkRects] = useState<MarkRect[]>([]);
+    const [layoutTick, setLayoutTick] = useState(0);
+    useLayoutEffect(() => {
+      const onResize = () => setLayoutTick((n) => n + 1);
+      window.addEventListener("resize", onResize);
+      return () => window.removeEventListener("resize", onResize);
+    }, []);
+    useLayoutEffect(() => {
+      const ta = textareaRef.current;
+      if (!ta || !segments.length) {
+        setMarkRects((prev) => (prev.length ? [] : prev));
+        return;
+      }
+      const style = getComputedStyle(ta);
+      const lineHeight = parseFloat(style.lineHeight) || 21.45;
+      const padTop = parseFloat(style.paddingTop) || 0;
+      const padLeft = parseFloat(style.paddingLeft) || 0;
+      const eolWidth = measurePrefixWidth(" ", ta) || 7;
+      const next: MarkRect[] = segments.map((seg) => {
+        const lineText = lines[seg.line] ?? "";
+        const left = padLeft + measurePrefixWidth(lineText.slice(0, seg.colStart), ta);
+        const width =
+          seg.kind === "caret"
+            ? 2
+            : Math.max(
+                2,
+                measurePrefixWidth(lineText.slice(seg.colStart, seg.colEnd), ta) +
+                  (seg.throughEol ? eolWidth : 0),
+              );
+        return {
+          key: seg.key,
+          kind: seg.kind,
+          top: padTop + seg.line * lineHeight,
+          left,
+          width,
+          height: lineHeight,
+          color: seg.color,
+          label: seg.label,
+        };
+      });
+      setMarkRects(next);
+    }, [segments, lines, layoutTick]);
+
     return (
       <div
         className={`latex-editor-shell flex min-h-0 w-full min-w-0 overflow-hidden ${
@@ -345,6 +415,44 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
                 />
               );
             })}
+            {markRects.map((rect) =>
+              rect.kind === "caret" ? (
+                <span
+                  key={rect.key}
+                  className="latex-remote-caret"
+                  style={{
+                    top: rect.top,
+                    left: rect.left,
+                    height: rect.height,
+                    backgroundColor: rect.color,
+                  }}
+                >
+                  {rect.label ? (
+                    <span
+                      className="latex-remote-caret-label"
+                      style={{ backgroundColor: rect.color }}
+                    >
+                      {rect.label}
+                    </span>
+                  ) : null}
+                </span>
+              ) : (
+                <span
+                  key={rect.key}
+                  className={
+                    rect.kind === "comment" ? "latex-mark-comment" : "latex-mark-selection"
+                  }
+                  style={{
+                    top: rect.top,
+                    left: rect.left,
+                    width: rect.width,
+                    height: rect.height,
+                    backgroundColor: withAlpha(rect.color, rect.kind === "comment" ? "2e" : "33"),
+                    borderBottomColor: rect.kind === "comment" ? rect.color : undefined,
+                  }}
+                />
+              ),
+            )}
           </div>
 
           <textarea
