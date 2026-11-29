@@ -28,7 +28,7 @@ copyleft license (weak or strong); see the next section for how each one is used
 <!-- BEGIN:license-summary -->
 | License | Python | Frontend |
 | --- | ---: | ---: |
-| MIT | 41 | 283 |
+| MIT | 42 | 285 |
 | BSD-3-Clause | 16 | 3 |
 | Apache-2.0 | 12 | 4 |
 | ISC | — | 10 |
@@ -49,7 +49,7 @@ copyleft license (weak or strong); see the next section for how each one is used
 | PSF-2.0 | 1 | — |
 | Python-2.0 | — | 1 |
 | Unlicense | — | 1 |
-| **Total** | **87** | **309** |
+| **Total** | **88** | **311** |
 <!-- END:license-summary -->
 
 Bundled assets add: OFL-1.1 (KaTeX fonts, vendored and from the `katex` package), GUST Font License (Latin Modern fonts), LPPL 1.3 / 1.3c (IEEEtran,
@@ -164,6 +164,7 @@ Python 3.11 — the platform of the backend Docker image (`python:3.11-slim`). L
 | pyasn1 | 0.6.4 | BSD-2-Clause | <https://github.com/pyasn1/pyasn1> |
 | pyasn1_modules | 0.4.2 | BSD-2-Clause | <https://github.com/pyasn1/pyasn1-modules> |
 | pycparser | 3.0 | BSD-3-Clause | <https://github.com/eliben/pycparser> |
+| pycrdt | 0.14.13 | MIT | <https://github.com/y-crdt/pycrdt> |
 | pydantic | 2.13.5 | MIT | <https://github.com/pydantic/pydantic> |
 | pydantic-settings | 2.15.0 | MIT | <https://github.com/pydantic/pydantic-settings> |
 | pydantic_core | 2.46.5 | MIT | <https://github.com/pydantic> |
@@ -545,6 +546,8 @@ according to their `package.json`.
 | web-namespaces | 2.0.1 | MIT | <https://github.com/wooorm/web-namespaces> |
 | webpack-virtual-modules | 0.6.2 | MIT | <https://github.com/sysgears/webpack-virtual-modules> |
 | xmlbuilder2 | 4.0.3 | MIT | <https://github.com/oozcitak/xmlbuilder2> |
+| y-protocols | 1.0.7 | MIT | <https://github.com/yjs/y-protocols> |
+| y-websocket | 3.1.0 | MIT | <https://github.com/yjs/y-websocket> |
 | yallist | 3.1.1 | ISC | <https://github.com/isaacs/yallist> |
 | yjs | 13.6.33 | MIT | <https://github.com/yjs/yjs> |
 | zod | 4.6.5 | MIT | <https://github.com/colinhacks/zod> |

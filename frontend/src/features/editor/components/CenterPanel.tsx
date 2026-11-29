@@ -1,3 +1,5 @@
+import { CollabPresence } from "@/components/editor/collab-presence";
+import type { CollabPeer, CollabStatus } from "../state/useCollabSync";
 import { memo, useMemo } from "react";
 import type React from "react";
 import { FileOutput, FileText, GraduationCap, Redo2, Share2, Undo2, Wrench } from "lucide-react";
@@ -38,6 +40,8 @@ export const CenterPanel = memo(function CenterPanel({
   onQuickEditSelection,
   onCiteSelection,
   readOnlyRole = null,
+  collabStatus = "off",
+  collabPeers = [],
   onDismissSelectionToolbar,
   onQuickEditRequest,
   messages,
@@ -103,6 +107,8 @@ export const CenterPanel = memo(function CenterPanel({
   onCiteSelection?: () => void;
   /** Set for a viewer or commenter on a shared paper: the text is read-only, no edits are offered. */
   readOnlyRole?: "commenter" | "viewer" | null;
+  collabStatus?: CollabStatus;
+  collabPeers?: CollabPeer[];
   onDismissSelectionToolbar?: () => void;
   onQuickEditRequest?: (payload: {
     context: EditorSelectionContext;
@@ -197,6 +203,7 @@ export const CenterPanel = memo(function CenterPanel({
             ) : null}
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <CollabPresence status={collabStatus} peers={collabPeers} />
             <div className="editor-toolbar-actions flex">
               {onExport ? (
                 <button
