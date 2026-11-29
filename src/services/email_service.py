@@ -11,6 +11,11 @@ from src.config import Settings, get_settings
 logger = logging.getLogger(__name__)
 
 
+def _log_safe(value: str) -> str:
+    """User-supplied text (an invited address, a subject) on one log line: no forged entries."""
+    return str(value).replace("\r", " ").replace("\n", " ")[:300]
+
+
 def _smtp_settings() -> Settings:
     """Read SMTP settings on each send so .env edits apply without restarting the server."""
     return Settings()
@@ -74,10 +79,10 @@ def _dispatch_smtp(*, subject: str, to_email: str, plain_body: str, html_body: s
                 if user and password:
                     server.login(user, password)
                 server.send_message(msg)
-        logger.info("SMTP email sent to %s (subject: %s)", to_email, subject)
+        logger.info("SMTP email sent to %s (subject: %s)", _log_safe(to_email), _log_safe(subject))
         return EmailDeliveryResult(ok=True, delivered_via_smtp=True)
     except OSError as exc:
-        logger.exception("Failed to send email to %s", to_email)
+        logger.exception("Failed to send email to %s", _log_safe(to_email))
         return EmailDeliveryResult(ok=False, error=_smtp_auth_error_message(exc))
 
 
@@ -100,7 +105,7 @@ def _deliver_auth_email(
         )
 
     if _dev_email_echo_allowed():
-        logger.info("[auth] Dev %s for %s: %s", dev_log_label, to_email, dev_log_value)
+        logger.info("[auth] Dev %s for %s: %s", dev_log_label, _log_safe(to_email), _log_safe(dev_log_value))
         return EmailDeliveryResult(ok=True, dev_echo=True)
 
     return EmailDeliveryResult(ok=False, error="Email delivery is not configured.")

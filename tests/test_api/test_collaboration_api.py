@@ -6,6 +6,7 @@ invite e-mail is echoed in the test environment, so its link comes back as ``dev
 
 from __future__ import annotations
 
+import contextlib
 import os
 import uuid
 
@@ -45,10 +46,8 @@ def collab_db(monkeypatch):
 
     sessions_mod._store = None
     if os.path.exists(db_path):
-        try:
+        with contextlib.suppress(OSError):
             os.remove(db_path)
-        except OSError:
-            pass
 
 
 async def _user(client, email: str) -> tuple[str, dict[str, str]]:
@@ -139,10 +138,14 @@ async def test_invite_needs_the_invited_address_and_is_single_use(client, collab
         assert stored.email == "i@uni.edu" and stored.token_hash != token  # only the hash is stored
     details = (await client.get(f"/api/v1/invites/{token}", headers=stranger)).json()
     assert details["email_matches"] is False and details["paper_title"] == "Shared paper"
-    assert (await client.post(f"/api/v1/invites/{token}/accept", headers=stranger)).status_code == 403
-    assert (await client.post(f"/api/v1/invites/{token}/accept", headers=invitee)).status_code == 200
-    assert (await client.post(f"/api/v1/invites/{token}/accept", headers=invitee)).status_code == 410
-    assert (await client.post("/api/v1/invites/not-a-token/accept", headers=invitee)).status_code == 404
+    res_1 = await client.post(f"/api/v1/invites/{token}/accept", headers=stranger)
+    assert res_1.status_code == 403
+    res_2 = await client.post(f"/api/v1/invites/{token}/accept", headers=invitee)
+    assert res_2.status_code == 200
+    res_3 = await client.post(f"/api/v1/invites/{token}/accept", headers=invitee)
+    assert res_3.status_code == 410
+    res_4 = await client.post("/api/v1/invites/not-a-token/accept", headers=invitee)
+    assert res_4.status_code == 404
 
 
 @pytest.mark.asyncio
@@ -151,22 +154,26 @@ async def test_invite_rules(client, collab_db):
     _e, editor = await _user(client, "ed@uni.edu")
     paper_id = await _paper(client, owner)
     url = f"/api/v1/papers/{paper_id}/collaborators/invites"
-    assert (await client.post(url, headers=owner, json={"email": "own@uni.edu"})).json()[
-        "detail"
-    ] == "cannot_invite_owner"
-    assert (await client.post(url, headers=owner, json={"email": "not-an-email"})).status_code == 422
-    assert (await client.post(url, headers=owner, json={"email": "a@b.c", "role": "owner"})).status_code == 422
+    res_5 = await client.post(url, headers=owner, json={"email": "own@uni.edu"})
+    assert res_5.json()["detail"] == "cannot_invite_owner"
+    res_6 = await client.post(url, headers=owner, json={"email": "not-an-email"})
+    assert res_6.status_code == 422
+    res_7 = await client.post(url, headers=owner, json={"email": "a@b.c", "role": "owner"})
+    assert res_7.status_code == 422
     await _invite_and_accept(client, owner, paper_id, "ed@uni.edu", "editor", editor)
     again = await client.post(url, headers=owner, json={"email": "ed@uni.edu"})
     assert again.status_code == 409 and again.json()["detail"] == "already_collaborator"
     # An editor cannot invite: managing people is the owner's.
-    assert (await client.post(url, headers=editor, json={"email": "x@uni.edu"})).status_code == 403
+    res_8 = await client.post(url, headers=editor, json={"email": "x@uni.edu"})
+    assert res_8.status_code == 403
     # Free plan: 2 collaborators (the editor + one pending invite), then the limit.
-    assert (await client.post(url, headers=owner, json={"email": "p1@uni.edu"})).status_code == 201
+    res_9 = await client.post(url, headers=owner, json={"email": "p1@uni.edu"})
+    assert res_9.status_code == 201
     limited = await client.post(url, headers=owner, json={"email": "p2@uni.edu"})
     assert limited.status_code == 402 and limited.json()["detail"] == "collaborator_limit"
     # Re-inviting the same pending address replaces its invite instead of taking a seat.
-    assert (await client.post(url, headers=owner, json={"email": "p1@uni.edu"})).status_code == 201
+    res_10 = await client.post(url, headers=owner, json={"email": "p1@uni.edu"})
+    assert res_10.status_code == 201
 
 
 @pytest.mark.asyncio
@@ -176,19 +183,24 @@ async def test_role_change_removal_and_leaving(client, team):
     editor_id = people["editor"][0]
     viewer_id = people["viewer"][0]
     base = f"/api/v1/papers/{paper_id}/collaborators"
-    assert (
-        await client.patch(f"{base}/{editor_id}", headers=people["editor"][1], json={"role": "viewer"})
-    ).status_code == 403
-    assert (await client.patch(f"{base}/{editor_id}", headers=owner, json={"role": "viewer"})).status_code == 204
+    res_101 = await client.patch(f"{base}/{editor_id}", headers=people["editor"][1], json={"role": "viewer"})
+    assert res_101.status_code == 403
+    res_11 = await client.patch(f"{base}/{editor_id}", headers=owner, json={"role": "viewer"})
+    assert res_11.status_code == 204
     # The demoted editor can no longer write.
     write = await client.patch(f"/api/v1/papers/{paper_id}", headers=people["editor"][1], json={"latex": "x"})
     assert write.status_code == 403
     # A viewer cannot remove someone else, but can leave.
-    assert (await client.delete(f"{base}/{editor_id}", headers=people["viewer"][1])).status_code == 403
-    assert (await client.delete(f"{base}/{viewer_id}", headers=people["viewer"][1])).status_code == 204
-    assert (await client.get(f"/api/v1/papers/{paper_id}", headers=people["viewer"][1])).status_code == 404
-    assert (await client.delete(f"{base}/{editor_id}", headers=owner)).status_code == 204
-    assert (await client.delete(f"{base}/{editor_id}", headers=owner)).status_code == 404
+    res_12 = await client.delete(f"{base}/{editor_id}", headers=people["viewer"][1])
+    assert res_12.status_code == 403
+    res_13 = await client.delete(f"{base}/{viewer_id}", headers=people["viewer"][1])
+    assert res_13.status_code == 204
+    res_14 = await client.get(f"/api/v1/papers/{paper_id}", headers=people["viewer"][1])
+    assert res_14.status_code == 404
+    res_15 = await client.delete(f"{base}/{editor_id}", headers=owner)
+    assert res_15.status_code == 204
+    res_16 = await client.delete(f"{base}/{editor_id}", headers=owner)
+    assert res_16.status_code == 404
 
 
 # --- permission matrix ------------------------------------------------------------------------------
@@ -271,7 +283,8 @@ async def test_commenter_and_viewer_cannot_write_through_session_store(client, t
         f"/api/v1/sessions/{paper_id}", headers=people["editor"][1], json={"latex_content": "BY EDITOR"}
     )
     assert ok.status_code == 200
-    assert (await client.get(f"/api/v1/papers/{paper_id}", headers=people["owner"][1])).json()["latex"] == "BY EDITOR"
+    res_17 = await client.get(f"/api/v1/papers/{paper_id}", headers=people["owner"][1])
+    assert res_17.json()["latex"] == "BY EDITOR"
 
 
 # --- lists, chat and version lock -------------------------------------------------------------------
@@ -282,7 +295,8 @@ async def test_shared_papers_are_listed_with_role_and_owner(client, team):
     paper_id, people = team
     listed = (await client.get("/api/v1/papers", headers=people["commenter"][1])).json()
     assert [(p["id"], p["role"], p["owner_name"]) for p in listed] == [(paper_id, "commenter", "Owner")]
-    assert (await client.get("/api/v1/papers", headers=people["outsider"][1])).json() == []
+    res_18 = await client.get("/api/v1/papers", headers=people["outsider"][1])
+    assert res_18.json() == []
 
 
 @pytest.mark.asyncio
@@ -291,18 +305,15 @@ async def test_chat_threads_are_private_per_person(client, team):
     url = f"/api/v1/papers/{paper_id}"
     owner_chat = [{"id": "o", "messages": []}]
     commenter_chat = [{"id": "c", "messages": []}]
-    assert (
-        await client.patch(url, headers=people["owner"][1], json={"metadata": {"chat_threads": owner_chat}})
-    ).status_code == 200
+    res_102 = await client.patch(url, headers=people["owner"][1], json={"metadata": {"chat_threads": owner_chat}})
+    assert res_102.status_code == 200
     res = await client.patch(url, headers=people["commenter"][1], json={"metadata": {"chat_threads": commenter_chat}})
     assert res.status_code == 200
-    assert (
-        await client.patch(url, headers=people["viewer"][1], json={"metadata": {"chat_threads": []}})
-    ).status_code == 403
+    res_103 = await client.patch(url, headers=people["viewer"][1], json={"metadata": {"chat_threads": []}})
+    assert res_103.status_code == 403
     # A commenter may save only their chat, nothing else.
-    assert (
-        await client.patch(url, headers=people["commenter"][1], json={"metadata": {"compiler": "xelatex"}})
-    ).status_code == 403
+    res_104 = await client.patch(url, headers=people["commenter"][1], json={"metadata": {"compiler": "xelatex"}})
+    assert res_104.status_code == 403
     owner_md = (await client.get(url, headers=people["owner"][1])).json()["metadata"]
     commenter_md = (await client.get(url, headers=people["commenter"][1])).json()["metadata"]
     editor_md = (await client.get(url, headers=people["editor"][1])).json()["metadata"]
@@ -335,15 +346,18 @@ async def test_stale_save_of_a_shared_paper_is_a_409(client, team):
     fresh = await client.patch(url, headers=people["editor"][1], json={"latex": "editor's", "expected_version": 1})
     assert fresh.status_code == 200 and fresh.json()["version"] == 2
     # Metadata-only saves never conflict, and saves without a version keep working (single-author clients).
-    assert (
-        await client.patch(url, headers=people["editor"][1], json={"metadata": {"x": 1}, "expected_version": 0})
-    ).status_code == 200
-    assert (await client.patch(url, headers=people["owner"][1], json={"latex": "v3"})).json()["version"] == 3
+    res_105 = await client.patch(url, headers=people["editor"][1], json={"metadata": {"x": 1}, "expected_version": 0})
+    assert res_105.status_code == 200
+    res_19 = await client.patch(url, headers=people["owner"][1], json={"latex": "v3"})
+    assert res_19.json()["version"] == 3
 
 
 @pytest.mark.asyncio
 async def test_unknown_paper_and_bad_ids(client, collab_db):
     _o, owner = await _user(client, "solo@uni.edu")
-    assert (await client.get(f"/api/v1/papers/{uuid.uuid4()}", headers=owner)).status_code == 404
-    assert (await client.get("/api/v1/papers/not-a-uuid", headers=owner)).status_code == 400
-    assert (await client.get(f"/api/v1/papers/{uuid.uuid4()}/collaborators", headers=owner)).status_code == 404
+    res_20 = await client.get(f"/api/v1/papers/{uuid.uuid4()}", headers=owner)
+    assert res_20.status_code == 404
+    res_21 = await client.get("/api/v1/papers/not-a-uuid", headers=owner)
+    assert res_21.status_code == 400
+    res_22 = await client.get(f"/api/v1/papers/{uuid.uuid4()}/collaborators", headers=owner)
+    assert res_22.status_code == 404
