@@ -26,6 +26,8 @@ import {
 } from "@/lib/project-store";
 import { ReferencesPanel } from "@/components/editor/references-panel";
 import { AddReferencePanel } from "@/components/editor/add-reference-panel";
+import { ResearchPanel } from "@/components/editor/research-panel";
+import { researchCopy } from "@/lib/research-i18n";
 import { SourceExportSection } from "@/components/editor/source-export-section";
 import { collectPreflightBibContent } from "@/lib/preflight-panel";
 import type { LogicAuditMode, LogicAuditScope } from "@/lib/logic-audit";
@@ -53,6 +55,7 @@ export const ToolsPanel = memo(function ToolsPanel({
   onInsertStructureSkeleton,
   onInsertBibliography,
   onAddBibEntry,
+  onReplaceBibEntry,
   projectFiles = [],
   projectAssets = [],
   projectName = "",
@@ -102,6 +105,7 @@ export const ToolsPanel = memo(function ToolsPanel({
   onInsertStructureSkeleton?: (suggestion: StructureSuggestion) => void;
   onInsertBibliography?: (block: string, styleLabel: string) => boolean;
   onAddBibEntry?: (path: string, entry: string, key: string) => boolean;
+  onReplaceBibEntry?: (path: string, key: string, entry: string) => boolean;
   projectFiles?: ProjectFile[];
   projectAssets?: ProjectAsset[];
   projectName?: string;
@@ -208,6 +212,7 @@ export const ToolsPanel = memo(function ToolsPanel({
               { id: "structure" as const, label: t.tools.structure },
               { id: "logic" as const, label: t.tools.logicAudit },
               { id: "citations" as const, label: t.tools.citations },
+              { id: "research" as const, label: researchCopy(locale).tab },
               { id: "peerReview" as const, label: peerReviewCopy(locale).tab },
               { id: "preflight" as const, label: preflightCopy(locale).tab },
               { id: "versions" as const, label: t.tools.versions },
@@ -406,6 +411,14 @@ export const ToolsPanel = memo(function ToolsPanel({
               onInsertBibliography={onInsertBibliography}
             />
           </div>
+        ) : tab === "research" ? (
+          <ResearchPanel
+            projectId={projectId}
+            projectFiles={projectFiles}
+            mainFile={mainFile}
+            onAddBibEntry={onAddBibEntry}
+            onReplaceBibEntry={onReplaceBibEntry}
+          />
         ) : tab === "preflight" ? (
           <div className="tools-section">
             <h2 className="tools-section-title">{preflightCopy(locale).tab}</h2>

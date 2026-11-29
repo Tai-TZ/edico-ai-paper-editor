@@ -1,0 +1,216 @@
+import { resolveApiBase } from "./base-url";
+import { mapApiHttpErrorFromResponse } from "./api-errors";
+import { getAccessToken, logoutUser } from "@/lib/auth-store";
+import type { UiLanguage } from "@/lib/locale-store";
+
+const API_BASE = resolveApiBase();
+
+// --- shapes (mirror src/models/research_schemas.py) ----------------------------------------------
+
+export type ResearchWork = {
+  id: string;
+  title: string;
+  year: number | null;
+  authors: string[];
+  author_count: number;
+  venue: string;
+  venue_id: string;
+  venue_type: string;
+  venue_is_oa: boolean;
+  venue_in_doaj: boolean;
+  doi: string;
+  arxiv_id: string;
+  type: string;
+  cited_by_count: number;
+  is_retracted: boolean;
+  oa_url: string;
+  url: string;
+  topics: string[];
+  abstract_snippet: string;
+};
+
+export type OverlapLevel = "high" | "moderate" | "low";
+
+export type RelatedWork = ResearchWork & {
+  similarity: number;
+  overlap: OverlapLevel;
+  shared_terms: string[];
+  has_abstract: boolean;
+  in_bib_key: string;
+  same_title: boolean;
+};
+
+export type ResearchRelatedResponse = {
+  manuscript: { title: string; has_abstract: boolean; keywords: string[] };
+  query: string;
+  total: number;
+  works: RelatedWork[];
+  venues: { name: string; count: number; is_oa: boolean; in_doaj: boolean }[];
+  years: { year: number; count: number }[];
+  key_terms: string[];
+};
+
+export type PairLevel = "rare" | "emerging" | "common";
+
+export type ResearchLandscapeResponse = {
+  terms: {
+    term: string;
+    total: number;
+    trend: number | null;
+    series: { year: number; count: number }[];
+  }[];
+  pairs: {
+    a: string;
+    b: string;
+    count: number;
+    share: number;
+    level: PairLevel;
+    examples: { id: string; title: string; year: number | null; url: string; doi: string }[];
+  }[];
+  current_year: number;
+};
+
+export type ReferenceStatus = "found" | "not_found" | "no_identifier" | "not_checked";
+
+export type ReferenceHealthEntry = {
+  key: string;
+  title: string;
+  year: number | null;
+  status: ReferenceStatus;
+  is_retracted: boolean;
+  cited_by_count: number | null;
+  openalex_id: string;
+  oa_url: string;
+  published_version: { doi: string; venue: string; year: number | null } | null;
+  matched_by: "doi" | "title" | "";
+  /** DOI OpenAlex has for an entry matched by its title (the .bib entry has none). */
+  doi_suggestion: string;
+};
+
+export type SuggestedWork = ResearchWork & { shared_by: number };
+
+export type ResearchReferencesResponse = {
+  total: number;
+  checked: number;
+  found: number;
+  retracted: number;
+  published_versions: number;
+  age: {
+    with_year: number;
+    median_year: number | null;
+    newest: number | null;
+    oldest: number | null;
+    recent_share: number;
+    old_share: number;
+  };
+  entries: ReferenceHealthEntry[];
+  foundational: SuggestedWork[];
+  building_on: SuggestedWork[];
+};
+
+/** Error codes the research endpoints answer with, shown with their own copy. */
+export const RESEARCH_ERROR_CODES = [
+  "no_title_or_abstract",
+  "no_bib_entries",
+  "openalex_unavailable",
+  "openalex_rate_limited",
+  "research_rate_limited",
+] as const;
+
+export type ResearchErrorCode = (typeof RESEARCH_ERROR_CODES)[number];
+
+export class ResearchError extends Error {
+  constructor(readonly code: ResearchErrorCode) {
+    super(code);
+    this.name = "ResearchError";
+  }
+}
+
+export function isResearchErrorCode(value: unknown): value is ResearchErrorCode {
+  return typeof value === "string" && (RESEARCH_ERROR_CODES as readonly string[]).includes(value);
+}
+
+async function postResearch<T>(
+  path: "related" | "landscape" | "references",
+  body: Record<string, unknown>,
+  locale: UiLanguage | undefined,
+  signal: AbortSignal | undefined,
+): Promise<T> {
+  const token = getAccessToken();
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/research/${path}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(body),
+      signal,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    throw new Error("NETWORK_ERROR", { cause: error });
+  }
+  if (res.status === 401) logoutUser();
+  if (!res.ok) {
+    const detail = await res
+      .clone()
+      .json()
+      .then((data: { detail?: unknown }) => data?.detail)
+      .catch(() => undefined);
+    if (isResearchErrorCode(detail)) throw new ResearchError(detail);
+    throw new Error(await mapApiHttpErrorFromResponse(res, locale));
+  }
+  return (await res.json()) as T;
+}
+
+type Common = { locale?: UiLanguage; signal?: AbortSignal; fromYear?: number | null };
+
+/** Closest published work to the manuscript (title / abstract / keywords), with overlap scores. */
+export function findRelatedWork({
+  latexContent,
+  bibContent,
+  query = "",
+  fromYear = null,
+  limit = 25,
+  locale,
+  signal,
+}: Common & {
+  latexContent: string;
+  bibContent: string;
+  query?: string;
+  limit?: number;
+}): Promise<ResearchRelatedResponse> {
+  return postResearch(
+    "related",
+    {
+      latex_content: latexContent,
+      bib_content: bibContent,
+      query,
+      from_year: fromYear,
+      limit,
+    },
+    locale,
+    signal,
+  );
+}
+
+/** Volume and trend of each topic, and how many works combine each pair. */
+export function exploreTopicLandscape({
+  terms,
+  fromYear = null,
+  locale,
+  signal,
+}: Common & { terms: string[] }): Promise<ResearchLandscapeResponse> {
+  return postResearch("landscape", { terms, from_year: fromYear }, locale, signal);
+}
+
+/** Retractions, preprints now published, and related works your references share. */
+export function checkReferenceHealth({
+  bibContent,
+  locale,
+  signal,
+}: Common & { bibContent: string }): Promise<ResearchReferencesResponse> {
+  return postResearch("references", { bib_content: bibContent }, locale, signal);
+}

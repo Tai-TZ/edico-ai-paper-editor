@@ -107,6 +107,7 @@ Luồng chính qua **SSE streaming** (`POST /api/v1/chat/stream`). Sync `POST /c
 | Logic Audit Quick/Deep panel | `logic-audit-panel`, `logic_audit/runner.py` |
 | Publication score gate (pre-export) | `paper-score.ts`, `useEditorTools` |
 | Citation verify panel | Tools tab |
+| Research (liên quan + mức trùng, khoảng trống chủ đề, sức khỏe tài liệu) | `research-panel.tsx`, `research_routes.py` |
 | Overleaf ZIP import | `overleaf-import.ts` |
 | Mobile layout (files / editor / chat tabs) | `Mobile*` components |
 | Auto-save + coalesced PATCH | `useEditorProject` |
@@ -274,7 +275,7 @@ Prisma schema (`prisma/schema.prisma`) là source of truth cho migrations; SQLAl
 | SMTP | Email verification, password reset | ✅ (production) |
 | Google OAuth | SSO | ✅ |
 | Inngest | Chat pipeline observability | Optional |
-| OpenAlex | Verify fallback + abstract cho L4 relevance (`citations/openalex.py`) | ✅ |
+| OpenAlex | Verify fallback + abstract cho L4 relevance (`citations/openalex.py`); tab Research (`services/research/`, `POST /research/{related,landscape,references}`, cache 6h, `OPENALEX_API_KEY` tùy chọn) | ✅ |
 | LangSmith | Tracing | Optional (`.env`) |
 
 Citation verifier: arXiv → CrossRef → Semantic Scholar → OpenAlex (fallback) (`src/services/citations/verifier.py`); so tiêu đề bằng rapidfuzz sau khi chuẩn hoá LaTeX (`title_match.py`); 6 entry chạy song song trên một HTTP client, cache 6h cho kết quả tìm thấy, quá 120s trả `unverified`.

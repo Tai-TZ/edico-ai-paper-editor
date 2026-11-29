@@ -53,6 +53,7 @@ Edico là nền tảng **Assisted Editing** — AI đóng vai biên tập viên 
 | **Citation** | Thêm tài liệu từ DOI / arXiv ID (`POST /citations/lookup`): BibTeX từ bản ghi gốc, khóa không trùng, báo DOI đã có, thêm vào `.bib` qua diff | ✅ 28/11/2026 |
 | **Preflight** | Nhóm `writing.*`: từ viết tắt chưa định nghĩa / dùng trước khi định nghĩa / định nghĩa lại (info, tôn trọng abstract và thứ tự `\input`) | ✅ 28/11/2026 |
 | **Export** | Tải mã nguồn `.zip` (tex, bib, hình) với tùy chọn xóa comment kiểu arXiv, trong Tools → Project Info | ✅ 28/11/2026 |
+| **Research** | Tab Tools → Research (OpenAlex, không LLM): nghiên cứu liên quan + mức trùng với abstract (TF-IDF, kèm thuật ngữ chung) + nơi công bố; khoảng trống chủ đề (số bài, xu hướng 3 năm, cặp chủ đề hiếm khi kết hợp); sức khỏe tài liệu (bài bị rút, preprint đã có bản công bố → thay qua diff, tìm DOI theo tiêu đề, độ mới, bài nền tảng và bài mới chưa trích dẫn) | ✅ 29/11/2026 |
 
 ### ⚠️ Còn thiếu / partial (P2+)
 
@@ -340,6 +341,8 @@ gantt
 
 Đã xong (16/06): Peer-Review Response Agent, DOCX/PDF import, OpenAlex + Citation L4, journal templates (Springer/Elsevier), AI Contribution Report.
 
+Đã xong (29/11): tab Research — tìm nghiên cứu liên quan và mức trùng đề tài, khoảng trống chủ đề, sức khỏe tài liệu tham khảo (retraction, bản công bố của preprint, DOI còn thiếu, bài nền tảng/bài mới chưa trích dẫn). Chỉ gọi `api.openalex.org`, cache 6h, giới hạn 30 lượt/10 phút mỗi người; đặt `OPENALEX_API_KEY` để không dùng chung hạn mức miễn phí theo IP.
+
 Đã xong (28/11, đợt 2): thêm tài liệu từ DOI/arXiv, kiểm tra từ viết tắt, xuất mã nguồn ZIP cho arXiv; diff inline không còn vẽ edit của file khác lên file đang mở.
 
 Đã xong (28/11): Citation reformat IEEE / APA 7 / Vancouver + DataCite fallback; Preflight v2 (page limit từ PDF, metadata PDF, DOI sai định dạng, CONSORT/PRISMA/ARRIVE, mục trong Export, hồ sơ lưu theo paper); khung section trống cho gợi ý "missing"; parser: natbib viết hoa (`\Citep`, `\Citet`), tiêu đề section có brace, section cuối không còn nuốt bibliography.
@@ -351,6 +354,7 @@ gantt
 5. **Preflight — còn lại**: DOI resolve thật qua network (hiện chỉ kiểm cú pháp; verify citations đã có DataCite); thêm chuẩn báo cáo khác (STROBE, CARE, TRIPOD)  
 6. **Citation** — sentence case cho tiêu đề APA/Vancouver (cần phân biệt danh từ riêng)
 7. **Export arXiv** — kèm file `.bbl` từ lần compile (compile hiện chỉ trả PDF + SyncTeX)
+8. **Research — tiếp theo**: so khớp ngữ nghĩa (embedding) cho mức trùng thay vì chỉ từ vựng; lưu kết quả Research theo paper; cảnh báo bài bị rút ngay trong Preflight (cần network, hiện Preflight thuần offline)
 
 ---
 
