@@ -902,6 +902,8 @@ export function EditorWorkspace() {
             preflightLoading={preflight.loading}
             preflightError={preflight.error}
             onRunPreflight={preflight.runPreflight}
+            projectFiles={project.projectFiles}
+            mainFile={project.mainFile}
             {...tools.exportDialogProps}
           />
           <EditorOnboardingDialog open={onboardingOpen} onOpenChange={setOnboardingOpen} />

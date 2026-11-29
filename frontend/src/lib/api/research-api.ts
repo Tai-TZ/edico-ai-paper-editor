@@ -108,6 +108,37 @@ export type ResearchReferencesResponse = {
   building_on: SuggestedWork[];
 };
 
+export type GateStatus =
+  | "ok"
+  | "retracted"
+  | "missing_entry"
+  | "not_found"
+  | "id_mismatch"
+  | "title_differs"
+  | "unverified";
+
+export type ReferenceGateItem = {
+  key: string;
+  title: string;
+  status: GateStatus;
+  severity: "blocker" | "warning" | "ok";
+  doi: string;
+  /** The registry record's title: for a mismatch, the paper the DOI really is. */
+  found_title: string;
+  sources: string[];
+};
+
+export type ReferenceGateResponse = {
+  cited: number;
+  truncated: boolean;
+  ok: number;
+  blockers: number;
+  warnings: number;
+  /** False when OpenAlex could not be reached: retractions are unknown, not absent. */
+  retraction_checked: boolean;
+  items: ReferenceGateItem[];
+};
+
 /** Error codes the research endpoints answer with, shown with their own copy. */
 export const RESEARCH_ERROR_CODES = [
   "no_title_or_abstract",
@@ -131,7 +162,7 @@ export function isResearchErrorCode(value: unknown): value is ResearchErrorCode 
 }
 
 async function postResearch<T>(
-  path: "related" | "landscape" | "references",
+  path: "related" | "landscape" | "references" | "reference-gate",
   body: Record<string, unknown>,
   locale: UiLanguage | undefined,
   signal: AbortSignal | undefined,
@@ -213,4 +244,19 @@ export function checkReferenceHealth({
   signal,
 }: Common & { bibContent: string }): Promise<ResearchReferencesResponse> {
   return postResearch("references", { bib_content: bibContent }, locale, signal);
+}
+
+/** Before export: every cited key is in the .bib, exists in a registry, and is not retracted. */
+export function checkReferenceGate({
+  latexContent,
+  bibContent,
+  locale,
+  signal,
+}: Common & { latexContent: string; bibContent: string }): Promise<ReferenceGateResponse> {
+  return postResearch(
+    "reference-gate",
+    { latex_content: latexContent, bib_content: bibContent },
+    locale,
+    signal,
+  );
 }

@@ -151,3 +151,36 @@ async def test_rate_limited_per_user(client, research_db, fake_openalex, monkeyp
         assert (await client.post("/api/v1/research/related", headers=headers, json={"query": "g"})).status_code == 200
     res = await client.post("/api/v1/research/related", headers=headers, json={"query": "g"})
     assert res.status_code == 429
+
+
+@pytest.mark.asyncio
+async def test_reference_gate_endpoint(client, research_db, monkeypatch):
+    from src.services.research import reference_gate as gate
+
+    async def fake_verify(entries, **_kwargs):
+        return [{"key": e["key"], "status": "verified", "layers": ["crossref"], "metadata": {}} for e in entries]
+
+    async def fake_query(params, *, client=None):
+        return WorksPage(count=0)
+
+    monkeypatch.setattr(gate, "verify_citations", fake_verify)
+    monkeypatch.setattr(gate, "query_works", fake_query)
+    assert (await client.post("/api/v1/research/reference-gate", json={})).status_code == 401
+    headers = await _headers(client)
+    res = await client.post(
+        "/api/v1/research/reference-gate",
+        headers=headers,
+        json={"latex_content": "\\cite{a,missing}", "bib_content": "@article{a, title={T}, doi={10.1000/a}}"},
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert (body["cited"], body["ok"], body["blockers"], body["retraction_checked"]) == (2, 1, 1, True)
+    assert body["items"][0] == {
+        "key": "missing",
+        "title": "",
+        "status": "missing_entry",
+        "severity": "blocker",
+        "doi": "",
+        "found_title": "",
+        "sources": [],
+    }

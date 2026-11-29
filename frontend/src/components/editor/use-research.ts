@@ -87,6 +87,7 @@ export function useAddWorkToBib(
         if (!found.found) return set({ status: "error", message: t.lookupFailed });
         if (found.duplicate_key)
           return set({ status: "done", message: t.duplicate(found.duplicate_key) });
+        if (found.is_retracted) return set({ status: "error", message: t.retractedWarning });
         if (onAddBibEntry(targetBib, found.bibtex, found.key))
           return set({ status: "done", message: t.proposed });
         set({ status: "error", message: t.lookupFailed });

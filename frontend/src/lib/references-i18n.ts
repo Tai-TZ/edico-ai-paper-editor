@@ -37,6 +37,8 @@ export type ReferencesCopy = {
     unavailable: string;
     duplicate: (key: string) => string;
     addTo: (file: string) => string;
+    retracted: string;
+    addRetracted: (file: string) => string;
     noBibFile: string;
     copyBibtex: string;
     copyCite: string;
@@ -85,6 +87,9 @@ const EN: ReferencesCopy = {
     unavailable: "The registry did not answer. Try again in a moment.",
     duplicate: (key) => `Already in your bibliography as ${key}.`,
     addTo: (file) => `Add to ${file}`,
+    retracted:
+      "Retracted: OpenAlex (Retraction Watch) marks this work as retracted. Cite it only to discuss the retraction, and say so in the text.",
+    addRetracted: (file) => `Add to ${file} anyway`,
     noBibFile: "This project has no .bib file. Copy the entry into a new refs.bib.",
     copyBibtex: "Copy BibTeX",
     copyCite: "Copy \\cite",
@@ -133,6 +138,9 @@ const VI: ReferencesCopy = {
     unavailable: "Cơ sở dữ liệu chưa phản hồi. Hãy thử lại sau ít phút.",
     duplicate: (key) => `Đã có trong danh mục với khóa ${key}.`,
     addTo: (file) => `Thêm vào ${file}`,
+    retracted:
+      "Đã bị rút: OpenAlex (Retraction Watch) đánh dấu công trình này đã bị rút. Chỉ trích dẫn khi bàn về việc bị rút, và ghi rõ điều đó trong bài.",
+    addRetracted: (file) => `Vẫn thêm vào ${file}`,
     noBibFile: "Dự án chưa có file .bib. Hãy sao chép mục này vào một file refs.bib mới.",
     copyBibtex: "Sao chép BibTeX",
     copyCite: "Sao chép \\cite",

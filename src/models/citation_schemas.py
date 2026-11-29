@@ -139,3 +139,5 @@ class CitationLookupResponse(BaseModel):
     container: str = ""  # journal / proceedings / publisher, for display
     # Cite key of an entry already in the bibliography with the same DOI / arXiv ID.
     duplicate_key: str = ""
+    # OpenAlex (Retraction Watch) says the work was retracted; None when that could not be checked.
+    is_retracted: bool | None = None

@@ -170,3 +170,31 @@ class ResearchReferencesResponse(BaseModel):
     entries: list[ReferenceHealthEntry]
     foundational: list[SuggestedWork]
     building_on: list[SuggestedWork]
+
+
+class ReferenceGateRequest(BaseModel):
+    latex_content: str = Field(default="", max_length=500_000)
+    bib_content: str = Field(default="", max_length=2_000_000)
+
+
+GateStatus = Literal["ok", "retracted", "missing_entry", "not_found", "id_mismatch", "title_differs", "unverified"]
+
+
+class ReferenceGateItem(BaseModel):
+    key: str
+    title: str = ""
+    status: GateStatus
+    severity: Literal["blocker", "warning", "ok"]
+    doi: str = ""
+    found_title: str = ""  # the registry record's title (for a mismatch: the paper the DOI really is)
+    sources: list[str] = []
+
+
+class ReferenceGateResponse(BaseModel):
+    cited: int
+    truncated: bool = False
+    ok: int
+    blockers: int
+    warnings: int
+    retraction_checked: bool  # False when OpenAlex could not be reached: retractions unknown
+    items: list[ReferenceGateItem]

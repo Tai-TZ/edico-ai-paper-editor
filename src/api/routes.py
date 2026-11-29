@@ -66,6 +66,7 @@ from src.services.llm import list_providers
 from src.services.llm_errors import friendly_llm_error
 from src.services.parser.latex import extract_bib_content, extract_cite_keys, parse_bib_entries, parse_bib_records
 from src.services.quota_policy import QuotaExceededError, enforce_llm_quota_for_paper
+from src.services.research.reference_gate import retracted_dois
 from src.services.sessions import session_store
 
 router = APIRouter()
@@ -471,7 +472,14 @@ async def lookup_citation(
         year=fields.get("year", ""),
         container=fields.get("journal") or fields.get("booktitle") or fields.get("publisher", ""),
         duplicate_key=find_duplicate(result, records),
+        is_retracted=await _lookup_retraction(result.identifier_type, result.identifier),
     )
+
+
+async def _lookup_retraction(identifier_type: str | None, identifier: str) -> bool | None:
+    doi = identifier if identifier_type == "doi" else f"10.48550/arxiv.{identifier}" if identifier else ""
+    retracted = await retracted_dois([doi])
+    return None if retracted is None else bool(retracted)
 
 
 @router.get("/compile/status", response_model=CompileStatusResponse)
