@@ -54,6 +54,8 @@ import {
   type LogicAuditScope,
 } from "@/lib/logic-audit";
 import { createSmoothStream, type SmoothStreamController } from "@/lib/smooth-stream";
+import { rebaseEdit, rebaseEdits } from "@/lib/collab/rebase-edits";
+import type { TextDelta } from "@/lib/collab/text-diff";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { toast } from "sonner";
 import type { PendingEdit, PendingSuggestion, ToolsTab } from "../types";
@@ -1198,6 +1200,33 @@ export function useEditorChat(options: UseEditorChatOptions) {
     t.chatDock.hintEditScope,
   ]);
 
+  /**
+   * A file changed while the paper is edited live (anyone's typing, an accepted edit): move the
+   * pending edits and the inline suggestion with it, so they still apply to their passage.
+   */
+  const rebasePending = useCallback(
+    (path: string, before: string, after: string, delta: TextDelta) => {
+      setPendingEdits((prev) => {
+        if (!prev) return prev;
+        const next = rebaseEdits(prev, path, before, after, delta);
+        return next === prev ? prev : next;
+      });
+      setPendingSuggestion((prev) => {
+        if (!prev) return prev;
+        const adapted = {
+          ...prev,
+          applyMode: prev.applyMode ?? ("selection" as const),
+          replacementText: prev.suggestion,
+        };
+        const moved = rebaseEdit(adapted, path, before, after, delta);
+        if (moved === adapted) return prev; // not this file, or already stale
+        const { replacementText, ...rest } = moved;
+        return { ...prev, ...rest, suggestion: replacementText } satisfies PendingSuggestion;
+      });
+    },
+    [],
+  );
+
   const handleAcceptSuggestion = useCallback(() => {
     if (!pendingSuggestion) return;
     const fileContent = resolveFileContent(pendingSuggestion.file || mainFile);
@@ -1546,6 +1575,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
   );
 
   return {
+    rebasePending,
     messages,
     setMessages,
     chatThreads,

@@ -1,7 +1,7 @@
 # Cộng tác thời gian thực — Design
 
 **Ngày:** 29/11/2026
-**Trạng thái:** đã duyệt 29/11/2026 (toàn bộ đề xuất mặc định D1–D7). Phase A đã làm (xem ghi chú §5.2); Phase B đã làm (xem §6.7); Phase C chưa làm
+**Trạng thái:** đã duyệt 29/11/2026 (toàn bộ đề xuất mặc định D1–D7). Phase A đã làm (xem ghi chú §5.2); Phase B đã làm (xem §6.7); Phase C đã làm (xem §8.1)
 **Tham chiếu:** [ARCHITECTURE.md](../../../ARCHITECTURE.md) · [ROADMAP.md](../../../ROADMAP.md) · [Preflight design](./2026-10-11-submission-preflight-design.md)
 
 ---
@@ -213,7 +213,7 @@ Room giữ `user_id → set[WebSocket]`. Khi `DELETE`/`PATCH` collaborator: đó
 - **409 `paper_live`** chỉ khi room của bài đang mở (có người đang kết nối), không phải mọi bài có cộng tác viên. Client không gửi nội dung qua PATCH khi đang live.
 - **Client**: `useCollabSync` (thay cho `useCollabFile`) giữ một `Y.Doc` cho cả bài. Gõ phím được đẩy vào Y đồng bộ trong change handler (diff nhỏ nhất, `frontend/src/lib/collab/text-diff.ts`); thay đổi từ xa giữ con trỏ bằng cách biến đổi vị trí qua delta (không dùng `Y.RelativePosition`). Undo/redo dùng `Y.UndoManager` theo origin cục bộ.
 - `useYjsShareSync` **vẫn giữ** cho link chia sẻ công khai (người xem ẩn danh); khi bài đang live nó chỉ đẩy đi, không nhận về.
-- **Chưa làm**: xử lý IME riêng (gõ Telex/VNI vẫn đẩy từng ký tự trung gian, đúng nhưng nhiều update; nếu thay đổi từ xa đến giữa lúc đang ghép chữ có thể ngắt bộ gõ), rate limit update/giây/người, kiểm lại quyền mỗi 60 giây (thu hồi và đổi vai trò vẫn ngắt socket ngay). Đưa sang Phase C.
+- Ba việc còn lại sau Phase B (IME, rate limit, kiểm lại quyền mỗi 60 giây) đã làm ở Phase C, xem §8.1.
 
 ### 6.6 Scale
 
@@ -252,6 +252,16 @@ Chỉ owner/editor được nhận đề xuất sửa và Accept. Commenter (n�
 - Bình luận (Phase C): phần tử trong `comments: Y.Array` `{id, author, anchorStart, anchorEnd, text, resolved, replies}` — cùng cơ chế neo như §7.1.
 
 ---
+
+### 8.1 Ghi chú khi làm Phase C (khác so với thiết kế ở trên)
+
+- **Con trỏ và vùng chọn**: awareness có thêm `cursor: {file, anchor, head}` (RelativePosition JSON). Bên nhận giải ra vị trí tuyệt đối sau mỗi thay đổi và vẽ lớp phủ trong lớp highlight của editor (`frontend/src/lib/editor-marks.ts` cắt theo dòng, `latex-code-editor.tsx` đo bằng probe sẵn có). Con trỏ của chính mình sau thay đổi từ xa được đặt lại trong `useLayoutEffect` khi React đã ghi text mới vào textarea (đặt trong `requestAnimationFrame` như Phase B có lúc chạy trước khi React ghi `value`, làm con trỏ nhảy về cuối file).
+- **Pending edit**: không lưu `anchorStart/anchorEnd` trong edit mà **rebase**: mỗi thay đổi của một file (của ai cũng vậy) dời khoảng chọn của các pending edit và inline suggestion qua delta Yjs (`frontend/src/lib/collab/rebase-edits.ts`), cùng kết quả như RelativePosition. Đoạn được thay còn nguyên thì fingerprint được làm mới, nên edit vẫn Accept được; có người sửa vào chính đoạn đó thì edit thành stale. Edit cả tài liệu (`apply_mode: document`) được thu về một thay thế nhỏ nhất (`exact`) ngay lần đổi đầu tiên, nên gõ chỗ khác không làm nó stale. Accept vẫn đi qua đường cũ (state → đồng bộ vào Y với origin local); audit vẫn là `reportRevisionAction` (người Accept).
+- **Bình luận**: lưu ở **bảng `paper_comments`** (REST `GET/POST /papers/{id}/comments`, `PATCH/DELETE /papers/{id}/comments/{cid}`), không phải `comments: Y.Array`. Lý do: commenter không được ghi vào Y.Doc (server bỏ mọi update của họ), và kiểm quyền từng bình luận (người viết sửa, người viết hoặc editor đánh dấu xong, người viết hoặc owner xóa) dễ làm đúng ở REST. Neo là RelativePosition JSON do client tạo (server coi là chuỗi mờ, tối đa 512 ký tự); `quote` dùng để tìm lại đoạn khi không live. Sau mỗi thay đổi server gửi message loại 100 cho room, client tải lại danh sách (và tải lại khi kết nối lại). Một cấp trả lời; tối đa 2.000 bình luận/bài.
+- **IME**: giữa `compositionstart` và `compositionend` không đẩy gì vào Y và hoãn thay đổi từ xa của file đang mở; khi ghép xong, thay thế nhỏ nhất của từ vừa gõ được dời qua các delta đã đến rồi áp vào Y.
+- **Rate limit**: mỗi socket 300 message dồn, nạp lại 50/giây; quá thì đóng 4429 (client tự nối lại và đồng bộ lại, không bỏ một update lẻ vì sẽ làm lệch doc).
+- **Kiểm lại quyền**: room kiểm mỗi 60 giây vai trò hiện tại của từng người và `exp` của token; mất quyền → 4403, token hết hạn → 4401, đổi vai trò → áp dụng ngay cho message tiếp theo.
+- **Chưa làm**: tab Bình luận chưa có trên bảng Tools của mobile; chấm màu cạnh file trong cây file.
 
 ## 9. Bảo mật — kiểm tra trước khi merge mỗi phase
 

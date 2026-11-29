@@ -15,6 +15,8 @@ export type PendingSuggestion = {
   selectionStart?: number;
   selectionEnd?: number;
   sourceFingerprint?: string;
+  /** Rebased during live editing: replace exactly the range, no clamping (see rebase-edits). */
+  exact?: boolean;
 };
 
 export type PendingEdit = {
@@ -31,6 +33,8 @@ export type PendingEdit = {
   selectionStart?: number;
   selectionEnd?: number;
   sourceFingerprint?: string;
+  /** Rebased during live editing: replace exactly the range, no clamping (see rebase-edits). */
+  exact?: boolean;
 };
 
 export type ToolsTab =
@@ -41,4 +45,5 @@ export type ToolsTab =
   | "logic"
   | "structure"
   | "peerReview"
-  | "preflight";
+  | "preflight"
+  | "comments";

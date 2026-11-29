@@ -1,4 +1,4 @@
-import { memo, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { memo, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react";
 import { HelpCircle, X } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useLocale } from "@/components/locale-context";
@@ -68,6 +68,8 @@ export const ToolsPanel = memo(function ToolsPanel({
   onTargetVenueChange,
   researchSnapshot = null,
   onResearchSnapshotChange,
+  commentsPanel = null,
+  commentsLabel,
   projectFiles = [],
   projectAssets = [],
   projectName = "",
@@ -125,6 +127,9 @@ export const ToolsPanel = memo(function ToolsPanel({
   onTargetVenueChange?: (venue: TargetVenue | null) => void;
   researchSnapshot?: ResearchSnapshot | null;
   onResearchSnapshotChange?: (snapshot: ResearchSnapshot) => void;
+  /** Tools → Comments (shared papers only). */
+  commentsPanel?: ReactNode;
+  commentsLabel?: string;
   projectFiles?: ProjectFile[];
   projectAssets?: ProjectAsset[];
   projectName?: string;
@@ -240,6 +245,9 @@ export const ToolsPanel = memo(function ToolsPanel({
               { id: "peerReview" as const, label: peerReviewCopy(locale).tab },
               { id: "preflight" as const, label: preflightCopy(locale).tab },
               { id: "versions" as const, label: t.tools.versions },
+              ...(commentsPanel
+                ? [{ id: "comments" as const, label: commentsLabel ?? "Comments" }]
+                : []),
             ] as const
           ).map((item) => (
             <button
@@ -472,6 +480,8 @@ export const ToolsPanel = memo(function ToolsPanel({
               hasPdf={preflightHasPdf}
             />
           </div>
+        ) : tab === "comments" && commentsPanel ? (
+          <div className="tools-section">{commentsPanel}</div>
         ) : (
           <div className="tools-section">
             <div className="flex items-center gap-2">

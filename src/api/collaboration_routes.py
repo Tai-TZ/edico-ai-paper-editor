@@ -182,4 +182,6 @@ async def collab_websocket(websocket: WebSocket, paper_id: str):
         await websocket.close(code=CLOSE_NOT_FOUND)
         return
     user_id, role = found
-    await serve_collab(websocket, pid, user_id, role)
+    exp = payload.get("exp") if payload else None
+    expires_at = float(exp) if isinstance(exp, int | float) else None
+    await serve_collab(websocket, pid, user_id, role, expires_at)

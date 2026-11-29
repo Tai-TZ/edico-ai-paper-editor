@@ -16,6 +16,10 @@ import { PanelErrorBoundary } from "@/components/panel-error-boundary";
 import { PdfPreviewPanel } from "@/components/pdf-preview-panel";
 import { SuggestionPanel } from "@/components/suggestion-panel";
 import { useLocale } from "@/components/locale-context";
+import { CommentsPanel } from "@/components/editor/comments-panel";
+import { collabCopy } from "@/lib/collab-i18n";
+import type { EditorMark } from "@/lib/editor-marks";
+import { useComments } from "./state/useComments";
 import { updatePaper } from "@/lib/api/papers-api";
 import { commonCopy } from "@/lib/common-i18n";
 import { editorCopy } from "@/lib/editor-i18n";
@@ -253,6 +257,11 @@ export function EditorWorkspace() {
     scoreAuditLoading: tools.scoreAuditLoading,
     sideEffects: tools.chatSideEffects,
   });
+
+  // Live editing: pending AI edits follow their passage while anyone types (design §7.1).
+  const { subscribeCollabText } = project;
+  const { rebasePending } = chat;
+  useEffect(() => subscribeCollabText(rebasePending), [subscribeCollabText, rebasePending]);
 
   const {
     chatThreads,
@@ -527,6 +536,100 @@ export function EditorWorkspace() {
   const handleUploadZipClick = useCallback(() => zipInputRef.current?.click(), [zipInputRef]);
   const handleUploadAssetClick = useCallback(() => assetInputRef.current?.click(), [assetInputRef]);
   const handleDismissSelectionToolbar = useCallback(() => setSelectionPick(null), []);
+
+  // Comments on passages of a shared paper (collaboration Phase C).
+  const collabText = useMemo(() => collabCopy(locale), [locale]);
+  const comments = useComments({
+    paperId: projectId,
+    enabled: project.paperShared,
+    live: project.collabLive,
+    activeFile: project.activeFile,
+    latex: project.latex,
+    copy: collabText,
+    subscribeComments: project.subscribeCollabComments,
+    anchorRange: project.anchorCollabRange,
+    resolveAnchor: project.resolveCollabAnchor,
+  });
+  const { setDraft: setCommentDraft } = comments;
+  const { setToolsTab } = tools;
+  const handleCommentSelection = useCallback(() => {
+    if (!selectionPick) return;
+    const { start, end, text } = selectionPick.context;
+    setCommentDraft({ file: project.activeFile, start, end, quote: text });
+    setToolsTab("comments");
+    setToolsOpen(true);
+    setSelectionPick(null);
+  }, [selectionPick, project.activeFile, setCommentDraft, setToolsOpen, setToolsTab]);
+
+  const { activeFile: currentFile, latex: currentLatex, switchActiveFile } = project;
+  const handleJumpToComment = useCallback(
+    (thread: { file: string }, range: { start: number; end: number } | null) => {
+      if (thread.file !== currentFile) {
+        switchActiveFile(thread.file);
+        return;
+      }
+      if (!range) return;
+      const line = currentLatex.slice(0, range.start).split("\n").length;
+      latexEditorRef.current?.scrollToLine(line);
+      const ta = document.querySelector<HTMLTextAreaElement>("textarea.latex-input");
+      if (ta) {
+        ta.focus({ preventScroll: true });
+        ta.setSelectionRange(range.start, range.end);
+      }
+    },
+    [currentFile, currentLatex, switchActiveFile],
+  );
+
+  /** Other people's carets and selections, and commented passages, drawn over the editor. */
+  const editorMarks = useMemo<EditorMark[]>(() => {
+    const marks: EditorMark[] = [...comments.marks];
+    for (const cursor of project.collabCursors) {
+      if (cursor.anchor !== cursor.head) {
+        marks.push({
+          key: `sel:${cursor.clientId}`,
+          kind: "selection",
+          start: cursor.anchor,
+          end: cursor.head,
+          color: cursor.color,
+        });
+      }
+      marks.push({
+        key: `caret:${cursor.clientId}`,
+        kind: "caret",
+        start: cursor.head,
+        end: cursor.head,
+        color: cursor.color,
+        label: cursor.name,
+      });
+    }
+    return marks;
+  }, [comments.marks, project.collabCursors]);
+
+  const commentsPanel = project.paperShared ? (
+    <CommentsPanel
+      copy={collabText}
+      locale={locale}
+      threads={comments.threads}
+      canComment={comments.canComment}
+      live={project.collabLive}
+      error={comments.error}
+      activeFile={project.activeFile}
+      draft={comments.draft}
+      ranges={comments.ranges}
+      focusedId={comments.focusedId}
+      onFocus={comments.setFocusedId}
+      onJump={handleJumpToComment}
+      onPost={comments.post}
+      onCancelDraft={() => comments.setDraft(null)}
+      onReply={comments.reply}
+      onEdit={comments.edit}
+      onResolve={comments.setResolved}
+      onDelete={comments.remove}
+    />
+  ) : null;
+  const commentsLabel = comments.openCount
+    ? collabText.comments.tabCount(comments.openCount)
+    : collabText.comments.tab;
   const handleToggleTools = useCallback(() => setToolsOpen((v) => !v), [setToolsOpen]);
   const handleCloseTools = useCallback(() => setToolsOpen(false), [setToolsOpen]);
   const handleOpenShare = useCallback(() => setShareOpen(true), []);
@@ -766,6 +869,12 @@ export function EditorWorkspace() {
                   onAddSelectionToChat={handleAddSelectionToChat}
                   onQuickEditSelection={handleQuickEditSelection}
                   onCiteSelection={project.canEdit ? handleCiteSelection : undefined}
+                  onCommentSelection={
+                    project.paperShared && comments.canComment ? handleCommentSelection : undefined
+                  }
+                  commentLabel={collabText.comments.toolbar}
+                  commentTitle={collabText.comments.toolbarTitle}
+                  editorMarks={editorMarks}
                   collabStatus={project.collabStatus}
                   collabPeers={project.collabPeers}
                   readOnlyRole={
@@ -808,6 +917,8 @@ export function EditorWorkspace() {
                     onCancelLogicAudit={handleStopChat}
                     onClose={handleCloseTools}
                     {...toolsPanelBindings}
+                    commentsPanel={commentsPanel}
+                    commentsLabel={commentsLabel}
                   />
                 ) : (
                   <PanelErrorBoundary

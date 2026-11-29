@@ -5,6 +5,17 @@ import type { PendingEdit, PendingSuggestion } from "../types";
 export function applySingleEdit(base: string, edit: PendingEdit): string {
   if (edit.applyMode === "document") return edit.replacementText;
   if (
+    edit.exact &&
+    edit.selectionStart != null &&
+    edit.selectionEnd != null &&
+    edit.selectionEnd >= edit.selectionStart &&
+    edit.selectionEnd <= base.length
+  ) {
+    return (
+      base.slice(0, edit.selectionStart) + edit.replacementText + base.slice(edit.selectionEnd)
+    );
+  }
+  if (
     edit.selectionStart != null &&
     edit.selectionEnd != null &&
     edit.selectionEnd > edit.selectionStart &&
@@ -35,6 +46,7 @@ export function suggestionToPendingEdit(
     selectionStart: suggestion.selectionStart,
     selectionEnd: suggestion.selectionEnd,
     sourceFingerprint: suggestion.sourceFingerprint,
+    exact: suggestion.exact,
   };
 }
 

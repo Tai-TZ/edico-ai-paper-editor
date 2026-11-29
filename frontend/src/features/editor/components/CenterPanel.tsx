@@ -16,6 +16,7 @@ import { editorCopy } from "@/lib/editor-i18n";
 import type { EditorSelectionContext, SelectionAnchor } from "@/lib/editor-selection-anchor";
 import type { ProjectAsset } from "@/lib/project-store";
 import type { SynctexWordHighlight } from "@/lib/synctex-highlight";
+import type { EditorMark } from "@/lib/editor-marks";
 import type { PendingEdit, PendingSuggestion } from "../types";
 import { toInlineSuggestion } from "../lib/editor-inline-suggestion";
 import { LatexEditor } from "./LatexEditor";
@@ -39,6 +40,10 @@ export const CenterPanel = memo(function CenterPanel({
   onAddSelectionToChat,
   onQuickEditSelection,
   onCiteSelection,
+  onCommentSelection,
+  commentLabel,
+  commentTitle,
+  editorMarks,
   readOnlyRole = null,
   collabStatus = "off",
   collabPeers = [],
@@ -105,6 +110,12 @@ export const CenterPanel = memo(function CenterPanel({
   onAddSelectionToChat?: () => void;
   onQuickEditSelection?: () => void;
   onCiteSelection?: () => void;
+  /** Comment on the selected passage (shared papers, commenter and up). */
+  onCommentSelection?: () => void;
+  commentLabel?: string;
+  commentTitle?: string;
+  /** Other people's carets and selections, commented passages. */
+  editorMarks?: EditorMark[];
   /** Set for a viewer or commenter on a shared paper: the text is read-only, no edits are offered. */
   readOnlyRole?: "commenter" | "viewer" | null;
   collabStatus?: CollabStatus;
@@ -277,6 +288,7 @@ export const CenterPanel = memo(function CenterPanel({
                 synctexHighlight={synctexHighlight}
                 inlineSuggestion={inlineSuggestion}
                 readOnly={Boolean(readOnlyRole)}
+                marks={editorMarks}
               />
               {readOnlyRole ? (
                 <p
@@ -287,16 +299,20 @@ export const CenterPanel = memo(function CenterPanel({
                 </p>
               ) : null}
               {selectionPick &&
-                onAddSelectionToChat &&
-                onQuickEditSelection &&
-                onDismissSelectionToolbar && (
+                onDismissSelectionToolbar &&
+                (readOnlyRole
+                  ? onCommentSelection
+                  : onAddSelectionToChat && onQuickEditSelection) && (
                   <EditorSelectionToolbar
                     context={selectionPick.context}
                     anchor={selectionPick.anchor}
                     copy={t.selectionToolbar}
-                    onAskSelection={onAddSelectionToChat}
-                    onEditSelection={onQuickEditSelection}
-                    onCiteSelection={onCiteSelection}
+                    onAskSelection={readOnlyRole ? undefined : onAddSelectionToChat}
+                    onEditSelection={readOnlyRole ? undefined : onQuickEditSelection}
+                    onCiteSelection={readOnlyRole ? undefined : onCiteSelection}
+                    onCommentSelection={onCommentSelection}
+                    commentLabel={commentLabel}
+                    commentTitle={commentTitle}
                     onDismiss={onDismissSelectionToolbar}
                   />
                 )}

@@ -9,7 +9,11 @@ so the browser uses ``y-websocket``'s provider unchanged. The server is not a re
 - only editors and owners may change it: updates from a commenter or viewer are dropped here,
   whatever their client does;
 - it saves the state (``PaperYDoc``) and writes the text back into ``papers.metadata.files`` and
-  ``raw_latex``, so compile, Preflight, Research and Export keep reading the paper as before.
+  ``raw_latex``, so compile, Preflight, Research and Export keep reading the paper as before;
+- each socket is rate limited, and every minute the room checks again that each person still has
+  a role on the paper and an unexpired token (removal also closes the socket at once);
+- it tells everyone in the room when the paper's comments change (message type 100), so their
+  comment list refreshes without polling.
 
 Design: ``docs/superpowers/specs/2026-11-29-realtime-collaboration-design.md`` §6.
 """
@@ -19,6 +23,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import time
 import uuid
 from dataclasses import dataclass, field
 from typing import Any
@@ -42,26 +47,33 @@ from pycrdt import (
 from starlette.websockets import WebSocketDisconnect, WebSocketState
 
 from src.db.engine import get_db
-from src.db.models import Paper, PaperYDoc
-from src.services.paper_access import RANK, Role
+from src.db.models import Paper, PaperYDoc, User
+from src.services.paper_access import RANK, Role, paper_access
 
 logger = logging.getLogger(__name__)
 
 COLLAB_SUBPROTOCOL = "edico-collab"
 FILES_KEY = "files"
 QUERY_AWARENESS = 3  # y-websocket's "messageQueryAwareness"
+COMMENTS_CHANGED = 100  # Edico's own message: the paper's comments changed, fetch them again
 
 MAX_MESSAGE_BYTES = 1024 * 1024
 MAX_DOC_BYTES = 10 * 1024 * 1024
 MAX_CLIENTS_PER_ROOM = 25
 SAVE_DELAY_SEC = 2.0
 CLEANUP_TIMEOUT_SEC = 10.0  # leaving the room is shielded from cancellation, but never hangs forever
+RECHECK_SEC = 60.0  # how often the room checks every socket's role and token again
+# Per socket: a burst of RATE_BURST messages, refilled at RATE_PER_SEC. Typing sends a few updates and
+# awareness messages a second; past the limit the socket is closed (the client reconnects and resyncs:
+# dropping a single update would leave its document and the room's apart).
+RATE_PER_SEC = 50.0
+RATE_BURST = 300.0
 
 CLOSE_UNAUTHENTICATED = 4401
 CLOSE_FORBIDDEN = 4403
 CLOSE_NOT_FOUND = 4404
 CLOSE_DOC_TOO_LARGE = 4413
-CLOSE_ROOM_FULL = 4429
+CLOSE_ROOM_FULL = 4429  # also: too many messages
 CLOSE_BAD_MESSAGE = 1003
 
 
@@ -73,6 +85,19 @@ class _Client:
     # Awareness client ids this socket announced, with their last clock (to clear them on leave).
     awareness: dict[int, int] = field(default_factory=dict)
     awareness_message: bytes | None = None
+    expires_at: float | None = None  # the access token's ``exp``
+    tokens: float = field(default_factory=lambda: RATE_BURST)
+    stamp: float = field(default_factory=time.monotonic)
+
+    def take(self) -> bool:
+        """Spend one message from the socket's budget; False when it is used up."""
+        now = time.monotonic()
+        self.tokens = min(RATE_BURST, self.tokens + (now - self.stamp) * RATE_PER_SEC)
+        self.stamp = now
+        if self.tokens < 1:
+            return False
+        self.tokens -= 1
+        return True
 
     @property
     def can_write(self) -> bool:
@@ -106,6 +131,17 @@ def _load(paper_id: uuid.UUID) -> tuple[bytes | None, list[tuple[str, str]], str
         # The paper changed outside live editing since the state was saved: start from the paper.
         state = row.state if row is not None and row.version == (paper.version or 0) else None
         return state, files, main
+
+
+def _current_roles(paper_id: uuid.UUID, user_ids: set[uuid.UUID]) -> dict[uuid.UUID, Role | None]:
+    """Each user's role on the paper now (``None``: removed, deactivated, or the paper is gone)."""
+    out: dict[uuid.UUID, Role | None] = {}
+    with get_db() as db:
+        for user_id in user_ids:
+            user = db.get(User, user_id)
+            access = paper_access(db, user_id, paper_id, light=True) if user is not None and user.is_active else None
+            out[user_id] = access.role if access else None
+    return out
 
 
 def _write_back(paper_id: uuid.UUID, state: bytes, contents: dict[str, str]) -> None:
@@ -180,6 +216,7 @@ class CollabRoom:
         self.too_large = False
         self._dirty = False
         self._save_task: asyncio.Task | None = None
+        self._watch_task: asyncio.Task | None = None
 
     async def load(self) -> None:
         state, files, _main = await asyncio.to_thread(_load, self.paper_id)
@@ -266,8 +303,10 @@ class CollabRoom:
                 if other is not client and other.awareness_message:
                     await self._send(client, other.awareness_message)
 
-    async def serve(self, websocket: WebSocket, user_id: uuid.UUID, role: Role) -> None:
-        client = _Client(websocket, user_id, role)
+    async def serve(
+        self, websocket: WebSocket, user_id: uuid.UUID, role: Role, expires_at: float | None = None
+    ) -> None:
+        client = _Client(websocket, user_id, role, expires_at=expires_at)
         async with self.lock:
             if len(self.clients) >= MAX_CLIENTS_PER_ROOM:
                 await websocket.close(code=CLOSE_ROOM_FULL)
@@ -291,6 +330,9 @@ class CollabRoom:
                     break
                 if not data:
                     continue
+                if not client.take():
+                    await websocket.close(code=CLOSE_ROOM_FULL)
+                    break
                 try:
                     async with self.lock:
                         await self._on_message(client, data)
@@ -313,6 +355,45 @@ class CollabRoom:
                 with contextlib.suppress(Exception):
                     await client.websocket.close(code=code)
 
+    async def recheck(self) -> None:
+        """Close sockets whose token expired or whose role is gone; apply role changes."""
+        clients = list(self.clients.values())
+        if not clients:
+            return
+        now = time.time()
+        for client in clients:
+            if client.expires_at is not None and now >= client.expires_at:
+                with contextlib.suppress(Exception):
+                    await client.websocket.close(code=CLOSE_UNAUTHENTICATED)
+        roles = await asyncio.to_thread(_current_roles, self.paper_id, {c.user_id for c in clients})
+        for client in clients:
+            role = roles.get(client.user_id)
+            if role is None:
+                with contextlib.suppress(Exception):
+                    await client.websocket.close(code=CLOSE_FORBIDDEN)
+            else:
+                client.role = role
+
+    async def _watch(self) -> None:
+        while True:
+            await asyncio.sleep(RECHECK_SEC)
+            try:
+                await self.recheck()
+            except Exception:
+                logger.exception("collab access recheck failed for %s", self.paper_id)
+
+    def start_watch(self) -> None:
+        if self._watch_task is None:
+            self._watch_task = asyncio.create_task(self._watch())
+
+    def stop_watch(self) -> None:
+        if self._watch_task is not None:
+            self._watch_task.cancel()
+            self._watch_task = None
+
+    async def notify_comments(self) -> None:
+        await self._broadcast(None, bytes([COMMENTS_CHANGED]))
+
 
 _rooms: dict[uuid.UUID, CollabRoom] = {}
 _rooms_locks: dict[int, asyncio.Lock] = {}
@@ -329,7 +410,9 @@ def is_live(paper_id: uuid.UUID) -> bool:
     return bool(room and room.clients)
 
 
-async def serve_collab(websocket: WebSocket, paper_id: uuid.UUID, user_id: uuid.UUID, role: Role) -> None:
+async def serve_collab(
+    websocket: WebSocket, paper_id: uuid.UUID, user_id: uuid.UUID, role: Role, expires_at: float | None = None
+) -> None:
     async with _rooms_lock():
         room = _rooms.get(paper_id)
         if room is None:
@@ -340,13 +423,15 @@ async def serve_collab(websocket: WebSocket, paper_id: uuid.UUID, user_id: uuid.
                 await websocket.close(code=CLOSE_NOT_FOUND)
                 return
             _rooms[paper_id] = room
+            room.start_watch()
     try:
-        await room.serve(websocket, user_id, role)
+        await room.serve(websocket, user_id, role, expires_at)
     finally:
         with anyio.move_on_after(CLEANUP_TIMEOUT_SEC, shield=True):  # the last one out saves, even when cancelled
             async with _rooms_lock():
                 if not room.clients and _rooms.get(paper_id) is room:
                     del _rooms[paper_id]
+                    room.stop_watch()
                     await room.flush()
 
 
@@ -357,7 +442,16 @@ async def disconnect_user(paper_id: uuid.UUID, user_id: uuid.UUID) -> None:
         await room.disconnect_user(user_id)
 
 
+async def notify_comments(paper_id: uuid.UUID) -> None:
+    """Tell everyone editing the paper live that its comments changed."""
+    room = _rooms.get(paper_id)
+    if room is not None:
+        await room.notify_comments()
+
+
 def reset_rooms() -> None:
     """Test helper."""
+    for room in _rooms.values():
+        room.stop_watch()
     _rooms.clear()
     _rooms_locks.clear()

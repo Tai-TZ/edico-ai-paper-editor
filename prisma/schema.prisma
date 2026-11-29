@@ -153,6 +153,7 @@ model User {
   subscription        UserSubscription?
   providerKeysUpdated PlatformProviderKey[] @relation("ProviderKeyUpdater")
   collaborations      PaperCollaborator[]
+  paperComments       PaperComment[]
 
   @@map("users")
 }
@@ -229,6 +230,7 @@ model Paper {
   collaborators    PaperCollaborator[]
   invites          PaperInvite[]
   ydoc             PaperYDoc?
+  comments         PaperComment[]
 
   @@index([userId])
   @@map("papers")
@@ -462,4 +464,34 @@ model PaperYDoc {
   paper Paper @relation(fields: [paperId], references: [id], onDelete: Cascade)
 
   @@map("paper_ydocs")
+}
+
+/// A comment on a passage of a shared paper (collaboration Phase C). Anchors are Yjs relative
+/// positions (JSON) in the file's Y.Text, so the comment follows its passage while people type;
+/// `quote` is the passage when the comment was made (shown, and used to find it again without
+/// live editing). A reply has a parent and no anchor of its own.
+model PaperComment {
+  id          String   @id @default(uuid()) @db.Uuid
+  paperId     String   @map("paper_id") @db.Uuid
+  authorId    String?  @map("author_id") @db.Uuid
+  parentId    String?  @map("parent_id") @db.Uuid
+  filePath    String   @map("file_path") @db.VarChar(512)
+  anchorStart String?  @map("anchor_start") @db.VarChar(512)
+  anchorEnd   String?  @map("anchor_end") @db.VarChar(512)
+  quote       String   @default("") @db.VarChar(2000)
+  body        String
+  resolved    Boolean  @default(false)
+  resolvedBy  String?  @map("resolved_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  paper   Paper          @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  author  User?          @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  parent  PaperComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies PaperComment[] @relation("CommentReplies")
+
+  @@index([paperId, createdAt])
+  @@index([parentId])
+  @@index([authorId])
+  @@map("paper_comments")
 }
