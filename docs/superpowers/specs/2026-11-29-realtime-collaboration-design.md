@@ -1,14 +1,14 @@
 # Cộng tác thời gian thực — Design
 
 **Ngày:** 29/11/2026
-**Trạng thái:** đề xuất, chờ chủ dự án duyệt (chưa có code)
+**Trạng thái:** đã duyệt 29/11/2026 — chủ dự án chọn toàn bộ đề xuất mặc định D1–D7; Phase A đang làm
 **Tham chiếu:** [ARCHITECTURE.md](../../../ARCHITECTURE.md) · [ROADMAP.md](../../../ROADMAP.md) · [Preflight design](./2026-10-11-submission-preflight-design.md)
 
 ---
 
 ## 0. Cần chủ dự án quyết định
 
-Bản này chỉ là thiết kế. Không viết code trước khi các mục dưới được trả lời (đề xuất mặc định in đậm):
+Đã chốt 29/11/2026: **dùng toàn bộ đề xuất in đậm**.
 
 | # | Câu hỏi | Đề xuất |
 |---|---|---|
