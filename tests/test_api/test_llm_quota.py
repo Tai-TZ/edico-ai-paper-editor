@@ -104,15 +104,19 @@ async def test_enforce_falls_back_to_caller_without_paper(client, quota_db):
 
 
 @pytest.mark.asyncio
-async def test_enforce_prefers_paper_owner(client, quota_db):
+async def test_enforce_charges_the_caller_not_the_owner(client, quota_db):
+    """Collaboration design D2: whoever calls Dico pays, so a collaborator cannot spend the owner's quota."""
     owner_id, owner_headers = await _register(client, "owner@uni.edu")
     caller_id, _ = await _register(client, "caller@uni.edu")
     paper_id = await _create_paper(client, owner_headers)
     _set_limits(owner_id, LlmLimits(llm_enabled=False))
 
+    enforce_llm_quota_for_paper(paper_id, user_id=caller_id)  # the owner's limit does not apply
+    _set_limits(caller_id, LlmLimits(llm_enabled=False))
     with pytest.raises(QuotaExceededError):
         enforce_llm_quota_for_paper(paper_id, user_id=caller_id)
-    enforce_llm_quota_for_paper(None, user_id=caller_id)  # caller alone is within limits
+    with pytest.raises(QuotaExceededError):
+        enforce_llm_quota_for_paper(paper_id)  # no caller known: the owner pays
 
 
 def test_enforce_is_noop_without_owner_or_caller(quota_db):

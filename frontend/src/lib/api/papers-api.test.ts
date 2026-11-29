@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { updatePaper } from "@/lib/api/papers-api";
+import { onPaperSaveConflict, updatePaper } from "@/lib/api/papers-api";
 
 // Hoisted above the imports by vitest.
 vi.mock("@/lib/auth-store", () => ({
@@ -195,5 +195,70 @@ describe("updatePaper save queue", () => {
     ]);
     expect(a.status).toBe("fulfilled");
     expect(b.status).toBe("fulfilled");
+  });
+});
+
+describe("shared papers", () => {
+  const fetchMock = vi.fn();
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const sharedResponse = (id: string, version: number) =>
+    new Response(
+      JSON.stringify({
+        id,
+        name: "Paper",
+        latex: "",
+        metadata: {},
+        created_at: "2026-01-01T00:00:00Z",
+        updated_at: "2026-01-01T00:00:00Z",
+        role: "editor",
+        version,
+        shared: true,
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+
+  it("names the version a content save starts from, and reports a 409 without retrying", async () => {
+    const id = nextId();
+    const conflicts: string[] = [];
+    const stop = onPaperSaveConflict((paperId) => conflicts.push(paperId));
+    fetchMock.mockImplementationOnce(async () => sharedResponse(id, 4));
+    const first = settle(updatePaper(id, { metadata: { note: 1 } }, { immediate: true }));
+    await vi.runAllTimersAsync();
+    expect(first.status).toBe("fulfilled");
+    expect(first.value?.role).toBe("editor");
+    expect(sentBodies(fetchMock)[0].expected_version).toBeUndefined(); // metadata only
+
+    fetchMock.mockImplementationOnce(async () => sharedResponse(id, 5));
+    settle(updatePaper(id, { latex: "x" }, { immediate: true }));
+    await vi.runAllTimersAsync();
+    expect(sentBodies(fetchMock)[1].expected_version).toBe(4);
+
+    fetchMock.mockImplementation(async () => errorResponse(409));
+    const stale = settle(updatePaper(id, { latex: "y" }, { immediate: true }));
+    await vi.runAllTimersAsync();
+    expect(stale.status).toBe("rejected");
+    expect(sentBodies(fetchMock)[2].expected_version).toBe(5);
+    expect(fetchMock).toHaveBeenCalledTimes(3); // no retries for a conflict
+    expect(conflicts).toEqual([id]);
+    stop();
+  });
+
+  it("does not log out on a 403 (a role, not an expired session)", async () => {
+    const id = nextId();
+    const { logoutUser } = await import("@/lib/auth-store");
+    fetchMock.mockImplementation(async () => errorResponse(403));
+    const result = settle(updatePaper(id, { latex: "z" }, { immediate: true }));
+    await vi.runAllTimersAsync();
+    expect(result.status).toBe("rejected");
+    expect(logoutUser).not.toHaveBeenCalled();
   });
 });

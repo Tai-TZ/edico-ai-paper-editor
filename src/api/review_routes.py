@@ -29,7 +29,7 @@ async def review_respond(
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ) -> PeerReviewResponse:
     """Split reviewer comments into classified items and draft a response + proposed change for each."""
-    assert_paper_session_access(request.session_id or "", user_id)
+    assert_paper_session_access(request.session_id or "", user_id, minimum="editor")
     try:
         return await respond_to_reviews(request, user_id=user_id)
     except QuotaExceededError as exc:

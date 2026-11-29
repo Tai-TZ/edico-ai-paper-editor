@@ -36,6 +36,7 @@ import { Route as WorkspaceGuideRouteImport } from './routes/_workspace/guide'
 import { Route as WorkspacePlanRouteImport } from './routes/_workspace/plan'
 import { Route as WorkspaceProfileRouteImport } from './routes/_workspace/profile'
 import { Route as WorkspaceProjectsRouteImport } from './routes/_workspace/projects'
+import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as ShareTokenRouteImport } from './routes/share.$token'
 import { Route as TemplatesIndexRouteImport } from './routes/templates/index'
 import { Route as AuthGoogleCallbackRouteImport } from './routes/auth/google/callback'
@@ -177,6 +178,11 @@ const WorkspaceProjectsRoute = WorkspaceProjectsRouteImport.update({
   path: '/projects',
   getParentRoute: () => WorkspaceRouteRoute,
 } as any)
+const InviteTokenRoute = InviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShareTokenRoute = ShareTokenRouteImport.update({
   id: '/share/$token',
   path: '/share/$token',
@@ -237,6 +243,7 @@ export interface FileRoutesByFullPath {
   '/plan': typeof WorkspacePlanRoute
   '/profile': typeof WorkspaceProfileRoute
   '/projects': typeof WorkspaceProjectsRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/share/$token': typeof ShareTokenRoute
   '/templates/': typeof TemplatesIndexRoute
   '/auth/google/callback': typeof AuthGoogleCallbackRoute
@@ -270,6 +277,7 @@ export interface FileRoutesByTo {
   '/plan': typeof WorkspacePlanRoute
   '/profile': typeof WorkspaceProfileRoute
   '/projects': typeof WorkspaceProjectsRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/share/$token': typeof ShareTokenRoute
   '/templates': typeof TemplatesIndexRoute
   '/auth/google/callback': typeof AuthGoogleCallbackRoute
@@ -306,6 +314,7 @@ export interface FileRoutesById {
   '/_workspace/plan': typeof WorkspacePlanRoute
   '/_workspace/profile': typeof WorkspaceProfileRoute
   '/_workspace/projects': typeof WorkspaceProjectsRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/share/$token': typeof ShareTokenRoute
   '/templates/': typeof TemplatesIndexRoute
   '/auth/google/callback': typeof AuthGoogleCallbackRoute
@@ -342,6 +351,7 @@ export interface FileRouteTypes {
     | '/plan'
     | '/profile'
     | '/projects'
+    | '/invite/$token'
     | '/share/$token'
     | '/templates/'
     | '/auth/google/callback'
@@ -375,6 +385,7 @@ export interface FileRouteTypes {
     | '/plan'
     | '/profile'
     | '/projects'
+    | '/invite/$token'
     | '/share/$token'
     | '/templates'
     | '/auth/google/callback'
@@ -410,6 +421,7 @@ export interface FileRouteTypes {
     | '/_workspace/plan'
     | '/_workspace/profile'
     | '/_workspace/projects'
+    | '/invite/$token'
     | '/share/$token'
     | '/templates/'
     | '/auth/google/callback'
@@ -442,6 +454,7 @@ export interface RootRouteChildren {
   SignupRoute: typeof SignupRoute
   TermsRoute: typeof TermsRoute
   WorkflowRoute: typeof WorkflowRoute
+  InviteTokenRoute: typeof InviteTokenRoute
   ShareTokenRoute: typeof ShareTokenRoute
   AuthGoogleCallbackRoute: typeof AuthGoogleCallbackRoute
   BillingConfirmCheckoutIdRoute: typeof BillingConfirmCheckoutIdRoute
@@ -638,6 +651,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkspaceProjectsRouteImport
       parentRoute: typeof WorkspaceRouteRoute
     }
+    '/invite/$token': {
+      id: '/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/share/$token': {
       id: '/share/$token'
       path: '/share/$token'
@@ -741,6 +761,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignupRoute: SignupRoute,
   TermsRoute: TermsRoute,
   WorkflowRoute: WorkflowRoute,
+  InviteTokenRoute: InviteTokenRoute,
   ShareTokenRoute: ShareTokenRoute,
   AuthGoogleCallbackRoute: AuthGoogleCallbackRoute,
   BillingConfirmCheckoutIdRoute: BillingConfirmCheckoutIdRoute,

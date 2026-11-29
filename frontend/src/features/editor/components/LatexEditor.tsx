@@ -16,6 +16,7 @@ export const LatexEditor = memo(function LatexEditor({
   synctexHighlight = null,
   inlineSuggestion = null,
   editorRef,
+  readOnly = false,
 }: {
   latex: string;
   onLatexChange: (v: string) => void;
@@ -32,6 +33,8 @@ export const LatexEditor = memo(function LatexEditor({
   synctexHighlight?: SynctexWordHighlight | null;
   inlineSuggestion?: InlineSuggestionInput | null;
   editorRef?: React.Ref<LatexCodeEditorHandle>;
+  /** A viewer or commenter on a shared paper. */
+  readOnly?: boolean;
 }) {
   return (
     <LatexCodeEditor
@@ -42,6 +45,7 @@ export const LatexEditor = memo(function LatexEditor({
       onSelectionContextChange={onSelectionContextChange}
       onQuickEditRequest={onQuickEditRequest}
       fullHeight={fullHeight}
+      readOnly={readOnly}
       highlightLine={highlightLine}
       synctexHighlight={synctexHighlight}
       inlineSuggestion={

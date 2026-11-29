@@ -37,6 +37,7 @@ export const CenterPanel = memo(function CenterPanel({
   onAddSelectionToChat,
   onQuickEditSelection,
   onCiteSelection,
+  readOnlyRole = null,
   onDismissSelectionToolbar,
   onQuickEditRequest,
   messages,
@@ -100,6 +101,8 @@ export const CenterPanel = memo(function CenterPanel({
   onAddSelectionToChat?: () => void;
   onQuickEditSelection?: () => void;
   onCiteSelection?: () => void;
+  /** Set for a viewer or commenter on a shared paper: the text is read-only, no edits are offered. */
+  readOnlyRole?: "commenter" | "viewer" | null;
   onDismissSelectionToolbar?: () => void;
   onQuickEditRequest?: (payload: {
     context: EditorSelectionContext;
@@ -266,7 +269,16 @@ export const CenterPanel = memo(function CenterPanel({
                 highlightLine={highlightLine}
                 synctexHighlight={synctexHighlight}
                 inlineSuggestion={inlineSuggestion}
+                readOnly={Boolean(readOnlyRole)}
               />
+              {readOnlyRole ? (
+                <p
+                  className="absolute right-3 top-2 z-10 rounded-full border border-border bg-card/95 px-2.5 py-1 text-[11px] text-muted-foreground shadow-sm"
+                  role="status"
+                >
+                  {t.collab.readOnly[readOnlyRole]}
+                </p>
+              ) : null}
               {selectionPick &&
                 onAddSelectionToChat &&
                 onQuickEditSelection &&
@@ -285,7 +297,7 @@ export const CenterPanel = memo(function CenterPanel({
           )}
         </div>
 
-        {pendingEdits?.length ? (
+        {readOnlyRole ? null : pendingEdits?.length ? (
           <MemoPendingEditsPanel
             pendingEdits={pendingEdits}
             activeEditId={activeEditId}

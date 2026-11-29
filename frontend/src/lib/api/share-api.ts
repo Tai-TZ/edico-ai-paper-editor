@@ -43,7 +43,7 @@ async function shareFetch<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
+    if (res.status === 401) {
       logoutUser();
       if (typeof window !== "undefined") {
         window.location.assign("/signin");

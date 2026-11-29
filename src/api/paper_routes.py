@@ -8,34 +8,80 @@ from sqlalchemy.orm import Session
 from src.api.deps import get_current_user, get_db_session
 from src.db.models import Paper, User
 from src.models.schemas import PaperCreate, PaperResponse, PaperSummary, PaperUpdate
+from src.services.paper_access import (
+    RANK,
+    PaperAccess,
+    PaperAccessError,
+    Role,
+    has_collaborators,
+    require_paper,
+    shared_papers,
+)
 from src.services.paper_service import (
+    PaperVersionConflictError,
+    apply_paper_update,
     create_paper,
     delete_paper,
-    get_paper,
     list_papers,
-    update_paper,
 )
 
 router = APIRouter(prefix="/papers", tags=["papers"])
 
+# Metadata a collaborator below editor may still save: their own Dico chat (design D3, §7.3).
+CHAT_KEY = "chat_threads"
+CHATS_BY_USER_KEY = "chat_threads_by_user"
+# Never written through PATCH: the share link has its own owner-only routes, and other people's
+# chats are kept per user server-side.
+PROTECTED_KEYS = frozenset({"share", CHATS_BY_USER_KEY})
 
-def _to_summary(paper: Paper) -> PaperSummary:
+
+def _paper_id(paper_id: str) -> uuid.UUID:
+    try:
+        return uuid.UUID(paper_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail="Invalid paper id.") from e
+
+
+def _require(db: Session, user: User, paper_id: str, minimum: Role) -> PaperAccess:
+    try:
+        return require_paper(db, user.id, _paper_id(paper_id), minimum)
+    except PaperAccessError as e:
+        raise HTTPException(status_code=e.status, detail=e.detail) from e
+
+
+def _to_summary(paper: Paper, role: Role = "owner", owner_name: str = "") -> PaperSummary:
     return PaperSummary(
         id=str(paper.id),
         name=paper.title,
         created_at=paper.created_at,
         updated_at=paper.updated_at,
+        role=role,
+        owner_name=owner_name,
     )
 
 
-def _to_response(paper: Paper) -> PaperResponse:
+def _visible_metadata(metadata: dict, role: Role, user_id: uuid.UUID) -> dict:
+    """The metadata this user sees: their own chat threads; the share token only for the owner."""
+    visible = {k: v for k, v in metadata.items() if k != CHATS_BY_USER_KEY}
+    if role != "owner":
+        visible.pop("share", None)
+        by_user = metadata.get(CHATS_BY_USER_KEY)
+        own = by_user.get(str(user_id)) if isinstance(by_user, dict) else None
+        visible[CHAT_KEY] = own if isinstance(own, list) else []
+    return visible
+
+
+def _to_response(db: Session, paper: Paper, role: Role, user_id: uuid.UUID) -> PaperResponse:
     return PaperResponse(
         id=str(paper.id),
         name=paper.title,
         latex=paper.raw_latex,
-        metadata=paper.metadata_ or {},
+        metadata=_visible_metadata(paper.metadata_ or {}, role, user_id),
         created_at=paper.created_at,
         updated_at=paper.updated_at,
+        role=role,
+        version=paper.version or 0,
+        shared=has_collaborators(db, paper.id),
     )
 
 
@@ -44,8 +90,12 @@ def list_user_papers(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db_session),
 ):
-    papers = list_papers(db, user.id)
-    return [_to_summary(paper) for paper in papers]
+    owned = [_to_summary(paper) for paper in list_papers(db, user.id)]
+    shared = []
+    for paper, role in shared_papers(db, user.id):
+        owner = db.get(User, paper.user_id) if paper.user_id else None
+        shared.append(_to_summary(paper, role, owner.full_name if owner else ""))
+    return owned + shared
 
 
 @router.post("", response_model=PaperResponse, status_code=201)
@@ -54,14 +104,8 @@ async def create_user_paper(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db_session),
 ):
-    paper = create_paper(
-        db,
-        user.id,
-        name=body.name,
-        latex=body.latex,
-        metadata=body.metadata,
-    )
-    return _to_response(paper)
+    paper = create_paper(db, user.id, name=body.name, latex=body.latex, metadata=body.metadata)
+    return _to_response(db, paper, "owner", user.id)
 
 
 @router.get("/{paper_id}", response_model=PaperResponse)
@@ -70,15 +114,8 @@ def get_user_paper(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db_session),
 ):
-    try:
-        pid = uuid.UUID(paper_id)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail="Invalid paper id.") from e
-
-    paper = get_paper(db, user.id, pid)
-    if not paper:
-        raise HTTPException(status_code=404, detail="Paper not found.")
-    return _to_response(paper)
+    access = _require(db, user, paper_id, "viewer")
+    return _to_response(db, access.paper, access.role, user.id)
 
 
 @router.patch("/{paper_id}", response_model=PaperResponse)
@@ -88,23 +125,44 @@ def update_user_paper(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db_session),
 ):
-    try:
-        pid = uuid.UUID(paper_id)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail="Invalid paper id.") from e
+    access = _require(db, user, paper_id, "viewer")
+    role = access.role
+    metadata = {k: v for k, v in (body.metadata or {}).items() if k not in PROTECTED_KEYS}
+    chat = metadata.pop(CHAT_KEY, None) if CHAT_KEY in metadata else None
+    has_chat = body.metadata is not None and CHAT_KEY in (body.metadata or {})
 
-    paper = update_paper(
-        db,
-        user.id,
-        pid,
-        name=body.name,
-        latex=body.latex,
-        metadata=body.metadata,
-        assets=body.assets or None,
-    )
-    if not paper:
-        raise HTTPException(status_code=404, detail="Paper not found.")
-    return _to_response(paper)
+    if body.name is not None and role != "owner":
+        raise HTTPException(status_code=403, detail="Only the owner can rename the paper.")
+    writes_content = body.latex is not None or bool(metadata) or bool(body.assets)
+    if writes_content and RANK[role] < RANK["editor"]:
+        raise HTTPException(status_code=403, detail="Your role on this paper does not allow editing.")
+    if has_chat and RANK[role] < RANK["commenter"]:
+        raise HTTPException(status_code=403, detail="Your role on this paper does not allow chatting.")
+
+    if has_chat:
+        if role == "owner":
+            metadata[CHAT_KEY] = chat
+        else:  # a collaborator's own threads, never mixed with anyone else's
+            by_user = dict((access.paper.metadata_ or {}).get(CHATS_BY_USER_KEY) or {})
+            by_user[str(user.id)] = chat if isinstance(chat, list) else []
+            metadata[CHATS_BY_USER_KEY] = by_user
+
+    try:
+        paper = apply_paper_update(
+            db,
+            access.paper,
+            name=body.name,
+            latex=body.latex,
+            metadata=metadata if (metadata or body.metadata is not None) else None,
+            assets=body.assets or None,
+            expected_version=body.expected_version,
+        )
+    except PaperVersionConflictError as e:
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "paper_version_conflict", "current_version": e.current},
+        ) from e
+    return _to_response(db, paper, role, user.id)
 
 
 @router.delete("/{paper_id}", status_code=204)
@@ -113,10 +171,8 @@ async def delete_user_paper(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db_session),
 ):
-    try:
-        pid = uuid.UUID(paper_id)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail="Invalid paper id.") from e
-
-    if not delete_paper(db, user.id, pid):
+    access = _require(db, user, paper_id, "viewer")
+    if access.role != "owner":
+        raise HTTPException(status_code=403, detail="Only the owner can delete the paper.")
+    if not delete_paper(db, user.id, access.paper.id):
         raise HTTPException(status_code=404, detail="Paper not found.")

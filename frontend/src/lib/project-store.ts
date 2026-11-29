@@ -1,5 +1,12 @@
 import type { TargetVenue } from "@/lib/api/research-api";
 import type { ResearchSnapshot } from "@/lib/research";
+
+export type PaperRole = "owner" | "editor" | "commenter" | "viewer";
+
+/** Owner and editor may change the paper's content; commenter and viewer only read it. */
+export function canEditPaper(role: PaperRole | undefined): boolean {
+  return role === undefined || role === "owner" || role === "editor";
+}
 import type { LogicAuditReport } from "@/lib/api/academic";
 import type { PreflightProfileInput } from "@/lib/api/preflight-api";
 import type { StoredDefenseSession } from "@/lib/defense-session-storage";
@@ -68,6 +75,14 @@ export type StoredProject = {
   targetVenue?: TargetVenue;
   /** `metadata.research_snapshot` — the last related-work search and new-paper check. */
   researchSnapshot?: ResearchSnapshot;
+  /** Your role on the paper (shared papers come from other owners). */
+  role?: PaperRole;
+  /** Owner's name, for a paper shared with you. */
+  ownerName?: string;
+  /** Content version on the server; a shared paper's save names it (409 when stale). */
+  version?: number;
+  /** The paper has collaborators. */
+  shared?: boolean;
   createdAt: number;
   updatedAt: number;
 };

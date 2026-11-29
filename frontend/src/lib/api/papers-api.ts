@@ -5,7 +5,13 @@ import { normalizePreflightProfile } from "@/lib/preflight-panel";
 import { resolveApiBase } from "@/lib/api/base-url";
 import { mapApiHttpError, networkErrorMsg } from "@/lib/api/api-errors";
 import { fetchDedupe, invalidateFetchPrefix } from "@/lib/api/fetch-dedupe";
-import type { LatexCompiler, ProjectAsset, ProjectFile, StoredProject } from "@/lib/project-store";
+import type {
+  LatexCompiler,
+  PaperRole,
+  ProjectAsset,
+  ProjectFile,
+  StoredProject,
+} from "@/lib/project-store";
 import { parseDefenseSession } from "@/lib/defense-session-storage";
 import type { LatexImportResult } from "@/lib/latex-import";
 import type { LogicAuditReport } from "@/lib/api/academic";
@@ -18,12 +24,32 @@ type PaperSummaryResponse = {
   name: string;
   created_at: string;
   updated_at: string;
+  role?: PaperRole;
+  owner_name?: string;
 };
 
 type PaperResponse = PaperSummaryResponse & {
   latex: string;
   metadata: Record<string, unknown>;
+  version?: number;
+  shared?: boolean;
 };
+
+// Server version of each paper this tab knows, so a shared paper's save can say what it is based on.
+const paperVersions = new Map<string, { version: number; shared: boolean }>();
+
+/** Called with the paper id when a save is refused because a collaborator saved first (HTTP 409). */
+const conflictListeners = new Set<(paperId: string) => void>();
+
+/** A save refused because a collaborator saved first; the conflict listeners already told the user. */
+export function isPaperSaveConflict(err: unknown): boolean {
+  return err instanceof PapersRequestError && err.status === 409;
+}
+
+export function onPaperSaveConflict(listener: (paperId: string) => void): () => void {
+  conflictListeners.add(listener);
+  return () => conflictListeners.delete(listener);
+}
 
 function parseApiDate(value: string): number {
   if (!value) return NaN;
@@ -71,6 +97,7 @@ function toStoredProject(paper: PaperResponse): StoredProject {
       : undefined;
   const targetVenue = parseTargetVenue(metadata.target_venue) ?? undefined;
   const researchSnapshot = parseResearchSnapshot(metadata.research_snapshot) ?? undefined;
+  paperVersions.set(paper.id, { version: paper.version ?? 0, shared: Boolean(paper.shared) });
   return {
     id: paper.id,
     name: paper.name,
@@ -78,6 +105,9 @@ function toStoredProject(paper: PaperResponse): StoredProject {
     preflightProfile,
     targetVenue,
     researchSnapshot,
+    role: paper.role ?? "owner",
+    version: paper.version ?? 0,
+    shared: Boolean(paper.shared),
     assets,
     files,
     mainFile,
@@ -97,6 +127,8 @@ function toStoredSummary(paper: PaperSummaryResponse): StoredProject {
     id: paper.id,
     name: paper.name,
     latex: "",
+    role: paper.role ?? "owner",
+    ownerName: paper.owner_name ?? "",
     createdAt: parseApiDate(paper.created_at),
     updatedAt: parseApiDate(paper.updated_at),
   };
@@ -137,7 +169,7 @@ async function papersFetch<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
+    if (res.status === 401) {
       logoutUser();
       if (typeof window !== "undefined") {
         window.location.assign("/signin");
@@ -273,14 +305,27 @@ async function executePaperPatch(
   attempt = 0,
 ): Promise<StoredProject> {
   try {
+    const body = buildPaperPatchBody(patch);
+    const known = paperVersions.get(id);
+    const changesContent =
+      patch.latex !== undefined ||
+      patch.files !== undefined ||
+      Boolean((patch.metadata as { files?: unknown } | undefined)?.files);
+    // A shared paper's content save names the version it starts from: a collaborator's newer save
+    // then gets a 409 instead of being overwritten.
+    if (known?.shared && changesContent) body.expected_version = known.version;
     const data = await papersFetch<PaperResponse>(`/papers/${id}`, {
       method: "PATCH",
-      body: JSON.stringify(buildPaperPatchBody(patch)),
+      body: JSON.stringify(body),
     });
     invalidateFetchPrefix("papers:");
     return toStoredProject(data);
   } catch (err) {
-    if (attempt < 3) {
+    if (err instanceof PapersRequestError && err.status === 409) {
+      conflictListeners.forEach((listener) => listener(id));
+      throw err;
+    }
+    if (attempt < 3 && isTransientSaveError(err)) {
       await new Promise((r) => setTimeout(r, 400 * 2 ** attempt));
       return executePaperPatch(id, patch, attempt + 1);
     }

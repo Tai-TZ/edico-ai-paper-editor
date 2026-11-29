@@ -111,7 +111,10 @@ function mapHttpStatus(status: number, detail: unknown, locale?: UiLanguage): st
   const m = msgs(locale);
   const detailStr = detailText(detail);
 
-  if (status === 401 || status === 403) return m.auth;
+  if (status === 401) return m.auth;
+  // 403 is a role on a shared paper that does not allow the action, not an expired session.
+  if (status === 403) return m.forbidden;
+  if (status === 409) return m.conflict;
   if (status === 429) {
     return isLlmProviderFailure(detailStr) ? m.llm : m.rateLimit;
   }
