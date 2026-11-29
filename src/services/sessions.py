@@ -173,8 +173,41 @@ def get_session_store():
 
 
 class SessionStoreProxy:
+    """The active store. Requests whose actor may not write paper content (a commenter or viewer
+    chatting with Dico; see ``paper_access.session_writes_allowed``) read through it but never
+    write latex, name or metadata: the database store would otherwise save them on the paper."""
+
     def __getattr__(self, name: str):
         return getattr(get_session_store(), name)
+
+    @staticmethod
+    def _writes_allowed() -> bool:
+        from src.services.paper_access import session_writes_allowed
+
+        return session_writes_allowed.get()
+
+    def create(self, session_id: str | None = None, *args, **kwargs):
+        store = get_session_store()
+        if self._writes_allowed() or not session_id:
+            return store.create(session_id, *args, **kwargs)
+        return store.get(session_id) or store.get_or_create(session_id)
+
+    def get_or_create(self, session_id: str, *args, **kwargs):
+        store = get_session_store()
+        if self._writes_allowed():
+            return store.get_or_create(session_id, *args, **kwargs)
+        return store.get(session_id) or store.get_or_create(session_id)
+
+    def update(self, session_id: str, *args, **kwargs):
+        store = get_session_store()
+        if self._writes_allowed():
+            return store.update(session_id, *args, **kwargs)
+        return store.get(session_id)
+
+    def set_revision_action(self, session_id: str, revision_id: str, action: str):
+        if not self._writes_allowed():
+            return None
+        return get_session_store().set_revision_action(session_id, revision_id, action)
 
 
 session_store = SessionStoreProxy()

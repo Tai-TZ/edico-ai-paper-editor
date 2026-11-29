@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocale } from "@/components/locale-context";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { editorCopy } from "@/lib/editor-i18n";
+import type { PaperRole } from "@/lib/project-store";
+import { CollaboratorsSection } from "./collaborators-section";
 import {
   buildShareUrl,
   disablePaperShare,
@@ -17,6 +19,10 @@ type ShareLinkDialogProps = {
   onOpenChange: (open: boolean) => void;
   paperId: string;
   onStatusChange?: (status: PaperShareStatus) => void;
+  /** Your role on the paper: only the owner manages the public link and invitations. */
+  role?: PaperRole;
+  /** You left a paper someone else owns. */
+  onLeft?: () => void;
 };
 
 export function ShareLinkDialog({
@@ -24,7 +30,10 @@ export function ShareLinkDialog({
   onOpenChange,
   paperId,
   onStatusChange,
+  role = "owner",
+  onLeft,
 }: ShareLinkDialogProps) {
+  const isOwner = role === "owner";
   const { locale } = useLocale();
   const t = editorCopy(locale).share;
   const [status, setStatus] = useState<PaperShareStatus | null>(null);
@@ -42,7 +51,7 @@ export function ShareLinkDialog({
   );
 
   useEffect(() => {
-    if (!open || !paperId) return;
+    if (!open || !paperId || !isOwner) return;
     setLoading(true);
     setError(null);
     fetchPaperShareStatus(paperId)
@@ -51,7 +60,7 @@ export function ShareLinkDialog({
         setError(err instanceof Error ? err.message : t.loadError);
       })
       .finally(() => setLoading(false));
-  }, [open, paperId, applyStatus, t.loadError]);
+  }, [open, paperId, applyStatus, t.loadError, isOwner]);
 
   const shareUrl = status?.token ? buildShareUrl(status.token) : "";
 
@@ -107,8 +116,9 @@ export function ShareLinkDialog({
           </DialogDescription>
         </div>
 
-        <div className="share-dialog-body bg-background px-6 py-5">
-          {loading ? (
+        <div className="share-dialog-body max-h-[70vh] space-y-6 overflow-y-auto bg-background px-6 py-5">
+          {open ? <CollaboratorsSection paperId={paperId} onLeft={onLeft} /> : null}
+          {!isOwner ? null : loading ? (
             <div className="flex items-center justify-center py-12 text-muted-foreground">
               <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
             </div>

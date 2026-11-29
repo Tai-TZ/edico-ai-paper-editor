@@ -7,6 +7,7 @@ from sqlalchemy.types import Integer
 
 from src.db.engine import db_is_ready, get_db
 from src.db.models import AiSession, Paper, TaskType
+from src.services.paper_access import current_actor
 
 
 def estimate_tokens(text: str) -> int:
@@ -27,7 +28,7 @@ def effective_tokens_expr():
 def resolved_user_id_expr():
     """Owner of a usage row: ``ai_sessions.user_id``, indexed with ``created_at``.
 
-    ``record_ai_usage`` always stores the paper owner's id, and migration
+    ``record_ai_usage`` stores the acting user's id (the owner for legacy rows), and migration
     ``20261004120000_ai_sessions_user_id_created_at_index`` backfilled legacy rows from ``papers.user_id``,
     so the old ``coalesce(ai_sessions.user_id, papers.user_id)`` join is no longer needed (and defeated the
     ``ix_ai_sessions_user_id_created_at`` index).
@@ -75,9 +76,11 @@ def record_ai_usage(
                 metadata["llm_provider"] = llm_provider
             if llm_model:
                 metadata["llm_model"] = llm_model
+            # Charge whoever acted (a collaborator pays for their own use), else the owner.
+            actor = current_actor.get()
             session = AiSession(
                 paper_id=pid,
-                user_id=paper.user_id,
+                user_id=actor or paper.user_id,
                 task_type=task,
                 user_input=input_text,
                 ai_output=output_text,

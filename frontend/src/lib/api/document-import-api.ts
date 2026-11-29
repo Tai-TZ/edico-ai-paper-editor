@@ -41,7 +41,7 @@ export async function importDocumentFile(
     throw new Error(networkErrorMsg(locale));
   }
 
-  if (res.status === 401 || res.status === 403) {
+  if (res.status === 401) {
     logoutUser();
     if (typeof window !== "undefined") {
       window.location.assign("/signin");

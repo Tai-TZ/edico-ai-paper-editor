@@ -114,14 +114,15 @@ def assert_llm_allowed(db: Session, user: User) -> None:
 
 
 def enforce_llm_quota_for_paper(paper_id: str | None, user_id: uuid.UUID | None = None) -> None:
-    """Check LLM quota for the paper owner, else for the calling ``user_id``.
+    """Check LLM quota for the calling ``user_id``, else for the paper owner.
 
     Call it once per LLM request: it also counts towards the per-minute rate limit. No-op only when
     neither an owner nor a caller is known (in-memory dev/test mode without a database).
     """
     if not db_is_ready():
         return
-    quota_user_id = resolve_paper_user_id(paper_id) or user_id
+    # The caller pays (collaboration design D2); the owner only when the caller is unknown.
+    quota_user_id = user_id or resolve_paper_user_id(paper_id)
     if not quota_user_id:
         return
     with get_db() as db:

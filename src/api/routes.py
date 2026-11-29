@@ -171,7 +171,7 @@ async def create_session(
     body: SessionCreate,
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
-    assert_paper_session_access(body.id, user_id)
+    assert_paper_session_access(body.id, user_id, minimum="viewer")
     session = session_store.create(
         session_id=body.id,
         name=body.name,
@@ -186,7 +186,7 @@ async def get_session(
     session_id: str,
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
-    assert_paper_session_access(session_id, user_id)
+    assert_paper_session_access(session_id, user_id, minimum="viewer")
     session = session_store.get(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
@@ -199,7 +199,7 @@ async def update_session(
     body: SessionUpdate,
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
-    assert_paper_session_access(session_id, user_id)
+    assert_paper_session_access(session_id, user_id, minimum="viewer")
     session = session_store.get(session_id)
     if not session:
         session = session_store.get_or_create(
@@ -224,7 +224,7 @@ async def list_session_revisions(
     session_id: str,
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
-    assert_paper_session_access(session_id, user_id)
+    assert_paper_session_access(session_id, user_id, minimum="viewer")
     session = session_store.get(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
@@ -238,7 +238,7 @@ async def get_session_citations(
     session_id: str,
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
-    assert_paper_session_access(session_id, user_id)
+    assert_paper_session_access(session_id, user_id, minimum="viewer")
     session = session_store.get(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
@@ -254,7 +254,7 @@ async def chat_stream(
     http_request: Request,
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
-    assert_paper_session_access(request.session_id or "", user_id)
+    assert_paper_session_access(request.session_id or "", user_id, minimum="commenter")
     cancel = asyncio.Event()
 
     async def watch_disconnect() -> None:
@@ -302,7 +302,7 @@ async def chat(
     request: ChatRequest,
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
-    assert_paper_session_access(request.session_id or "", user_id)
+    assert_paper_session_access(request.session_id or "", user_id, minimum="commenter")
     await _enforce_llm_quota(request.session_id, user_id)
     try:
         if request.session_id and request.latex_content:
@@ -336,7 +336,7 @@ async def edit_style(
     request: StyleEditRequest,
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
-    assert_paper_session_access(request.session_id, user_id)
+    assert_paper_session_access(request.session_id, user_id, minimum="editor")
     await _enforce_llm_quota(request.session_id, user_id)
     try:
         session = session_store.get_or_create(request.session_id)
@@ -374,7 +374,7 @@ async def verify_session_citations(
     request: CitationVerifyRequest,
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
-    assert_paper_session_access(request.session_id, user_id)
+    assert_paper_session_access(request.session_id, user_id, minimum="commenter")
     session = session_store.get_or_create(request.session_id)
     latex = session.latex_content
     bib = extract_bib_content(latex, request.bib_content)
@@ -411,7 +411,7 @@ async def check_citations_relevance(
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
     """Citation Layer 4 — LLM judges whether each cited source supports its claim (read-only)."""
-    assert_paper_session_access(request.session_id, user_id)
+    assert_paper_session_access(request.session_id, user_id, minimum="commenter")
     try:
         return await run_citation_relevance(request, user_id=user_id)
     except QuotaExceededError as e:
@@ -644,7 +644,7 @@ async def revision_action(
     body: RevisionAction,
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
-    assert_paper_session_access(session_id, user_id)
+    assert_paper_session_access(session_id, user_id, minimum="editor")
     record = session_store.set_revision_action(session_id, revision_id, body.action)
     if not record:
         raise HTTPException(status_code=404, detail="Revision not found")

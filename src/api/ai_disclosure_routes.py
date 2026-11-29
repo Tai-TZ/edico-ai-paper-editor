@@ -9,7 +9,7 @@ from src.api.deps import get_current_user, get_db_session
 from src.db.models import User
 from src.models.ai_disclosure_schemas import AiDisclosureReport
 from src.services.ai_disclosure import build_ai_disclosure_report, collect_ai_disclosure_inputs
-from src.services.paper_service import get_paper
+from src.services.paper_access import PaperAccessError, require_paper
 
 router = APIRouter(tags=["ai-disclosure"])
 
@@ -26,9 +26,10 @@ def read_ai_disclosure_report(
     except ValueError as e:
         raise HTTPException(status_code=400, detail="Invalid paper id.") from e
 
-    paper = get_paper(db, user.id, pid)
-    if not paper:
-        raise HTTPException(status_code=404, detail="Paper not found.")
+    try:
+        paper = require_paper(db, user.id, pid, "viewer").paper
+    except PaperAccessError as e:
+        raise HTTPException(status_code=e.status, detail=e.detail) from e
 
     interactions, suggestions = collect_ai_disclosure_inputs(db, paper.id)
     return build_ai_disclosure_report(

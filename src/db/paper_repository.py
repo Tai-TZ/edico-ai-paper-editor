@@ -278,7 +278,10 @@ class DatabaseSessionStore:
             paper = _load_paper(db, _parse_uuid(session_id), light=True)
             if not paper:
                 return None
-            rev_uuid = _parse_uuid(revision_id)
+            try:
+                rev_uuid = _parse_uuid(revision_id)
+            except ValueError:
+                return None  # not one of ours: 404, not a 500
             suggestion = (
                 db.query(Suggestion)
                 .join(AiSession, Suggestion.session_id == AiSession.id)

@@ -134,6 +134,18 @@ class AuditActionType(enum.StrEnum):
     REJECT_SUGGESTION = "REJECT_SUGGESTION"
     VERIFY_CITATION = "VERIFY_CITATION"
     CHAT = "CHAT"
+    COLLABORATOR_INVITED = "COLLABORATOR_INVITED"
+    COLLABORATOR_JOINED = "COLLABORATOR_JOINED"
+    COLLABORATOR_ROLE_CHANGED = "COLLABORATOR_ROLE_CHANGED"
+    COLLABORATOR_REMOVED = "COLLABORATOR_REMOVED"
+
+
+class CollaboratorRole(enum.StrEnum):
+    """Role of a person the owner invited; the owner is ``Paper.user_id``, never a row."""
+
+    EDITOR = "EDITOR"
+    COMMENTER = "COMMENTER"
+    VIEWER = "VIEWER"
 
 
 JsonType = JSON().with_variant(JSONB(), "postgresql")
@@ -246,10 +258,18 @@ class Paper(Base):
     language_level: Mapped[str | None] = mapped_column(String(64))
     raw_latex: Mapped[str] = mapped_column(Text, default="")
     metadata_: Mapped[dict] = mapped_column("metadata", JsonType, default=dict)
+    # Bumped on every content save; a shared paper's save names the version it started from.
+    version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
 
     user: Mapped[User | None] = relationship(back_populates="papers")
+    collaborators: Mapped[list[PaperCollaborator]] = relationship(
+        back_populates="paper", cascade="all, delete-orphan", passive_deletes=True
+    )
+    invites: Mapped[list[PaperInvite]] = relationship(
+        back_populates="paper", cascade="all, delete-orphan", passive_deletes=True
+    )
     # Children are removed by the database (ON DELETE CASCADE / SET NULL in the migrations), so
     # deleting a paper never loads its sessions, citations or audit rows first.
     sections: Mapped[list[PaperSection]] = relationship(
@@ -508,3 +528,54 @@ class PlatformProviderKey(Base):
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
+# ─── Collaboration ─────────────────────────────────────────────────────────
+
+
+class PaperCollaborator(Base):
+    __tablename__ = "paper_collaborators"
+    __table_args__ = (
+        UniqueConstraint("paper_id", "user_id", name="paper_collaborators_paper_id_user_id_key"),
+        Index("paper_collaborators_user_id_idx", "user_id"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    paper_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("papers.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    role: Mapped[CollaboratorRole] = mapped_column(
+        Enum(CollaboratorRole, name="collaborator_role", native_enum=False), nullable=False
+    )
+    invited_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    paper: Mapped[Paper] = relationship(back_populates="collaborators")
+    user: Mapped[User] = relationship()
+
+
+class PaperInvite(Base):
+    __tablename__ = "paper_invites"
+    __table_args__ = (
+        Index("paper_invites_paper_id_idx", "paper_id"),
+        Index("paper_invites_email_idx", "email"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    paper_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("papers.id", ondelete="CASCADE"), nullable=False
+    )
+    email: Mapped[str] = mapped_column(String(320), nullable=False)
+    role: Mapped[CollaboratorRole] = mapped_column(
+        Enum(CollaboratorRole, name="collaborator_role", native_enum=False), nullable=False
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    invited_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    paper: Mapped[Paper] = relationship(back_populates="invites")

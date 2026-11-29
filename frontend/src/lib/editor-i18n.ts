@@ -239,6 +239,9 @@ export type EditorCopy = {
     tools: string;
     chats: string;
   };
+  collab: {
+    readOnly: { commenter: string; viewer: string };
+  };
   selectionToolbar: {
     ariaLabel: string;
     line: (line: number) => string;
@@ -313,6 +316,7 @@ export type EditorCopy = {
   };
   errors: {
     saveFailed: string;
+    reload: string;
     syncFailed: string;
     revisionFailed: string;
     chatPersistFailed: string;
@@ -450,7 +454,8 @@ const EN: EditorCopy = {
   share: {
     circulationDesk: "Circulation desk",
     title: "Share manuscript",
-    description: "Send a view-only link. Readers see live LaTeX and PDF — no editing, no tools.",
+    description:
+      "Invite people to work on this paper, or send a view-only link: readers see the LaTeX and PDF, with no editing and no tools.",
     viewOnly: "View only",
     viewOnlyHint: "Readers cannot edit or run Dico.",
     stableLink: "Stable link",
@@ -582,6 +587,12 @@ const EN: EditorCopy = {
     tools: "Tools",
     chats: "Chats",
   },
+  collab: {
+    readOnly: {
+      commenter: "Commenter · read-only (you can ask Dico)",
+      viewer: "Viewer · read-only",
+    },
+  },
   selectionToolbar: {
     ariaLabel: "Selection actions",
     line: (line) => `L${line}`,
@@ -659,6 +670,7 @@ const EN: EditorCopy = {
   },
   errors: {
     saveFailed: "Could not save the project — check your connection and try again.",
+    reload: "Reload",
     syncFailed: "Could not sync the AI session — your draft is saved locally.",
     revisionFailed: "Could not update revision history.",
     chatPersistFailed: "Could not save chat history.",
@@ -797,7 +809,7 @@ const VI: EditorCopy = {
     circulationDesk: "Bàn phát hành",
     title: "Chia sẻ bản thảo",
     description:
-      "Gửi liên kết chỉ xem. Người đọc thấy LaTeX và PDF trực tiếp — không chỉnh sửa, không dùng công cụ.",
+      "Mời người cùng làm bài này, hoặc gửi liên kết chỉ xem: người đọc thấy LaTeX và PDF, không chỉnh sửa, không dùng công cụ.",
     viewOnly: "Chỉ xem",
     viewOnlyHint: "Người đọc không thể chỉnh sửa hay chạy Dico.",
     stableLink: "Liên kết ổn định",
@@ -926,6 +938,12 @@ const VI: EditorCopy = {
     tools: "Công cụ",
     chats: "Hội thoại",
   },
+  collab: {
+    readOnly: {
+      commenter: "Người bình luận · chỉ đọc (vẫn hỏi được Dico)",
+      viewer: "Người xem · chỉ đọc",
+    },
+  },
   selectionToolbar: {
     ariaLabel: "Thao tác vùng chọn",
     line: (line) => `D${line}`,
@@ -1003,6 +1021,7 @@ const VI: EditorCopy = {
   },
   errors: {
     saveFailed: "Không lưu được dự án — kiểm tra kết nối và thử lại.",
+    reload: "Tải lại",
     syncFailed: "Không đồng bộ được phiên AI — bản thảo vẫn được lưu cục bộ.",
     revisionFailed: "Không cập nhật được lịch sử phiên bản.",
     chatPersistFailed: "Không lưu được lịch sử chat.",

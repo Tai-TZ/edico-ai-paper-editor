@@ -1,7 +1,7 @@
 # Cộng tác thời gian thực — Design
 
 **Ngày:** 29/11/2026
-**Trạng thái:** đã duyệt 29/11/2026 — chủ dự án chọn toàn bộ đề xuất mặc định D1–D7; Phase A đang làm
+**Trạng thái:** đã duyệt 29/11/2026 (toàn bộ đề xuất mặc định D1–D7). Phase A đã làm (xem ghi chú §5.2); Phase B, C chưa làm
 **Tham chiếu:** [ARCHITECTURE.md](../../../ARCHITECTURE.md) · [ROADMAP.md](../../../ROADMAP.md) · [Preflight design](./2026-10-11-submission-preflight-design.md)
 
 ---
@@ -130,6 +130,7 @@ model PaperYDoc {
 ```
 
 - Chủ bài vẫn là `Paper.userId` — không có dòng `OWNER` trong bảng để tránh hai nguồn sự thật.
+- Phase A thêm `Paper.version` (khóa lạc quan); `PaperYDoc` để dành cho Phase B (chưa tạo bảng).
 - `AuditActionType` thêm: `COLLABORATOR_INVITED`, `COLLABORATOR_JOINED`, `COLLABORATOR_ROLE_CHANGED`, `COLLABORATOR_REMOVED`.
 - Migration: một migration Prisma, kiểm bằng `migrate deploy` + `migrate diff --exit-code` trên Postgres 16 như CI đang làm; SQLite dev dùng `init_db()`.
 
@@ -154,7 +155,7 @@ def require_paper_role(db, user_id, paper_id, minimum: Role) -> Paper:  # 404 n�
 
 ### 5.2 Mời
 
-- `POST /papers/{id}/collaborators` `{email, role}` (owner). Nếu email đã có tài khoản: thêm thẳng + gửi email báo; nếu chưa: tạo `PaperInvite`, gửi link `/invite/{token}` (SMTP đã có ở `email_service.py`).
+- `POST /papers/{id}/collaborators/invites` `{email, role}` (owner). **Khi làm Phase A đã đổi:** mọi lời mời đều tạo `PaperInvite` và gửi link `/invite/{token}`, kể cả khi email đã có tài khoản — người được mời phải tự chấp nhận. Vừa chống dò email, vừa không ai bị thêm vào bài khi chưa đồng ý.
 - Trả lời **giống nhau** dù email có tài khoản hay không (chống dò email).
 - `POST /invites/{token}/accept` (đã đăng nhập, email khớp không phân biệt hoa thường) → tạo `PaperCollaborator`, đánh dấu `acceptedAt`.
 - `PATCH /papers/{id}/collaborators/{user_id}` đổi vai trò, `DELETE` thu hồi → server **đóng ngay** WebSocket của người đó (§6.4).

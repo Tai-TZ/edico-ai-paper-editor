@@ -1,3 +1,6 @@
+import { isPaperSaveConflict, onPaperSaveConflict } from "@/lib/api/papers-api";
+import { apiErrorsCopy } from "@/lib/api-errors-i18n";
+import { canEditPaper, type PaperRole } from "@/lib/project-store";
 import type { TargetVenue } from "@/lib/api/research-api";
 import type { ResearchSnapshot } from "@/lib/research";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
@@ -82,6 +85,9 @@ export function useEditorProject({
   const [shareStatus, setShareStatus] = useState<PaperShareStatus | null>(null);
   const [autoCompile, setAutoCompile] = useState(false);
   const [autoSave, setAutoSave] = useState(true);
+  // Your role on this paper; a viewer or commenter never saves content (the server refuses it too).
+  const [paperRole, setPaperRole] = useState<PaperRole>("owner");
+  const canEdit = canEditPaper(paperRole);
   const [synctexHighlightMs, setSynctexHighlightMs] = useState(5000);
   const [integrityStrictness, setIntegrityStrictness] =
     useState<ResearcherProfile["integrity_strictness"]>("standard");
@@ -130,6 +136,7 @@ export function useEditorProject({
   const applyBootProject = useCallback(
     (project: Awaited<ReturnType<typeof fetchPaper>>) => {
       setProjectName(project.name);
+      setPaperRole(project.role ?? "owner");
       const normalizedMain = project.mainFile ?? "main.tex";
       setMainFile(normalizedMain);
       setActiveFile(normalizedMain);
@@ -293,7 +300,7 @@ export function useEditorProject({
       /** State just produced by an accepted edit (this render's state is older), and the files it touched. */
       accepted?: { files: ProjectFile[]; latex: string; changedPaths: string[] };
     }) => {
-      if (!projectId) return;
+      if (!projectId || !canEdit) return;
       const currentLatex = options?.accepted?.latex ?? latex;
       const baseFiles = options?.accepted?.files ?? projectFiles;
       const activePath = persistableFile(baseFiles, activeFile);
@@ -315,8 +322,8 @@ export function useEditorProject({
         .then(() => {
           setSavedLatex(currentLatex);
         })
-        .catch(() => {
-          toast.error(t.errors.saveFailed);
+        .catch((err: unknown) => {
+          if (!isPaperSaveConflict(err)) toast.error(t.errors.saveFailed);
         });
     },
     [
@@ -328,8 +335,22 @@ export function useEditorProject({
       persistActiveFile,
       persistableFile,
       t.errors.saveFailed,
+      canEdit,
     ],
   );
+
+  // A collaborator saved first: this tab's save was refused (409). Say so and offer a reload.
+  useEffect(() => {
+    if (!projectId) return;
+    return onPaperSaveConflict((paperId) => {
+      if (paperId !== projectId) return;
+      toast.error(apiErrorsCopy(locale).conflict, {
+        id: `paper-conflict-${paperId}`,
+        duration: 15_000,
+        action: { label: t.errors.reload, onClick: () => window.location.reload() },
+      });
+    });
+  }, [projectId, locale, t.errors.reload]);
 
   const saveProjectAfterEdit = useCallback(
     (accepted?: { files: ProjectFile[]; latex: string; changedPaths: string[] }) => {
@@ -530,6 +551,8 @@ export function useEditorProject({
   );
 
   return {
+    paperRole,
+    canEdit,
     bootState,
     bootError,
     splashPhase,

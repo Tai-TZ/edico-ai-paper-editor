@@ -1,3 +1,5 @@
+import { collabCopy } from "@/lib/collab-i18n";
+import { takePendingInvite } from "@/lib/pending-invite";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -115,6 +117,11 @@ function ProjectsPage() {
 
       try {
         void refreshSession().catch(() => {});
+        const pendingInvite = takePendingInvite();
+        if (pendingInvite) {
+          void navigate({ to: "/invite/$token", params: { token: pendingInvite } });
+          return;
+        }
         const list = await fetchPapers();
         if (cancelled) return;
         setProjects(list);
@@ -131,7 +138,7 @@ function ProjectsPage() {
     return () => {
       cancelled = true;
     };
-  }, [loadAttempt, copyRef]);
+  }, [loadAttempt, copyRef, navigate]);
 
   const filtered = projects.filter((p) =>
     p.name.toLowerCase().includes(search.trim().toLowerCase()),
@@ -630,6 +637,8 @@ function ProjectRow({
   const t = projectsCopy(locale);
   const nameRef = useRef<EditableProjectNameHandle>(null);
   const [renaming, setRenaming] = useState(false);
+  const collab = collabCopy(locale);
+  const shared = project.role !== undefined && project.role !== "owner";
 
   return (
     <div
@@ -669,6 +678,15 @@ function ProjectRow({
           onRename={onRename}
           onEditingChange={setRenaming}
         />
+        {shared ? (
+          <span
+            className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground"
+            title={project.ownerName ? collab.sharedBy(project.ownerName) : collab.shared}
+          >
+            {collab.roles[project.role ?? "viewer"]}
+            {project.ownerName ? ` · ${project.ownerName}` : ""}
+          </span>
+        ) : null}
       </div>
       <span
         className="projects-row-date projects-col-created hidden md:block"
@@ -696,32 +714,40 @@ function ProjectRow({
         >
           <GraduationCap className="h-4 w-4" />
         </button>
-        <button
-          type="button"
-          disabled={deleting}
-          onClick={(e) => {
-            e.stopPropagation();
-            nameRef.current?.startEditing();
-          }}
-          className="projects-row-menu"
-          aria-label={t.renameAria}
-          title={t.renameTitle}
-        >
-          <Pencil className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          disabled={deleting}
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete();
-          }}
-          className="projects-row-menu text-destructive hover:bg-destructive/10 hover:text-destructive"
-          aria-label={t.deleteAria}
-          title={t.deleteTitle}
-        >
-          {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-        </button>
+        {shared ? null : (
+          <>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={(e) => {
+                e.stopPropagation();
+                nameRef.current?.startEditing();
+              }}
+              className="projects-row-menu"
+              aria-label={t.renameAria}
+              title={t.renameTitle}
+            >
+              <Pencil className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete();
+              }}
+              className="projects-row-menu text-destructive hover:bg-destructive/10 hover:text-destructive"
+              aria-label={t.deleteAria}
+              title={t.deleteTitle}
+            >
+              {deleting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="h-4 w-4" />
+              )}
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

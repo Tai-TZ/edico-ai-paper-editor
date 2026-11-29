@@ -116,6 +116,17 @@ enum AuditActionType {
   REJECT_SUGGESTION
   VERIFY_CITATION
   CHAT
+  COLLABORATOR_INVITED
+  COLLABORATOR_JOINED
+  COLLABORATOR_ROLE_CHANGED
+  COLLABORATOR_REMOVED
+}
+
+/// Role of a person the owner invited to a paper. The owner is `Paper.userId`, never a row here.
+enum CollaboratorRole {
+  EDITOR
+  COMMENTER
+  VIEWER
 }
 
 // ─── Core tables (ERD) ───────────────────────────────────────────────────────
@@ -141,6 +152,7 @@ model User {
   passwordResetTokens PasswordResetToken[]
   subscription        UserSubscription?
   providerKeysUpdated PlatformProviderKey[] @relation("ProviderKeyUpdater")
+  collaborations      PaperCollaborator[]
 
   @@map("users")
 }
@@ -203,15 +215,19 @@ model Paper {
   rawLatex      String      @default("") @map("raw_latex") @db.Text
   /// Flexible metadata (journal template, LLM prefs, etc.)
   metadata      Json        @default("{}")
+  /// Bumped on every content save; a shared paper's save sends the version it started from (409 when stale).
+  version       Int         @default(0)
   createdAt     DateTime    @default(now()) @map("created_at")
   updatedAt     DateTime    @updatedAt @map("updated_at")
 
-  user             User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user             User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
   sections         PaperSection[]
   aiSessions       AiSession[]
   citations        Citation[]
   reviewerComments ReviewerComment[]
   auditLogs        AuditLog[]
+  collaborators    PaperCollaborator[]
+  invites          PaperInvite[]
 
   @@index([userId])
   @@map("papers")
@@ -393,4 +409,42 @@ model PlatformProviderKey {
   @@unique([provider, priority], name: "uq_platform_provider_keys_provider_priority", map: "uq_platform_provider_keys_provider_priority")
   @@index([provider], map: "ix_platform_provider_keys_provider")
   @@map("platform_provider_keys")
+}
+
+// ─── Collaboration (docs/superpowers/specs/2026-11-29-realtime-collaboration-design.md) ───
+
+model PaperCollaborator {
+  id        String           @id @default(uuid()) @db.Uuid
+  paperId   String           @map("paper_id") @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  role      CollaboratorRole
+  invitedBy String?          @map("invited_by") @db.Uuid
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  paper Paper @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([paperId, userId])
+  @@index([userId])
+  @@map("paper_collaborators")
+}
+
+model PaperInvite {
+  id         String           @id @default(uuid()) @db.Uuid
+  paperId    String           @map("paper_id") @db.Uuid
+  /// Lower-cased address the invite was sent to; only that account can accept it.
+  email      String
+  role       CollaboratorRole
+  /// sha256 of the token; the token itself only travels in the e-mail link.
+  tokenHash  String           @unique @map("token_hash")
+  invitedBy  String?          @map("invited_by") @db.Uuid
+  expiresAt  DateTime         @map("expires_at")
+  acceptedAt DateTime?        @map("accepted_at")
+  createdAt  DateTime         @default(now()) @map("created_at")
+
+  paper Paper @relation(fields: [paperId], references: [id], onDelete: Cascade)
+
+  @@index([paperId])
+  @@index([email])
+  @@map("paper_invites")
 }

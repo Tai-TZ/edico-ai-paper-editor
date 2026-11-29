@@ -765,7 +765,12 @@ export function EditorWorkspace() {
                   selectionPick={selectionPick}
                   onAddSelectionToChat={handleAddSelectionToChat}
                   onQuickEditSelection={handleQuickEditSelection}
-                  onCiteSelection={handleCiteSelection}
+                  onCiteSelection={project.canEdit ? handleCiteSelection : undefined}
+                  readOnlyRole={
+                    project.paperRole === "commenter" || project.paperRole === "viewer"
+                      ? project.paperRole
+                      : null
+                  }
                   onDismissSelectionToolbar={handleDismissSelectionToolbar}
                   onQuickEditRequest={openQuickEditFromPick}
                   chatOpen={chatOpen}
@@ -857,6 +862,7 @@ export function EditorWorkspace() {
                   <>
                     <LatexEditor
                       editorRef={latexEditorRef}
+                      readOnly={!project.canEdit}
                       latex={project.latex}
                       onLatexChange={project.setLatex}
                       onSelectionChange={setSelection}
@@ -951,6 +957,8 @@ export function EditorWorkspace() {
               onOpenChange={setShareOpen}
               paperId={projectId}
               onStatusChange={project.setShareStatus}
+              role={project.paperRole}
+              onLeft={() => navigate({ to: "/projects" })}
             />
           ) : null}
           <PaperScoreDownloadDialog

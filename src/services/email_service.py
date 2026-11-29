@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import logging
 import smtplib
 from dataclasses import dataclass
@@ -191,4 +192,61 @@ def send_password_reset_email(*, to_email: str, reset_url: str) -> EmailDelivery
         html_body=html_body,
         dev_log_label="password reset link",
         dev_log_value=reset_url,
+    )
+
+
+ROLE_LABELS = {"EDITOR": "edit", "COMMENTER": "comment on", "VIEWER": "view"}
+
+
+def _collaboration_invite_html(*, inviter: str, paper_title: str, role_label: str, invite_url: str, days: int) -> str:
+    # Names and titles are user input: escaped, never interpreted as markup.
+    inviter_html = html.escape(inviter)
+    title_html = html.escape(paper_title)
+    url_html = html.escape(invite_url, quote=True)
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:0;background:#f6f3ee;font-family:Georgia,'Times New Roman',serif;color:#1a1a1a;">
+  <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+    <tr><td align="center" style="padding:32px 16px;">
+      <table width="100%" style="max-width:480px;background:#fff;border:1px solid #d4cfc6;" cellpadding="0" cellspacing="0">
+        <tr><td style="padding:28px 32px 8px;">
+          <p style="margin:0;font-size:11px;letter-spacing:0.15em;text-transform:uppercase;color:#8b0000;">Edico</p>
+          <h1 style="margin:12px 0 0;font-size:22px;font-weight:600;">You are invited to a paper</h1>
+        </td></tr>
+        <tr><td style="padding:8px 32px 24px;font-size:15px;line-height:1.6;color:#333;">
+          <p style="margin:0 0 16px;">{inviter_html} invited you to {role_label} <strong>{title_html}</strong> on Edico.</p>
+          <p style="margin:0 0 20px;"><a href="{url_html}" style="display:inline-block;padding:12px 24px;background:#1a1a1a;color:#fff;text-decoration:none;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;">Open the invitation</a></p>
+          <p style="margin:0;color:#666;font-size:13px;">Sign in with this e-mail address to accept. The link expires in {days} days. If you did not expect it, you can ignore this email.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>"""
+
+
+def send_collaboration_invite_email(
+    *, to_email: str, inviter: str, paper_title: str, role: str, invite_url: str, days: int
+) -> EmailDeliveryResult:
+    """Invite someone to collaborate on a paper (they accept by signing in with ``to_email``)."""
+    role_label = ROLE_LABELS.get(role, "view")
+    inviter = " ".join(inviter.split())[:120]  # one line: it goes into a header
+    paper_title = " ".join(paper_title.split())[:300]
+    subject = f"{inviter} invited you to a paper on Edico"
+    plain_body = (
+        f"{inviter} invited you to {role_label} “{paper_title}” on Edico.\n\n"
+        f"Open this link and sign in with this e-mail address to accept (expires in {days} days):\n"
+        f"{invite_url}\n\n"
+        "If you did not expect this, you can ignore this email."
+    )
+    html_body = _collaboration_invite_html(
+        inviter=inviter, paper_title=paper_title, role_label=role_label, invite_url=invite_url, days=days
+    )
+    return _deliver_auth_email(
+        to_email=to_email,
+        subject=subject,
+        plain_body=plain_body,
+        html_body=html_body,
+        dev_log_label="collaboration invite link",
+        dev_log_value=invite_url,
     )

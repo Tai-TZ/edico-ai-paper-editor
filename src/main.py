@@ -9,6 +9,7 @@ from src.api.admin_routes import router as admin_router
 from src.api.ai_disclosure_routes import router as ai_disclosure_router
 from src.api.auth_routes import router as auth_router
 from src.api.billing_routes import router as billing_router
+from src.api.collaboration_routes import router as collaboration_router
 from src.api.defense_routes import router as defense_router
 from src.api.health_routes import router as health_router
 from src.api.import_routes import router as import_router
@@ -102,6 +103,7 @@ app.include_router(ai_disclosure_router, prefix="/api/v1")
 app.include_router(profile_router, prefix="/api/v1")
 app.include_router(admin_router, prefix="/api/v1")
 app.include_router(share_router, prefix="/api/v1")
+app.include_router(collaboration_router, prefix="/api/v1")
 app.include_router(defense_router, prefix="/api/v1")
 app.include_router(review_router, prefix="/api/v1")
 app.include_router(template_router, prefix="/api/v1")

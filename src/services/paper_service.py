@@ -106,6 +106,33 @@ def update_paper(
     paper = get_paper(db, user_id, paper_id)
     if not paper:
         return None
+    return apply_paper_update(db, paper, name=name, latex=latex, metadata=metadata, assets=assets)
+
+
+class PaperVersionConflictError(Exception):
+    """A save of a shared paper started from an older version than the stored one."""
+
+    def __init__(self, current: int) -> None:
+        super().__init__(f"Paper changed since version {current}.")
+        self.current = current
+
+
+def apply_paper_update(
+    db: Session,
+    paper: Paper,
+    *,
+    name: str | None = None,
+    latex: str | None = None,
+    metadata: dict | None = None,
+    assets: list[dict] | None = None,
+    expected_version: int | None = None,
+) -> Paper:
+    """Write an update the caller is already allowed to make. A content change (latex or files)
+    bumps ``version``; with ``expected_version`` it must still match (else
+    ``PaperVersionConflictError``), so two collaborators cannot overwrite each other silently."""
+    content_change = latex is not None or bool(isinstance(metadata, dict) and metadata.get("files"))
+    if content_change and expected_version is not None and expected_version != (paper.version or 0):
+        raise PaperVersionConflictError(paper.version or 0)
 
     if name is not None:
         paper.title = name
@@ -125,6 +152,8 @@ def update_paper(
         current = dict(paper.metadata_ or {})
         current["assets"] = _merge_assets(current.get("assets") or [], assets)
         paper.metadata_ = current
+    if content_change:
+        paper.version = (paper.version or 0) + 1
 
     paper.updated_at = _utcnow()
     db.flush()

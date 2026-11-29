@@ -404,6 +404,11 @@ class PaperUpdate(BaseModel):
     latex: str | None = Field(default=None, max_length=500_000)
     metadata: dict | None = None
     assets: list[dict] = Field(default_factory=list)
+    # The version the client's content is based on; a stale one gets 409 instead of overwriting.
+    expected_version: int | None = Field(default=None, ge=0)
+
+
+PaperRole = Literal["owner", "editor", "commenter", "viewer"]
 
 
 class PaperSummary(BaseModel):
@@ -411,6 +416,8 @@ class PaperSummary(BaseModel):
     name: str
     created_at: datetime
     updated_at: datetime
+    role: PaperRole = "owner"
+    owner_name: str = ""  # set for papers shared with the caller
 
 
 class PaperResponse(BaseModel):
@@ -420,6 +427,9 @@ class PaperResponse(BaseModel):
     metadata: dict
     created_at: datetime
     updated_at: datetime
+    role: PaperRole = "owner"
+    version: int = 0
+    shared: bool = False  # the paper has collaborators: saves must send expected_version
 
 
 class PaperShareStatusResponse(BaseModel):
