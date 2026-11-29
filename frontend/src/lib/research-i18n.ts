@@ -119,6 +119,13 @@ export type ResearchCopy = {
     yearsTitle: string;
     empty: string;
     filterUncited: string;
+    savedOn: (date: string) => string;
+    checkNew: string;
+    checkingNew: string;
+    newSince: (n: number, date: string) => string;
+    noneSince: (date: string) => string;
+    newBadge: string;
+    autoCheckNote: string;
   };
   landscape: {
     title: string;
@@ -327,6 +334,13 @@ const EN: ResearchCopy = {
     yearsTitle: "Publication years of these results",
     empty: "No papers matched. Try fewer or broader words.",
     filterUncited: "Only papers not in my .bib",
+    savedOn: (date) => `Saved search from ${date}`,
+    checkNew: "Check for new papers",
+    checkingNew: "Checking…",
+    newSince: (n, date) => `${n} new paper${n === 1 ? "" : "s"} since ${date}, marked New.`,
+    noneSince: (date) => `No new close papers since ${date}.`,
+    newBadge: "New",
+    autoCheckNote: "Checked automatically: the last check was over a week ago.",
   },
   landscape: {
     title: "Topic gaps",
@@ -548,6 +562,13 @@ const VI: ResearchCopy = {
     yearsTitle: "Năm công bố của các kết quả",
     empty: "Không có bài nào khớp. Hãy thử ít từ hơn hoặc từ rộng hơn.",
     filterUncited: "Chỉ hiện bài chưa có trong .bib",
+    savedOn: (date) => `Kết quả đã lưu từ ${date}`,
+    checkNew: "Kiểm tra bài mới",
+    checkingNew: "Đang kiểm tra…",
+    newSince: (n, date) => `${n} bài mới kể từ ${date}, được đánh dấu Mới.`,
+    noneSince: (date) => `Không có bài mới nào gần với bài của bạn kể từ ${date}.`,
+    newBadge: "Mới",
+    autoCheckNote: "Đã tự kiểm tra vì lần kiểm tra trước đã hơn một tuần.",
   },
   landscape: {
     title: "Khoảng trống chủ đề",

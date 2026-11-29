@@ -1,7 +1,11 @@
 /** Pure helpers for Tools → Research (no React, no network). */
 
 import { isBibFile, type ProjectFile } from "@/lib/project-store";
-import type { ResearchWork } from "@/lib/api/research-api";
+import type {
+  ResearchRelatedResponse,
+  ResearchWatchResponse,
+  ResearchWork,
+} from "@/lib/api/research-api";
 import type { BibAppendPlan } from "@/lib/api/citation-format-api";
 
 const TEX_FILE_RE = /\.(?:tex|latex)$/i;
@@ -106,4 +110,108 @@ export function planBibReplace(content: string, key: string, entry: string): Bib
 /** The project's .bib file that defines `key`, or null. */
 export function bibFileWithKey(files: ProjectFile[], key: string): ProjectFile | null {
   return files.find((f) => isBibFile(f.path) && findBibEntry(f.content, key) !== null) ?? null;
+}
+
+// --- saved related-work search + "new since last check" ------------------------------------------
+
+/** The last related-work search saved on the paper (`metadata.research_snapshot`). */
+export type ResearchSnapshot = {
+  savedAt: string; // ISO timestamp of the search
+  lastChecked: string; // YYYY-MM-DD of the last search or new-paper check
+  query: string; // the author's own search text ("" = built from the manuscript)
+  seenIds: string[]; // works already shown, newest first, never reported as new again
+  newIds: string[]; // works the last check found
+  related: ResearchRelatedResponse;
+};
+
+export const SNAPSHOT_MAX_SEEN = 500;
+export const SNAPSHOT_MAX_WORKS = 40;
+export const CHECK_INTERVAL_DAYS = 7;
+
+export function isoDay(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+export function snapshotFromRelated(
+  related: ResearchRelatedResponse,
+  query: string,
+  now: Date,
+): ResearchSnapshot {
+  return {
+    savedAt: now.toISOString(),
+    lastChecked: isoDay(now),
+    query,
+    seenIds: related.works.map((w) => w.id).slice(0, SNAPSHOT_MAX_SEEN),
+    newIds: [],
+    related: { ...related, works: related.works.slice(0, SNAPSHOT_MAX_WORKS) },
+  };
+}
+
+/** The snapshot after a new-paper check: new works first (marked), all of them now "seen". */
+export function mergeWatch(
+  snapshot: ResearchSnapshot,
+  watch: ResearchWatchResponse,
+  now: Date,
+): ResearchSnapshot {
+  const fresh = watch.works.filter((w) => !snapshot.seenIds.includes(w.id));
+  const freshIds = fresh.map((w) => w.id);
+  const kept = snapshot.related.works.filter((w) => !freshIds.includes(w.id));
+  return {
+    ...snapshot,
+    lastChecked: isoDay(now),
+    seenIds: [...freshIds, ...snapshot.seenIds].slice(0, SNAPSHOT_MAX_SEEN),
+    newIds: freshIds,
+    related: { ...snapshot.related, works: [...fresh, ...kept].slice(0, SNAPSHOT_MAX_WORKS) },
+  };
+}
+
+export function isCheckDue(
+  snapshot: ResearchSnapshot,
+  now: Date,
+  days = CHECK_INTERVAL_DAYS,
+): boolean {
+  const last = Date.parse(`${snapshot.lastChecked}T00:00:00Z`);
+  if (Number.isNaN(last)) return true;
+  return now.getTime() - last >= days * 24 * 3600 * 1000;
+}
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const WORK_ID_RE = /^W\d{1,15}$/;
+
+/** `metadata.research_snapshot` read defensively; null when absent or malformed. */
+export function parseResearchSnapshot(value: unknown): ResearchSnapshot | null {
+  if (!value || typeof value !== "object") return null;
+  const v = value as Record<string, unknown>;
+  const related = v.related as ResearchRelatedResponse | undefined;
+  if (
+    typeof v.savedAt !== "string" ||
+    typeof v.lastChecked !== "string" ||
+    !DAY_RE.test(v.lastChecked) ||
+    !related ||
+    typeof related !== "object" ||
+    !Array.isArray(related.works) ||
+    !related.manuscript
+  ) {
+    return null;
+  }
+  const ids = (list: unknown) =>
+    Array.isArray(list)
+      ? list.filter((id): id is string => typeof id === "string" && WORK_ID_RE.test(id))
+      : [];
+  return {
+    savedAt: v.savedAt,
+    lastChecked: v.lastChecked,
+    query: typeof v.query === "string" ? v.query.slice(0, 300) : "",
+    seenIds: ids(v.seenIds).slice(0, SNAPSHOT_MAX_SEEN),
+    newIds: ids(v.newIds),
+    related: {
+      ...related,
+      works: related.works.filter(
+        (w) => w && typeof w.id === "string" && typeof w.title === "string",
+      ),
+      venues: Array.isArray(related.venues) ? related.venues : [],
+      years: Array.isArray(related.years) ? related.years : [],
+      key_terms: Array.isArray(related.key_terms) ? related.key_terms : [],
+    },
+  };
 }

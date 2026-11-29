@@ -163,7 +163,14 @@ export function isResearchErrorCode(value: unknown): value is ResearchErrorCode 
 }
 
 async function postResearch<T>(
-  path: "related" | "landscape" | "references" | "reference-gate" | "cite-suggestions" | "journals",
+  path:
+    | "related"
+    | "landscape"
+    | "references"
+    | "reference-gate"
+    | "cite-suggestions"
+    | "journals"
+    | "watch",
   body: Record<string, unknown>,
   locale: UiLanguage | undefined,
   signal: AbortSignal | undefined,
@@ -387,4 +394,41 @@ export function parseTargetVenue(value: unknown): TargetVenue | null {
     homepage: /^https?:\/\//.test(homepage) ? homepage : "",
     type: text("type"),
   };
+}
+
+export type ResearchWatchResponse = {
+  query: string;
+  since: string;
+  total: number;
+  works: RelatedWork[];
+};
+
+/** Papers close to the manuscript published since `since` (YYYY-MM-DD), minus `seenIds`. */
+export function watchRelated({
+  latexContent,
+  bibContent,
+  query = "",
+  since,
+  seenIds,
+  locale,
+  signal,
+}: Common & {
+  latexContent: string;
+  bibContent: string;
+  query?: string;
+  since: string;
+  seenIds: string[];
+}): Promise<ResearchWatchResponse> {
+  return postResearch(
+    "watch",
+    {
+      latex_content: latexContent,
+      bib_content: bibContent,
+      query,
+      since,
+      seen_ids: seenIds,
+    },
+    locale,
+    signal,
+  );
 }

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useLocale } from "@/components/locale-context";
 import type { ResearchRelatedResponse, TargetVenue } from "@/lib/api/research-api";
 import type { CiteTarget } from "@/lib/cite-insert";
+import type { ResearchSnapshot } from "@/lib/research";
 import type { ProjectFile } from "@/lib/project-store";
 import { researchCopy } from "@/lib/research-i18n";
 import { ResearchCiteSection, type CiteWorkHandler } from "./research-cite-section";
@@ -23,6 +24,8 @@ type ResearchPanelProps = {
   onClearCiteTarget?: () => void;
   targetVenue?: TargetVenue | null;
   onTargetVenueChange?: (venue: TargetVenue | null) => void;
+  researchSnapshot?: ResearchSnapshot | null;
+  onResearchSnapshotChange?: (snapshot: ResearchSnapshot) => void;
 };
 
 /** Tools → Research: related work and overlap, topic gaps, reference health (OpenAlex, no LLM). */
@@ -37,11 +40,16 @@ export function ResearchPanel({
   onClearCiteTarget,
   targetVenue = null,
   onTargetVenueChange,
+  researchSnapshot = null,
+  onResearchSnapshotChange,
 }: ResearchPanelProps) {
   const { locale } = useLocale();
   const t = researchCopy(locale);
   const [suggestions, setSuggestions] = useState<string[]>(
-    () => cachedResearchResult<ResearchRelatedResponse>(`${projectId}:related`)?.key_terms ?? [],
+    () =>
+      cachedResearchResult<ResearchRelatedResponse>(`${projectId}:related`)?.key_terms ??
+      researchSnapshot?.related.key_terms ??
+      [],
   );
 
   const onRelated = (result: ResearchRelatedResponse) => setSuggestions(result.key_terms);
@@ -68,6 +76,8 @@ export function ResearchPanel({
           mainFile={mainFile}
           onAddBibEntry={onAddBibEntry}
           onResult={onRelated}
+          snapshot={researchSnapshot}
+          onSnapshotChange={onResearchSnapshotChange}
         />
       </div>
       <div className="border-t border-border/60 pt-4">

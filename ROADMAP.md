@@ -53,6 +53,7 @@ Edico là nền tảng **Assisted Editing** — AI đóng vai biên tập viên 
 | **Citation** | Thêm tài liệu từ DOI / arXiv ID (`POST /citations/lookup`): BibTeX từ bản ghi gốc, khóa không trùng, báo DOI đã có, thêm vào `.bib` qua diff | ✅ 28/11/2026 |
 | **Preflight** | Nhóm `writing.*`: từ viết tắt chưa định nghĩa / dùng trước khi định nghĩa / định nghĩa lại (info, tôn trọng abstract và thứ tự `\input`) | ✅ 28/11/2026 |
 | **Export** | Tải mã nguồn `.zip` (tex, bib, hình) với tùy chọn xóa comment kiểu arXiv, trong Tools → Project Info | ✅ 28/11/2026 |
+| **Theo dõi bài mới** | Lần tìm "Nghiên cứu liên quan" gần nhất được lưu vào bài (`metadata.research_snapshot`, mở lại không tốn request); "Kiểm tra bài mới" tìm bài công bố từ lần kiểm tra trước, bỏ bài đã thấy/bị rút, đánh dấu "Mới"; mở tab Research sau hơn 7 ngày thì tự kiểm tra, tab hiện số bài mới (`POST /research/watch`, 1 request) | ✅ 29/11/2026 |
 | **Nơi nộp bài** | Tools → Research → "Nơi nộp bài": tạp chí/hội nghị của mọi nhà xuất bản đã đăng bài giống bản thảo (100 bài gần nhất trong 5 năm, điểm = tổng mức trùng), kèm APC, truy cập mở/DOAJ, h-index, trích dẫn TB 2 năm, số tài liệu trong `.bib` từ nơi đó, bài mẫu; "Chọn làm nơi nộp" lưu `metadata.target_venue`, Preflight hiện nơi nộp kèm link hướng dẫn tác giả (`POST /research/journals`) | ✅ 29/11/2026 |
 | **Trích dẫn từ câu** | Bôi đen một câu → nút "Trích dẫn" trên thanh công cụ → Tools → Research gợi ý bài từ OpenAlex (xếp theo trùng từ ngữ với câu và đoạn văn, bỏ bài bị rút, kèm thuật ngữ chung) → "Trích dẫn" đề xuất diff chèn `\cite{key}` trước dấu câu (theo lệnh `\cite`/`\citep` bài đang dùng, gộp vào `\cite` có sẵn) và mục `.bib` từ bản ghi gốc nếu chưa có (`POST /research/cite-suggestions`) | ✅ 29/11/2026 |
 | **Reference safety gate** | Mở Export là tự kiểm tra mọi tài liệu được `\cite`: có trong `.bib`, có thật trong registry (arXiv → CrossRef → DataCite → S2 → OpenAlex), không bị rút (Retraction Watch qua OpenAlex); DOI thuộc bài khác = lỗi chặn. Có lỗi chặn thì phải tick xác nhận mới tải PDF. Thêm tài liệu từ DOI cũng báo bài bị rút (`POST /research/reference-gate`) | ✅ 29/11/2026 |
@@ -343,6 +344,8 @@ gantt
 ## 9. Việc tiếp theo (Phase 2)
 
 Đã xong (16/06): Peer-Review Response Agent, DOCX/PDF import, OpenAlex + Citation L4, journal templates (Springer/Elsevier), AI Contribution Report.
+
+Đã xong (29/11, đợt 5): lưu kết quả Research theo bài và báo bài mới liên quan (trong app; chưa gửi email vì chưa có worker chạy định kỳ).
 
 Đã xong (29/11, đợt 4): công cụ chọn nơi nộp trung lập (không gắn nhà xuất bản), nơi nộp mục tiêu lưu theo bài và hiện trong Preflight. Chưa có cấu hình Preflight sẵn theo từng tạp chí (giới hạn từ/trang): OpenAlex không có dữ liệu này, cần nguồn đã kiểm chứng.
 

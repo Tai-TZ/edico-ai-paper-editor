@@ -180,6 +180,38 @@ def related_query(manuscript: Manuscript, override: str = "") -> str:
     return plain_query(" ".join(key_terms("", manuscript.abstract, [], limit=5)))
 
 
+def rank_against_manuscript(
+    manuscript: Manuscript, works: list[dict[str, Any]], records: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """``works`` as public dicts with overlap against the manuscript, best first (same title on top)."""
+    mine = profile(manuscript.title, weight=2)
+    profile(manuscript.abstract, into=mine)
+    profile(" ".join(manuscript.keywords), into=mine)
+    candidates = []
+    for work in works:
+        prof = profile(work["title"], weight=2)
+        profile(work.get("abstract") or "", into=prof)
+        candidates.append(prof)
+    similarities = compare(mine, candidates) if works else []
+    bib = BibIndex.build(records)
+    ranked: list[dict[str, Any]] = []
+    for work, sim in zip(works, similarities, strict=True):
+        same_title = bool(manuscript.title) and titles_match(manuscript.title, work["title"])
+        ranked.append(
+            _public(
+                work,
+                similarity=sim.score,
+                overlap=overlap_level(sim.score),
+                shared_terms=sim.shared,
+                has_abstract=bool(work.get("abstract")),
+                in_bib_key=bib.match(work),
+                same_title=same_title,
+            )
+        )
+    ranked.sort(key=lambda w: (w["same_title"], w["similarity"]), reverse=True)
+    return ranked
+
+
 async def find_related(
     manuscript: Manuscript,
     records: list[dict[str, Any]],
@@ -204,32 +236,7 @@ async def find_related(
     page = await query_works(params, client=client)
     works = [w for w in (parse_work(item) for item in page.results) if w]
 
-    mine = profile(manuscript.title, weight=2)
-    profile(manuscript.abstract, into=mine)
-    profile(" ".join(manuscript.keywords), into=mine)
-    candidates = []
-    for work in works:
-        prof = profile(work["title"], weight=2)
-        profile(work.get("abstract") or "", into=prof)
-        candidates.append(prof)
-    similarities = compare(mine, candidates)
-    bib = BibIndex.build(records)
-
-    ranked: list[dict[str, Any]] = []
-    for work, sim in zip(works, similarities, strict=True):
-        same_title = bool(manuscript.title) and titles_match(manuscript.title, work["title"])
-        ranked.append(
-            _public(
-                work,
-                similarity=sim.score,
-                overlap=overlap_level(sim.score),
-                shared_terms=sim.shared,
-                has_abstract=bool(work.get("abstract")),
-                in_bib_key=bib.match(work),
-                same_title=same_title,
-            )
-        )
-    ranked.sort(key=lambda w: (w["same_title"], w["similarity"]), reverse=True)
+    ranked = rank_against_manuscript(manuscript, works, records)
 
     venues: dict[str, dict[str, Any]] = {}
     for work in works:
@@ -737,3 +744,45 @@ async def find_journals(
             }
         )
     return {"query": search, "from_year": year, "pool": len(works), "venues": out}
+
+
+# --- 6. new papers since the last check --------------------------------------------------------
+
+WATCH_MAX_SEEN = 500
+WATCH_LIMIT = 10
+
+
+async def watch_related(
+    manuscript: Manuscript,
+    records: list[dict[str, Any]],
+    *,
+    since: dt.date,
+    seen_ids: list[str],
+    query: str = "",
+    client: httpx.AsyncClient | None = None,
+) -> dict[str, Any]:
+    """Papers published since ``since`` that are close to the manuscript and not seen before.
+
+    One request: the same search as related work, limited to the new publication window. Works
+    already shown (``seen_ids``), retracted works and works with no overlap are left out.
+    """
+    search = related_query(manuscript, query)
+    if not search:
+        return {"query": "", "since": since.isoformat(), "total": 0, "works": []}
+    page = await query_works(
+        {
+            "search": search,
+            "filter": f"from_publication_date:{since.isoformat()}",
+            "per-page": "50",
+            "select": WORK_FIELDS,
+        },
+        client=client,
+    )
+    if manuscript.empty:  # only a typed query: rank against it instead of an empty profile
+        manuscript = Manuscript(title=search)
+    seen = set(seen_ids[:WATCH_MAX_SEEN])
+    works = [
+        w for w in (parse_work(item) for item in page.results) if w and w["id"] not in seen and not w["is_retracted"]
+    ]
+    ranked = [w for w in rank_against_manuscript(manuscript, works, records) if w["similarity"] > 0]
+    return {"query": search, "since": since.isoformat(), "total": page.count, "works": ranked[:WATCH_LIMIT]}

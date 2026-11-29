@@ -221,3 +221,21 @@ async def test_journals_endpoint(client, research_db, monkeypatch):
     res = await client.post("/api/v1/research/journals", headers=headers, json={"query": "graph networks"})
     assert res.status_code == 200, res.text
     assert res.json()["venues"] == []
+
+
+@pytest.mark.asyncio
+async def test_watch_endpoint_validates_and_filters_seen_ids(client, research_db, fake_openalex):
+    headers = await _headers(client)
+    bad = await client.post("/api/v1/research/watch", headers=headers, json={"query": "g", "since": "yesterday"})
+    assert bad.status_code == 422
+    res = await client.post(
+        "/api/v1/research/watch",
+        headers=headers,
+        json={"query": "graph networks", "since": "2026-11-01", "seen_ids": ["W1", "evil|filter", 3]},
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["works"] == []  # W1 (the only result) was already seen
+    fresh = await client.post(
+        "/api/v1/research/watch", headers=headers, json={"query": "graph networks", "since": "2026-11-01"}
+    )
+    assert [w["id"] for w in fresh.json()["works"]] == ["W1"]

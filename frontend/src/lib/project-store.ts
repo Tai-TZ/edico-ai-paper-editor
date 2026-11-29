@@ -1,4 +1,5 @@
 import type { TargetVenue } from "@/lib/api/research-api";
+import type { ResearchSnapshot } from "@/lib/research";
 import type { LogicAuditReport } from "@/lib/api/academic";
 import type { PreflightProfileInput } from "@/lib/api/preflight-api";
 import type { StoredDefenseSession } from "@/lib/defense-session-storage";
@@ -65,6 +66,8 @@ export type StoredProject = {
   preflightProfile?: PreflightProfileInput;
   /** `metadata.target_venue` — the journal / conference chosen in Tools → Research. */
   targetVenue?: TargetVenue;
+  /** `metadata.research_snapshot` — the last related-work search and new-paper check. */
+  researchSnapshot?: ResearchSnapshot;
   createdAt: number;
   updatedAt: number;
 };

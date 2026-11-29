@@ -1,13 +1,26 @@
-import { useMemo, useState } from "react";
+import { BellRing, Loader2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useLocale } from "@/components/locale-context";
 import {
   findRelatedWork,
+  ResearchError,
+  watchRelated,
   type OverlapLevel,
   type ResearchRelatedResponse,
 } from "@/lib/api/research-api";
+import { toUserFacingMessage } from "@/lib/api/api-errors";
 import type { ProjectFile } from "@/lib/project-store";
-import { bibSource, compactCount, manuscriptSource } from "@/lib/research";
+import {
+  bibSource,
+  compactCount,
+  isCheckDue,
+  manuscriptSource,
+  mergeWatch,
+  snapshotFromRelated,
+  type ResearchSnapshot,
+} from "@/lib/research";
+import { useLatestRef } from "@/lib/use-latest-ref";
 import { researchCopy } from "@/lib/research-i18n";
 import { RunButton, YearBars, YearFilter } from "./research-controls";
 import { ResearchWorkCard } from "./research-work-card";
@@ -25,6 +38,9 @@ type RelatedSectionProps = {
   mainFile: string;
   onAddBibEntry?: (path: string, entry: string, key: string) => boolean;
   onResult?: (result: ResearchRelatedResponse) => void;
+  /** The search saved on the paper; when given, it is what the section shows and updates. */
+  snapshot?: ResearchSnapshot | null;
+  onSnapshotChange?: (snapshot: ResearchSnapshot) => void;
 };
 
 /** Related work and overlap: the closest published papers to the manuscript. */
@@ -34,6 +50,8 @@ export function ResearchRelatedSection({
   mainFile,
   onAddBibEntry,
   onResult,
+  snapshot = null,
+  onSnapshotChange,
 }: RelatedSectionProps) {
   const { locale } = useLocale();
   const copy = researchCopy(locale);
@@ -41,10 +59,14 @@ export function ResearchRelatedSection({
   const [query, setQuery] = useState("");
   const [fromYear, setFromYear] = useState<number | null>(null);
   const [onlyUncited, setOnlyUncited] = useState(false);
-  const { result, loading, error, run } = useResearchRequest<ResearchRelatedResponse>(
-    `${projectId}:related`,
-    locale,
-  );
+  const {
+    result: lastResult,
+    loading,
+    error,
+    run,
+  } = useResearchRequest<ResearchRelatedResponse>(`${projectId}:related`, locale);
+  const result = snapshot?.related ?? lastResult;
+  const newIds = useMemo(() => new Set(snapshot?.newIds ?? []), [snapshot]);
   const adder = useAddWorkToBib(projectFiles, locale, onAddBibEntry);
 
   const search = () =>
@@ -58,8 +80,54 @@ export function ResearchRelatedSection({
         signal,
       });
       onResult?.(next);
+      onSnapshotChange?.(snapshotFromRelated(next, query, new Date()));
       return next;
     });
+
+  // "New since the last check": one request, results merged into the saved search.
+  const [watch, setWatch] = useState<{
+    loading: boolean;
+    message?: string;
+    error?: boolean;
+    auto?: boolean;
+  }>({ loading: false });
+  const checkNew = useLatestRef(async (auto: boolean) => {
+    if (!snapshot || !onSnapshotChange) return;
+    setWatch({ loading: true });
+    try {
+      const found = await watchRelated({
+        latexContent: manuscriptSource(projectFiles, mainFile),
+        bibContent: bibSource(projectFiles),
+        query: snapshot.query,
+        since: snapshot.lastChecked,
+        seenIds: snapshot.seenIds,
+        locale,
+      });
+      const merged = mergeWatch(snapshot, found, new Date());
+      onSnapshotChange(merged);
+      setWatch({
+        loading: false,
+        auto,
+        message: merged.newIds.length
+          ? t.newSince(merged.newIds.length, snapshot.lastChecked)
+          : t.noneSince(snapshot.lastChecked),
+      });
+    } catch (err: unknown) {
+      setWatch({
+        loading: false,
+        error: true,
+        message:
+          err instanceof ResearchError ? copy.errors[err.code] : toUserFacingMessage(err, locale),
+      });
+    }
+  });
+  // Opening the tab more than a week after the last check checks once, on its own.
+  const autoChecked = useRef(false);
+  useEffect(() => {
+    if (autoChecked.current || !snapshot || !onSnapshotChange) return;
+    autoChecked.current = true;
+    if (isCheckDue(snapshot, new Date())) void checkNew.current(true);
+  }, [snapshot, onSnapshotChange, checkNew]);
 
   const stats = useMemo(() => {
     const works = result?.works ?? [];
@@ -121,6 +189,37 @@ export function ResearchRelatedSection({
           <p className="text-[10px] text-muted-foreground">
             {t.usedQuery(result.query, compactCount(result.total, locale))}
           </p>
+          {snapshot && onSnapshotChange ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/60 px-2 py-1.5">
+              <span className="text-[10px] text-muted-foreground">
+                {t.savedOn(snapshot.savedAt.slice(0, 10))}
+              </span>
+              <button
+                type="button"
+                onClick={() => void checkNew.current(false)}
+                disabled={watch.loading}
+                className="inline-flex items-center gap-1 rounded border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-50"
+              >
+                {watch.loading ? (
+                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                ) : (
+                  <BellRing className="h-3 w-3" aria-hidden />
+                )}
+                {watch.loading ? t.checkingNew : t.checkNew}
+              </button>
+              {watch.message ? (
+                <p
+                  className={`w-full text-[11px] ${watch.error ? "text-destructive" : "text-foreground"}`}
+                  role={watch.error ? "alert" : undefined}
+                >
+                  {watch.message}
+                  {watch.auto && !watch.error ? (
+                    <span className="text-muted-foreground"> {t.autoCheckNote}</span>
+                  ) : null}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           {result.works.length === 0 ? (
             <p className="text-[11px] text-muted-foreground">{t.empty}</p>
           ) : (
@@ -160,6 +259,11 @@ export function ResearchRelatedSection({
                       ) : null
                     }
                   >
+                    {newIds.has(work.id) ? (
+                      <span className="mt-1 inline-block rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-primary-foreground">
+                        {t.newBadge}
+                      </span>
+                    ) : null}
                     {work.same_title ? (
                       <p className="mt-1 text-[10px] font-medium text-amber-700 dark:text-amber-300">
                         {t.sameTitle}
