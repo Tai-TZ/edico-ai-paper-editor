@@ -499,3 +499,13 @@ async def test_cite_suggestions_without_terms_make_no_request(monkeypatch):
     monkeypatch.setattr(service, "query_works", _fake_query({}, seen))
     out = await service.cite_suggestions("the of and", "", [])
     assert out["works"] == [] and seen == []
+
+
+def test_word_pattern_is_linear_on_a_long_run_of_one_letter():
+    from src.services.research.text_similarity import claim_terms
+
+    start = time.perf_counter()
+    profile("a" * 200_000)
+    claim_terms("a" * 200_000)
+    key_terms("", "a" * 200_000, [])
+    assert time.perf_counter() - start < 2.0

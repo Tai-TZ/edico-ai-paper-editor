@@ -13,7 +13,9 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 
-_WORD_RE = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+){0,4}")
+# Bounded so every match is short and matching stays linear on any input (CodeQL
+# py/polynomial-redos): a longer "word" is split, which no real term needs.
+_WORD_RE = re.compile(r"[a-z][a-z0-9]{0,39}(?:-[a-z0-9]{1,20}){0,4}")
 _BIGRAM_WEIGHT = 1.5
 
 # English function words plus academic boilerplate that every abstract shares.
