@@ -16,6 +16,36 @@ export type ResearchCopy = {
   run: string;
   running: string;
   errors: Record<ResearchErrorCode, string>;
+  journals: {
+    title: string;
+    description: string;
+    searched: (query: string, pool: number, year: number) => string;
+    fit: string;
+    fitHelp: string;
+    similar: (n: number) => string;
+    youCite: (n: number) => string;
+    apc: (usd: string) => string;
+    noApc: string;
+    hIndex: (n: number) => string;
+    citedness: (n: string) => string;
+    citednessHelp: string;
+    oa: string;
+    doaj: string;
+    types: Record<string, string>;
+    examples: string;
+    setTarget: string;
+    isTarget: string;
+    homepage: string;
+    empty: string;
+    caveat: string;
+    bannerLabel: string;
+    bannerNone: string;
+    bannerChoose: string;
+    bannerChange: string;
+    bannerClear: string;
+    bannerGuidelines: string;
+    bannerHint: string;
+  };
   cite: {
     title: string;
     description: string;
@@ -159,6 +189,41 @@ const EN: ResearchCopy = {
       "OpenAlex's free daily budget for this server is used up. Try again tomorrow, or ask the admin to set OPENALEX_API_KEY.",
     research_rate_limited: "Too many research searches in a short time. Wait a few minutes.",
     sentence_too_short: "Select a whole sentence (at least four words) to find citations for it.",
+  },
+  journals: {
+    title: "Where to submit",
+    description:
+      "Journals and conferences from every publisher that recently published work like yours, ranked by how closely their papers match your title and abstract. Facts come from OpenAlex.",
+    searched: (query, pool, year) => `Compared ${pool} papers since ${year} for “${query}”`,
+    fit: "Fit",
+    fitHelp:
+      "How closely the papers this venue published match your title and abstract, relative to the best match.",
+    similar: (n) => `${n} similar paper${n === 1 ? "" : "s"}`,
+    youCite: (n) => `You cite ${n}`,
+    apc: (usd) => `APC ${usd}`,
+    noApc: "No APC listed",
+    hIndex: (n) => `h-index ${n}`,
+    citedness: (n) => `${n} cites/paper (2 yrs)`,
+    citednessHelp:
+      "Mean citations per paper over the last two years (OpenAlex), similar in spirit to an impact factor.",
+    oa: "Open access",
+    doaj: "In DOAJ",
+    types: { journal: "Journal", conference: "Conference", "book series": "Book series" },
+    examples: "Similar papers it published",
+    setTarget: "Set as target venue",
+    isTarget: "Target venue",
+    homepage: "Website",
+    empty: "No journal or conference matched. Try a broader search.",
+    caveat:
+      "Always read the author guidelines and scope on the venue's website before submitting. An APC of zero or a missing one is not proof that a venue charges nothing.",
+    bannerLabel: "Target venue",
+    bannerNone: "No target venue yet. Choose one in Research → Where to submit.",
+    bannerChoose: "Choose a venue",
+    bannerChange: "Change",
+    bannerClear: "Clear",
+    bannerGuidelines: "Author guidelines",
+    bannerHint:
+      "Set the word limit, page limit and required statements below from its author guidelines.",
   },
   cite: {
     title: "Cite this sentence",
@@ -346,6 +411,41 @@ const VI: ResearchCopy = {
       "Máy chủ đã dùng hết hạn mức miễn phí trong ngày của OpenAlex. Hãy thử lại vào ngày mai, hoặc nhờ quản trị viên đặt OPENALEX_API_KEY.",
     research_rate_limited: "Bạn đã tìm quá nhiều lần trong thời gian ngắn. Vui lòng đợi vài phút.",
     sentence_too_short: "Hãy chọn trọn một câu (ít nhất bốn từ) để tìm tài liệu trích dẫn.",
+  },
+  journals: {
+    title: "Nơi nộp bài",
+    description:
+      "Tạp chí và hội nghị của mọi nhà xuất bản gần đây đã đăng nghiên cứu giống bài của bạn, xếp theo mức khớp giữa các bài đó với tiêu đề và abstract của bạn. Dữ liệu lấy từ OpenAlex.",
+    searched: (query, pool, year) => `Đã so ${pool} bài từ ${year} cho “${query}”`,
+    fit: "Mức phù hợp",
+    fitHelp:
+      "Mức khớp giữa các bài nơi này đã đăng với tiêu đề và abstract của bạn, so với nơi khớp nhất.",
+    similar: (n) => `${n} bài tương tự`,
+    youCite: (n) => `Bạn trích dẫn ${n}`,
+    apc: (usd) => `Phí APC ${usd}`,
+    noApc: "Không có thông tin APC",
+    hIndex: (n) => `h-index ${n}`,
+    citedness: (n) => `${n} trích dẫn/bài (2 năm)`,
+    citednessHelp:
+      "Số trích dẫn trung bình mỗi bài trong hai năm gần đây (OpenAlex), gần giống impact factor.",
+    oa: "Truy cập mở",
+    doaj: "Có trong DOAJ",
+    types: { journal: "Tạp chí", conference: "Hội nghị", "book series": "Tùng thư" },
+    examples: "Các bài tương tự nơi này đã đăng",
+    setTarget: "Chọn làm nơi nộp",
+    isTarget: "Nơi nộp đã chọn",
+    homepage: "Trang web",
+    empty: "Không có tạp chí hay hội nghị nào khớp. Hãy thử tìm rộng hơn.",
+    caveat:
+      "Luôn đọc hướng dẫn tác giả và phạm vi trên trang web của nơi nộp trước khi gửi bài. APC bằng 0 hoặc không có thông tin không chắc là miễn phí.",
+    bannerLabel: "Nơi nộp đã chọn",
+    bannerNone: "Chưa chọn nơi nộp. Hãy chọn ở Nghiên cứu → Nơi nộp bài.",
+    bannerChoose: "Chọn nơi nộp",
+    bannerChange: "Đổi",
+    bannerClear: "Bỏ chọn",
+    bannerGuidelines: "Hướng dẫn tác giả",
+    bannerHint:
+      "Hãy điền giới hạn số từ, số trang và các mục bắt buộc ở dưới theo hướng dẫn tác giả của nơi này.",
   },
   cite: {
     title: "Trích dẫn cho câu này",

@@ -21,6 +21,7 @@ from src.config import get_settings
 from src.services.citations.openalex import normalize_doi, reconstruct_abstract
 
 OPENALEX_WORKS_URL = "https://api.openalex.org/works"
+OPENALEX_SOURCES_URL = "https://api.openalex.org/sources"
 TIMEOUT_SEC = 12.0
 CACHE_TTL_SEC = 6 * 3600
 CACHE_MAX_ENTRIES = 512
@@ -103,7 +104,16 @@ def plain_query(text: str) -> str:
 
 async def query_works(params: dict[str, str], *, client: httpx.AsyncClient | None = None) -> WorksPage:
     """GET /works with ``params``; cached. Raises ``ResearchUnavailableError`` on any failure."""
-    key = tuple(sorted(params.items()))
+    return await _query(OPENALEX_WORKS_URL, params, client)
+
+
+async def query_sources(params: dict[str, str], *, client: httpx.AsyncClient | None = None) -> WorksPage:
+    """GET /sources (journals, conferences) with ``params``; cached like ``query_works``."""
+    return await _query(OPENALEX_SOURCES_URL, params, client)
+
+
+async def _query(url: str, params: dict[str, str], client: httpx.AsyncClient | None) -> WorksPage:
+    key = (("__url", url), *sorted(params.items()))
     cached = _cache_get(key)
     if cached is not None:
         return cached
@@ -118,10 +128,10 @@ async def query_works(params: dict[str, str], *, client: httpx.AsyncClient | Non
     headers = {"User-Agent": "Edico/1.0 (research assistant)"}
     try:
         if client is not None:
-            resp = await client.get(OPENALEX_WORKS_URL, params=request_params, headers=headers, timeout=TIMEOUT_SEC)
+            resp = await client.get(url, params=request_params, headers=headers, timeout=TIMEOUT_SEC)
         else:
             async with httpx.AsyncClient(timeout=TIMEOUT_SEC) as owned:
-                resp = await owned.get(OPENALEX_WORKS_URL, params=request_params, headers=headers)
+                resp = await owned.get(url, params=request_params, headers=headers)
     except httpx.HTTPError as exc:
         raise ResearchUnavailableError() from exc
     if resp.status_code == 429:
@@ -212,4 +222,38 @@ def parse_work(work: Any) -> dict[str, Any] | None:
         "referenced_works": [
             ref for ref in (short_id(r) for r in (work.get("referenced_works") or [])) if ref.startswith("W")
         ],
+    }
+
+
+def _number(value: Any) -> float | None:
+    return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else None
+
+
+def parse_source(source: Any) -> dict[str, Any] | None:
+    """One OpenAlex source (journal / conference) → the venue facts the journal finder shows."""
+    if not isinstance(source, dict):
+        return None
+    source_id = short_id(source.get("id"))
+    name = " ".join(str(source.get("display_name") or "").split())
+    if not source_id or not name:
+        return None
+    stats = source.get("summary_stats") if isinstance(source.get("summary_stats"), dict) else {}
+    apc = _number(source.get("apc_usd"))
+    h_index = _number(stats.get("h_index"))
+    works = _number(source.get("works_count"))
+    citedness = _number(stats.get("2yr_mean_citedness"))
+    return {
+        "id": source_id,
+        "name": name[:300],
+        "type": str(source.get("type") or "")[:40],
+        "publisher": " ".join(str(source.get("host_organization_name") or "").split())[:200],
+        "issn": str(source.get("issn_l") or "")[:20],
+        "homepage": _http_url(source.get("homepage_url")),
+        "is_oa": bool(source.get("is_oa")),
+        "in_doaj": bool(source.get("is_in_doaj")),
+        "is_core": bool(source.get("is_core")),
+        "apc_usd": int(apc) if apc is not None else None,
+        "h_index": int(h_index) if h_index is not None else None,
+        "mean_citedness_2yr": round(citedness, 2) if citedness is not None else None,
+        "works_count": int(works) if works is not None else None,
     }

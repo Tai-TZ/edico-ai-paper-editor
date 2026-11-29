@@ -1,3 +1,4 @@
+import { parseTargetVenue } from "@/lib/api/research-api";
 import { getAccessToken, logoutUser } from "@/lib/auth-store";
 import { normalizePreflightProfile } from "@/lib/preflight-panel";
 import { resolveApiBase } from "@/lib/api/base-url";
@@ -67,11 +68,13 @@ function toStoredProject(paper: PaperResponse): StoredProject {
     metadata.preflight_profile && typeof metadata.preflight_profile === "object"
       ? normalizePreflightProfile(metadata.preflight_profile)
       : undefined;
+  const targetVenue = parseTargetVenue(metadata.target_venue) ?? undefined;
   return {
     id: paper.id,
     name: paper.name,
     latex: paper.latex,
     preflightProfile,
+    targetVenue,
     assets,
     files,
     mainFile,

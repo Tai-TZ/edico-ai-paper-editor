@@ -27,6 +27,7 @@ import {
 import { ReferencesPanel } from "@/components/editor/references-panel";
 import { AddReferencePanel } from "@/components/editor/add-reference-panel";
 import { ResearchPanel } from "@/components/editor/research-panel";
+import { TargetVenueBanner } from "@/components/editor/target-venue-banner";
 import { researchCopy } from "@/lib/research-i18n";
 import { SourceExportSection } from "@/components/editor/source-export-section";
 import { collectPreflightBibContent } from "@/lib/preflight-panel";
@@ -35,6 +36,7 @@ import type { StructureSuggestion } from "@/lib/structure-suggestions";
 import { computeProjectStats, countDiffStats } from "../lib/editor-project-stats";
 import type { ToolsTab } from "../types";
 import type { CiteTarget } from "@/lib/cite-insert";
+import type { TargetVenue } from "@/lib/api/research-api";
 import type { CiteWorkHandler } from "@/components/editor/research-cite-section";
 import { PreflightPanel } from "./PreflightPanel";
 
@@ -61,6 +63,8 @@ export const ToolsPanel = memo(function ToolsPanel({
   citeTarget,
   onCiteWork,
   onClearCiteTarget,
+  targetVenue = null,
+  onTargetVenueChange,
   projectFiles = [],
   projectAssets = [],
   projectName = "",
@@ -114,6 +118,8 @@ export const ToolsPanel = memo(function ToolsPanel({
   citeTarget?: CiteTarget | null;
   onCiteWork?: CiteWorkHandler;
   onClearCiteTarget?: () => void;
+  targetVenue?: TargetVenue | null;
+  onTargetVenueChange?: (venue: TargetVenue | null) => void;
   projectFiles?: ProjectFile[];
   projectAssets?: ProjectAsset[];
   projectName?: string;
@@ -429,10 +435,17 @@ export const ToolsPanel = memo(function ToolsPanel({
             citeTarget={citeTarget}
             onCiteWork={onCiteWork}
             onClearCiteTarget={onClearCiteTarget}
+            targetVenue={targetVenue}
+            onTargetVenueChange={onTargetVenueChange}
           />
         ) : tab === "preflight" ? (
           <div className="tools-section">
             <h2 className="tools-section-title">{preflightCopy(locale).tab}</h2>
+            <TargetVenueBanner
+              venue={targetVenue}
+              onChoose={() => setTab("research")}
+              onClear={onTargetVenueChange ? () => onTargetVenueChange(null) : undefined}
+            />
             <PreflightPanel
               latex={latex}
               report={preflightReport}

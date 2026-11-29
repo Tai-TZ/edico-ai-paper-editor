@@ -163,7 +163,7 @@ export function isResearchErrorCode(value: unknown): value is ResearchErrorCode 
 }
 
 async function postResearch<T>(
-  path: "related" | "landscape" | "references" | "reference-gate" | "cite-suggestions",
+  path: "related" | "landscape" | "references" | "reference-gate" | "cite-suggestions" | "journals",
   body: Record<string, unknown>,
   locale: UiLanguage | undefined,
   signal: AbortSignal | undefined,
@@ -297,4 +297,94 @@ export function suggestCitations({
     locale,
     signal,
   );
+}
+
+export type VenueSuggestion = {
+  id: string;
+  name: string;
+  type: string;
+  publisher: string;
+  issn: string;
+  homepage: string;
+  is_oa: boolean;
+  in_doaj: boolean;
+  is_core: boolean;
+  apc_usd: number | null;
+  h_index: number | null;
+  mean_citedness_2yr: number | null;
+  works_count: number | null;
+  /** Summed overlap of its similar works, relative to the best venue (1). */
+  fit: number;
+  matched: number;
+  cited_in_bib: number;
+  examples: { id: string; title: string; year: number | null; url: string; similarity: number }[];
+};
+
+export type JournalFinderResponse = {
+  query: string;
+  from_year: number;
+  pool: number;
+  venues: VenueSuggestion[];
+};
+
+/** Journals and conferences that publish work like the manuscript, across publishers. */
+export function findJournals({
+  latexContent,
+  bibContent,
+  query = "",
+  fromYear = null,
+  locale,
+  signal,
+}: Common & {
+  latexContent: string;
+  bibContent: string;
+  query?: string;
+}): Promise<JournalFinderResponse> {
+  return postResearch(
+    "journals",
+    { latex_content: latexContent, bib_content: bibContent, query, from_year: fromYear },
+    locale,
+    signal,
+  );
+}
+
+/** The venue the author targets, saved on the paper as `metadata.target_venue`. */
+export type TargetVenue = {
+  id: string;
+  name: string;
+  publisher: string;
+  issn: string;
+  homepage: string;
+  type: string;
+};
+
+export function toTargetVenue(venue: VenueSuggestion): TargetVenue {
+  return {
+    id: venue.id,
+    name: venue.name,
+    publisher: venue.publisher,
+    issn: venue.issn,
+    homepage: venue.homepage,
+    type: venue.type,
+  };
+}
+
+/** `metadata.target_venue` read defensively (null when absent or malformed). */
+export function parseTargetVenue(value: unknown): TargetVenue | null {
+  if (!value || typeof value !== "object") return null;
+  const v = value as Record<string, unknown>;
+  const text = (key: string) =>
+    typeof v[key] === "string" ? (v[key] as string).slice(0, 300) : "";
+  const id = text("id");
+  const name = text("name");
+  if (!/^S\d{1,15}$/.test(id) || !name) return null;
+  const homepage = text("homepage");
+  return {
+    id,
+    name,
+    publisher: text("publisher"),
+    issn: text("issn"),
+    homepage: /^https?:\/\//.test(homepage) ? homepage : "",
+    type: text("type"),
+  };
 }

@@ -12,6 +12,7 @@ import type { LogicAuditMode, LogicAuditScope } from "@/lib/logic-audit";
 import type { StructureSuggestion } from "@/lib/structure-suggestions";
 import type { ToolsTab } from "../types";
 import type { CiteTarget } from "@/lib/cite-insert";
+import type { TargetVenue } from "@/lib/api/research-api";
 import type { CiteWorkHandler } from "@/components/editor/research-cite-section";
 import { ToolsPanel } from "./ToolsPanel";
 
@@ -39,6 +40,8 @@ export function MobileToolsSheet({
   citeTarget,
   onCiteWork,
   onClearCiteTarget,
+  targetVenue = null,
+  onTargetVenueChange,
   projectFiles = [],
   projectAssets = [],
   projectName = "",
@@ -92,6 +95,8 @@ export function MobileToolsSheet({
   citeTarget?: CiteTarget | null;
   onCiteWork?: CiteWorkHandler;
   onClearCiteTarget?: () => void;
+  targetVenue?: TargetVenue | null;
+  onTargetVenueChange?: (venue: TargetVenue | null) => void;
   projectFiles?: ProjectFile[];
   projectAssets?: ProjectAsset[];
   projectName?: string;
@@ -162,6 +167,8 @@ export function MobileToolsSheet({
           citeTarget={citeTarget}
           onCiteWork={onCiteWork}
           onClearCiteTarget={onClearCiteTarget}
+          targetVenue={targetVenue}
+          onTargetVenueChange={onTargetVenueChange}
           projectFiles={projectFiles}
           projectAssets={projectAssets}
           projectName={projectName}

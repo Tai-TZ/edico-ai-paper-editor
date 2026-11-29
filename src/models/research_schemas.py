@@ -220,3 +220,45 @@ class CiteSuggestionsResponse(BaseModel):
     terms: list[str]
     total: int
     works: list[CiteSuggestion]
+
+
+class JournalFinderRequest(_YearFilter):
+    latex_content: str = Field(default="", max_length=500_000)
+    bib_content: str = Field(default="", max_length=2_000_000)
+    query: str = Field(default="", max_length=300)
+    limit: int = Field(default=12, ge=3, le=25)
+
+
+class VenueExample(BaseModel):
+    id: str
+    title: str
+    year: int | None = None
+    url: str
+    similarity: float
+
+
+class VenueSuggestion(BaseModel):
+    id: str
+    name: str
+    type: str = ""
+    publisher: str = ""
+    issn: str = ""
+    homepage: str = ""
+    is_oa: bool = False
+    in_doaj: bool = False
+    is_core: bool = False
+    apc_usd: int | None = None
+    h_index: int | None = None
+    mean_citedness_2yr: float | None = None
+    works_count: int | None = None
+    fit: float  # summed overlap of its similar works, relative to the best venue (1.0)
+    matched: int  # how many of the closest works it published
+    cited_in_bib: int  # entries of your .bib published there
+    examples: list[VenueExample] = []
+
+
+class JournalFinderResponse(BaseModel):
+    query: str
+    from_year: int
+    pool: int
+    venues: list[VenueSuggestion]

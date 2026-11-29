@@ -27,8 +27,10 @@ from src.services.research.openalex_api import (
     MAX_FILTER_VALUES,
     TIMEOUT_SEC,
     WORK_FIELDS,
+    parse_source,
     parse_work,
     plain_query,
+    query_sources,
     query_works,
     quote_phrase,
 )
@@ -628,3 +630,110 @@ async def cite_suggestions(
     ]
     ranked.sort(key=lambda w: (w["similarity"], w["cited_by_count"]), reverse=True)
     return {"query": query, "terms": terms, "total": page.count, "works": ranked[: max(1, min(limit, 25))]}
+
+
+# --- 5. where to submit (publisher-neutral journal finder) -------------------------------------
+
+JOURNAL_POOL = 100  # closest works read to rank venues (one request)
+JOURNAL_DEFAULT_YEARS = 5
+VENUE_TYPES = ("journal", "conference", "book series")
+SOURCE_FIELDS = (
+    "id,display_name,type,host_organization_name,issn_l,homepage_url,is_oa,is_in_doaj,is_core,"
+    "apc_usd,summary_stats,works_count"
+)
+
+
+def _venue_key(name: str) -> str:
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", latex_to_text(name).lower()).split())
+
+
+async def find_journals(
+    manuscript: Manuscript,
+    records: list[dict[str, Any]],
+    *,
+    query: str = "",
+    from_year: int | None = None,
+    limit: int = 12,
+    today: dt.date | None = None,
+    client: httpx.AsyncClient | None = None,
+) -> dict[str, Any]:
+    """Journals and conferences that publish work like the manuscript, from every publisher.
+
+    Reads the ``JOURNAL_POOL`` works closest to the manuscript (recent years by default), scores
+    each venue by the summed title/abstract overlap of its works there, then fetches the venues'
+    facts (APC, DOAJ, h-index, 2-year mean citedness, homepage) in one more request.
+    """
+    search = related_query(manuscript, query)
+    year = from_year or (today or dt.date.today()).year - JOURNAL_DEFAULT_YEARS
+    if not search:
+        return {"query": "", "from_year": year, "pool": 0, "venues": []}
+    page = await query_works(
+        {
+            "search": search,
+            "filter": f"from_publication_date:{year}-01-01",
+            "per-page": str(JOURNAL_POOL),
+            "select": "id,doi,display_name,publication_year,cited_by_count,primary_location,ids,type,"
+            "is_retracted,abstract_inverted_index",
+        },
+        client=client,
+    )
+    works = [w for w in (parse_work(item) for item in page.results) if w and w["venue_id"]]
+    works = [w for w in works if w["venue_type"] in VENUE_TYPES]
+
+    mine = profile(manuscript.title, weight=2)
+    profile(manuscript.abstract, into=mine)
+    profile(" ".join(manuscript.keywords), into=mine)
+    candidates = []
+    for work in works:
+        prof = profile(work["title"], weight=2)
+        profile(work.get("abstract") or "", into=prof)
+        candidates.append(prof)
+    similarities = compare(mine, candidates) if works else []
+
+    venues: dict[str, dict[str, Any]] = {}
+    for work, sim in zip(works, similarities, strict=True):
+        slot = venues.setdefault(work["venue_id"], {"fit": 0.0, "matched": 0, "examples": []})
+        # A venue that published nothing like the manuscript still counts a little (it came up).
+        slot["fit"] += max(sim.score, 0.01)
+        slot["matched"] += 1
+        slot["examples"].append(
+            {
+                "id": work["id"],
+                "title": work["title"],
+                "year": work["year"],
+                "url": work["url"],
+                "similarity": sim.score,
+            }
+        )
+    ranked = sorted(venues.items(), key=lambda item: -item[1]["fit"])[: max(1, min(limit, 25))]
+    if not ranked:
+        return {"query": search, "from_year": year, "pool": len(works), "venues": []}
+
+    sources = await query_sources(
+        {"filter": "openalex:" + "|".join(vid for vid, _ in ranked), "per-page": "50", "select": SOURCE_FIELDS},
+        client=client,
+    )
+    facts = {s["id"]: s for s in (parse_source(item) for item in sources.results) if s}
+    cited_venues = Counter(
+        _venue_key(str((r.get("fields") or {}).get(name) or ""))
+        for r in records
+        for name in ("journal", "booktitle")
+        if (r.get("fields") or {}).get(name)
+    )
+    top_fit = ranked[0][1]["fit"] or 1.0
+    out = []
+    for venue_id, slot in ranked:
+        fact = facts.get(venue_id)
+        if not fact:
+            continue
+        examples = sorted(slot["examples"], key=lambda e: -e["similarity"])[:3]
+        out.append(
+            {
+                **fact,
+                "fit": round(slot["fit"] / top_fit, 3),
+                "matched": slot["matched"],
+                "cited_in_bib": cited_venues.get(_venue_key(fact["name"]), 0),
+                "examples": examples,
+            }
+        )
+    return {"query": search, "from_year": year, "pool": len(works), "venues": out}

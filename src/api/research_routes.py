@@ -17,6 +17,8 @@ from src.db.models import User
 from src.models.research_schemas import (
     CiteSuggestionsRequest,
     CiteSuggestionsResponse,
+    JournalFinderRequest,
+    JournalFinderResponse,
     ReferenceGateRequest,
     ReferenceGateResponse,
     ResearchLandscapeRequest,
@@ -34,6 +36,7 @@ from src.services.research.reference_gate import reference_gate
 from src.services.research.service import (
     CITE_MIN_WORDS,
     cite_suggestions,
+    find_journals,
     find_related,
     reference_health,
     topic_landscape,
@@ -140,6 +143,25 @@ async def research_cite_suggestions(request: CiteSuggestionsRequest, user: User 
             sentence,
             plain_text(request.context, 6000),
             parse_bib_records(request.bib_content),
+            from_year=request.from_year,
+            limit=request.limit,
+        )
+    except ResearchUnavailableError as exc:
+        raise _unavailable(exc) from exc
+
+
+@router.post("/journals", response_model=JournalFinderResponse)
+async def research_journals(request: JournalFinderRequest, user: User = Depends(get_current_user)):
+    """Where similar work is published, across publishers, with APC / DOAJ / citation facts."""
+    manuscript = extract_manuscript(request.latex_content)
+    if manuscript.empty and not request.query.strip():
+        raise HTTPException(status_code=422, detail="no_title_or_abstract")
+    _check_rate(user)
+    try:
+        return await find_journals(
+            manuscript,
+            parse_bib_records(request.bib_content),
+            query=request.query,
             from_year=request.from_year,
             limit=request.limit,
         )
