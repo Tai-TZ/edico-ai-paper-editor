@@ -184,3 +184,23 @@ async def test_reference_gate_endpoint(client, research_db, monkeypatch):
         "found_title": "",
         "sources": [],
     }
+
+
+@pytest.mark.asyncio
+async def test_cite_suggestions_endpoint(client, research_db, fake_openalex):
+    headers = await _headers(client)
+    short = await client.post(
+        "/api/v1/research/cite-suggestions", headers=headers, json={"sentence": "GNNs \\cite{x}."}
+    )
+    assert short.status_code == 422
+    assert short.json()["detail"] == "sentence_too_short"
+    assert fake_openalex == []
+    res = await client.post(
+        "/api/v1/research/cite-suggestions",
+        headers=headers,
+        json={"sentence": "Graph networks model molecules well \\cite{old}.", "context": "Drug discovery.", "limit": 3},
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert "old" not in body["query"]  # the existing \cite key is not search text
+    assert body["works"][0]["title"] == "Graph networks for molecules"

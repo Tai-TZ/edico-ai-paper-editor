@@ -247,6 +247,8 @@ export type EditorCopy = {
     askSelectionTitle: string;
     editSelection: string;
     editSelectionTitle: string;
+    citeSelection: string;
+    citeSelectionTitle: string;
     dismiss: string;
   };
   chatDock: {
@@ -588,6 +590,8 @@ const EN: EditorCopy = {
     askSelectionTitle: "Ask about this passage (explain, review, chat)",
     editSelection: "Edit",
     editSelectionTitle: "Edit this passage in the manuscript",
+    citeSelection: "Cite",
+    citeSelectionTitle: "Find papers that support this sentence",
     dismiss: "Dismiss",
   },
   chatDock: {
@@ -930,6 +934,8 @@ const VI: EditorCopy = {
     askSelectionTitle: "Hỏi về đoạn này (giải thích, nhận xét, trò chuyện)",
     editSelection: "Sửa",
     editSelectionTitle: "Sửa đoạn này trong bài viết",
+    citeSelection: "Trích dẫn",
+    citeSelectionTitle: "Tìm bài làm cơ sở cho câu này",
     dismiss: "Đóng",
   },
   chatDock: {

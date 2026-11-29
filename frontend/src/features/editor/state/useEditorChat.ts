@@ -89,6 +89,13 @@ export type EditorChatSideEffects = {
   lastPanelAuditFingerprintRef: React.MutableRefObject<string | null>;
 };
 
+/** What an accepted edit produced: the project files and active-file text after it, and the paths it touched. */
+export type AcceptedEditState = {
+  files: ProjectFile[];
+  latex: string;
+  changedPaths: string[];
+};
+
 export type UseEditorChatOptions = {
   projectId: string | undefined;
   projectName: string;
@@ -124,8 +131,11 @@ export type UseEditorChatOptions = {
   compileNow?: (latexOverride?: string) => void | Promise<unknown>;
   /** Called when compile is triggered right after accepting an edit (for PDF feedback). */
   onCompileAfterEdit?: () => void;
-  /** Called after the user accepts an agent edit (persist project when auto-save is on). */
-  onAfterEditAccepted?: () => void;
+  /**
+   * Called after the user accepts an edit (persist project when auto-save is on), with the state
+   * the accept produced: React has not re-rendered yet, so the caller's own state is still stale.
+   */
+  onAfterEditAccepted?: (accepted: AcceptedEditState) => void;
   setMobileChatOpen: React.Dispatch<React.SetStateAction<boolean>>;
   scoreAuditLoading?: boolean;
   sideEffects: EditorChatSideEffects;
@@ -1100,7 +1110,9 @@ export function useEditorChat(options: UseEditorChatOptions) {
   }, []);
 
   const applyEditToProject = useCallback(
-    (edit: PendingEdit): string | null => {
+    (
+      edit: PendingEdit,
+    ): { nextActiveLatex: string | null; nextProjectFiles: ProjectFile[] | null } => {
       const { nextActiveLatex, nextProjectFiles } = applyEditToProjectFiles({
         edit,
         activeFile,
@@ -1111,7 +1123,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
       });
       if (nextProjectFiles) setProjectFiles(nextProjectFiles);
       if (nextActiveLatex) recordNow(nextActiveLatex);
-      return nextActiveLatex;
+      return { nextActiveLatex, nextProjectFiles };
     },
     [activeFile, mainFile, latex, mainLatexSource, projectFiles, setProjectFiles, recordNow],
   );
@@ -1211,7 +1223,11 @@ export function useEditorChat(options: UseEditorChatOptions) {
     const revisionId = pendingSuggestion.revisionId;
     setPendingSuggestion(null);
     reportRevisionAction(revisionId, "accepted");
-    onAfterEditAccepted?.();
+    onAfterEditAccepted?.({
+      files: nextProjectFiles ?? projectFiles,
+      latex: nextActiveLatex ?? latex,
+      changedPaths: [pseudoEdit.file || mainFile],
+    });
     if (autoCompile && nextActiveLatex) {
       runCompileAfterEdit(nextActiveLatex);
     }
@@ -1281,12 +1297,16 @@ export function useEditorChat(options: UseEditorChatOptions) {
         toast.error(t.pendingEdits.staleOnAccept);
         return;
       }
-      const nextLatex = applyEditToProject(edit);
+      const { nextActiveLatex: nextLatex, nextProjectFiles } = applyEditToProject(edit);
       const remaining = pendingEdits.filter((e) => e.id !== editId);
       setPendingEdits(remaining.length ? remaining : null);
       setActiveEditId(remaining[0]?.id ?? null);
       reportRevisionAction(edit.revisionId, "accepted");
-      onAfterEditAccepted?.();
+      onAfterEditAccepted?.({
+        files: nextProjectFiles ?? projectFiles,
+        latex: nextLatex ?? latex,
+        changedPaths: [edit.file || mainFile],
+      });
       if (nextLatex) {
         runCompileAfterEdit(nextLatex);
       }
@@ -1298,6 +1318,8 @@ export function useEditorChat(options: UseEditorChatOptions) {
       runCompileAfterEdit,
       resolveFileContent,
       mainFile,
+      projectFiles,
+      latex,
       t.pendingEdits.staleOnAccept,
       onAfterEditAccepted,
     ],
@@ -1356,7 +1378,11 @@ export function useEditorChat(options: UseEditorChatOptions) {
     setProjectFiles(files);
     setPendingEdits(null);
     setActiveEditId(null);
-    onAfterEditAccepted?.();
+    onAfterEditAccepted?.({
+      files,
+      latex: nextLatex,
+      changedPaths: applicable.map((edit) => edit.file || mainFile),
+    });
     if (nextLatex !== latex) {
       runCompileAfterEdit(nextLatex);
     }

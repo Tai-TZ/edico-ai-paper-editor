@@ -280,23 +280,32 @@ export function useEditorProject({
   const viewingAsset = isImageAssetFile(activeFile);
 
   const persistProjectFiles = useCallback(
-    (options?: { immediate?: boolean }) => {
+    (options?: {
+      immediate?: boolean;
+      /** State just produced by an accepted edit (this render's state is older), and the files it touched. */
+      accepted?: { files: ProjectFile[]; latex: string; changedPaths: string[] };
+    }) => {
       if (!projectId) return;
-      const activePath = persistableFile(projectFiles, activeFile);
-      const files = persistActiveFile(latex, projectFiles, activePath);
+      const currentLatex = options?.accepted?.latex ?? latex;
+      const baseFiles = options?.accepted?.files ?? projectFiles;
+      const activePath = persistableFile(baseFiles, activeFile);
+      const files = persistActiveFile(currentLatex, baseFiles, activePath);
       setProjectFiles(files);
-      const mainContent = files.find((f) => f.path === mainFile)?.content ?? latex;
-      const changedFile = files.find((f) => f.path === activePath);
+      const mainContent = files.find((f) => f.path === mainFile)?.content ?? currentLatex;
+      // The active file, plus every file an accepted edit touched (a .bib entry added while
+      // main.tex is open must reach the server too).
+      const changedPaths = new Set([activePath, ...(options?.accepted?.changedPaths ?? [])]);
+      const changedFiles = files.filter((f) => changedPaths.has(f.path));
       updatePaper(
         projectId,
         {
           latex: mainContent,
-          ...(changedFile ? { files: [changedFile] } : {}),
+          ...(changedFiles.length ? { files: changedFiles } : {}),
         },
         { immediate: options?.immediate ?? false },
       )
         .then(() => {
-          setSavedLatex(latex);
+          setSavedLatex(currentLatex);
         })
         .catch(() => {
           toast.error(t.errors.saveFailed);
@@ -314,10 +323,18 @@ export function useEditorProject({
     ],
   );
 
-  const saveProjectAfterEdit = useCallback(() => {
-    if (!projectId || !autoSave) return;
-    persistProjectFiles();
-  }, [projectId, autoSave, persistProjectFiles]);
+  const saveProjectAfterEdit = useCallback(
+    (accepted?: { files: ProjectFile[]; latex: string; changedPaths: string[] }) => {
+      if (!projectId) return;
+      if (autoSave) {
+        persistProjectFiles({ accepted });
+      } else if (accepted) {
+        // Without auto-save the edit must still survive in memory: this render's state is stale.
+        setProjectFiles(persistActiveFile(accepted.latex, accepted.files, activeFile));
+      }
+    },
+    [projectId, autoSave, persistProjectFiles, persistActiveFile, activeFile],
+  );
 
   const retryBootLoad = useCallback(() => {
     if (!projectId) return;

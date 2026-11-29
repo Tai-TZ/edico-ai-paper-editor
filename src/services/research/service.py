@@ -32,7 +32,7 @@ from src.services.research.openalex_api import (
     query_works,
     quote_phrase,
 )
-from src.services.research.text_similarity import compare, key_terms, profile
+from src.services.research.text_similarity import claim_terms, compare, key_terms, profile
 
 # Overlap levels on the TF-IDF cosine of title+abstract. The IDF is taken over the retrieved
 # neighbourhood, where every paper shares the topic words, so scores are compressed. Calibrated on
@@ -575,3 +575,56 @@ async def _recent_citing(
         scored.append((strength, work["cited_by_count"], _public(work, shared_by=overlap)))
     scored.sort(key=lambda item: (-item[0], -item[1]))
     return [work for _s, _c, work in scored[:SUGGESTION_LIMIT]]
+
+
+# --- 4. citations for one claim ----------------------------------------------------------------
+
+CITE_MIN_WORDS = 4
+
+
+async def cite_suggestions(
+    sentence: str,
+    context: str,
+    records: list[dict[str, Any]],
+    *,
+    from_year: int | None = None,
+    limit: int = 10,
+    client: httpx.AsyncClient | None = None,
+) -> dict[str, Any]:
+    """Papers that could support ``sentence``, ranked by overlap with it (and lightly its paragraph).
+
+    One OpenAlex request. Retracted works are left out: a claim should not rest on one. Works the
+    .bib already has are marked, so the author can cite them without adding anything.
+    """
+    terms = claim_terms(sentence)
+    query = plain_query(" ".join(terms))
+    if not query:
+        return {"query": "", "terms": [], "total": 0, "works": []}
+    params = {"search": query, "per-page": "25", "select": WORK_FIELDS}
+    if from_year:
+        params["filter"] = _from_date(from_year).lstrip(",")
+    page = await query_works(params, client=client)
+    works = [w for w in (parse_work(item) for item in page.results) if w and not w["is_retracted"]]
+
+    claim = profile(sentence, weight=3)
+    profile(context, into=claim)
+    candidates = []
+    for work in works:
+        prof = profile(work["title"], weight=2)
+        profile(work.get("abstract") or "", into=prof)
+        candidates.append(prof)
+    similarities = compare(claim, candidates)
+    bib = BibIndex.build(records)
+    ranked = [
+        _public(
+            work,
+            similarity=sim.score,
+            shared_terms=sim.shared,
+            has_abstract=bool(work.get("abstract")),
+            in_bib_key=bib.match(work),
+        )
+        for work, sim in zip(works, similarities, strict=True)
+        if sim.score > 0
+    ]
+    ranked.sort(key=lambda w: (w["similarity"], w["cited_by_count"]), reverse=True)
+    return {"query": query, "terms": terms, "total": page.count, "works": ranked[: max(1, min(limit, 25))]}

@@ -444,3 +444,68 @@ async def test_reference_health_title_fallback_and_coupling_rank(monkeypatch):
     assert out["checked"] == 3 and out["found"] == 3
     assert [w["id"] for w in out["building_on"]] == ["W31", "W30"]  # focused beats popular; W32 dropped
     assert seen[1]["filter"] == "title.search:Attention Is All You Need"
+
+
+def test_claim_terms_take_runs_longest_first():
+    from src.services.research.text_similarity import claim_terms
+
+    sentence = (
+        "Graph neural networks have recently achieved state-of-the-art accuracy on molecular "
+        "property prediction benchmarks such as MoleculeNet."
+    )
+    assert claim_terms(sentence) == [
+        "molecular property prediction benchmarks",
+        "graph neural networks",
+        "state-of-the-art accuracy",
+        "moleculenet",
+    ]
+    assert claim_terms("a very long run of content words without any stop words in between here")[0].count(" ") <= 3
+    assert claim_terms("") == []
+
+
+@pytest.mark.asyncio
+async def test_cite_suggestions_rank_mark_and_skip_retracted(monkeypatch):
+    results = [
+        _work("W1", "Unrelated keyboards", abstract="mobile keyboard typing"),
+        _work(
+            "W2",
+            "Graph neural networks for molecular property prediction",
+            abstract="graph neural networks predict molecular properties on MoleculeNet",
+            doi="https://doi.org/10.1001/gnn",
+        ),
+        _work("W3", "Graph neural networks retracted", abstract="graph neural networks molecular", retracted=True),
+        _work("W4", "Molecular graphs", abstract="graph neural networks for molecules"),
+    ]
+    seen: list[dict] = []
+    monkeypatch.setattr(service, "query_works", _fake_query({"search": WorksPage(count=4, results=results)}, seen))
+    out = await service.cite_suggestions(
+        "Graph neural networks predict molecular properties on MoleculeNet.",
+        "We study drug toxicity.",
+        [{"key": "gnn2020", "fields": {"doi": "10.1001/gnn"}}],
+        from_year=2018,
+        limit=5,
+    )
+    assert seen[0]["search"].startswith("graph neural networks predict")
+    assert seen[0]["filter"] == "from_publication_date:2018-01-01"
+    ids = [w["id"] for w in out["works"]]
+    assert ids[0] == "W2" and "W3" not in ids and "W1" not in ids  # retracted and zero-overlap dropped
+    assert out["works"][0]["in_bib_key"] == "gnn2020"
+    assert out["works"][0]["shared_terms"]
+
+
+@pytest.mark.asyncio
+async def test_cite_suggestions_without_terms_make_no_request(monkeypatch):
+    seen: list[dict] = []
+    monkeypatch.setattr(service, "query_works", _fake_query({}, seen))
+    out = await service.cite_suggestions("the of and", "", [])
+    assert out["works"] == [] and seen == []
+
+
+def test_word_pattern_is_linear_on_a_long_run_of_one_letter():
+    from src.services.research.text_similarity import claim_terms
+
+    start = time.perf_counter()
+    profile("a" * 200_000)
+    claim_terms("a" * 200_000)
+    key_terms("", "a" * 200_000, [])
+    assert time.perf_counter() - start < 2.0

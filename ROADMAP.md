@@ -53,6 +53,7 @@ Edico là nền tảng **Assisted Editing** — AI đóng vai biên tập viên 
 | **Citation** | Thêm tài liệu từ DOI / arXiv ID (`POST /citations/lookup`): BibTeX từ bản ghi gốc, khóa không trùng, báo DOI đã có, thêm vào `.bib` qua diff | ✅ 28/11/2026 |
 | **Preflight** | Nhóm `writing.*`: từ viết tắt chưa định nghĩa / dùng trước khi định nghĩa / định nghĩa lại (info, tôn trọng abstract và thứ tự `\input`) | ✅ 28/11/2026 |
 | **Export** | Tải mã nguồn `.zip` (tex, bib, hình) với tùy chọn xóa comment kiểu arXiv, trong Tools → Project Info | ✅ 28/11/2026 |
+| **Trích dẫn từ câu** | Bôi đen một câu → nút "Trích dẫn" trên thanh công cụ → Tools → Research gợi ý bài từ OpenAlex (xếp theo trùng từ ngữ với câu và đoạn văn, bỏ bài bị rút, kèm thuật ngữ chung) → "Trích dẫn" đề xuất diff chèn `\cite{key}` trước dấu câu (theo lệnh `\cite`/`\citep` bài đang dùng, gộp vào `\cite` có sẵn) và mục `.bib` từ bản ghi gốc nếu chưa có (`POST /research/cite-suggestions`) | ✅ 29/11/2026 |
 | **Reference safety gate** | Mở Export là tự kiểm tra mọi tài liệu được `\cite`: có trong `.bib`, có thật trong registry (arXiv → CrossRef → DataCite → S2 → OpenAlex), không bị rút (Retraction Watch qua OpenAlex); DOI thuộc bài khác = lỗi chặn. Có lỗi chặn thì phải tick xác nhận mới tải PDF. Thêm tài liệu từ DOI cũng báo bài bị rút (`POST /research/reference-gate`) | ✅ 29/11/2026 |
 | **Research** | Tab Tools → Research (OpenAlex, không LLM): nghiên cứu liên quan + mức trùng với abstract (TF-IDF, kèm thuật ngữ chung) + nơi công bố; khoảng trống chủ đề (số bài, xu hướng 3 năm, cặp chủ đề hiếm khi kết hợp); sức khỏe tài liệu (bài bị rút, preprint đã có bản công bố → thay qua diff, tìm DOI theo tiêu đề, độ mới, bài nền tảng và bài mới chưa trích dẫn) | ✅ 29/11/2026 |
 
@@ -341,6 +342,8 @@ gantt
 ## 9. Việc tiếp theo (Phase 2)
 
 Đã xong (16/06): Peer-Review Response Agent, DOCX/PDF import, OpenAlex + Citation L4, journal templates (Springer/Elsevier), AI Contribution Report.
+
+Đã xong (29/11, đợt 3): trích dẫn từ câu đang viết; sửa lỗi có sẵn: Accept một sửa đổi ở file không đang mở (ví dụ `.bib` khi đang mở `main.tex`) bị mất, vì lưu tự động chạy với state cũ và chỉ gửi file đang mở.
 
 Đã xong (29/11, đợt 2): cổng an toàn tài liệu tham khảo trong hộp thoại Export (EMNLP/ICLR nay loại ngay bài có tài liệu không xác minh được; kiểm tra bằng registry, không dùng LLM nên ít báo nhầm), cảnh báo bài bị rút khi thêm tài liệu.
 

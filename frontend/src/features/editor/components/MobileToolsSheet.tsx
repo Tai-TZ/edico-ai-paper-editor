@@ -11,6 +11,8 @@ import type {
 import type { LogicAuditMode, LogicAuditScope } from "@/lib/logic-audit";
 import type { StructureSuggestion } from "@/lib/structure-suggestions";
 import type { ToolsTab } from "../types";
+import type { CiteTarget } from "@/lib/cite-insert";
+import type { CiteWorkHandler } from "@/components/editor/research-cite-section";
 import { ToolsPanel } from "./ToolsPanel";
 
 export function MobileToolsSheet({
@@ -34,6 +36,9 @@ export function MobileToolsSheet({
   onInsertBibliography,
   onAddBibEntry,
   onReplaceBibEntry,
+  citeTarget,
+  onCiteWork,
+  onClearCiteTarget,
   projectFiles = [],
   projectAssets = [],
   projectName = "",
@@ -84,6 +89,9 @@ export function MobileToolsSheet({
   onInsertBibliography?: (block: string, styleLabel: string) => boolean;
   onAddBibEntry?: (path: string, entry: string, key: string) => boolean;
   onReplaceBibEntry?: (path: string, key: string, entry: string) => boolean;
+  citeTarget?: CiteTarget | null;
+  onCiteWork?: CiteWorkHandler;
+  onClearCiteTarget?: () => void;
   projectFiles?: ProjectFile[];
   projectAssets?: ProjectAsset[];
   projectName?: string;
@@ -151,6 +159,9 @@ export function MobileToolsSheet({
           onInsertBibliography={onInsertBibliography}
           onAddBibEntry={onAddBibEntry}
           onReplaceBibEntry={onReplaceBibEntry}
+          citeTarget={citeTarget}
+          onCiteWork={onCiteWork}
+          onClearCiteTarget={onClearCiteTarget}
           projectFiles={projectFiles}
           projectAssets={projectAssets}
           projectName={projectName}

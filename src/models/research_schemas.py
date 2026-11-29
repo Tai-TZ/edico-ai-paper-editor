@@ -198,3 +198,25 @@ class ReferenceGateResponse(BaseModel):
     warnings: int
     retraction_checked: bool  # False when OpenAlex could not be reached: retractions unknown
     items: list[ReferenceGateItem]
+
+
+class CiteSuggestionsRequest(_YearFilter):
+    # The selected claim and its paragraph, as LaTeX source; existing \cite commands are ignored.
+    sentence: str = Field(min_length=1, max_length=2000)
+    context: str = Field(default="", max_length=6000)
+    bib_content: str = Field(default="", max_length=2_000_000)
+    limit: int = Field(default=10, ge=1, le=25)
+
+
+class CiteSuggestion(ResearchWork):
+    similarity: float
+    shared_terms: list[str] = []
+    has_abstract: bool = False
+    in_bib_key: str = ""
+
+
+class CiteSuggestionsResponse(BaseModel):
+    query: str
+    terms: list[str]
+    total: int
+    works: list[CiteSuggestion]

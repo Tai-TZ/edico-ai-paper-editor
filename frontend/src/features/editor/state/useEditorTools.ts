@@ -28,6 +28,7 @@ import type { UiLanguage, ResearcherProfile } from "@/lib/researcher-profile";
 import { planBibliographyEdit } from "@/lib/bibliography-insert";
 import { planBibAppend } from "@/lib/api/citation-format-api";
 import { planBibReplace } from "@/lib/research";
+import { planCiteInsertion, type CiteCommand, type CiteTarget } from "@/lib/cite-insert";
 import { researchCopy } from "@/lib/research-i18n";
 import { referencesCopy } from "@/lib/references-i18n";
 import { contentFingerprint } from "@/lib/pending-edit-utils";
@@ -94,6 +95,7 @@ export function useEditorTools({
 
   const [toolsOpen, setToolsOpen] = useState(false);
   const [toolsTab, setToolsTab] = useState<ToolsTab>("info");
+  const [citeTarget, setCiteTarget] = useState<CiteTarget | null>(null);
   const [revisionHistory, setRevisionHistory] = useState<RevisionRecord[]>([]);
   const [citationResults, setCitationResults] = useState<Record<string, unknown>[]>([]);
   const [citationSummary, setCitationSummary] = useState("");
@@ -416,6 +418,73 @@ export function useEditorTools({
     [locale, setMobileToolsOpen, chatBridgeRef],
   );
 
+  /** Open Tools → Research on "cite this sentence" for `target`. */
+  const openCite = useCallback(
+    (target: CiteTarget) => {
+      setCiteTarget(target);
+      setToolsOpen(true);
+      setToolsTab("research");
+      setMobileToolsOpen(false);
+    },
+    [setMobileToolsOpen],
+  );
+
+  /**
+   * Propose citing `key` at the end of the target sentence, plus the .bib entry when it is new.
+   * Both edits go through Accept/Reject. Returns "stale" when the sentence changed since selection.
+   */
+  const citeWork = useCallback(
+    (
+      target: CiteTarget,
+      key: string,
+      command: CiteCommand,
+      bib: { path: string; entry: string } | null,
+    ): "proposed" | "stale" => {
+      const bridge = chatBridgeRef.current;
+      const content = bridge.resolveFileContent(target.file);
+      const plan = planCiteInsertion(content, target, key, command);
+      if (!plan) return "stale";
+      const copy = researchCopy(locale).cite;
+      const edits: PendingEdit[] = [
+        {
+          id: `cite-${key}-${target.start}`,
+          file: target.file,
+          section: key,
+          applyMode: "selection",
+          originalText: plan.originalText,
+          replacementText: plan.replacementText,
+          selectionStart: plan.selectionStart,
+          selectionEnd: plan.selectionEnd,
+          description: copy.citeDescription(key),
+          flags: [],
+          accepted: false,
+          sourceFingerprint: contentFingerprint(content),
+        },
+      ];
+      if (bib) {
+        const bibContent = bridge.resolveFileContent(bib.path);
+        const bibPlan = planBibAppend(bibContent, bib.entry);
+        edits.push({
+          id: `add-bib-entry-${key}`,
+          file: bib.path,
+          section: key,
+          applyMode: bibPlan.applyMode,
+          originalText: bibPlan.originalText,
+          replacementText: bibPlan.replacementText,
+          description: referencesCopy(locale).add.editDescription(key),
+          flags: [],
+          accepted: false,
+          sourceFingerprint: contentFingerprint(bibContent),
+        });
+      }
+      bridge.proposeLocalEdits(edits);
+      bridge.openFile(target.file);
+      setMobileToolsOpen(false);
+      return "proposed";
+    },
+    [locale, setMobileToolsOpen, chatBridgeRef],
+  );
+
   const applyStructureFix = useCallback(
     (suggestion: StructureSuggestion) => {
       const bridge = chatBridgeRef.current;
@@ -512,6 +581,9 @@ export function useEditorTools({
       onInsertBibliography: insertBibliography,
       onAddBibEntry: addBibEntry,
       onReplaceBibEntry: replaceBibEntry,
+      citeTarget,
+      onCiteWork: citeWork,
+      onClearCiteTarget: () => setCiteTarget(null),
       onAskDicoCitation: askDicoCitation,
       onJumpToLogicIssue: jumpToLogicIssue,
       onAskDicoLogic: askDicoLogicIssue,
@@ -543,6 +615,8 @@ export function useEditorTools({
       insertBibliography,
       addBibEntry,
       replaceBibEntry,
+      citeTarget,
+      citeWork,
       askDicoCitation,
       jumpToLogicIssue,
       askDicoLogicIssue,
@@ -597,6 +671,7 @@ export function useEditorTools({
     loadSessionAudit,
     toolsPanelProps,
     exportDialogProps,
+    openCite,
     tryStartScoreGateAudit,
     retryScoreGateAudit,
   };

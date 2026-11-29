@@ -142,6 +142,7 @@ export type ReferenceGateResponse = {
 /** Error codes the research endpoints answer with, shown with their own copy. */
 export const RESEARCH_ERROR_CODES = [
   "no_title_or_abstract",
+  "sentence_too_short",
   "no_bib_entries",
   "openalex_unavailable",
   "openalex_rate_limited",
@@ -162,7 +163,7 @@ export function isResearchErrorCode(value: unknown): value is ResearchErrorCode 
 }
 
 async function postResearch<T>(
-  path: "related" | "landscape" | "references" | "reference-gate",
+  path: "related" | "landscape" | "references" | "reference-gate" | "cite-suggestions",
   body: Record<string, unknown>,
   locale: UiLanguage | undefined,
   signal: AbortSignal | undefined,
@@ -256,6 +257,43 @@ export function checkReferenceGate({
   return postResearch(
     "reference-gate",
     { latex_content: latexContent, bib_content: bibContent },
+    locale,
+    signal,
+  );
+}
+
+export type CiteSuggestion = ResearchWork & {
+  similarity: number;
+  shared_terms: string[];
+  has_abstract: boolean;
+  in_bib_key: string;
+};
+
+export type CiteSuggestionsResponse = {
+  query: string;
+  terms: string[];
+  total: number;
+  works: CiteSuggestion[];
+};
+
+/** Papers that could support one claim (the selected sentence and its paragraph). */
+export function suggestCitations({
+  sentence,
+  context,
+  bibContent,
+  fromYear = null,
+  limit = 10,
+  locale,
+  signal,
+}: Common & {
+  sentence: string;
+  context: string;
+  bibContent: string;
+  limit?: number;
+}): Promise<CiteSuggestionsResponse> {
+  return postResearch(
+    "cite-suggestions",
+    { sentence, context, bib_content: bibContent, from_year: fromYear, limit },
     locale,
     signal,
   );
