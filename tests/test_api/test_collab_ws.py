@@ -439,8 +439,10 @@ def test_who_may_read_and_write_comments(api, people):
     assert api.patch(other_url, headers=p["commenter"]["headers"], json={"resolved": True}).status_code == 403
     assert api.patch(url, headers=p["editor"]["headers"], json={"resolved": True}).json()["resolved"] is True
     # The author or the owner deletes; deleting a thread takes its replies with it.
-    assert api.delete(url, headers=p["editor"]["headers"]).status_code == 403
-    assert api.delete(url, headers=p["owner"]["headers"]).status_code == 204
+    refused = api.delete(url, headers=p["editor"]["headers"])
+    assert refused.status_code == 403
+    deleted = api.delete(url, headers=p["owner"]["headers"])
+    assert deleted.status_code == 204
     left = api.get(f"/api/v1/papers/{paper_id}/comments", headers=p["owner"]["headers"]).json()["comments"]
     assert [c["body"] for c in left] == ["Typo"]
 
@@ -456,10 +458,12 @@ def test_comments_are_private_to_the_paper(api, people):
     headers = {"Authorization": f"Bearer {body['access_token']}"}
     assert api.get(f"/api/v1/papers/{paper_id}/comments", headers=headers).status_code == 404
     url = f"/api/v1/papers/{paper_id}/comments/{thread['id']}"
-    assert api.delete(url, headers=headers).status_code == 404
+    outside = api.delete(url, headers=headers)
+    assert outside.status_code == 404
     # A comment id from another paper is not found through this one.
     mine = api.post("/api/v1/papers", headers=headers, json={"name": "Mine", "latex": "x"}).json()
-    assert api.delete(f"/api/v1/papers/{mine['id']}/comments/{thread['id']}", headers=headers).status_code == 404
+    crossed = api.delete(f"/api/v1/papers/{mine['id']}/comments/{thread['id']}", headers=headers)
+    assert crossed.status_code == 404
 
 
 def test_bad_comments_are_refused(api, people):
