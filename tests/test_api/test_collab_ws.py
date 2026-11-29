@@ -211,7 +211,7 @@ def test_removed_collaborator_is_disconnected(api, team):
         )
         assert removed.status_code == 204
         with pytest.raises(WebSocketDisconnect) as info:
-            while True:
+            for _ in range(20):  # a few awareness/sync frames may still arrive before the close
                 editor.receive_bytes()
         assert info.value.code == 4403
 
