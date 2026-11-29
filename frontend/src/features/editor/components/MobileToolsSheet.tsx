@@ -33,6 +33,7 @@ export function MobileToolsSheet({
   onInsertStructureSkeleton,
   onInsertBibliography,
   onAddBibEntry,
+  onReplaceBibEntry,
   projectFiles = [],
   projectAssets = [],
   projectName = "",
@@ -82,6 +83,7 @@ export function MobileToolsSheet({
   onInsertStructureSkeleton?: (suggestion: StructureSuggestion) => void;
   onInsertBibliography?: (block: string, styleLabel: string) => boolean;
   onAddBibEntry?: (path: string, entry: string, key: string) => boolean;
+  onReplaceBibEntry?: (path: string, key: string, entry: string) => boolean;
   projectFiles?: ProjectFile[];
   projectAssets?: ProjectAsset[];
   projectName?: string;
@@ -148,6 +150,7 @@ export function MobileToolsSheet({
           onInsertStructureSkeleton={onInsertStructureSkeleton}
           onInsertBibliography={onInsertBibliography}
           onAddBibEntry={onAddBibEntry}
+          onReplaceBibEntry={onReplaceBibEntry}
           projectFiles={projectFiles}
           projectAssets={projectAssets}
           projectName={projectName}

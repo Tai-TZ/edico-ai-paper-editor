@@ -34,4 +34,11 @@ export type PendingEdit = {
 };
 
 export type ToolsTab =
-  "info" | "versions" | "citations" | "logic" | "structure" | "peerReview" | "preflight";
+  | "info"
+  | "versions"
+  | "citations"
+  | "research"
+  | "logic"
+  | "structure"
+  | "peerReview"
+  | "preflight";

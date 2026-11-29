@@ -1,0 +1,153 @@
+"""POST /api/v1/research/{related,landscape,references}: auth, validation, rate limit, OpenAlex outage.
+
+Same throwaway-sqlite + real bearer token pattern as ``tests/test_preflight/test_api.py``. OpenAlex
+is never contacted: ``query_works`` is replaced in the service module.
+"""
+
+from __future__ import annotations
+
+import os
+
+import pytest
+
+from src.api import research_routes
+from src.config import get_settings
+from src.db.engine import init_db, reset_db_state
+from src.services.research import service
+from src.services.research.openalex_api import ResearchUnavailableError, WorksPage
+from tests.test_api.auth_helpers import register_user_via_verification
+
+
+@pytest.fixture
+def research_db(monkeypatch):
+    db_path = os.path.join(os.path.dirname(__file__), "_test_research.db")
+    if os.path.exists(db_path):
+        os.remove(db_path)
+    url = f"sqlite:///{db_path}"
+    monkeypatch.setenv("DATABASE_URL", url)
+    monkeypatch.setenv("DIRECT_DATABASE_URL", url)
+    monkeypatch.setenv("AUTH_SECRET_KEY", "test-secret-key-for-jwt-signing-32chars")
+    monkeypatch.setenv("APP_ENV", "test")
+    for name in ("SMTP_HOST", "SMTP_FROM", "SMTP_USER", "SMTP_PASSWORD"):
+        monkeypatch.setenv(name, "")
+    get_settings.cache_clear()
+    reset_db_state()
+    init_db()
+    research_routes.reset_research_rate_limit()
+    yield
+    research_routes.reset_research_rate_limit()
+    reset_db_state()
+    get_settings.cache_clear()
+    import src.services.sessions as sessions_mod
+
+    sessions_mod._store = None
+    if os.path.exists(db_path):
+        try:
+            os.remove(db_path)
+        except OSError:
+            pass
+
+
+async def _headers(client) -> dict[str, str]:
+    body = await register_user_via_verification(
+        client, name="Research Tester", email="research-test@example.com", password="SecurePass1"
+    )
+    return {"Authorization": f"Bearer {body['access_token']}"}
+
+
+def _page(*titles: str) -> WorksPage:
+    return WorksPage(
+        count=len(titles),
+        results=[{"id": f"https://openalex.org/W{i}", "display_name": t} for i, t in enumerate(titles, 1)],
+    )
+
+
+@pytest.fixture
+def fake_openalex(monkeypatch):
+    calls: list[dict] = []
+
+    async def fake(params, *, client=None):
+        calls.append(params)
+        return _page("Graph networks for molecules")
+
+    monkeypatch.setattr(service, "query_works", fake)
+    return calls
+
+
+@pytest.mark.asyncio
+async def test_requires_auth(client, research_db):
+    res = await client.post("/api/v1/research/related", json={"query": "x"})
+    assert res.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_related(client, research_db, fake_openalex):
+    headers = await _headers(client)
+    res = await client.post(
+        "/api/v1/research/related",
+        headers=headers,
+        json={"latex_content": "\\title{Graph networks}\\keywords{molecules}", "limit": 10},
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["manuscript"] == {"title": "Graph networks", "has_abstract": False, "keywords": ["molecules"]}
+    assert body["query"] == "Graph networks molecules"
+    assert body["works"][0]["title"] == "Graph networks for molecules"
+    assert body["works"][0]["overlap"] in ("high", "moderate", "low")
+    assert fake_openalex[0]["per-page"] == "10"
+
+
+@pytest.mark.asyncio
+async def test_related_needs_a_title_abstract_or_query(client, research_db, fake_openalex):
+    headers = await _headers(client)
+    res = await client.post("/api/v1/research/related", headers=headers, json={"latex_content": "prose only"})
+    assert res.status_code == 422
+    assert res.json()["detail"] == "no_title_or_abstract"
+    assert fake_openalex == []
+
+
+@pytest.mark.asyncio
+async def test_landscape_validates_terms(client, research_db, fake_openalex):
+    headers = await _headers(client)
+    res = await client.post("/api/v1/research/landscape", headers=headers, json={"terms": ["one"]})
+    assert res.status_code == 422
+    ok = await client.post("/api/v1/research/landscape", headers=headers, json={"terms": ["graph", "molecule"]})
+    assert ok.status_code == 200, ok.text
+    assert [t["term"] for t in ok.json()["terms"]] == ["graph", "molecule"]
+    assert len(fake_openalex) == 3
+
+
+@pytest.mark.asyncio
+async def test_references_need_entries(client, research_db, fake_openalex):
+    headers = await _headers(client)
+    res = await client.post("/api/v1/research/references", headers=headers, json={"bib_content": "no entries"})
+    assert res.status_code == 422
+    ok = await client.post(
+        "/api/v1/research/references",
+        headers=headers,
+        json={"bib_content": "@article{a, title={T}, doi={10.1000/x}, year={2020}}"},
+    )
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["checked"] == 1
+
+
+@pytest.mark.asyncio
+async def test_openalex_outage_is_a_503(client, research_db, monkeypatch):
+    async def down(params, *, client=None):
+        raise ResearchUnavailableError("rate_limited")
+
+    monkeypatch.setattr(service, "query_works", down)
+    headers = await _headers(client)
+    res = await client.post("/api/v1/research/related", headers=headers, json={"query": "graph"})
+    assert res.status_code == 503
+    assert res.json()["detail"] == "openalex_rate_limited"
+
+
+@pytest.mark.asyncio
+async def test_rate_limited_per_user(client, research_db, fake_openalex, monkeypatch):
+    monkeypatch.setattr(research_routes, "RATE_LIMIT", 2)
+    headers = await _headers(client)
+    for _ in range(2):
+        assert (await client.post("/api/v1/research/related", headers=headers, json={"query": "g"})).status_code == 200
+    res = await client.post("/api/v1/research/related", headers=headers, json={"query": "g"})
+    assert res.status_code == 429

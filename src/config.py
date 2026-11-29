@@ -158,6 +158,9 @@ class Settings(BaseSettings):
     semantic_scholar_api_key: str = ""
     # OpenAlex polite pool (optional contact email, sent as `mailto`; no API key needed)
     openalex_mailto: str = ""
+    # Optional OpenAlex API key. Without one, the research assistant shares OpenAlex's small free
+    # daily budget per server IP (roughly a hundred searches); with one it gets the key's own budget.
+    openalex_api_key: str = ""
 
     # Auth (JWT)
     auth_secret_key: str = DEFAULT_AUTH_SECRET_KEY

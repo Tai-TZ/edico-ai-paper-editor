@@ -1,0 +1,172 @@
+"""Schemas for Tools → Research (related work, topic landscape, reference health). OpenAlex only, no LLM."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator
+
+OverlapLevel = Literal["high", "moderate", "low"]
+ReferenceStatus = Literal["found", "not_found", "no_identifier", "not_checked"]
+
+
+class _YearFilter(BaseModel):
+    from_year: int | None = Field(default=None, ge=1900, le=2100)
+
+
+class ResearchRelatedRequest(_YearFilter):
+    # Manuscript source (main file first, then inputs); only title / abstract / keywords are used.
+    latex_content: str = Field(default="", max_length=500_000)
+    bib_content: str = Field(default="", max_length=2_000_000)
+    # Optional search text replacing the one built from the title and keywords.
+    query: str = Field(default="", max_length=300)
+    limit: int = Field(default=25, ge=5, le=50)
+
+
+class ResearchLandscapeRequest(_YearFilter):
+    terms: list[str] = Field(min_length=2, max_length=8)
+
+    @field_validator("terms", mode="before")
+    @classmethod
+    def _clean(cls, value: object) -> object:
+        if not isinstance(value, list):
+            return value
+        return [" ".join(str(item or "").split())[:120] for item in value if str(item or "").strip()]
+
+
+class ResearchReferencesRequest(BaseModel):
+    bib_content: str = Field(default="", max_length=2_000_000)
+
+
+class ResearchWork(BaseModel):
+    id: str
+    title: str
+    year: int | None = None
+    authors: list[str] = []
+    author_count: int = 0
+    venue: str = ""
+    venue_id: str = ""
+    venue_type: str = ""  # journal | conference | repository | book series | …
+    venue_is_oa: bool = False
+    venue_in_doaj: bool = False
+    doi: str = ""
+    arxiv_id: str = ""
+    type: str = ""
+    cited_by_count: int = 0
+    is_retracted: bool = False
+    oa_url: str = ""
+    url: str
+    topics: list[str] = []
+    abstract_snippet: str = ""
+
+
+class RelatedWork(ResearchWork):
+    similarity: float
+    overlap: OverlapLevel
+    shared_terms: list[str] = []
+    has_abstract: bool = False
+    in_bib_key: str = ""
+    same_title: bool = False
+
+
+class VenueCount(BaseModel):
+    name: str
+    count: int
+    is_oa: bool = False
+    in_doaj: bool = False
+
+
+class YearCount(BaseModel):
+    year: int
+    count: int
+
+
+class ResearchManuscript(BaseModel):
+    title: str = ""
+    has_abstract: bool = False
+    keywords: list[str] = []
+
+
+class ResearchRelatedResponse(BaseModel):
+    manuscript: ResearchManuscript
+    query: str
+    total: int
+    works: list[RelatedWork]
+    venues: list[VenueCount]
+    years: list[YearCount]
+    key_terms: list[str]
+
+
+class TopicTerm(BaseModel):
+    term: str
+    total: int
+    trend: float | None = None  # last 3 complete years vs the 3 before; None with too little data
+    series: list[YearCount]
+
+
+class PairExample(BaseModel):
+    id: str
+    title: str
+    year: int | None = None
+    url: str
+    doi: str = ""
+
+
+class TopicPair(BaseModel):
+    a: str
+    b: str
+    count: int
+    share: float  # count / works of the smaller topic
+    level: Literal["rare", "emerging", "common"]  # rare: < 1 % → under-explored combination
+    examples: list[PairExample] = []
+
+
+class ResearchLandscapeResponse(BaseModel):
+    terms: list[TopicTerm]
+    pairs: list[TopicPair]
+    current_year: int
+
+
+class PublishedVersion(BaseModel):
+    doi: str = ""  # empty when the venue (e.g. a conference) has no DOI
+    venue: str = ""
+    year: int | None = None
+
+
+class ReferenceHealthEntry(BaseModel):
+    key: str
+    title: str = ""
+    year: int | None = None
+    status: ReferenceStatus
+    is_retracted: bool = False
+    cited_by_count: int | None = None
+    openalex_id: str = ""
+    oa_url: str = ""
+    published_version: PublishedVersion | None = None
+    matched_by: Literal["doi", "title", ""] = ""
+    doi_suggestion: str = ""  # DOI found by title for an entry without one
+
+
+class ReferenceAge(BaseModel):
+    with_year: int
+    median_year: int | None = None
+    newest: int | None = None
+    oldest: int | None = None
+    recent_share: float = 0.0  # last 5 years
+    old_share: float = 0.0  # older than 15 years
+
+
+class SuggestedWork(ResearchWork):
+    shared_by: int  # how many of your references cite it / it cites
+
+
+class ResearchReferencesResponse(BaseModel):
+    total: int
+    checked: int
+    found: int
+    retracted: int
+    published_versions: int
+    age: ReferenceAge
+    entries: list[ReferenceHealthEntry]
+    foundational: list[SuggestedWork]
+    building_on: list[SuggestedWork]

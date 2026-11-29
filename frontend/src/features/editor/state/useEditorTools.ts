@@ -27,6 +27,8 @@ import {
 import type { UiLanguage, ResearcherProfile } from "@/lib/researcher-profile";
 import { planBibliographyEdit } from "@/lib/bibliography-insert";
 import { planBibAppend } from "@/lib/api/citation-format-api";
+import { planBibReplace } from "@/lib/research";
+import { researchCopy } from "@/lib/research-i18n";
 import { referencesCopy } from "@/lib/references-i18n";
 import { contentFingerprint } from "@/lib/pending-edit-utils";
 import { planSectionSkeleton } from "@/lib/structure-skeleton";
@@ -387,6 +389,33 @@ export function useEditorTools({
     [locale, setMobileToolsOpen, chatBridgeRef],
   );
 
+  const replaceBibEntry = useCallback(
+    (path: string, key: string, entry: string): boolean => {
+      const bridge = chatBridgeRef.current;
+      const content = bridge.resolveFileContent(path);
+      const plan = planBibReplace(content, key, entry);
+      if (!plan) return false;
+      bridge.proposeLocalEdits([
+        {
+          id: `replace-bib-entry-${key}`,
+          file: path,
+          section: key,
+          applyMode: plan.applyMode,
+          originalText: plan.originalText,
+          replacementText: plan.replacementText,
+          description: researchCopy(locale).references.replaceDescription(key),
+          flags: [],
+          accepted: false,
+          sourceFingerprint: contentFingerprint(content),
+        },
+      ]);
+      bridge.openFile(path);
+      setMobileToolsOpen(false);
+      return true;
+    },
+    [locale, setMobileToolsOpen, chatBridgeRef],
+  );
+
   const applyStructureFix = useCallback(
     (suggestion: StructureSuggestion) => {
       const bridge = chatBridgeRef.current;
@@ -482,6 +511,7 @@ export function useEditorTools({
       onInsertStructureSkeleton: insertStructureSkeleton,
       onInsertBibliography: insertBibliography,
       onAddBibEntry: addBibEntry,
+      onReplaceBibEntry: replaceBibEntry,
       onAskDicoCitation: askDicoCitation,
       onJumpToLogicIssue: jumpToLogicIssue,
       onAskDicoLogic: askDicoLogicIssue,
@@ -512,6 +542,7 @@ export function useEditorTools({
       insertStructureSkeleton,
       insertBibliography,
       addBibEntry,
+      replaceBibEntry,
       askDicoCitation,
       jumpToLogicIssue,
       askDicoLogicIssue,

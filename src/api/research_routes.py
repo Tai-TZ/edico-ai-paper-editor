@@ -1,0 +1,106 @@
+"""Tools → Research: related work and overlap, topic landscape, reference health.
+
+Read-only and LLM-free. Every endpoint contacts only ``api.openalex.org``; each run makes a small,
+fixed number of requests, and a per-user sliding window keeps one account from spending the
+server's shared OpenAlex budget (see ``src/services/research/openalex_api.py``).
+"""
+
+from __future__ import annotations
+
+import threading
+import time
+
+from fastapi import APIRouter, Depends, HTTPException
+
+from src.api.deps import get_current_user
+from src.db.models import User
+from src.models.research_schemas import (
+    ResearchLandscapeRequest,
+    ResearchLandscapeResponse,
+    ResearchManuscript,
+    ResearchReferencesRequest,
+    ResearchReferencesResponse,
+    ResearchRelatedRequest,
+    ResearchRelatedResponse,
+)
+from src.services.parser.latex import parse_bib_records
+from src.services.research.manuscript import extract_manuscript
+from src.services.research.openalex_api import ResearchUnavailableError
+from src.services.research.service import find_related, reference_health, topic_landscape
+
+router = APIRouter(prefix="/research", tags=["research"])
+
+RATE_WINDOW_SEC = 600
+RATE_LIMIT = 30  # runs per user per 10 minutes, across the three endpoints
+
+_buckets: dict[str, list[float]] = {}
+_lock = threading.Lock()
+
+
+def reset_research_rate_limit() -> None:
+    with _lock:
+        _buckets.clear()
+
+
+def _check_rate(user: User) -> None:
+    now = time.monotonic()
+    with _lock:
+        bucket = _buckets.setdefault(str(user.id), [])
+        bucket[:] = [t for t in bucket if now - t < RATE_WINDOW_SEC]
+        if len(bucket) >= RATE_LIMIT:
+            raise HTTPException(status_code=429, detail="research_rate_limited")
+        bucket.append(now)
+
+
+def _unavailable(exc: ResearchUnavailableError) -> HTTPException:
+    if exc.reason == "rate_limited":
+        return HTTPException(status_code=503, detail="openalex_rate_limited")
+    return HTTPException(status_code=503, detail="openalex_unavailable")
+
+
+@router.post("/related", response_model=ResearchRelatedResponse)
+async def research_related(request: ResearchRelatedRequest, user: User = Depends(get_current_user)):
+    """Closest published work to the manuscript's title/abstract, with overlap and venue counts."""
+    manuscript = extract_manuscript(request.latex_content)
+    if manuscript.empty and not request.query.strip():
+        raise HTTPException(status_code=422, detail="no_title_or_abstract")
+    _check_rate(user)
+    try:
+        result = await find_related(
+            manuscript,
+            parse_bib_records(request.bib_content),
+            query=request.query,
+            from_year=request.from_year,
+            limit=request.limit,
+        )
+    except ResearchUnavailableError as exc:
+        raise _unavailable(exc) from exc
+    return ResearchRelatedResponse(
+        manuscript=ResearchManuscript(
+            title=manuscript.title, has_abstract=bool(manuscript.abstract), keywords=manuscript.keywords
+        ),
+        **result,
+    )
+
+
+@router.post("/landscape", response_model=ResearchLandscapeResponse)
+async def research_landscape(request: ResearchLandscapeRequest, user: User = Depends(get_current_user)):
+    """How much work exists on each topic, its trend, and how often each pair is studied together."""
+    _check_rate(user)
+    try:
+        return await topic_landscape(request.terms, from_year=request.from_year)
+    except ResearchUnavailableError as exc:
+        raise _unavailable(exc) from exc
+
+
+@router.post("/references", response_model=ResearchReferencesResponse)
+async def research_references(request: ResearchReferencesRequest, user: User = Depends(get_current_user)):
+    """Retractions, preprints with a published version, and related works your references share."""
+    records = parse_bib_records(request.bib_content)
+    if not records:
+        raise HTTPException(status_code=422, detail="no_bib_entries")
+    _check_rate(user)
+    try:
+        return await reference_health(records)
+    except ResearchUnavailableError as exc:
+        raise _unavailable(exc) from exc
