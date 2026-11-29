@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  checkReferenceGate,
   checkReferenceHealth,
   exploreTopicLandscape,
   findRelatedWork,
@@ -47,6 +48,14 @@ describe("research API client", () => {
     expect(String(fetchMock.mock.calls[2][0])).toMatch(/\/research\/references$/);
   });
 
+  it("posts the manuscript and bibliography to the reference gate", async () => {
+    fetchMock.mockImplementation(async () => json({ cited: 0, items: [] }));
+    await checkReferenceGate({ latexContent: "\\cite{a}", bibContent: "@a{a,}" });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toMatch(/\/research\/reference-gate$/);
+    expect(JSON.parse(init.body)).toEqual({ latex_content: "\\cite{a}", bib_content: "@a{a,}" });
+  });
+
   it("turns known error codes into ResearchError", async () => {
     fetchMock.mockResolvedValue(json({ detail: "openalex_rate_limited" }, 503));
     const error = await checkReferenceHealth({ bibContent: "x" }).catch((e: unknown) => e);
@@ -76,5 +85,14 @@ describe("researchCopy", () => {
     expect(vi.related.title).not.toBe(en.related.title);
     expect(vi.references.title).not.toBe(en.references.title);
     expect(Object.keys(vi.landscape.level)).toEqual(Object.keys(en.landscape.level));
+    for (const copy of [en, vi]) {
+      for (const status of Object.keys(en.gate.status) as (keyof typeof en.gate.status)[]) {
+        expect(copy.gate.status[status].trim()).not.toBe("");
+        expect(copy.gate.explain[status].trim()).not.toBe("");
+      }
+      expect(copy.gate.acknowledge(2)).toContain("2");
+      expect(copy.gate.noCitations).toContain("\\cite");
+    }
+    expect(vi.gate.title).not.toBe(en.gate.title);
   });
 });

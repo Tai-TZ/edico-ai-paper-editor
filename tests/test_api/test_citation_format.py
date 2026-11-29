@@ -60,6 +60,13 @@ async def test_lookup_endpoint_builds_an_entry_and_flags_duplicates(client, monk
         )
 
     monkeypatch.setattr("src.api.routes.lookup_reference", fake_lookup)
+    asked: list[list[str]] = []
+
+    async def fake_retracted(dois):
+        asked.append(dois)
+        return set()
+
+    monkeypatch.setattr("src.api.routes.retracted_dois", fake_retracted)
     bib = "@inproceedings{he2016deep, title={X}, doi={10.1109/CVPR.2016.90}}"
     res = await client.post("/api/v1/citations/lookup", json={"identifier": "10.1109/CVPR.2016.90", "bib_content": bib})
     assert res.status_code == 200, res.text
@@ -70,6 +77,33 @@ async def test_lookup_endpoint_builds_an_entry_and_flags_duplicates(client, monk
     assert body["bibtex"].startswith("@inproceedings{he2016deepa,")
     assert body["authors"] == ["Kaiming He"]
     assert body["container"] == "CVPR"
+    assert body["is_retracted"] is False
+    assert asked == [["10.1109/CVPR.2016.90"]]
+
+
+@pytest.mark.asyncio
+async def test_lookup_endpoint_flags_a_retracted_work_and_unknown_status(client, monkeypatch):
+    from src.services.citations import lookup
+
+    async def fake_lookup(text, **_kwargs):
+        return lookup.LookupResult(True, "arxiv", "2101.00001", "arxiv", "misc", {"title": "T", "year": "2021"}, [])
+
+    monkeypatch.setattr("src.api.routes.lookup_reference", fake_lookup)
+
+    async def retracted(dois):
+        assert dois == ["10.48550/arxiv.2101.00001"]
+        return {"10.48550/arxiv.2101.00001"}
+
+    monkeypatch.setattr("src.api.routes.retracted_dois", retracted)
+    body = (await client.post("/api/v1/citations/lookup", json={"identifier": "2101.00001"})).json()
+    assert body["is_retracted"] is True
+
+    async def unavailable(dois):
+        return None
+
+    monkeypatch.setattr("src.api.routes.retracted_dois", unavailable)
+    body = (await client.post("/api/v1/citations/lookup", json={"identifier": "2101.00001"})).json()
+    assert body["is_retracted"] is None
 
 
 @pytest.mark.asyncio

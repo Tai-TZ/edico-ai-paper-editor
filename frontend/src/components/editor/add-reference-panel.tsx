@@ -1,4 +1,4 @@
-import { Check, Copy, Loader2, Plus, Search } from "lucide-react";
+import { AlertTriangle, Check, Copy, Loader2, Plus, Search } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
 import { useLocale } from "@/components/locale-context";
@@ -151,6 +151,15 @@ export function AddReferencePanel({ projectFiles, onAddBibEntry }: AddReferenceP
               {result.duplicate_key || result.key}
             </code>
           </p>
+          {result.is_retracted ? (
+            <p
+              className="flex items-start gap-1.5 rounded border border-destructive/40 bg-destructive/5 px-2 py-1.5 text-[11px] font-medium text-destructive"
+              role="alert"
+            >
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+              {t.retracted}
+            </p>
+          ) : null}
           {result.duplicate_key ? (
             <p className="text-[11px] text-amber-700 dark:text-amber-300">
               {t.duplicate(result.duplicate_key)}
@@ -163,7 +172,7 @@ export function AddReferencePanel({ projectFiles, onAddBibEntry }: AddReferenceP
             {!result.duplicate_key && targetBib && onAddBibEntry ? (
               <button type="button" className={SECONDARY_BTN} onClick={add}>
                 <Plus className="h-3 w-3" />
-                {t.addTo(targetBib)}
+                {result.is_retracted ? t.addRetracted(targetBib) : t.addTo(targetBib)}
               </button>
             ) : null}
             <button type="button" className={SECONDARY_BTN} onClick={() => void copy("bibtex")}>

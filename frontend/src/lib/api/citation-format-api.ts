@@ -99,6 +99,8 @@ export type CitationLookupResponse = {
   year: string;
   container: string;
   duplicate_key: string;
+  /** OpenAlex (Retraction Watch) marks the work retracted; null when that could not be checked. */
+  is_retracted: boolean | null;
 };
 
 /** DOI / arXiv ID → a BibTeX entry built from the registry record (CrossRef, DataCite, arXiv). */

@@ -1,11 +1,15 @@
 import { AlertTriangle, Download } from "lucide-react";
-import { memo, useMemo } from "react";
+import { memo, useMemo, useState } from "react";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useLocale } from "@/components/locale-context";
 import { PaperScoreAuditAnimation } from "@/components/editor/paper-score-audit-animation";
 import { AiDisclosureSection } from "@/components/editor/ai-disclosure-section";
 import { PreflightExportSection } from "@/components/editor/preflight-export-section";
+import { ReferenceGateSection } from "@/components/editor/reference-gate-section";
+import { useReferenceGate } from "@/components/editor/use-reference-gate";
+import type { ProjectFile } from "@/lib/project-store";
+import { researchCopy } from "@/lib/research-i18n";
 import type { PreflightReport } from "@/lib/api/preflight-api";
 import { useAnimatedNumber } from "@/hooks/use-animated-score";
 import type { LogicAuditReport } from "@/lib/api/academic";
@@ -39,6 +43,9 @@ type PaperScoreDownloadDialogProps = {
   preflightError?: string | null;
   onRunPreflight?: () => void;
   onOpenPreflightTab?: () => void;
+  /** Project sources; enables the reference safety gate (checked when the dialog opens). */
+  projectFiles?: ProjectFile[] | null;
+  mainFile?: string;
 };
 
 const ISSUE_SEVERITY_ORDER: Record<string, number> = {
@@ -223,9 +230,17 @@ function PaperScoreDialogBody({
   preflightError = null,
   onRunPreflight,
   onOpenPreflightTab,
+  projectFiles = null,
+  mainFile = "main.tex",
 }: PaperScoreDownloadDialogProps) {
   const { locale } = useLocale();
   const t = editorCopy(locale).scoreGate;
+  const gateCopy = researchCopy(locale).gate;
+  const referenceGate = useReferenceGate({ files: projectFiles, mainFile, open, locale });
+  const gateBlockers = referenceGate.report?.blockers ?? 0;
+  // Acknowledgement is tied to the report it answers: a new check needs a new confirmation.
+  const [acknowledged, setAcknowledged] = useState<object | null>(null);
+  const gateBlocks = gateBlockers > 0 && acknowledged !== referenceGate.report;
 
   const scoreResult: PaperScoreResult = useMemo(
     () =>
@@ -271,7 +286,7 @@ function PaperScoreDialogBody({
   };
 
   const handleDownload = () => {
-    if (!pdfData || auditLoading) return;
+    if (!pdfData || auditLoading || gateBlocks) return;
     const blob = new Blob([pdfData.slice()], { type: "application/pdf" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -435,18 +450,36 @@ function PaperScoreDialogBody({
             />
           ) : null}
 
+          {projectFiles ? (
+            <ReferenceGateSection
+              gate={referenceGate}
+              onOpenCitations={onOpenCitationsTab ? handleOpenCitations : undefined}
+            />
+          ) : null}
+
           {paperId ? <AiDisclosureSection key={paperId} paperId={paperId} /> : null}
         </main>
       </div>
 
       <div className="shrink-0 border-t border-border/70 bg-muted/20 px-6 py-4">
+        {gateBlockers > 0 ? (
+          <label className="mb-3 flex items-start gap-2 text-xs leading-relaxed text-foreground">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={!gateBlocks}
+              onChange={(e) => setAcknowledged(e.target.checked ? referenceGate.report : null)}
+            />
+            {gateCopy.acknowledge(gateBlockers)}
+          </label>
+        ) : null}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs leading-relaxed text-muted-foreground">
             {auditLoading ? t.footerLoading : t.footerReady}
           </p>
           <button
             type="button"
-            disabled={!pdfData || auditLoading}
+            disabled={!pdfData || auditLoading || gateBlocks}
             onClick={handleDownload}
             className="inline-flex w-full shrink-0 items-center justify-center gap-2 border border-foreground bg-foreground px-5 py-2.5 font-sans-ui text-[11px] uppercase tracking-[0.16em] text-background transition hover:bg-background hover:text-foreground disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground sm:w-auto sm:min-w-[10.5rem]"
           >

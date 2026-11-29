@@ -1,4 +1,9 @@
-import type { OverlapLevel, PairLevel, ResearchErrorCode } from "@/lib/api/research-api";
+import type {
+  GateStatus,
+  OverlapLevel,
+  PairLevel,
+  ResearchErrorCode,
+} from "@/lib/api/research-api";
 import type { UiLanguage } from "@/lib/researcher-profile";
 
 export type ResearchCopy = {
@@ -11,6 +16,26 @@ export type ResearchCopy = {
   run: string;
   running: string;
   errors: Record<ResearchErrorCode, string>;
+  gate: {
+    eyebrow: string;
+    title: string;
+    description: string;
+    run: string;
+    rerun: string;
+    running: string;
+    noCitations: string;
+    allClear: (n: number) => string;
+    summary: (ok: number, blockers: number, warnings: number) => string;
+    status: Record<GateStatus, string>;
+    explain: Record<GateStatus, string>;
+    actualPaper: (title: string) => string;
+    closestMatch: (title: string) => string;
+    retractionUnknown: string;
+    truncated: string;
+    acknowledge: (n: number) => string;
+    openCitations: string;
+    checking: string;
+  };
   work: {
     cited: (n: string) => string;
     openAccess: string;
@@ -25,6 +50,7 @@ export type ResearchCopy = {
     noBibFile: string;
     lookupFailed: string;
     open: string;
+    retractedWarning: string;
   };
   related: {
     title: string;
@@ -117,6 +143,49 @@ const EN: ResearchCopy = {
       "OpenAlex's free daily budget for this server is used up. Try again tomorrow, or ask the admin to set OPENALEX_API_KEY.",
     research_rate_limited: "Too many research searches in a short time. Wait a few minutes.",
   },
+  gate: {
+    eyebrow: "Reference safety",
+    title: "Are all your references real?",
+    description:
+      "Every reference you cite is looked up in arXiv, CrossRef, DataCite, Semantic Scholar and OpenAlex, and checked against retractions (Retraction Watch via OpenAlex). Conferences now desk-reject papers with references that cannot be verified.",
+    run: "Check references",
+    rerun: "Check again",
+    running: "Checking…",
+    noCitations: "No \\cite commands in the manuscript.",
+    allClear: (n) => `All ${n} cited references were found, and none is retracted.`,
+    summary: (ok, blockers, warnings) =>
+      `${ok} verified · ${blockers} need your attention · ${warnings} to look at`,
+    status: {
+      ok: "Verified",
+      retracted: "Retracted",
+      missing_entry: "No .bib entry",
+      not_found: "Not found",
+      id_mismatch: "DOI is another paper",
+      title_differs: "Title differs",
+      unverified: "Not checked",
+    },
+    explain: {
+      ok: "Found in a registry.",
+      retracted:
+        "This work was retracted. Remove the citation, or state in the text that it was retracted.",
+      missing_entry: "Cited in the text but missing from the .bib, so it prints as [?].",
+      not_found:
+        "No database has a paper with this title or identifier. Check that it exists, and add its DOI.",
+      id_mismatch:
+        "The DOI or arXiv ID exists but belongs to a different paper. This is how invented references usually look.",
+      title_differs:
+        "The DOI's record has a similar but not identical title (for example a missing subtitle).",
+      unverified: "The lookup timed out. Check again.",
+    },
+    actualPaper: (title) => `The DOI is: “${title}”`,
+    closestMatch: (title) => `Closest title found: “${title}”`,
+    retractionUnknown: "OpenAlex could not be reached, so retractions were not checked this time.",
+    truncated: "Only the first 150 cited references were checked.",
+    acknowledge: (n) =>
+      `I have checked the ${n} reference${n === 1 ? "" : "s"} flagged above and still want to download.`,
+    openCitations: "Open Citations",
+    checking: "Checking your references before export…",
+  },
   work: {
     cited: (n) => `${n} citations`,
     openAccess: "Open access PDF",
@@ -131,6 +200,8 @@ const EN: ResearchCopy = {
     noBibFile: "Create a .bib file first.",
     lookupFailed: "Could not build a BibTeX entry for this paper.",
     open: "Open",
+    retractedWarning:
+      "This paper was retracted, so it was not added. If you cite it on purpose (to discuss the retraction), add it from Citations → Add reference.",
   },
   related: {
     title: "Related work and overlap",
@@ -241,6 +312,48 @@ const VI: ResearchCopy = {
       "Máy chủ đã dùng hết hạn mức miễn phí trong ngày của OpenAlex. Hãy thử lại vào ngày mai, hoặc nhờ quản trị viên đặt OPENALEX_API_KEY.",
     research_rate_limited: "Bạn đã tìm quá nhiều lần trong thời gian ngắn. Vui lòng đợi vài phút.",
   },
+  gate: {
+    eyebrow: "An toàn tài liệu tham khảo",
+    title: "Tài liệu tham khảo của bạn có thật không?",
+    description:
+      "Mọi tài liệu bạn trích dẫn được tra trên arXiv, CrossRef, DataCite, Semantic Scholar và OpenAlex, và đối chiếu với danh sách bài bị rút (Retraction Watch qua OpenAlex). Các hội nghị hiện loại ngay những bài có tài liệu tham khảo không xác minh được.",
+    run: "Kiểm tra tài liệu",
+    rerun: "Kiểm tra lại",
+    running: "Đang kiểm tra…",
+    noCitations: "Bản thảo chưa có lệnh \\cite nào.",
+    allClear: (n) => `Đã tìm thấy cả ${n} tài liệu được trích dẫn, không có bài nào bị rút.`,
+    summary: (ok, blockers, warnings) =>
+      `${ok} đã xác minh · ${blockers} cần bạn xử lý · ${warnings} nên xem lại`,
+    status: {
+      ok: "Đã xác minh",
+      retracted: "Đã bị rút",
+      missing_entry: "Thiếu mục .bib",
+      not_found: "Không tìm thấy",
+      id_mismatch: "DOI là bài khác",
+      title_differs: "Tiêu đề lệch",
+      unverified: "Chưa kiểm tra được",
+    },
+    explain: {
+      ok: "Có trong cơ sở dữ liệu.",
+      retracted:
+        "Công trình này đã bị rút. Hãy bỏ trích dẫn, hoặc ghi rõ trong bài rằng nó đã bị rút.",
+      missing_entry: "Có \\cite trong bài nhưng thiếu mục trong .bib, nên sẽ in ra [?].",
+      not_found:
+        "Không cơ sở dữ liệu nào có bài với tiêu đề hoặc mã định danh này. Hãy kiểm tra bài có thật không và thêm DOI.",
+      id_mismatch:
+        "DOI hoặc arXiv ID có thật nhưng thuộc về một bài khác. Tài liệu bịa thường có dạng này.",
+      title_differs:
+        "Bản ghi của DOI có tiêu đề gần giống nhưng không trùng hẳn (ví dụ thiếu phụ đề).",
+      unverified: "Tra cứu bị quá thời gian. Hãy kiểm tra lại.",
+    },
+    actualPaper: (title) => `DOI này là bài: “${title}”`,
+    closestMatch: (title) => `Tiêu đề gần nhất tìm được: “${title}”`,
+    retractionUnknown: "Không kết nối được OpenAlex nên lần này chưa kiểm tra bài bị rút.",
+    truncated: "Chỉ kiểm tra 150 tài liệu được trích dẫn đầu tiên.",
+    acknowledge: (n) => `Tôi đã kiểm tra ${n} tài liệu được đánh dấu ở trên và vẫn muốn tải xuống.`,
+    openCitations: "Mở Citations",
+    checking: "Đang kiểm tra tài liệu tham khảo trước khi xuất…",
+  },
   work: {
     cited: (n) => `${n} trích dẫn`,
     openAccess: "PDF truy cập mở",
@@ -255,6 +368,8 @@ const VI: ResearchCopy = {
     noBibFile: "Hãy tạo file .bib trước.",
     lookupFailed: "Không tạo được mục BibTeX cho bài này.",
     open: "Mở",
+    retractedWarning:
+      "Bài này đã bị rút nên chưa được thêm. Nếu bạn cố ý trích dẫn (để bàn về việc bị rút), hãy thêm từ Citations → Thêm tài liệu.",
   },
   related: {
     title: "Nghiên cứu liên quan và mức trùng",

@@ -197,3 +197,18 @@ def test_find_duplicate_by_doi_or_eprint():
     assert find_duplicate(LookupResult(True, fields={"doi": "10.1109/cvpr.2016.90"}), records) == "a"
     assert find_duplicate(LookupResult(True, fields={"eprint": "1706.03762"}), records) == "b"
     assert find_duplicate(LookupResult(True, fields={"doi": "10.1/zz"}), records) == ""
+
+
+def test_cite_key_skips_a_retraction_notice_prefix():
+    from src.services.citations.lookup import LookupResult, make_cite_key
+
+    result = LookupResult(
+        True,
+        "doi",
+        "10.1016/x",
+        "crossref",
+        "article",
+        {"title": "RETRACTED: Hydroxychloroquine or chloroquine", "year": "2020"},
+        [("Mehra", "Mandeep R")],
+    )
+    assert make_cite_key(result, set()) == "mehra2020hydroxychloroquine"

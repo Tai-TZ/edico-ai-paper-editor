@@ -15,6 +15,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from src.api.deps import get_current_user
 from src.db.models import User
 from src.models.research_schemas import (
+    ReferenceGateRequest,
+    ReferenceGateResponse,
     ResearchLandscapeRequest,
     ResearchLandscapeResponse,
     ResearchManuscript,
@@ -26,6 +28,7 @@ from src.models.research_schemas import (
 from src.services.parser.latex import parse_bib_records
 from src.services.research.manuscript import extract_manuscript
 from src.services.research.openalex_api import ResearchUnavailableError
+from src.services.research.reference_gate import reference_gate
 from src.services.research.service import find_related, reference_health, topic_landscape
 
 router = APIRouter(prefix="/research", tags=["research"])
@@ -104,3 +107,14 @@ async def research_references(request: ResearchReferencesRequest, user: User = D
         return await reference_health(records)
     except ResearchUnavailableError as exc:
         raise _unavailable(exc) from exc
+
+
+@router.post("/reference-gate", response_model=ReferenceGateResponse)
+async def research_reference_gate(request: ReferenceGateRequest, user: User = Depends(get_current_user)):
+    """Before export: every cited key is in the .bib, exists in a registry, and is not retracted.
+
+    Retractions come from OpenAlex; if it cannot be reached the existence check still runs and the
+    response says ``retraction_checked: false`` instead of failing.
+    """
+    _check_rate(user)
+    return await reference_gate(request.latex_content, request.bib_content)

@@ -61,6 +61,9 @@ _DATACITE_TYPES = {
 }
 _MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 # Words skipped when picking the title word of a cite key.
+# Registries prefix the title of a retracted / withdrawn work ("RETRACTED: Hydroxychloroquine…");
+# the cite key should name the work, not the notice.
+_NOTICE_PREFIX_RE = re.compile(r"^\s{0,5}(?:retracted|retraction|withdrawn|expression of concern)\s{0,3}:\s{0,5}", re.I)
 _STOPWORDS = frozenset("a an the on of for in to and with from by at as is are via towards toward".split())
 _BIBTEX_SPECIALS = {"&": r"\&", "%": r"\%", "#": r"\#", "$": r"\$", "_": r"\_"}
 
@@ -252,7 +255,8 @@ def make_cite_key(result: LookupResult, existing_keys: set[str]) -> str:
     family = result.authors[0][0] if result.authors else ""
     surname = re.sub(r"[^a-z]", "", _ascii_fold(family.split()[-1] if family else "").lower()) or "anon"
     year = re.sub(r"\D", "", result.fields.get("year", ""))[:4]
-    words = re.findall(r"[a-z]+", _ascii_fold(result.fields.get("title", "")).lower())
+    title = _NOTICE_PREFIX_RE.sub("", _ascii_fold(result.fields.get("title", "")))
+    words = re.findall(r"[a-z]+", title.lower())
     word = next((w for w in words if w not in _STOPWORDS), "")
     base = f"{surname}{year}{word}"[:60] or "ref"
     taken = {k.lower() for k in existing_keys}
