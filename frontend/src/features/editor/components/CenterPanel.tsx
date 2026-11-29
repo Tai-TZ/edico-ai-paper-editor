@@ -36,6 +36,7 @@ export const CenterPanel = memo(function CenterPanel({
   selectionPick,
   onAddSelectionToChat,
   onQuickEditSelection,
+  onCiteSelection,
   onDismissSelectionToolbar,
   onQuickEditRequest,
   messages,
@@ -98,6 +99,7 @@ export const CenterPanel = memo(function CenterPanel({
   selectionPick?: { context: EditorSelectionContext; anchor: SelectionAnchor } | null;
   onAddSelectionToChat?: () => void;
   onQuickEditSelection?: () => void;
+  onCiteSelection?: () => void;
   onDismissSelectionToolbar?: () => void;
   onQuickEditRequest?: (payload: {
     context: EditorSelectionContext;
@@ -275,6 +277,7 @@ export const CenterPanel = memo(function CenterPanel({
                     copy={t.selectionToolbar}
                     onAskSelection={onAddSelectionToChat}
                     onEditSelection={onQuickEditSelection}
+                    onCiteSelection={onCiteSelection}
                     onDismiss={onDismissSelectionToolbar}
                   />
                 )}

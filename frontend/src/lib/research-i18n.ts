@@ -16,6 +16,22 @@ export type ResearchCopy = {
   run: string;
   running: string;
   errors: Record<ResearchErrorCode, string>;
+  cite: {
+    title: string;
+    description: string;
+    hint: string;
+    sentenceLabel: string;
+    searchedFor: (query: string) => string;
+    match: (pct: number) => string;
+    cite: string;
+    citeExisting: (key: string) => string;
+    working: string;
+    proposed: string;
+    stale: string;
+    empty: string;
+    clear: string;
+    citeDescription: (key: string) => string;
+  };
   gate: {
     eyebrow: string;
     title: string;
@@ -142,6 +158,24 @@ const EN: ResearchCopy = {
     openalex_rate_limited:
       "OpenAlex's free daily budget for this server is used up. Try again tomorrow, or ask the admin to set OPENALEX_API_KEY.",
     research_rate_limited: "Too many research searches in a short time. Wait a few minutes.",
+    sentence_too_short: "Select a whole sentence (at least four words) to find citations for it.",
+  },
+  cite: {
+    title: "Cite this sentence",
+    description:
+      "Papers that could support the sentence you selected, ranked by how much they share its wording. Read the paper before you cite it: a match in words is not proof that it supports your claim.",
+    hint: "Select a sentence in the editor, then choose Cite in the toolbar that appears.",
+    sentenceLabel: "Your sentence",
+    searchedFor: (query) => `Searched for: ${query}`,
+    match: (pct) => `${pct}% match`,
+    cite: "Cite",
+    citeExisting: (key) => `Cite ${key}`,
+    working: "Preparing…",
+    proposed: "Proposed in the editor. Accept the diff to insert the citation.",
+    stale: "The sentence changed since you selected it. Select it again.",
+    empty: "No paper matched this sentence. Try selecting a more specific claim.",
+    clear: "Clear",
+    citeDescription: (key) => `Cite ${key} at the end of the sentence`,
   },
   gate: {
     eyebrow: "Reference safety",
@@ -311,6 +345,24 @@ const VI: ResearchCopy = {
     openalex_rate_limited:
       "Máy chủ đã dùng hết hạn mức miễn phí trong ngày của OpenAlex. Hãy thử lại vào ngày mai, hoặc nhờ quản trị viên đặt OPENALEX_API_KEY.",
     research_rate_limited: "Bạn đã tìm quá nhiều lần trong thời gian ngắn. Vui lòng đợi vài phút.",
+    sentence_too_short: "Hãy chọn trọn một câu (ít nhất bốn từ) để tìm tài liệu trích dẫn.",
+  },
+  cite: {
+    title: "Trích dẫn cho câu này",
+    description:
+      "Các bài có thể làm cơ sở cho câu bạn đã chọn, xếp theo mức trùng từ ngữ với câu. Hãy đọc bài trước khi trích dẫn: trùng từ ngữ không có nghĩa là bài đó ủng hộ khẳng định của bạn.",
+    hint: "Bôi đen một câu trong trình soạn thảo, rồi chọn Trích dẫn trên thanh công cụ hiện ra.",
+    sentenceLabel: "Câu của bạn",
+    searchedFor: (query) => `Đã tìm: ${query}`,
+    match: (pct) => `khớp ${pct}%`,
+    cite: "Trích dẫn",
+    citeExisting: (key) => `Trích dẫn ${key}`,
+    working: "Đang chuẩn bị…",
+    proposed: "Đã đề xuất trong trình soạn thảo. Accept diff để chèn trích dẫn.",
+    stale: "Câu đã thay đổi kể từ lúc bạn chọn. Hãy chọn lại.",
+    empty: "Không có bài nào khớp với câu này. Hãy chọn một khẳng định cụ thể hơn.",
+    clear: "Xóa",
+    citeDescription: (key) => `Trích dẫn ${key} ở cuối câu`,
   },
   gate: {
     eyebrow: "An toàn tài liệu tham khảo",

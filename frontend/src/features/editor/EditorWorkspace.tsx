@@ -1,3 +1,4 @@
+import { citeTargetFromSelection } from "@/lib/cite-insert";
 import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type InputHTMLAttributes } from "react";
 
@@ -420,6 +421,19 @@ export function EditorWorkspace() {
     setSelectionPick(null);
   }, [selectionPick, openChatPanel, setChatSelectionContext, setChatComposerMode]);
 
+  const { openCite } = tools;
+  const handleCiteSelection = useCallback(() => {
+    if (!selectionPick) return;
+    const target = citeTargetFromSelection(
+      project.latex,
+      project.activeFile,
+      selectionPick.context.start,
+      selectionPick.context.end,
+    );
+    if (target) openCite(target);
+    setSelectionPick(null);
+  }, [selectionPick, project.latex, project.activeFile, openCite]);
+
   const handleQuickEditSelection = useCallback(() => {
     if (!selectionPick) return;
     openQuickEditFromPick(selectionPick);
@@ -703,6 +717,7 @@ export function EditorWorkspace() {
                   selectionPick={selectionPick}
                   onAddSelectionToChat={handleAddSelectionToChat}
                   onQuickEditSelection={handleQuickEditSelection}
+                  onCiteSelection={handleCiteSelection}
                   onDismissSelectionToolbar={handleDismissSelectionToolbar}
                   onQuickEditRequest={openQuickEditFromPick}
                   chatOpen={chatOpen}

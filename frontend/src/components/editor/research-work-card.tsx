@@ -19,6 +19,8 @@ type ResearchWorkCardProps = {
   addState?: AddState;
   canAdd: boolean;
   onAdd: () => void;
+  /** Replaces the default "In your .bib" / "Add to .bib" control (e.g. a Cite button). */
+  primaryAction?: ReactNode;
 };
 
 /** One OpenAlex work: title link, authors · venue · year · citations, and an Add to .bib action. */
@@ -30,6 +32,7 @@ export function ResearchWorkCard({
   addState,
   canAdd,
   onAdd,
+  primaryAction,
 }: ResearchWorkCardProps) {
   const { locale } = useLocale();
   const t = researchCopy(locale).work;
@@ -71,7 +74,9 @@ export function ResearchWorkCard({
       </div>
       {children}
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        {inBibKey ? (
+        {primaryAction ? (
+          primaryAction
+        ) : inBibKey ? (
           <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-400">
             <BookCheck className="h-3 w-3" aria-hidden />
             {t.inBib(inBibKey)}

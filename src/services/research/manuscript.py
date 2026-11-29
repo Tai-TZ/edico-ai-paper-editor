@@ -52,6 +52,11 @@ def _plain(fragment: str, limit: int) -> str:
     return " ".join(latex_to_text(text).split())[:limit]
 
 
+def plain_text(fragment: str, limit: int) -> str:
+    """Plain text of a LaTeX fragment (comments, \\cite, \\ref, inline math dropped), at most ``limit`` chars."""
+    return _plain(_COMMENT_RE.sub("", fragment or ""), limit)
+
+
 def _environment(text: str, name: str) -> str:
     begin = f"\\begin{{{name}}}"
     start = text.find(begin)

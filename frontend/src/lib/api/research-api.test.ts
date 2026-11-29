@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  suggestCitations,
   checkReferenceGate,
   checkReferenceHealth,
   exploreTopicLandscape,
@@ -56,6 +57,20 @@ describe("research API client", () => {
     expect(JSON.parse(init.body)).toEqual({ latex_content: "\\cite{a}", bib_content: "@a{a,}" });
   });
 
+  it("posts the selected sentence for citation suggestions", async () => {
+    fetchMock.mockImplementation(async () => json({ works: [] }));
+    await suggestCitations({ sentence: "Claim.", context: "Para.", bibContent: "", limit: 5 });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toMatch(/\/research\/cite-suggestions$/);
+    expect(JSON.parse(init.body)).toEqual({
+      sentence: "Claim.",
+      context: "Para.",
+      bib_content: "",
+      from_year: null,
+      limit: 5,
+    });
+  });
+
   it("turns known error codes into ResearchError", async () => {
     fetchMock.mockResolvedValue(json({ detail: "openalex_rate_limited" }, 503));
     const error = await checkReferenceHealth({ bibContent: "x" }).catch((e: unknown) => e);
@@ -94,5 +109,11 @@ describe("researchCopy", () => {
       expect(copy.gate.noCitations).toContain("\\cite");
     }
     expect(vi.gate.title).not.toBe(en.gate.title);
+    for (const copy of [en, vi]) {
+      expect(copy.cite.match(42)).toContain("42");
+      expect(copy.cite.citeDescription("k")).toContain("k");
+      expect(copy.errors.sentence_too_short.trim()).not.toBe("");
+    }
+    expect(vi.cite.title).not.toBe(en.cite.title);
   });
 });

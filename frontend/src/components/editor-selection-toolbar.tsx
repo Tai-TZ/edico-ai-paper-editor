@@ -1,4 +1,4 @@
-import { MessageCircle, PencilLine, X } from "lucide-react";
+import { MessageCircle, PencilLine, Quote, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import type { EditorSelectionContext, SelectionAnchor } from "@/lib/editor-selection-anchor";
@@ -23,6 +23,8 @@ type EditorSelectionToolbarProps = {
   copy: SelectionToolbarCopy;
   onAskSelection: () => void;
   onEditSelection: () => void;
+  /** Find papers that support the selected sentence (Tools → Research). */
+  onCiteSelection?: () => void;
   onDismiss: () => void;
 };
 
@@ -32,6 +34,7 @@ export function EditorSelectionToolbar({
   copy,
   onAskSelection,
   onEditSelection,
+  onCiteSelection,
   onDismiss,
 }: EditorSelectionToolbarProps) {
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -96,6 +99,18 @@ export function EditorSelectionToolbar({
         <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span>{copy.askSelection}</span>
       </button>
+      {onCiteSelection ? (
+        <button
+          type="button"
+          className="editor-selection-toolbar-btn"
+          onMouseDown={preventBlur}
+          onClick={onCiteSelection}
+          title={copy.citeSelectionTitle}
+        >
+          <Quote className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span>{copy.citeSelection}</span>
+        </button>
+      ) : null}
       <button
         type="button"
         className="editor-selection-toolbar-btn editor-selection-toolbar-btn-primary"

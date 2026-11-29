@@ -15,6 +15,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from src.api.deps import get_current_user
 from src.db.models import User
 from src.models.research_schemas import (
+    CiteSuggestionsRequest,
+    CiteSuggestionsResponse,
     ReferenceGateRequest,
     ReferenceGateResponse,
     ResearchLandscapeRequest,
@@ -26,10 +28,16 @@ from src.models.research_schemas import (
     ResearchRelatedResponse,
 )
 from src.services.parser.latex import parse_bib_records
-from src.services.research.manuscript import extract_manuscript
+from src.services.research.manuscript import extract_manuscript, plain_text
 from src.services.research.openalex_api import ResearchUnavailableError
 from src.services.research.reference_gate import reference_gate
-from src.services.research.service import find_related, reference_health, topic_landscape
+from src.services.research.service import (
+    CITE_MIN_WORDS,
+    cite_suggestions,
+    find_related,
+    reference_health,
+    topic_landscape,
+)
 
 router = APIRouter(prefix="/research", tags=["research"])
 
@@ -118,3 +126,22 @@ async def research_reference_gate(request: ReferenceGateRequest, user: User = De
     """
     _check_rate(user)
     return await reference_gate(request.latex_content, request.bib_content)
+
+
+@router.post("/cite-suggestions", response_model=CiteSuggestionsResponse)
+async def research_cite_suggestions(request: CiteSuggestionsRequest, user: User = Depends(get_current_user)):
+    """Papers that could support one selected claim; the author picks, the citation goes through a diff."""
+    sentence = plain_text(request.sentence, 2000)
+    if len(sentence.split()) < CITE_MIN_WORDS:
+        raise HTTPException(status_code=422, detail="sentence_too_short")
+    _check_rate(user)
+    try:
+        return await cite_suggestions(
+            sentence,
+            plain_text(request.context, 6000),
+            parse_bib_records(request.bib_content),
+            from_year=request.from_year,
+            limit=request.limit,
+        )
+    except ResearchUnavailableError as exc:
+        raise _unavailable(exc) from exc

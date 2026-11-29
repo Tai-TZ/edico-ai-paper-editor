@@ -202,3 +202,33 @@ def key_terms(title: str, abstract: str, keywords: list[str], *, limit: int = 8)
         if len(terms) >= limit:
             break
     return terms
+
+
+def claim_terms(sentence: str, *, limit: int = 6) -> list[str]:
+    """Search phrases for one claim: its runs of content words, longest first.
+
+    A single sentence has no repeated phrases to rank by frequency (``key_terms`` needs them), so
+    the runs between stopwords and punctuation are taken as they are, cut into chunks of at most
+    four words, multi-word chunks first ("graph neural networks" before "accuracy").
+    """
+    chunks: list[tuple[int, int, str]] = []  # (-words, position, phrase)
+    position = 0
+    for piece in _PHRASE_BREAK_RE.split((sentence or "").lower()):
+        run: list[str] = []
+        for match in [*_WORD_RE.finditer(piece), None]:
+            word = match.group(0) if match else ""
+            if match and word not in STOPWORDS and len(word) >= 3 and not word.isdigit():
+                run.append(word)
+                continue
+            for start in range(0, len(run), 4):
+                chunk = run[start : start + 4]
+                chunks.append((-len(chunk), position, " ".join(chunk)))
+                position += 1
+            run = []
+    out: list[str] = []
+    for _neg, _pos, phrase in sorted(chunks):
+        if phrase not in out:
+            out.append(phrase)
+        if len(out) >= limit:
+            break
+    return out
