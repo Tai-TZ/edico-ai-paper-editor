@@ -766,6 +766,8 @@ export function EditorWorkspace() {
                   onAddSelectionToChat={handleAddSelectionToChat}
                   onQuickEditSelection={handleQuickEditSelection}
                   onCiteSelection={project.canEdit ? handleCiteSelection : undefined}
+                  collabStatus={project.collabStatus}
+                  collabPeers={project.collabPeers}
                   readOnlyRole={
                     project.paperRole === "commenter" || project.paperRole === "viewer"
                       ? project.paperRole

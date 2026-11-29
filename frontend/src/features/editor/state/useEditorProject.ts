@@ -1,3 +1,5 @@
+import { useCollabSync } from "./useCollabSync";
+import { getSession } from "@/lib/auth-store";
 import { isPaperSaveConflict, onPaperSaveConflict } from "@/lib/api/papers-api";
 import { apiErrorsCopy } from "@/lib/api-errors-i18n";
 import { canEditPaper, type PaperRole } from "@/lib/project-store";
@@ -87,6 +89,7 @@ export function useEditorProject({
   const [autoSave, setAutoSave] = useState(true);
   // Your role on this paper; a viewer or commenter never saves content (the server refuses it too).
   const [paperRole, setPaperRole] = useState<PaperRole>("owner");
+  const [paperShared, setPaperShared] = useState(false);
   const canEdit = canEditPaper(paperRole);
   const [synctexHighlightMs, setSynctexHighlightMs] = useState(5000);
   const [integrityStrictness, setIntegrityStrictness] =
@@ -137,6 +140,7 @@ export function useEditorProject({
     (project: Awaited<ReturnType<typeof fetchPaper>>) => {
       setProjectName(project.name);
       setPaperRole(project.role ?? "owner");
+      setPaperShared(Boolean(project.shared));
       const normalizedMain = project.mainFile ?? "main.tex";
       setMainFile(normalizedMain);
       setActiveFile(normalizedMain);
@@ -222,12 +226,43 @@ export function useEditorProject({
     };
   }, [bootState]);
 
+  // Live editing of a shared paper (collaboration Phase B). A solo paper keeps the save path below.
+  const sessionUser = useMemo(() => {
+    const session = getSession();
+    return session ? { id: session.id, name: session.name || session.email } : null;
+  }, []);
+  const collab = useCollabSync({
+    paperId: projectId,
+    enabled: paperShared,
+    canWrite: canEdit,
+    user: sessionUser,
+    activeFile,
+    latex,
+    projectFiles,
+    onRemoteFiles: setProjectFiles,
+    onRemoteActive: setLatex,
+  });
+  // The public share link (read-only viewers). While the paper is edited live, the owner's other tabs
+  // already follow through the collab room, so the share room is only pushed to, never read back.
   useYjsShareSync({
     token: shareStatus?.token ?? null,
     enabled: Boolean(shareStatus?.enabled && shareStatus.token),
     latex,
-    onRemoteLatex: setLatex,
+    onRemoteLatex: paperShared ? undefined : setLatex,
   });
+  /** The editor's change handler: typing goes into the shared document first, then the state. */
+  const { applyLocalActive } = collab;
+  const setLatexLive = useCallback(
+    (value: string) => {
+      applyLocalActive(value);
+      setLatex(value);
+    },
+    [applyLocalActive, setLatex],
+  );
+  // Live text is saved by the server; there is nothing unsaved in this tab.
+  useEffect(() => {
+    if (collab.live) setSavedLatex(latex);
+  }, [collab.live, latex]);
 
   const persistActiveFile = useCallback(
     (content: string, files: ProjectFile[], currentActive: string) =>
@@ -301,6 +336,11 @@ export function useEditorProject({
       accepted?: { files: ProjectFile[]; latex: string; changedPaths: string[] };
     }) => {
       if (!projectId || !canEdit) return;
+      if (collab.live) {
+        // The live room writes the text back into the paper; a REST save would be refused (409).
+        setSavedLatex(options?.accepted?.latex ?? latex);
+        return;
+      }
       const currentLatex = options?.accepted?.latex ?? latex;
       const baseFiles = options?.accepted?.files ?? projectFiles;
       const activePath = persistableFile(baseFiles, activeFile);
@@ -336,6 +376,7 @@ export function useEditorProject({
       persistableFile,
       t.errors.saveFailed,
       canEdit,
+      collab.live,
     ],
   );
 
@@ -578,12 +619,16 @@ export function useEditorProject({
     synctexHighlightMs,
     integrityStrictness,
     latex,
-    setLatex,
+    setLatex: setLatexLive,
     recordNow,
-    undo,
-    redo,
-    canUndo,
-    canRedo,
+    // Live: undo only your own changes (Y.UndoManager); a snapshot undo would revert others' too.
+    undo: collab.live ? collab.undo : undo,
+    redo: collab.live ? collab.redo : redo,
+    canUndo: collab.live ? true : canUndo,
+    canRedo: collab.live ? true : canRedo,
+    collabStatus: collab.status,
+    collabPeers: collab.peers,
+    paperShared,
     mainLatexSource,
     bootChatThreadsRef,
     fileInputRef,

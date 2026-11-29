@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, WebSocket
 from sqlalchemy.orm import Session
 
 from src.api.deps import get_current_user, get_db_session
+from src.db.engine import db_is_ready, get_db
 from src.db.models import CollaboratorRole, User
 from src.models.collaboration_schemas import (
     CollaboratorsResponse,
@@ -18,7 +20,16 @@ from src.models.collaboration_schemas import (
     RoleChangeRequest,
 )
 from src.services import collaboration_service as collab
-from src.services.paper_access import PaperAccess, PaperAccessError, Role, require_paper
+from src.services.auth_service import decode_access_token, get_user_by_id
+from src.services.collab_room import (
+    CLOSE_FORBIDDEN,
+    CLOSE_NOT_FOUND,
+    CLOSE_UNAUTHENTICATED,
+    COLLAB_SUBPROTOCOL,
+    disconnect_user,
+    serve_collab,
+)
+from src.services.paper_access import PaperAccess, PaperAccessError, Role, paper_access, require_paper
 
 router = APIRouter(tags=["collaboration"])
 
@@ -79,7 +90,7 @@ def delete_invite(
 
 
 @router.patch("/papers/{paper_id}/collaborators/{user_id}", status_code=204)
-def update_collaborator(
+async def update_collaborator(
     paper_id: str,
     user_id: str,
     body: RoleChangeRequest,
@@ -87,22 +98,29 @@ def update_collaborator(
     db: Session = Depends(get_db_session),
 ):
     access = _access(db, user, paper_id, "owner")
+    target = _uuid(user_id, "user")
     try:
-        collab.change_role(db, user, access.paper, _uuid(user_id, "user"), _role(body.role))
+        collab.change_role(db, user, access.paper, target, _role(body.role))
     except collab.CollaborationError as e:
         raise _fail(e) from e
+    db.commit()
+    # Live sockets reconnect with the new role (a demoted editor stops writing right away).
+    await disconnect_user(access.paper.id, target)
 
 
 @router.delete("/papers/{paper_id}/collaborators/{user_id}", status_code=204)
-def delete_collaborator(
+async def delete_collaborator(
     paper_id: str, user_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db_session)
 ):
     """The owner removes a collaborator; a collaborator removes themselves to leave."""
     access = _access(db, user, paper_id, "viewer")
+    target = _uuid(user_id, "user")
     try:
-        collab.remove(db, user, access.paper, _uuid(user_id, "user"))
+        collab.remove(db, user, access.paper, target)
     except collab.CollaborationError as e:
         raise _fail(e) from e
+    db.commit()
+    await disconnect_user(access.paper.id, target)
 
 
 @router.get("/invites/{token}", response_model=InviteDetails)
@@ -119,3 +137,49 @@ def accept(token: str, user: User = Depends(get_current_user), db: Session = Dep
         return InviteAccepted(paper_id=str(collab.accept_invite(db, user, token)))
     except collab.CollaborationError as e:
         raise _fail(e) from e
+
+
+def _collab_bearer(subprotocols: list[str] | None) -> str | None:
+    """Access token offered as ``bearer.<jwt>``, only alongside the collab subprotocol."""
+    offered = list(subprotocols or [])
+    if COLLAB_SUBPROTOCOL not in offered:
+        return None
+    for proto in offered:
+        if proto.startswith("bearer."):
+            return proto[len("bearer.") :].strip() or None
+    return None
+
+
+def _live_role(user_sub: str, paper_id: uuid.UUID) -> tuple[uuid.UUID, Role] | None:
+    with get_db() as db:
+        user = get_user_by_id(db, user_sub)
+        if user is None or not user.is_active:
+            return None
+        access = paper_access(db, user.id, paper_id, light=True)
+        return (user.id, access.role) if access else None
+
+
+@router.websocket("/ws/collab/{paper_id}")
+async def collab_websocket(websocket: WebSocket, paper_id: str):
+    """Live editing of a shared paper (y-websocket protocol). Auth: subprotocols
+    ``["edico-collab", "bearer.<access token>"]``; refused handshakes are closed, never accepted."""
+    if not db_is_ready():
+        await websocket.close(code=CLOSE_FORBIDDEN)
+        return
+    token = _collab_bearer(websocket.scope.get("subprotocols"))
+    payload = decode_access_token(token) if token else None
+    sub = str(payload.get("sub") or "") if payload else ""
+    if not sub:
+        await websocket.close(code=CLOSE_UNAUTHENTICATED)
+        return
+    try:
+        pid = uuid.UUID(paper_id)
+    except ValueError:
+        await websocket.close(code=CLOSE_NOT_FOUND)
+        return
+    found = await asyncio.to_thread(_live_role, sub, pid)
+    if found is None:
+        await websocket.close(code=CLOSE_NOT_FOUND)
+        return
+    user_id, role = found
+    await serve_collab(websocket, pid, user_id, role)

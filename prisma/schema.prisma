@@ -228,6 +228,7 @@ model Paper {
   auditLogs        AuditLog[]
   collaborators    PaperCollaborator[]
   invites          PaperInvite[]
+  ydoc             PaperYDoc?
 
   @@index([userId])
   @@map("papers")
@@ -447,4 +448,18 @@ model PaperInvite {
   @@index([paperId])
   @@index([email])
   @@map("paper_invites")
+}
+
+/// Live-editing state of a shared paper (collaboration Phase B): one Yjs document per paper, with a
+/// Y.Text per project file. `version` is `Paper.version` when the state was last written back into
+/// `papers.metadata.files`; if they differ the paper changed outside live editing and is reseeded.
+model PaperYDoc {
+  paperId   String   @id @map("paper_id") @db.Uuid
+  state     Bytes
+  version   Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  paper Paper @relation(fields: [paperId], references: [id], onDelete: Cascade)
+
+  @@map("paper_ydocs")
 }

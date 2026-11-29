@@ -1,7 +1,7 @@
 # Cộng tác thời gian thực — Design
 
 **Ngày:** 29/11/2026
-**Trạng thái:** đã duyệt 29/11/2026 (toàn bộ đề xuất mặc định D1–D7). Phase A đã làm (xem ghi chú §5.2); Phase B, C chưa làm
+**Trạng thái:** đã duyệt 29/11/2026 (toàn bộ đề xuất mặc định D1–D7). Phase A đã làm (xem ghi chú §5.2); Phase B đã làm (xem §6.7); Phase C chưa làm
 **Tham chiếu:** [ARCHITECTURE.md](../../../ARCHITECTURE.md) · [ROADMAP.md](../../../ROADMAP.md) · [Preflight design](./2026-10-11-submission-preflight-design.md)
 
 ---
@@ -130,7 +130,7 @@ model PaperYDoc {
 ```
 
 - Chủ bài vẫn là `Paper.userId` — không có dòng `OWNER` trong bảng để tránh hai nguồn sự thật.
-- Phase A thêm `Paper.version` (khóa lạc quan); `PaperYDoc` để dành cho Phase B (chưa tạo bảng).
+- Phase A thêm `Paper.version` (khóa lạc quan); `PaperYDoc` tạo ở Phase B (migration `20261129180000_paper_ydocs`).
 - `AuditActionType` thêm: `COLLABORATOR_INVITED`, `COLLABORATOR_JOINED`, `COLLABORATOR_ROLE_CHANGED`, `COLLABORATOR_REMOVED`.
 - Migration: một migration Prisma, kiểm bằng `migrate deploy` + `migrate diff --exit-code` trên Postgres 16 như CI đang làm; SQLite dev dùng `init_db()`.
 
@@ -203,6 +203,17 @@ Room giữ `user_id → set[WebSocket]`. Khi `DELETE`/`PATCH` collaborator: đó
 - Thay đổi từ xa → cập nhật textarea và **giữ vị trí con trỏ** bằng `Y.RelativePosition`.
 - Undo/redo: `Y.UndoManager` chỉ theo dõi `origin = local` (thay `use-latex-history` cho bài cộng tác) → Ctrl+Z không hoàn tác chữ của người khác.
 - IME (gõ tiếng Việt Telex/VNI): chỉ đẩy diff khi `compositionend`, tránh gửi ký tự trung gian.
+
+### 6.7 Ghi chú khi làm Phase B (khác so với thiết kế ở trên)
+
+- **Endpoint** là `WS /api/v1/ws/collab/{paper_id}` (không phải `/ws/papers/...`), subprotocol `["edico-collab", "bearer.<jwt>"]`. Mã đóng: 4401, 4403, 4404 (bài không tồn tại hoặc không có vai trò), 4413, 4429, 1003 (message hỏng).
+- **Không dùng `pycrdt-websocket`**: room tự viết trên `pycrdt` (`src/services/collab_room.py`, khoảng 300 dòng) nói đúng giao thức y-websocket. Lý do: cần chặn update theo vai trò, đóng socket khi thu hồi và ghi ngược ra `metadata.files` — viết thẳng gọn hơn bọc `YRoom` + `YStore`.
+- **Lưu**: debounce 2 giây sau mỗi thay đổi và khi người cuối rời room; mỗi lần lưu ghi cả `PaperYDoc.state` lẫn `metadata.files` + `raw_latex` (tăng `version` chỉ khi nội dung đổi). Không có vòng materialize 10 giây riêng.
+- **Seed lại**: `PaperYDoc.version` lưu `Paper.version` lúc ghi. Nếu bài bị sửa ngoài room (PATCH khi không ai đang sửa trực tiếp), version lệch → room seed lại từ `metadata.files`.
+- **409 `paper_live`** chỉ khi room của bài đang mở (có người đang kết nối), không phải mọi bài có cộng tác viên. Client không gửi nội dung qua PATCH khi đang live.
+- **Client**: `useCollabSync` (thay cho `useCollabFile`) giữ một `Y.Doc` cho cả bài. Gõ phím được đẩy vào Y đồng bộ trong change handler (diff nhỏ nhất, `frontend/src/lib/collab/text-diff.ts`); thay đổi từ xa giữ con trỏ bằng cách biến đổi vị trí qua delta (không dùng `Y.RelativePosition`). Undo/redo dùng `Y.UndoManager` theo origin cục bộ.
+- `useYjsShareSync` **vẫn giữ** cho link chia sẻ công khai (người xem ẩn danh); khi bài đang live nó chỉ đẩy đi, không nhận về.
+- **Chưa làm**: xử lý IME riêng (gõ Telex/VNI vẫn đẩy từng ký tự trung gian, đúng nhưng nhiều update; nếu thay đổi từ xa đến giữa lúc đang ghép chữ có thể ngắt bộ gõ), rate limit update/giây/người, kiểm lại quyền mỗi 60 giây (thu hồi và đổi vai trò vẫn ngắt socket ngay). Đưa sang Phase C.
 
 ### 6.6 Scale
 

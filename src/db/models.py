@@ -11,6 +11,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -270,6 +271,7 @@ class Paper(Base):
     invites: Mapped[list[PaperInvite]] = relationship(
         back_populates="paper", cascade="all, delete-orphan", passive_deletes=True
     )
+    ydoc: Mapped[PaperYDoc | None] = relationship(back_populates="paper", passive_deletes=True)
     # Children are removed by the database (ON DELETE CASCADE / SET NULL in the migrations), so
     # deleting a paper never loads its sessions, citations or audit rows first.
     sections: Mapped[list[PaperSection]] = relationship(
@@ -579,3 +581,18 @@ class PaperInvite(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
     paper: Mapped[Paper] = relationship(back_populates="invites")
+
+
+class PaperYDoc(Base):
+    """Persisted Yjs state of a shared paper; ``version`` is ``Paper.version`` at the last write-back."""
+
+    __tablename__ = "paper_ydocs"
+
+    paper_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("papers.id", ondelete="CASCADE"), primary_key=True
+    )
+    state: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+    paper: Mapped[Paper] = relationship(back_populates="ydoc")

@@ -23,6 +23,10 @@ langchain-anthropic>=0.3.0
 langchain-google-genai>=4.4.0
 langgraph>=0.2.0
 
+# Real-time collaboration (MIT): Yjs-compatible CRDT for the live-editing rooms of shared papers
+# (src/services/collab_room.py). Only the document and sync-protocol primitives are used.
+pycrdt>=0.14.13,<0.15
+
 # Database — schema via Prisma, runtime via SQLAlchemy
 sqlalchemy>=2.1.2
 psycopg2-binary>=2.9.13

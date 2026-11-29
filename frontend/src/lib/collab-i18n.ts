@@ -36,6 +36,10 @@ export type CollabCopy = {
   signInFirst: string;
   signIn: string;
   backToProjects: string;
+  live: Record<"off" | "connecting" | "live" | "offline" | "denied", string>;
+  liveHelp: Record<"off" | "connecting" | "live" | "offline" | "denied", string>;
+  peersLabel: (n: number) => string;
+  peerIn: (name: string, file: string) => string;
 };
 
 const EN: CollabCopy = {
@@ -90,6 +94,22 @@ const EN: CollabCopy = {
   signInFirst: "Sign in with the invited e-mail address to accept this invitation.",
   signIn: "Sign in",
   backToProjects: "Back to projects",
+  live: {
+    off: "",
+    connecting: "Connecting…",
+    live: "Live",
+    offline: "Offline",
+    denied: "No access",
+  },
+  liveHelp: {
+    off: "",
+    connecting: "Joining live editing of this shared paper.",
+    live: "Changes appear for everyone as you type and are saved automatically.",
+    offline: "Connection lost. Your changes are kept and sent when it comes back.",
+    denied: "Your access to live editing was removed. Reload the page.",
+  },
+  peersLabel: (n) => `${n} other ${n === 1 ? "person" : "people"} here`,
+  peerIn: (name, file) => `${name} · ${file}`,
 };
 
 const VI: CollabCopy = {
@@ -143,6 +163,22 @@ const VI: CollabCopy = {
   signInFirst: "Hãy đăng nhập bằng email được mời để chấp nhận lời mời này.",
   signIn: "Đăng nhập",
   backToProjects: "Về danh sách dự án",
+  live: {
+    off: "",
+    connecting: "Đang kết nối…",
+    live: "Trực tiếp",
+    offline: "Mất kết nối",
+    denied: "Không có quyền",
+  },
+  liveHelp: {
+    off: "",
+    connecting: "Đang tham gia chỉnh sửa trực tiếp bài được chia sẻ.",
+    live: "Thay đổi hiện ra cho mọi người ngay khi gõ và được lưu tự động.",
+    offline: "Mất kết nối. Thay đổi của bạn vẫn được giữ và sẽ gửi khi có mạng lại.",
+    denied: "Quyền chỉnh sửa trực tiếp của bạn đã bị gỡ. Hãy tải lại trang.",
+  },
+  peersLabel: (n) => `${n} người khác đang ở đây`,
+  peerIn: (name, file) => `${name} · ${file}`,
 };
 
 export function collabCopy(locale: UiLanguage): CollabCopy {

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from src.api.deps import get_current_user, get_db_session
 from src.db.models import Paper, User
 from src.models.schemas import PaperCreate, PaperResponse, PaperSummary, PaperUpdate
+from src.services.collab_room import is_live
 from src.services.paper_access import (
     RANK,
     PaperAccess,
@@ -147,6 +148,12 @@ def update_user_paper(
             by_user[str(user.id)] = chat if isinstance(chat, list) else []
             metadata[CHATS_BY_USER_KEY] = by_user
 
+    content_change = body.latex is not None or bool(metadata.get("files"))
+    if content_change and is_live(access.paper.id):
+        # The text is being edited live: the room writes it back. A REST save would overwrite it.
+        raise HTTPException(
+            status_code=409, detail={"code": "paper_live", "current_version": access.paper.version or 0}
+        )
     try:
         paper = apply_paper_update(
             db,
