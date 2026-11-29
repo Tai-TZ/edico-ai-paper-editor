@@ -28,6 +28,8 @@ from src.models.research_schemas import (
     ResearchReferencesResponse,
     ResearchRelatedRequest,
     ResearchRelatedResponse,
+    ResearchWatchRequest,
+    ResearchWatchResponse,
 )
 from src.services.parser.latex import parse_bib_records
 from src.services.research.manuscript import extract_manuscript, plain_text
@@ -40,6 +42,7 @@ from src.services.research.service import (
     find_related,
     reference_health,
     topic_landscape,
+    watch_related,
 )
 
 router = APIRouter(prefix="/research", tags=["research"])
@@ -164,6 +167,25 @@ async def research_journals(request: JournalFinderRequest, user: User = Depends(
             query=request.query,
             from_year=request.from_year,
             limit=request.limit,
+        )
+    except ResearchUnavailableError as exc:
+        raise _unavailable(exc) from exc
+
+
+@router.post("/watch", response_model=ResearchWatchResponse)
+async def research_watch(request: ResearchWatchRequest, user: User = Depends(get_current_user)):
+    """New papers close to the manuscript since the last check, minus the ones already seen."""
+    manuscript = extract_manuscript(request.latex_content)
+    if manuscript.empty and not request.query.strip():
+        raise HTTPException(status_code=422, detail="no_title_or_abstract")
+    _check_rate(user)
+    try:
+        return await watch_related(
+            manuscript,
+            parse_bib_records(request.bib_content),
+            since=request.since,
+            seen_ids=request.seen_ids,
+            query=request.query,
         )
     except ResearchUnavailableError as exc:
         raise _unavailable(exc) from exc

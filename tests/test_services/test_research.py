@@ -575,3 +575,24 @@ async def test_find_journals_ranks_venues_by_summed_overlap(monkeypatch):
     assert (top["fit"], top["matched"], top["cited_in_bib"], top["apc_usd"]) == (1.0, 2, 1, 2000)
     assert top["examples"][0]["id"] in ("W1", "W2")
     assert out["venues"][1]["fit"] < 0.2
+
+
+@pytest.mark.asyncio
+async def test_watch_related_returns_only_unseen_relevant_new_work(monkeypatch):
+    gnn = "graph neural networks predict molecular properties"
+    results = [
+        _work("W1", "Graph neural networks for molecular property prediction", abstract=gnn),
+        _work("W2", "Seen before: graph networks for molecules", abstract=gnn),
+        _work("W3", "Retracted graph networks", abstract=gnn, retracted=True),
+        _work("W4", "Keyboards", abstract="mobile keyboard typing"),
+    ]
+    seen: list[dict] = []
+    monkeypatch.setattr(service, "query_works", _fake_query({"search": WorksPage(count=4, results=results)}, seen))
+    m = extract_manuscript(
+        "\\title{Graph neural networks for molecular property prediction}"
+        "\\begin{abstract}Graph neural networks predict molecular properties.\\end{abstract}"
+    )
+    out = await service.watch_related(m, [], since=dt.date(2026, 11, 1), seen_ids=["W2"])
+    assert seen[0]["filter"] == "from_publication_date:2026-11-01"
+    assert [w["id"] for w in out["works"]] == ["W1"]
+    assert out["since"] == "2026-11-01" and out["works"][0]["overlap"] in ("high", "moderate", "low")

@@ -37,6 +37,7 @@ import { computeProjectStats, countDiffStats } from "../lib/editor-project-stats
 import type { ToolsTab } from "../types";
 import type { CiteTarget } from "@/lib/cite-insert";
 import type { TargetVenue } from "@/lib/api/research-api";
+import type { ResearchSnapshot } from "@/lib/research";
 import type { CiteWorkHandler } from "@/components/editor/research-cite-section";
 import { PreflightPanel } from "./PreflightPanel";
 
@@ -65,6 +66,8 @@ export const ToolsPanel = memo(function ToolsPanel({
   onClearCiteTarget,
   targetVenue = null,
   onTargetVenueChange,
+  researchSnapshot = null,
+  onResearchSnapshotChange,
   projectFiles = [],
   projectAssets = [],
   projectName = "",
@@ -120,6 +123,8 @@ export const ToolsPanel = memo(function ToolsPanel({
   onClearCiteTarget?: () => void;
   targetVenue?: TargetVenue | null;
   onTargetVenueChange?: (venue: TargetVenue | null) => void;
+  researchSnapshot?: ResearchSnapshot | null;
+  onResearchSnapshotChange?: (snapshot: ResearchSnapshot) => void;
   projectFiles?: ProjectFile[];
   projectAssets?: ProjectAsset[];
   projectName?: string;
@@ -226,7 +231,12 @@ export const ToolsPanel = memo(function ToolsPanel({
               { id: "structure" as const, label: t.tools.structure },
               { id: "logic" as const, label: t.tools.logicAudit },
               { id: "citations" as const, label: t.tools.citations },
-              { id: "research" as const, label: researchCopy(locale).tab },
+              {
+                id: "research" as const,
+                label: researchSnapshot?.newIds.length
+                  ? `${researchCopy(locale).tab} (${researchSnapshot.newIds.length})`
+                  : researchCopy(locale).tab,
+              },
               { id: "peerReview" as const, label: peerReviewCopy(locale).tab },
               { id: "preflight" as const, label: preflightCopy(locale).tab },
               { id: "versions" as const, label: t.tools.versions },
@@ -437,6 +447,8 @@ export const ToolsPanel = memo(function ToolsPanel({
             onClearCiteTarget={onClearCiteTarget}
             targetVenue={targetVenue}
             onTargetVenueChange={onTargetVenueChange}
+            researchSnapshot={researchSnapshot}
+            onResearchSnapshotChange={onResearchSnapshotChange}
           />
         ) : tab === "preflight" ? (
           <div className="tools-section">

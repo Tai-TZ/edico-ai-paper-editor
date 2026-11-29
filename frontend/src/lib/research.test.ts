@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  isCheckDue,
+  mergeWatch,
+  parseResearchSnapshot,
+  snapshotFromRelated,
   authorsLine,
   bibFileWithKey,
   findBibEntry,
@@ -12,6 +16,7 @@ import {
   workIdentifier,
 } from "./research";
 import type { ProjectFile } from "./project-store";
+import type { RelatedWork, ResearchRelatedResponse } from "./api/research-api";
 
 const file = (path: string, content: string) => ({ path, content }) as ProjectFile;
 
@@ -83,5 +88,52 @@ describe("bib entry edits", () => {
     const files = [file("main.tex", "@misc{old,}"), file("a.bib", "@misc{z,}"), file("b.bib", BIB)];
     expect(bibFileWithKey(files, "old")?.path).toBe("b.bib");
     expect(bibFileWithKey(files, "nope")).toBeNull();
+  });
+});
+
+const work = (id: string) => ({ id, title: `Paper ${id}` }) as RelatedWork;
+const related = (ids: string[]): ResearchRelatedResponse => ({
+  manuscript: { title: "T", has_abstract: true, keywords: [] },
+  query: "q",
+  total: ids.length,
+  works: ids.map(work),
+  venues: [],
+  years: [],
+  key_terms: ["k"],
+});
+
+describe("research snapshot", () => {
+  const now = new Date("2026-11-29T10:00:00Z");
+
+  it("saves a search and merges a later check", () => {
+    const snap = snapshotFromRelated(related(["W1", "W2"]), "", now);
+    expect(snap.lastChecked).toBe("2026-11-29");
+    expect(snap.seenIds).toEqual(["W1", "W2"]);
+    const later = new Date("2026-12-10T08:00:00Z");
+    const merged = mergeWatch(
+      snap,
+      { query: "q", since: "2026-11-29", total: 2, works: [work("W3"), work("W1")] },
+      later,
+    );
+    expect(merged.newIds).toEqual(["W3"]); // W1 was already seen
+    expect(merged.related.works.map((w) => w.id)).toEqual(["W3", "W1", "W2"]);
+    expect(merged.seenIds).toEqual(["W3", "W1", "W2"]);
+    expect(merged.lastChecked).toBe("2026-12-10");
+  });
+
+  it("knows when a check is due", () => {
+    const snap = snapshotFromRelated(related([]), "", now);
+    expect(isCheckDue(snap, new Date("2026-12-05T00:00:00Z"))).toBe(false);
+    expect(isCheckDue(snap, new Date("2026-12-06T00:00:00Z"))).toBe(true);
+    expect(isCheckDue({ ...snap, lastChecked: "bad" }, now)).toBe(true);
+  });
+
+  it("reads a saved snapshot defensively", () => {
+    const snap = snapshotFromRelated(related(["W1"]), "my query", now);
+    expect(parseResearchSnapshot(JSON.parse(JSON.stringify(snap)))).toEqual(snap);
+    expect(parseResearchSnapshot({ ...snap, seenIds: ["W1", "x|y", 3] })?.seenIds).toEqual(["W1"]);
+    expect(parseResearchSnapshot({ ...snap, lastChecked: "29/11/2026" })).toBeNull();
+    expect(parseResearchSnapshot({ savedAt: "x" })).toBeNull();
+    expect(parseResearchSnapshot(null)).toBeNull();
   });
 });

@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import re
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
+
+_WORK_ID_RE = re.compile(r"W\d{1,15}")
 
 OverlapLevel = Literal["high", "moderate", "low"]
 ReferenceStatus = Literal["found", "not_found", "no_identifier", "not_checked"]
@@ -262,3 +266,25 @@ class JournalFinderResponse(BaseModel):
     from_year: int
     pool: int
     venues: list[VenueSuggestion]
+
+
+class ResearchWatchRequest(BaseModel):
+    latex_content: str = Field(default="", max_length=500_000)
+    bib_content: str = Field(default="", max_length=2_000_000)
+    query: str = Field(default="", max_length=300)
+    since: date
+    seen_ids: list[str] = Field(default_factory=list, max_length=500)
+
+    @field_validator("seen_ids", mode="before")
+    @classmethod
+    def _ids(cls, value: object) -> object:
+        if not isinstance(value, list):
+            return value
+        return [str(v) for v in value if isinstance(v, str) and _WORK_ID_RE.fullmatch(v)]
+
+
+class ResearchWatchResponse(BaseModel):
+    query: str
+    since: str
+    total: int
+    works: list[RelatedWork]

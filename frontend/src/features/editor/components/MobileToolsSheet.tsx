@@ -13,6 +13,7 @@ import type { StructureSuggestion } from "@/lib/structure-suggestions";
 import type { ToolsTab } from "../types";
 import type { CiteTarget } from "@/lib/cite-insert";
 import type { TargetVenue } from "@/lib/api/research-api";
+import type { ResearchSnapshot } from "@/lib/research";
 import type { CiteWorkHandler } from "@/components/editor/research-cite-section";
 import { ToolsPanel } from "./ToolsPanel";
 
@@ -42,6 +43,8 @@ export function MobileToolsSheet({
   onClearCiteTarget,
   targetVenue = null,
   onTargetVenueChange,
+  researchSnapshot = null,
+  onResearchSnapshotChange,
   projectFiles = [],
   projectAssets = [],
   projectName = "",
@@ -97,6 +100,8 @@ export function MobileToolsSheet({
   onClearCiteTarget?: () => void;
   targetVenue?: TargetVenue | null;
   onTargetVenueChange?: (venue: TargetVenue | null) => void;
+  researchSnapshot?: ResearchSnapshot | null;
+  onResearchSnapshotChange?: (snapshot: ResearchSnapshot) => void;
   projectFiles?: ProjectFile[];
   projectAssets?: ProjectAsset[];
   projectName?: string;
@@ -169,6 +174,8 @@ export function MobileToolsSheet({
           onClearCiteTarget={onClearCiteTarget}
           targetVenue={targetVenue}
           onTargetVenueChange={onTargetVenueChange}
+          researchSnapshot={researchSnapshot}
+          onResearchSnapshotChange={onResearchSnapshotChange}
           projectFiles={projectFiles}
           projectAssets={projectAssets}
           projectName={projectName}

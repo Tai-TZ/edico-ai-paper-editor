@@ -1,4 +1,5 @@
 import type { TargetVenue } from "@/lib/api/research-api";
+import type { ResearchSnapshot } from "@/lib/research";
 import { citeTargetFromSelection } from "@/lib/cite-insert";
 import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type InputHTMLAttributes } from "react";
@@ -182,6 +183,25 @@ export function EditorWorkspace() {
       setTargetVenueChoice({ projectId, venue });
       if (projectId) {
         updatePaper(projectId, { metadata: { target_venue: venue } }).catch(() => {});
+      }
+    },
+    [projectId],
+  );
+
+  // Saved related-work search: the paper's copy until a search or check here replaces it.
+  const [researchSnapshotChoice, setResearchSnapshotChoice] = useState<{
+    projectId: string | undefined;
+    snapshot: ResearchSnapshot;
+  } | null>(null);
+  const researchSnapshot =
+    researchSnapshotChoice && researchSnapshotChoice.projectId === projectId
+      ? researchSnapshotChoice.snapshot
+      : (bootAudit?.researchSnapshot ?? null);
+  const handleResearchSnapshotChange = useCallback(
+    (snapshot: ResearchSnapshot) => {
+      setResearchSnapshotChoice({ projectId, snapshot });
+      if (projectId) {
+        updatePaper(projectId, { metadata: { research_snapshot: snapshot } }).catch(() => {});
       }
     },
     [projectId],
@@ -567,8 +587,12 @@ export function EditorWorkspace() {
       projectName: project.projectName,
       targetVenue,
       onTargetVenueChange: handleTargetVenueChange,
+      researchSnapshot,
+      onResearchSnapshotChange: handleResearchSnapshotChange,
     }),
     [
+      researchSnapshot,
+      handleResearchSnapshotChange,
       targetVenue,
       handleTargetVenueChange,
       tools.toolsPanelProps,
