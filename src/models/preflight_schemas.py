@@ -20,7 +20,8 @@ from pydantic import BaseModel, Field, field_validator
 from src.models.schemas import validate_main_file_path
 
 PreflightSeverity = Literal["critical", "warning", "info"]
-PreflightGroup = Literal["crossref", "bib", "statement", "format", "anon", "length"]
+PreflightGroup = Literal["crossref", "bib", "statement", "format", "anon", "length", "report", "writing"]
+ReportingGuideline = Literal["consort", "prisma", "arrive"]
 RequiredStatement = Literal["data_availability", "ethics", "coi", "funding", "author_contributions"]
 
 
@@ -30,6 +31,10 @@ class PreflightProfile(BaseModel):
     required_statements: list[RequiredStatement] = Field(
         default_factory=lambda: ["data_availability", "ethics", "coi", "funding"]
     )
+    # Venue page limit, checked against the page count of the last compiled PDF (request.page_count).
+    page_limit: int | None = Field(default=None, ge=1, le=1_000)
+    # Study-design reporting guideline whose key items the `report` group looks for.
+    reporting_guideline: ReportingGuideline | None = None
 
 
 class PreflightFinding(BaseModel):
@@ -75,11 +80,25 @@ class PreflightFile(BaseModel):
     content: str = Field(default="", max_length=500_000)
 
 
+class PreflightPdfMetadata(BaseModel):
+    """Document-information fields of the last compiled PDF (read client-side with pdf.js)."""
+
+    author: str = Field(default="", max_length=2_000)
+    title: str = Field(default="", max_length=2_000)
+    subject: str = Field(default="", max_length=2_000)
+    keywords: str = Field(default="", max_length=2_000)
+    creator: str = Field(default="", max_length=2_000)
+
+
 class PreflightRequest(BaseModel):
     main_file: str = Field(default="main.tex", max_length=512)  # validated below
     files: list[PreflightFile] = Field(default_factory=list, max_length=64)
     bib_content: str = Field(default="", max_length=500_000)
     profile: PreflightProfile = Field(default_factory=PreflightProfile)
+    # From the last successful compile, when there is one. Both stay None when the editor has no
+    # PDF yet; the page-limit rule then reports `length.page_count_unknown` instead of guessing.
+    page_count: int | None = Field(default=None, ge=0, le=100_000)
+    pdf_metadata: PreflightPdfMetadata | None = None
 
     @field_validator("main_file", mode="before")
     @classmethod

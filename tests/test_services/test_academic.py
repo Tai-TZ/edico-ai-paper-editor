@@ -91,3 +91,52 @@ def test_analyze_structure_flags_missing_methods():
     suggestions = analyze_structure(sections)
     missing = [s for s in suggestions if s.get("type") == "missing"]
     assert any(s.get("section") == "Methods" for s in missing)
+
+
+def test_extract_cite_keys_capitalised_natbib_forms():
+    latex = r"\Citet{alpha} argued \Citep[see][]{beta, gamma}; \Cite{delta} \Textcite{eps}"
+    assert extract_cite_keys(latex) == ["alpha", "beta", "gamma", "delta", "eps"]
+
+
+def test_parse_sections_keeps_nested_braces_in_titles():
+    latex = r"\section{The \textbf{Big} Idea}Body.\section[Short]{Long \emph{title}}More."
+    names = [s["name"] for s in parse_latex_sections(latex)]
+    assert names == [r"The \textbf{Big} Idea", r"Long \emph{title}"]
+
+
+def test_parse_sections_last_section_stops_before_bibliography_and_end_document():
+    latex = (
+        r"\begin{document}\section{Intro}Text.\section{Conclusion}Final words."
+        "\n\\bibliographystyle{plain}\n\\bibliography{refs}\n\\end{document}"
+    )
+    last = parse_latex_sections(latex)[-1]
+    assert last["name"] == "Conclusion"
+    assert last["content"] == "Final words."
+
+
+def test_parse_sections_last_section_without_bibliography_stops_at_end_document():
+    latex = r"\begin{document}\section{Only}Body here.\end{document}"
+    assert parse_latex_sections(latex)[-1]["content"] == "Body here."
+
+
+def test_parse_sections_subsections_with_nested_braces():
+    latex = r"\section{Methods}\subsection{Data \& \textit{setup}}x\subsection*{Model}y"
+    assert parse_latex_sections(latex)[0]["subsections"] == [r"Data \& \textit{setup}", "Model"]
+
+
+def test_parse_sections_stays_fast_on_unclosed_short_titles():
+    import time
+
+    hostile = "\\section[" * 20_000 + "\\subsection[" * 20_000 + " " * 20_000
+    start = time.perf_counter()
+    parse_latex_sections(hostile)
+    assert time.perf_counter() - start < 1.0
+
+
+def test_extract_cite_keys_stays_fast_on_hostile_command_names():
+    import time
+
+    start = time.perf_counter()
+    extract_cite_keys("\\" + "cite" * 20_000)
+    extract_cite_keys("\\cite" + "[x]" * 20_000)
+    assert time.perf_counter() - start < 1.0

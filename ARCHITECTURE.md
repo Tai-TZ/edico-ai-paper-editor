@@ -147,7 +147,9 @@ Entry: `src/main.py` · Prefix: `/api/v1` · Health: `GET /health`
 | `POST /chat` | Chat sync (LangGraph) | ✅ |
 | `POST /chat/stream` | Chat SSE — intent + edit + template + logic audit | ✅ |
 | `POST /edit/style` | Style edit trực tiếp | ✅ |
-| `POST /citations/verify` | Xác minh trích dẫn (arXiv → CrossRef → S2 → OpenAlex) | ✅ |
+| `POST /citations/verify` | Xác minh trích dẫn (arXiv → CrossRef → DataCite → S2 → OpenAlex) | ✅ |
+| `POST /citations/format` | Định dạng danh mục IEEE / APA 7 / Vancouver từ `.bib` (deterministic, không LLM, không network) | ✅ |
+| `POST /citations/lookup` | DOI / arXiv ID → mục BibTeX từ bản ghi CrossRef → DataCite / arXiv (chỉ 3 host cố định), báo trùng với `.bib` | ✅ |
 | `POST /citations/relevance` | L4 — LLM chấm nguồn có ủng hộ câu khẳng định (≤15 key/lần) | ✅ |
 | `POST /review/respond` | Peer review: tách & phân loại góp ý, soạn phản hồi từng điểm | ✅ |
 | `POST /import/document` | DOCX/PDF → LaTeX project (≤15 MB) | ✅ |

@@ -16,9 +16,18 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-PREFLIGHT_GROUPS: tuple[str, ...] = ("crossref", "bib", "statement", "format", "anon", "length")
+PREFLIGHT_GROUPS: tuple[str, ...] = (
+    "crossref",
+    "bib",
+    "statement",
+    "format",
+    "anon",
+    "length",
+    "report",
+    "writing",
+)
 
-# All 29 rule ids from the design spec (section 3), in group order. This is the one place the
+# Every rule id (the 29 of the design spec, section 3, plus the §8 follow-ups), in group order. This is the one place the
 # full catalogue is enumerated; the runner, the rule modules, and the frontend's mirrored
 # TypeScript union all trace back to this tuple.
 PREFLIGHT_RULE_IDS: tuple[str, ...] = (
@@ -33,6 +42,7 @@ PREFLIGHT_RULE_IDS: tuple[str, ...] = (
     "bib.missing_required_field",
     "bib.missing_doi",
     "bib.uncited_entry",
+    "bib.doi_malformed",
     # statement.* (3.3) — always runs, each item independently toggleable via profile
     "statement.data_availability_missing",
     "statement.ethics_missing",
@@ -54,9 +64,27 @@ PREFLIGHT_RULE_IDS: tuple[str, ...] = (
     "anon.funding_identifiers",
     "anon.self_reference",
     "anon.repository_link",
-    # length.* (3.6) — only when profile.word_limit is set
+    "anon.pdf_metadata_identity",
+    # length.* (3.6) — only when profile.word_limit or profile.page_limit is set
     "length.over_limit",
     "length.near_limit",
+    "length.page_over_limit",
+    "length.page_count_unknown",
+    # report.* (§8 follow-up) — only when profile.reporting_guideline is set
+    "report.trial_registration_missing",
+    "report.flow_diagram_missing",
+    "report.randomisation_missing",
+    "report.blinding_missing",
+    "report.sample_size_missing",
+    "report.protocol_registration_missing",
+    "report.search_strategy_missing",
+    "report.risk_of_bias_missing",
+    "report.eligibility_criteria_missing",
+    "report.animal_details_missing",
+    # writing.* — always runs (silent for papers that use the acronym/glossaries packages)
+    "writing.acronym_undefined",
+    "writing.acronym_used_before_definition",
+    "writing.acronym_redefined",
 )
 
 # rule id -> "critical" | "warning" | "info". `critical` is reserved for rules that are certain
@@ -80,6 +108,9 @@ RULE_SEVERITY: Mapping[str, str] = {
     "bib.missing_required_field": "warning",
     "bib.missing_doi": "info",
     "bib.uncited_entry": "info",
+    # A DOI that cannot be a DOI (no "10." prefix, spaces, a pasted citation): the reference will
+    # not resolve. Warning, not critical: a few publishers' legacy DOIs are oddly shaped.
+    "bib.doi_malformed": "warning",
     "statement.data_availability_missing": "warning",
     "statement.ethics_missing": "warning",
     "statement.coi_missing": "warning",
@@ -98,8 +129,29 @@ RULE_SEVERITY: Mapping[str, str] = {
     "anon.funding_identifiers": "warning",
     "anon.self_reference": "info",
     "anon.repository_link": "info",
+    # Read from the last compiled PDF, which may be older than the source: warning, not critical.
+    "anon.pdf_metadata_identity": "warning",
     "length.over_limit": "warning",
     "length.near_limit": "info",
+    # The page count is exact for the PDF it came from, but that PDF can be stale (compiled before
+    # the latest edits), so this stays a warning like the word-count rule.
+    "length.page_over_limit": "warning",
+    "length.page_count_unknown": "info",
+    # Every report.* rule is a keyword heuristic over the source, so none can be critical.
+    "report.trial_registration_missing": "warning",
+    "report.flow_diagram_missing": "warning",
+    "report.randomisation_missing": "warning",
+    "report.blinding_missing": "warning",
+    "report.sample_size_missing": "warning",
+    "report.protocol_registration_missing": "warning",
+    "report.search_strategy_missing": "warning",
+    "report.risk_of_bias_missing": "warning",
+    "report.eligibility_criteria_missing": "warning",
+    "report.animal_details_missing": "info",
+    # Acronym detection is a heuristic over prose: advisory only.
+    "writing.acronym_undefined": "info",
+    "writing.acronym_used_before_definition": "info",
+    "writing.acronym_redefined": "info",
 }
 
 

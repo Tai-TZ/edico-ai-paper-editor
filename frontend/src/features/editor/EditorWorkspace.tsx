@@ -136,12 +136,13 @@ export function EditorWorkspace() {
     return () => window.clearTimeout(timer);
   }, [project.latex]);
 
-  const chatBridgeRef = useRef<
-    Pick<EditorToolsChatBridge, "queueChatFollowUp" | "runAgentEdit" | "openChatPanel">
-  >({
+  const chatBridgeRef = useRef<EditorToolsChatBridge>({
     queueChatFollowUp: () => {},
     runAgentEdit: () => {},
     openChatPanel: () => {},
+    proposeLocalEdits: () => {},
+    resolveFileContent: () => "",
+    openFile: () => {},
   });
 
   const tools = useEditorTools({
@@ -173,6 +174,8 @@ export function EditorWorkspace() {
     projectFiles: project.projectFiles,
     switchActiveFile: project.switchActiveFile,
     jumpToOutlineLine: latexWs.jumpToOutlineLine,
+    pdfData: latexWs.pdfData,
+    serverProfile: bootAudit?.preflightProfile ?? null,
   });
 
   const chat = useEditorChat({
@@ -250,14 +253,24 @@ export function EditorWorkspace() {
   persistActiveThreadNowRef.current = persistActiveThreadNow;
 
   const inlineSuggestion = useMemo(
-    () => toInlineSuggestion(pendingEdits, activeEditId, pendingSuggestion),
-    [pendingEdits, activeEditId, pendingSuggestion],
+    () =>
+      toInlineSuggestion(
+        pendingEdits,
+        activeEditId,
+        pendingSuggestion,
+        project.activeFile,
+        project.mainFile,
+      ),
+    [pendingEdits, activeEditId, pendingSuggestion, project.activeFile, project.mainFile],
   );
 
   chatBridgeRef.current = {
     queueChatFollowUp,
     runAgentEdit,
     openChatPanel,
+    proposeLocalEdits: chat.proposeLocalEdits,
+    resolveFileContent: chat.resolveFileContent,
+    openFile: project.switchActiveFile,
   };
 
   const {
@@ -512,6 +525,12 @@ export function EditorWorkspace() {
       onRunPreflight: preflight.runPreflight,
       onJumpToPreflightFinding: preflight.jumpToFinding,
       canJumpToPreflightFinding: preflight.canJumpToFinding,
+      preflightPageCount: preflight.measuredPageCount,
+      preflightHasPdf: preflight.hasPdf,
+      projectFiles: project.projectFiles,
+      mainFile: project.mainFile,
+      projectAssets: project.assets,
+      projectName: project.projectName,
     }),
     [
       tools.toolsPanelProps,
@@ -526,6 +545,12 @@ export function EditorWorkspace() {
       preflight.runPreflight,
       preflight.jumpToFinding,
       preflight.canJumpToFinding,
+      preflight.measuredPageCount,
+      preflight.hasPdf,
+      project.projectFiles,
+      project.mainFile,
+      project.assets,
+      project.projectName,
     ],
   );
 
@@ -873,6 +898,10 @@ export function EditorWorkspace() {
             pdfData={latexWs.pdfData}
             citationResults={toolsPanelBindings.citationResults}
             paperId={projectId}
+            preflightReport={preflight.report}
+            preflightLoading={preflight.loading}
+            preflightError={preflight.error}
+            onRunPreflight={preflight.runPreflight}
             {...tools.exportDialogProps}
           />
           <EditorOnboardingDialog open={onboardingOpen} onOpenChange={setOnboardingOpen} />

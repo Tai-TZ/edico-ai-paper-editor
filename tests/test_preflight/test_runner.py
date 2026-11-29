@@ -35,7 +35,7 @@ def test_findings_carry_stable_unique_ids():
 
 def test_undeclared_groups_are_skipped_not_silently_passed():
     rep = run_preflight(_req())
-    assert set(rep.skipped) == {"anon", "length"}
+    assert set(rep.skipped) == {"anon", "length", "report"}
 
 
 def test_double_blind_suppresses_the_funding_statement_rule():
@@ -271,7 +271,9 @@ def test_double_blind_suppression_records_only_the_required_statement():
 
 
 def test_always_on_groups_are_never_skipped():
-    rep = run_preflight(_req(profile=PreflightProfile(double_blind=True, word_limit=100)))
+    rep = run_preflight(
+        _req(profile=PreflightProfile(double_blind=True, word_limit=100, reporting_guideline="consort"))
+    )
     assert rep.skipped == []
 
 

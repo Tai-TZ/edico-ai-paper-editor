@@ -5,6 +5,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { useLocale } from "@/components/locale-context";
 import { PaperScoreAuditAnimation } from "@/components/editor/paper-score-audit-animation";
 import { AiDisclosureSection } from "@/components/editor/ai-disclosure-section";
+import { PreflightExportSection } from "@/components/editor/preflight-export-section";
+import type { PreflightReport } from "@/lib/api/preflight-api";
 import { useAnimatedNumber } from "@/hooks/use-animated-score";
 import type { LogicAuditReport } from "@/lib/api/academic";
 import { editorCopy } from "@/lib/editor-i18n";
@@ -31,6 +33,12 @@ type PaperScoreDownloadDialogProps = {
   onOpenCitationsTab?: () => void;
   /** Server paper id; enables the AI disclosure section. */
   paperId?: string | null;
+  /** Submission Preflight summary; the section shows only when `onRunPreflight` is given. */
+  preflightReport?: PreflightReport | null;
+  preflightLoading?: boolean;
+  preflightError?: string | null;
+  onRunPreflight?: () => void;
+  onOpenPreflightTab?: () => void;
 };
 
 const ISSUE_SEVERITY_ORDER: Record<string, number> = {
@@ -210,6 +218,11 @@ function PaperScoreDialogBody({
   onRetryAudit,
   onOpenCitationsTab,
   paperId = null,
+  preflightReport = null,
+  preflightLoading = false,
+  preflightError = null,
+  onRunPreflight,
+  onOpenPreflightTab,
 }: PaperScoreDownloadDialogProps) {
   const { locale } = useLocale();
   const t = editorCopy(locale).scoreGate;
@@ -244,6 +257,12 @@ function PaperScoreDialogBody({
       )
       .slice(0, 3);
   }, [logicAuditReport, auditLoading]);
+
+  const handleOpenPreflight = () => {
+    if (!onOpenPreflightTab) return;
+    onOpenChange(false);
+    onOpenPreflightTab();
+  };
 
   const handleOpenCitations = () => {
     if (!onOpenCitationsTab) return;
@@ -405,6 +424,16 @@ function PaperScoreDialogBody({
               />
             ))}
           </div>
+
+          {onRunPreflight ? (
+            <PreflightExportSection
+              report={preflightReport}
+              loading={preflightLoading}
+              error={preflightError}
+              onRun={onRunPreflight}
+              onOpen={handleOpenPreflight}
+            />
+          ) : null}
 
           {paperId ? <AiDisclosureSection key={paperId} paperId={paperId} /> : null}
         </main>

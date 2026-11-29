@@ -5,7 +5,12 @@ export function toInlineSuggestion(
   pendingEdits: PendingEdit[] | null | undefined,
   activeEditId: string | null | undefined,
   pendingSuggestion: PendingSuggestion | null | undefined,
+  /** When given, an edit for any other file is not drawn over this one (it would read as a rewrite). */
+  activeFile?: string,
+  mainFile?: string,
 ): InlineSuggestionInput | null {
+  const forOtherFile = (file: string | undefined) =>
+    activeFile !== undefined && (file || mainFile || activeFile) !== activeFile;
   const withSelectionScope = (input: {
     originalText: string;
     suggestion: string;
@@ -22,6 +27,7 @@ export function toInlineSuggestion(
 
   if (pendingEdits?.length) {
     const edit = pendingEdits.find((e) => e.id === activeEditId) ?? pendingEdits[0];
+    if (forOtherFile(edit.file)) return null;
     return withSelectionScope({
       originalText: edit.originalText,
       suggestion: edit.replacementText,
@@ -31,6 +37,7 @@ export function toInlineSuggestion(
     });
   }
   if (pendingSuggestion) {
+    if (forOtherFile(pendingSuggestion.file)) return null;
     return withSelectionScope({
       originalText: pendingSuggestion.originalText,
       suggestion: pendingSuggestion.suggestion,

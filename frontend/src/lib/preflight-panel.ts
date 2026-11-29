@@ -7,6 +7,7 @@ import type {
   PreflightFileInput,
   PreflightFinding,
   PreflightProfileInput,
+  ReportingGuideline,
 } from "@/lib/api/preflight-api";
 import { isBibFile } from "@/lib/project-store";
 
@@ -39,39 +40,71 @@ export const DEFAULT_PREFLIGHT_PROFILE: PreflightProfileInput = {
   // Mirrors `PreflightProfile`'s default in src/models/preflight_schemas.py: author_contributions
   // starts off because many venues don't require it (spec §3.3).
   requiredStatements: ["data_availability", "ethics", "coi", "funding"],
+  pageLimit: null,
+  reportingGuideline: null,
 };
+
+const REPORTING_GUIDELINES: readonly ReportingGuideline[] = ["consort", "prisma", "arrive"];
 
 function preflightProfileStorageKey(paperId: string): string {
   return `edico-preflight-profile:${paperId}`;
 }
 
+function positiveIntOrNull(value: unknown, max: number): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0
+    ? Math.min(max, Math.floor(value))
+    : null;
+}
+
 /**
- * Per-paper declared profile, kept in localStorage (no DB column in v1 — design §5). Returns the
- * default on a missing key, an empty `paperId` (unsaved project), or anything malformed, so a
- * corrupt value never throws into the render path.
+ * Turns anything (a localStorage value, `paper.metadata.preflight_profile` from the server, a
+ * profile saved by an older build without the newer fields) into a valid profile. Never throws;
+ * unknown or malformed fields fall back to their defaults one by one.
+ */
+export function normalizePreflightProfile(raw: unknown): PreflightProfileInput {
+  if (!raw || typeof raw !== "object") return DEFAULT_PREFLIGHT_PROFILE;
+  const parsed = raw as Partial<Record<keyof PreflightProfileInput, unknown>>;
+  const guideline = parsed.reportingGuideline;
+  return {
+    doubleBlind: Boolean(parsed.doubleBlind),
+    wordLimit: positiveIntOrNull(parsed.wordLimit, PREFLIGHT_WORD_LIMIT_MAX),
+    requiredStatements: Array.isArray(parsed.requiredStatements)
+      ? parsed.requiredStatements.filter((s): s is string => typeof s === "string")
+      : DEFAULT_PREFLIGHT_PROFILE.requiredStatements,
+    pageLimit: positiveIntOrNull(parsed.pageLimit, PREFLIGHT_PAGE_LIMIT_MAX),
+    reportingGuideline: REPORTING_GUIDELINES.includes(guideline as ReportingGuideline)
+      ? (guideline as ReportingGuideline)
+      : null,
+  };
+}
+
+/**
+ * Per-paper declared profile, cached in localStorage. The paper's own metadata
+ * (`metadata.preflight_profile`, see `useEditorPreflight`) is the durable copy shared across
+ * devices; this cache makes the panel instant and keeps working for an unsaved project. Returns
+ * the default on a missing key, an empty `paperId`, or anything malformed.
  */
 export function loadPreflightProfile(paperId: string): PreflightProfileInput {
   if (!paperId || typeof localStorage === "undefined") return DEFAULT_PREFLIGHT_PROFILE;
   try {
     const raw = localStorage.getItem(preflightProfileStorageKey(paperId));
     if (!raw) return DEFAULT_PREFLIGHT_PROFILE;
-    const parsed = JSON.parse(raw) as Partial<PreflightProfileInput> | null;
-    if (!parsed || typeof parsed !== "object") return DEFAULT_PREFLIGHT_PROFILE;
-    return {
-      doubleBlind: Boolean(parsed.doubleBlind),
-      wordLimit:
-        typeof parsed.wordLimit === "number" &&
-        Number.isFinite(parsed.wordLimit) &&
-        parsed.wordLimit > 0
-          ? Math.floor(parsed.wordLimit)
-          : null,
-      requiredStatements: Array.isArray(parsed.requiredStatements)
-        ? parsed.requiredStatements.filter((s): s is string => typeof s === "string")
-        : DEFAULT_PREFLIGHT_PROFILE.requiredStatements,
-    };
+    return normalizePreflightProfile(JSON.parse(raw));
   } catch {
     return DEFAULT_PREFLIGHT_PROFILE;
   }
+}
+
+/** True when two profiles declare the same thing (statement order does not matter). */
+export function samePreflightProfile(a: PreflightProfileInput, b: PreflightProfileInput): boolean {
+  const statements = (p: PreflightProfileInput) => [...p.requiredStatements].sort().join(",");
+  return (
+    a.doubleBlind === b.doubleBlind &&
+    a.wordLimit === b.wordLimit &&
+    a.pageLimit === b.pageLimit &&
+    a.reportingGuideline === b.reportingGuideline &&
+    statements(a) === statements(b)
+  );
 }
 
 export function savePreflightProfile(paperId: string, profile: PreflightProfileInput): void {
@@ -121,11 +154,30 @@ export const PREFLIGHT_WORD_LIMIT_MAX = 100_000;
  * `NaN`.
  */
 export function sanitizeWordLimitInput(raw: string): number | null {
+  return sanitizeLimitInput(raw, PREFLIGHT_WORD_LIMIT_MAX);
+}
+
+/** Mirrors `Field(ge=1, le=1_000)` on `PreflightProfile.page_limit`. */
+export const PREFLIGHT_PAGE_LIMIT_MAX = 1_000;
+
+/** Same contract as `sanitizeWordLimitInput`, clamped to `[1, PREFLIGHT_PAGE_LIMIT_MAX]`. */
+export function sanitizePageLimitInput(raw: string): number | null {
+  return sanitizeLimitInput(raw, PREFLIGHT_PAGE_LIMIT_MAX);
+}
+
+function sanitizeLimitInput(raw: string, max: number): number | null {
   if (raw.trim() === "") return null;
   const parsed = Math.floor(Number(raw));
   if (!Number.isFinite(parsed)) return null;
-  return Math.min(PREFLIGHT_WORD_LIMIT_MAX, Math.max(1, parsed));
+  return Math.min(max, Math.max(1, parsed));
 }
+
+/** Official checklist pages, linked under `report.*` findings. */
+export const REPORTING_GUIDELINE_URL: Record<ReportingGuideline, string> = {
+  consort: "https://www.consort-spirit.org/",
+  prisma: "https://www.prisma-statement.org/prisma-2020-checklist",
+  arrive: "https://arriveguidelines.org/arrive-guidelines",
+};
 
 export type PreflightSuppressionReason =
   "unresolved_includes" | "unexamined_files" | "double_blind_conflict";

@@ -1,4 +1,5 @@
 import type { LogicAuditReport } from "@/lib/api/academic";
+import type { PreflightProfileInput } from "@/lib/api/preflight-api";
 import type { StoredDefenseSession } from "@/lib/defense-session-storage";
 export { formatProjectDateTime, formatTimeAgo, parseApiTimestamp } from "@/lib/date-i18n";
 
@@ -59,6 +60,8 @@ export type StoredProject = {
   gateAuditFingerprint?: string;
   chatThreads?: ChatThread[];
   defenseSession?: StoredDefenseSession;
+  /** `metadata.preflight_profile` — the declared Submission Preflight profile, already normalized. */
+  preflightProfile?: PreflightProfileInput;
   createdAt: number;
   updatedAt: number;
 };

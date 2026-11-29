@@ -290,6 +290,11 @@ _EMAIL_RE = re.compile(
 )
 
 
+# Public alias so other rules (the PDF-metadata check) reuse this bounded pattern instead of
+# writing a second, unbounded one.
+EMAIL_RE = _EMAIL_RE
+
+
 def _check_email_present(src: PreflightSource) -> list[Finding]:
     count = 0
     first: tuple[str, int, str] | None = None

@@ -25,13 +25,24 @@ import {
   type StructureSuggestion,
 } from "@/lib/structure-suggestions";
 import type { UiLanguage, ResearcherProfile } from "@/lib/researcher-profile";
-import type { ToolsTab } from "../types";
+import { planBibliographyEdit } from "@/lib/bibliography-insert";
+import { planBibAppend } from "@/lib/api/citation-format-api";
+import { referencesCopy } from "@/lib/references-i18n";
+import { contentFingerprint } from "@/lib/pending-edit-utils";
+import { planSectionSkeleton } from "@/lib/structure-skeleton";
+import type { PendingEdit, ToolsTab } from "../types";
 import type { EditorChatSideEffects } from "./useEditorChat";
 
 export type EditorToolsChatBridge = {
   queueChatFollowUp: (prefill: string) => void;
   runAgentEdit: (message: string, userDisplay?: string) => void;
   openChatPanel: () => void;
+  /** Queue client-built edits behind the Accept/Reject gate (see useEditorChat.proposeLocalEdits). */
+  proposeLocalEdits: (edits: PendingEdit[]) => void;
+  /** Current content of a project file (active buffer for the active file). */
+  resolveFileContent: (path: string) => string;
+  /** Make `path` the active file, so its proposed edit is the diff on screen. */
+  openFile: (path: string) => void;
 };
 
 export type UseEditorToolsOptions = {
@@ -47,9 +58,7 @@ export type UseEditorToolsOptions = {
   switchActiveFile: (path: string) => void;
   jumpToOutlineLine: (line: number) => void;
   exportOpen: boolean;
-  chatBridgeRef: MutableRefObject<
-    Pick<EditorToolsChatBridge, "queueChatFollowUp" | "runAgentEdit" | "openChatPanel">
-  >;
+  chatBridgeRef: MutableRefObject<EditorToolsChatBridge>;
   setMobileToolsOpen: React.Dispatch<React.SetStateAction<boolean>>;
   panelAuditFingerprintFromBoot?: string | null;
   gateAuditFingerprintFromBoot?: string | null;
@@ -291,6 +300,93 @@ export function useEditorTools({
     runScoreGateAudit,
   ]);
 
+  /** Propose an empty skeleton for a missing IMRaD section (no LLM) behind the Accept/Reject gate. */
+  const insertStructureSkeleton = useCallback(
+    (suggestion: StructureSuggestion) => {
+      const bridge = chatBridgeRef.current;
+      const copy = editorCopy(locale).tools;
+      const section = (suggestion.section ?? "").trim();
+      const content = bridge.resolveFileContent(mainFile);
+      const plan = planSectionSkeleton(content, section, copy.structureSkeletonTodo(section));
+      if (!plan) {
+        toast.error(copy.structureSkeletonNoAnchor);
+        return;
+      }
+      bridge.proposeLocalEdits([
+        {
+          id: `structure-skeleton-${section.toLowerCase()}`,
+          file: mainFile,
+          section,
+          applyMode: "selection",
+          originalText: plan.originalText,
+          replacementText: plan.replacementText,
+          description: copy.structureSkeletonDescription(section),
+          flags: [],
+          accepted: false,
+          sourceFingerprint: contentFingerprint(content),
+        },
+      ]);
+      bridge.openFile(mainFile);
+      setMobileToolsOpen(false);
+    },
+    [locale, mainFile, setMobileToolsOpen, chatBridgeRef],
+  );
+
+  /** Propose a formatted `thebibliography` block for the main file; false when it has no anchor. */
+  const insertBibliography = useCallback(
+    (block: string, styleLabel: string): boolean => {
+      const bridge = chatBridgeRef.current;
+      const content = bridge.resolveFileContent(mainFile);
+      const plan = planBibliographyEdit(content, block);
+      if (!plan) return false;
+      bridge.proposeLocalEdits([
+        {
+          id: "formatted-bibliography",
+          file: mainFile,
+          section: "References",
+          applyMode: "selection",
+          originalText: plan.originalText,
+          replacementText: plan.replacementText,
+          description: editorCopy(locale).tools.referencesEditDescription(styleLabel),
+          flags: [],
+          accepted: false,
+          sourceFingerprint: contentFingerprint(content),
+        },
+      ]);
+      bridge.openFile(mainFile);
+      setMobileToolsOpen(false);
+      return true;
+    },
+    [locale, mainFile, setMobileToolsOpen, chatBridgeRef],
+  );
+
+  /** Propose appending a looked-up BibTeX entry to a .bib file (document edit behind Accept/Reject). */
+  const addBibEntry = useCallback(
+    (path: string, entry: string, key: string): boolean => {
+      const bridge = chatBridgeRef.current;
+      const content = bridge.resolveFileContent(path);
+      const plan = planBibAppend(content, entry);
+      bridge.proposeLocalEdits([
+        {
+          id: `add-bib-entry-${key}`,
+          file: path,
+          section: key,
+          applyMode: plan.applyMode,
+          originalText: plan.originalText,
+          replacementText: plan.replacementText,
+          description: referencesCopy(locale).add.editDescription(key),
+          flags: [],
+          accepted: false,
+          sourceFingerprint: contentFingerprint(content),
+        },
+      ]);
+      bridge.openFile(path);
+      setMobileToolsOpen(false);
+      return true;
+    },
+    [locale, setMobileToolsOpen, chatBridgeRef],
+  );
+
   const applyStructureFix = useCallback(
     (suggestion: StructureSuggestion) => {
       const bridge = chatBridgeRef.current;
@@ -383,6 +479,9 @@ export function useEditorTools({
       canJumpToStructureSection,
       onAskDicoStructure: (prefill: string) => chatBridgeRef.current.queueChatFollowUp(prefill),
       onApplyStructureFix: applyStructureFix,
+      onInsertStructureSkeleton: insertStructureSkeleton,
+      onInsertBibliography: insertBibliography,
+      onAddBibEntry: addBibEntry,
       onAskDicoCitation: askDicoCitation,
       onJumpToLogicIssue: jumpToLogicIssue,
       onAskDicoLogic: askDicoLogicIssue,
@@ -410,6 +509,9 @@ export function useEditorTools({
       jumpToStructureSection,
       canJumpToStructureSection,
       applyStructureFix,
+      insertStructureSkeleton,
+      insertBibliography,
+      addBibEntry,
       askDicoCitation,
       jumpToLogicIssue,
       askDicoLogicIssue,
@@ -426,6 +528,12 @@ export function useEditorTools({
     setMobileToolsOpen(false);
   }, [setMobileToolsOpen]);
 
+  const openPreflightTab = useCallback(() => {
+    setToolsOpen(true);
+    setToolsTab("preflight");
+    setMobileToolsOpen(false);
+  }, [setMobileToolsOpen]);
+
   const exportDialogProps = useMemo(
     () => ({
       logicAuditReport: gateAuditReport,
@@ -434,6 +542,7 @@ export function useEditorTools({
       auditError: scoreAuditError,
       onRetryAudit: retryScoreGateAudit,
       onOpenCitationsTab: openCitationsTab,
+      onOpenPreflightTab: openPreflightTab,
     }),
     [
       gateAuditReport,
@@ -442,6 +551,7 @@ export function useEditorTools({
       scoreAuditError,
       retryScoreGateAudit,
       openCitationsTab,
+      openPreflightTab,
     ],
   );
 

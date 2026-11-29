@@ -118,6 +118,11 @@ export type EditorCopy = {
     structureJump: string;
     structureAskDico: string;
     structureApplyFix: string;
+    structureInsertSkeleton: string;
+    structureSkeletonTodo: (section: string) => string;
+    structureSkeletonDescription: (section: string) => string;
+    structureSkeletonNoAnchor: string;
+    referencesEditDescription: (style: string) => string;
     structureUnknownSection: string;
     citationAskDico: string;
     citationFixAll: string;
@@ -431,6 +436,11 @@ const EN: EditorCopy = {
     structureJump: "Jump in editor",
     structureAskDico: "Ask Dico",
     structureApplyFix: "Apply fix",
+    structureInsertSkeleton: "Insert empty section",
+    structureSkeletonTodo: (section) => `write the ${section} section.`,
+    structureSkeletonDescription: (section) => `Empty ${section} section (skeleton only, no text)`,
+    structureSkeletonNoAnchor: "Could not find where to place this section in the main file.",
+    referencesEditDescription: (style) => `Formatted reference list (${style})`,
     structureUnknownSection: "Manuscript",
     citationAskDico: "Ask Dico",
     citationFixAll: "Fix unverified citations",
@@ -769,6 +779,12 @@ const VI: EditorCopy = {
     structureJump: "Xem trong editor",
     structureAskDico: "Nhờ Dico sửa",
     structureApplyFix: "Sửa ngay",
+    structureInsertSkeleton: "Chèn section trống",
+    structureSkeletonTodo: (section) => `viết phần ${section}.`,
+    structureSkeletonDescription: (section) =>
+      `Section ${section} trống (chỉ khung, không có nội dung)`,
+    structureSkeletonNoAnchor: "Không tìm được vị trí đặt section này trong file chính.",
+    referencesEditDescription: (style) => `Danh mục tài liệu tham khảo đã định dạng (${style})`,
     structureUnknownSection: "Bản thảo",
     citationAskDico: "Nhờ Dico sửa",
     citationFixAll: "Sửa trích dẫn chưa xác minh",

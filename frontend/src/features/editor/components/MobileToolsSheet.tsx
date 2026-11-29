@@ -1,4 +1,5 @@
 import { X } from "lucide-react";
+import type { ProjectAsset, ProjectFile } from "@/lib/project-store";
 import { useLocale } from "@/components/locale-context";
 import { editorCopy } from "@/lib/editor-i18n";
 import type { LLMProvider, LogicAuditReport, RevisionRecord } from "@/lib/api/academic";
@@ -29,6 +30,13 @@ export function MobileToolsSheet({
   canJumpToStructureSection,
   onAskDicoStructure,
   onApplyStructureFix,
+  onInsertStructureSkeleton,
+  onInsertBibliography,
+  onAddBibEntry,
+  projectFiles = [],
+  projectAssets = [],
+  projectName = "",
+  mainFile = "main.tex",
   onAskDicoCitation,
   onRunLogicAudit,
   logicAuditLoading,
@@ -52,6 +60,8 @@ export function MobileToolsSheet({
   onRunPreflight,
   onJumpToPreflightFinding,
   canJumpToPreflightFinding,
+  preflightPageCount = null,
+  preflightHasPdf = false,
 }: {
   onClose: () => void;
   latex: string;
@@ -69,6 +79,13 @@ export function MobileToolsSheet({
   canJumpToStructureSection: (sectionName: string) => boolean;
   onAskDicoStructure: (prefill: string) => void;
   onApplyStructureFix?: (suggestion: StructureSuggestion) => void;
+  onInsertStructureSkeleton?: (suggestion: StructureSuggestion) => void;
+  onInsertBibliography?: (block: string, styleLabel: string) => boolean;
+  onAddBibEntry?: (path: string, entry: string, key: string) => boolean;
+  projectFiles?: ProjectFile[];
+  projectAssets?: ProjectAsset[];
+  projectName?: string;
+  mainFile?: string;
   onAskDicoCitation: (prefill: string, citeKey?: string) => void;
   onRunLogicAudit: (mode: LogicAuditMode, scope: LogicAuditScope, sections: string[]) => void;
   logicAuditLoading?: boolean;
@@ -92,6 +109,8 @@ export function MobileToolsSheet({
   onRunPreflight: () => void;
   onJumpToPreflightFinding: (finding: PreflightFinding) => void;
   canJumpToPreflightFinding: (finding: PreflightFinding) => boolean;
+  preflightPageCount?: number | null;
+  preflightHasPdf?: boolean;
 }) {
   const { locale } = useLocale();
   const t = editorCopy(locale);
@@ -126,6 +145,13 @@ export function MobileToolsSheet({
           canJumpToStructureSection={canJumpToStructureSection}
           onAskDicoStructure={onAskDicoStructure}
           onApplyStructureFix={onApplyStructureFix}
+          onInsertStructureSkeleton={onInsertStructureSkeleton}
+          onInsertBibliography={onInsertBibliography}
+          onAddBibEntry={onAddBibEntry}
+          projectFiles={projectFiles}
+          projectAssets={projectAssets}
+          projectName={projectName}
+          mainFile={mainFile}
           onAskDicoCitation={onAskDicoCitation}
           onRunLogicAudit={onRunLogicAudit}
           logicAuditLoading={logicAuditLoading}
@@ -150,6 +176,8 @@ export function MobileToolsSheet({
           onRunPreflight={onRunPreflight}
           onJumpToPreflightFinding={onJumpToPreflightFinding}
           canJumpToPreflightFinding={canJumpToPreflightFinding}
+          preflightPageCount={preflightPageCount}
+          preflightHasPdf={preflightHasPdf}
         />
       </div>
     </div>

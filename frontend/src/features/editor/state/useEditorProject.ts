@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import type { PreflightProfileInput } from "@/lib/api/preflight-api";
 import type { NavigateOptions } from "@tanstack/react-router";
 import { toast } from "sonner";
 
@@ -40,6 +41,8 @@ export type EditorProjectBootPayload = {
   gateAuditReport: LogicAuditReport | null;
   mainLatexFingerprint: string | null;
   gateAuditFingerprint: string | null;
+  /** Declared Submission Preflight profile saved on the paper, if any. */
+  preflightProfile: PreflightProfileInput | null;
 };
 
 export type UseEditorProjectOptions = {
@@ -150,6 +153,7 @@ export function useEditorProject({
         gateAuditReport: gateReportUsable,
         mainLatexFingerprint: panelFp,
         gateAuditFingerprint: gateFp,
+        preflightProfile: project.preflightProfile ?? null,
       });
 
       // Server already has this latex from GET /papers — skip redundant sync on boot.

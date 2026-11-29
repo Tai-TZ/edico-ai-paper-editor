@@ -18,7 +18,16 @@ import { editorCopy, revisionActionLabel, translateCitationSummary } from "@/lib
 import { peerReviewCopy } from "@/lib/peer-review-i18n";
 import { preflightCopy } from "@/lib/preflight-i18n";
 import { buildCitationFixPrompt } from "@/lib/citation-prompts";
-import { formatTimeAgo, parseApiTimestamp } from "@/lib/project-store";
+import {
+  formatTimeAgo,
+  parseApiTimestamp,
+  type ProjectAsset,
+  type ProjectFile,
+} from "@/lib/project-store";
+import { ReferencesPanel } from "@/components/editor/references-panel";
+import { AddReferencePanel } from "@/components/editor/add-reference-panel";
+import { SourceExportSection } from "@/components/editor/source-export-section";
+import { collectPreflightBibContent } from "@/lib/preflight-panel";
 import type { LogicAuditMode, LogicAuditScope } from "@/lib/logic-audit";
 import type { StructureSuggestion } from "@/lib/structure-suggestions";
 import { computeProjectStats, countDiffStats } from "../lib/editor-project-stats";
@@ -41,6 +50,13 @@ export const ToolsPanel = memo(function ToolsPanel({
   canJumpToStructureSection,
   onAskDicoStructure,
   onApplyStructureFix,
+  onInsertStructureSkeleton,
+  onInsertBibliography,
+  onAddBibEntry,
+  projectFiles = [],
+  projectAssets = [],
+  projectName = "",
+  mainFile = "main.tex",
   onAskDicoCitation,
   onRunLogicAudit,
   logicAuditLoading = false,
@@ -65,6 +81,8 @@ export const ToolsPanel = memo(function ToolsPanel({
   onRunPreflight,
   onJumpToPreflightFinding,
   canJumpToPreflightFinding,
+  preflightPageCount = null,
+  preflightHasPdf = false,
 }: {
   latex: string;
   projectId: string;
@@ -81,6 +99,13 @@ export const ToolsPanel = memo(function ToolsPanel({
   canJumpToStructureSection: (sectionName: string) => boolean;
   onAskDicoStructure: (prefill: string) => void;
   onApplyStructureFix?: (suggestion: StructureSuggestion) => void;
+  onInsertStructureSkeleton?: (suggestion: StructureSuggestion) => void;
+  onInsertBibliography?: (block: string, styleLabel: string) => boolean;
+  onAddBibEntry?: (path: string, entry: string, key: string) => boolean;
+  projectFiles?: ProjectFile[];
+  projectAssets?: ProjectAsset[];
+  projectName?: string;
+  mainFile?: string;
   onAskDicoCitation: (prefill: string, citeKey?: string) => void;
   onRunLogicAudit: (mode: LogicAuditMode, scope: LogicAuditScope, sections: string[]) => void;
   logicAuditLoading?: boolean;
@@ -105,6 +130,8 @@ export const ToolsPanel = memo(function ToolsPanel({
   onRunPreflight: () => void;
   onJumpToPreflightFinding: (finding: PreflightFinding) => void;
   canJumpToPreflightFinding: (finding: PreflightFinding) => boolean;
+  preflightPageCount?: number | null;
+  preflightHasPdf?: boolean;
 }) {
   const tab = toolsTab;
   const setTab = onToolsTabChange;
@@ -159,7 +186,8 @@ export const ToolsPanel = memo(function ToolsPanel({
     if (!projectId) return;
     setCitationLoading(true);
     try {
-      const result = await verifyCitations(projectId);
+      // Every project .bib, not only an inline thebibliography: the session holds the main file only.
+      const result = await verifyCitations(projectId, collectPreflightBibContent(projectFiles));
       setCitationResults(result.results);
       setCitationSummary(result.summary);
       onCitationsUpdated(result.results, result.summary);
@@ -242,6 +270,12 @@ export const ToolsPanel = memo(function ToolsPanel({
                 </div>
               ))}
             </div>
+
+            <SourceExportSection
+              projectName={projectName}
+              files={projectFiles}
+              assets={projectAssets}
+            />
           </div>
         ) : tab === "structure" ? (
           <div className="tools-section">
@@ -251,6 +285,7 @@ export const ToolsPanel = memo(function ToolsPanel({
               onJumpToSection={onJumpToStructureSection}
               onAskDico={onAskDicoStructure}
               onApplyFix={onApplyStructureFix}
+              onInsertSkeleton={onInsertStructureSkeleton}
               canJump={canJumpToStructureSection}
             />
           </div>
@@ -355,11 +390,21 @@ export const ToolsPanel = memo(function ToolsPanel({
                     ) : null}
                   </div>
                   <p className="mt-1 text-muted-foreground">
-                    {String(r.title || t.tools.noTitleInBib)}
+                    {String(
+                      r.title ||
+                        (r.metadata as { title?: unknown } | undefined)?.title ||
+                        t.tools.noTitleInBib,
+                    )}
                   </p>
                 </li>
               ))}
             </ul>
+            <AddReferencePanel projectFiles={projectFiles} onAddBibEntry={onAddBibEntry} />
+            <ReferencesPanel
+              projectFiles={projectFiles}
+              mainFile={mainFile}
+              onInsertBibliography={onInsertBibliography}
+            />
           </div>
         ) : tab === "preflight" ? (
           <div className="tools-section">
@@ -374,6 +419,8 @@ export const ToolsPanel = memo(function ToolsPanel({
               onRun={onRunPreflight}
               onJumpToFinding={onJumpToPreflightFinding}
               canJumpToFinding={canJumpToPreflightFinding}
+              measuredPageCount={preflightPageCount}
+              hasPdf={preflightHasPdf}
             />
           </div>
         ) : (
