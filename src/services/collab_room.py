@@ -23,6 +23,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
+import anyio
 from fastapi import WebSocket
 from pycrdt import (
     Decoder,
@@ -54,6 +55,7 @@ MAX_MESSAGE_BYTES = 1024 * 1024
 MAX_DOC_BYTES = 10 * 1024 * 1024
 MAX_CLIENTS_PER_ROOM = 25
 SAVE_DELAY_SEC = 2.0
+CLEANUP_TIMEOUT_SEC = 10.0  # leaving the room is shielded from cancellation, but never hangs forever
 
 CLOSE_UNAUTHENTICATED = 4401
 CLOSE_FORBIDDEN = 4403
@@ -248,8 +250,9 @@ class CollabRoom:
                 if update == b"\x00\x00":
                     return
                 self.doc.apply_update(update)
-                await self._broadcast(client, create_update_message(update))
+                # Before any await: if this handler is cancelled while relaying, the edit is still saved.
                 self._schedule_save()
+                await self._broadcast(client, create_update_message(update))
             return
         if kind == YMessageType.AWARENESS:
             payload = read_message(data[1:])
@@ -297,10 +300,12 @@ class CollabRoom:
         except WebSocketDisconnect:
             pass  # the client went away; the finally block below cleans up
         finally:
-            async with self.lock:
-                self.clients.pop(websocket, None)
-                if client.awareness:
-                    await self._broadcast(None, _awareness_removal(client.awareness))
+            # Shielded: a cancelled handler must still leave the room, or the paper stays "live" for good.
+            with anyio.move_on_after(CLEANUP_TIMEOUT_SEC, shield=True):
+                async with self.lock:
+                    self.clients.pop(websocket, None)
+                    if client.awareness:
+                        await self._broadcast(None, _awareness_removal(client.awareness))
 
     async def disconnect_user(self, user_id: uuid.UUID, code: int = CLOSE_FORBIDDEN) -> None:
         for client in list(self.clients.values()):
@@ -338,10 +343,11 @@ async def serve_collab(websocket: WebSocket, paper_id: uuid.UUID, user_id: uuid.
     try:
         await room.serve(websocket, user_id, role)
     finally:
-        async with _rooms_lock():
-            if not room.clients and _rooms.get(paper_id) is room:
-                del _rooms[paper_id]
-                await room.flush()
+        with anyio.move_on_after(CLEANUP_TIMEOUT_SEC, shield=True):  # the last one out saves, even when cancelled
+            async with _rooms_lock():
+                if not room.clients and _rooms.get(paper_id) is room:
+                    del _rooms[paper_id]
+                    await room.flush()
 
 
 async def disconnect_user(paper_id: uuid.UUID, user_id: uuid.UUID) -> None:

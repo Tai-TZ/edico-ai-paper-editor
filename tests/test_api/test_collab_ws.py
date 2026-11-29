@@ -10,6 +10,7 @@ import contextlib
 import os
 import time
 
+import anyio
 import pytest
 from fastapi.testclient import TestClient
 from pycrdt import (
@@ -277,3 +278,108 @@ def test_text_type_is_a_y_text():
     files = doc.get("files", type=Map)
     files["a.tex"] = Text("x")
     assert isinstance(files["a.tex"], Text)
+
+
+# --- cancellation (regression: a save was lost when the handler was cancelled mid-broadcast) ----------
+
+
+class _FakeSocket:
+    """Just enough of a Starlette WebSocket for CollabRoom; ``send_bytes`` can be made to hang."""
+
+    def __init__(self, *, hang_on_send: bool = False) -> None:
+        from starlette.websockets import WebSocketState
+
+        self.client_state = WebSocketState.CONNECTED
+        self.hang_on_send = hang_on_send
+        self.sending = None
+        self.inbox: list = []
+
+    async def accept(self, subprotocol=None) -> None:
+        return None
+
+    async def send_bytes(self, data: bytes) -> None:
+        if self.hang_on_send:
+            import asyncio
+
+            self.sending.set()
+            await asyncio.Event().wait()
+
+    async def receive(self):
+        import asyncio
+
+        await asyncio.Event().wait()  # never: the test cancels the handler
+
+    async def close(self, code: int = 1000) -> None:
+        return None
+
+
+def _update_message() -> bytes:
+    doc = Doc()
+    doc.get("files", type=Map)["main.tex"] = Text("x")
+    return create_update_message(doc.get_update())
+
+
+@pytest.mark.asyncio
+async def test_edit_is_saved_even_if_the_handler_is_cancelled_while_broadcasting(monkeypatch):
+    import asyncio
+    import uuid as uuid_mod
+
+    saved = []
+    monkeypatch.setattr(collab_room, "SAVE_DELAY_SEC", 0)
+    monkeypatch.setattr(collab_room, "_write_back", lambda paper_id, state, contents: saved.append(contents))
+    room = collab_room.CollabRoom(uuid_mod.uuid4())
+    writer = collab_room._Client(_FakeSocket(), uuid_mod.uuid4(), "editor")
+    slow_socket = _FakeSocket(hang_on_send=True)
+    slow_socket.sending = asyncio.Event()
+    room.clients[slow_socket] = collab_room._Client(slow_socket, uuid_mod.uuid4(), "viewer")
+    room.clients[writer.websocket] = writer
+
+    task = asyncio.create_task(room._on_message(writer, _update_message()))
+    await slow_socket.sending.wait()  # the edit is applied and being relayed
+    task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
+    await _until(lambda: saved)
+    assert saved == [{"main.tex": "x"}]
+
+
+@pytest.mark.asyncio
+async def test_leaving_cleans_up_even_if_the_handler_is_cancelled(monkeypatch):
+    import asyncio
+    import uuid as uuid_mod
+
+    paper_id = uuid_mod.uuid4()
+    room = collab_room.CollabRoom(paper_id)
+    saved = []
+    monkeypatch.setattr(collab_room, "_write_back", lambda *args: saved.append(args))
+    collab_room._rooms[paper_id] = room
+    socket = _FakeSocket()
+    try:
+        scope = anyio.CancelScope()
+
+        async def serve():
+            # Starlette runs the handler in an anyio cancel scope: once cancelled, every await is cancelled.
+            with scope:
+                await collab_room.serve_collab(socket, paper_id, uuid_mod.uuid4(), "editor")
+
+        task = asyncio.create_task(serve())
+        await _until(lambda: room.clients)
+        room._dirty = True  # an unsaved edit
+        await room.lock.acquire()  # the cleanup has to wait for the lock...
+        scope.cancel()  # ...and is cancelled while waiting
+        await asyncio.sleep(0.01)
+        room.lock.release()
+        await task
+        assert not room.clients and not collab_room.is_live(paper_id)
+        assert paper_id not in collab_room._rooms and len(saved) == 1
+    finally:
+        collab_room.reset_rooms()
+
+
+async def _until(predicate, timeout=2.0):
+    import asyncio
+
+    deadline = asyncio.get_running_loop().time() + timeout
+    while not predicate():
+        assert asyncio.get_running_loop().time() < deadline, "timed out"
+        await asyncio.sleep(0.01)
