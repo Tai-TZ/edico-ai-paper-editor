@@ -109,6 +109,15 @@ def test_empty_manuscript():
     assert extract_manuscript("Just prose.").empty
 
 
+def test_huge_abstract_is_cut_before_latex_conversion():
+    """A 1 MB abstract must not reach pylatexenc whole (it would take seconds)."""
+    src = "\\begin{abstract}" + "Index      " * 100_000 + "\\end{abstract}"
+    start = time.perf_counter()
+    m = extract_manuscript(src)
+    assert time.perf_counter() - start < 2.0
+    assert 0 < len(m.abstract) <= 6000
+
+
 def test_manuscript_patterns_stay_fast_on_hostile_input():
     hostile = "\\title[" * 20_000 + "\\keywords{" + ",," * 20_000 + "$" * 20_000 + "%" * 5000 + "Index " * 5000
     start = time.perf_counter()

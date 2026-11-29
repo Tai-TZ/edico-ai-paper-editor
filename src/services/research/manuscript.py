@@ -39,8 +39,14 @@ class Manuscript:
         return not (self.title or self.abstract or self.keywords)
 
 
+# LaTeX source kept per output character before conversion: markup (commands, \cite keys, math)
+# shrinks in the conversion, so the cut keeps a generous margin. Cutting *before* pylatexenc
+# matters: it tokenizes at ~10 µs a character, so a 500 kB "abstract" would hold a worker for seconds.
+_SOURCE_PER_TEXT_CHAR = 4
+
+
 def _plain(fragment: str, limit: int) -> str:
-    text = CITE_RE.sub(" ", fragment)
+    text = CITE_RE.sub(" ", fragment[: limit * _SOURCE_PER_TEXT_CHAR])
     text = _DROP_ARG_RE.sub(" ", text)
     text = _INLINE_MATH_RE.sub(" ", text)
     return " ".join(latex_to_text(text).split())[:limit]
