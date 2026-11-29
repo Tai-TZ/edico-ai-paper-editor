@@ -204,3 +204,20 @@ async def test_cite_suggestions_endpoint(client, research_db, fake_openalex):
     body = res.json()
     assert "old" not in body["query"]  # the existing \cite key is not search text
     assert body["works"][0]["title"] == "Graph networks for molecules"
+
+
+@pytest.mark.asyncio
+async def test_journals_endpoint(client, research_db, monkeypatch):
+    async def fake_sources(params, *, client=None):
+        return WorksPage(count=0)
+
+    async def fake_works(params, *, client=None):
+        return WorksPage(count=0)
+
+    monkeypatch.setattr(service, "query_works", fake_works)
+    monkeypatch.setattr(service, "query_sources", fake_sources)
+    headers = await _headers(client)
+    assert (await client.post("/api/v1/research/journals", headers=headers, json={})).status_code == 422
+    res = await client.post("/api/v1/research/journals", headers=headers, json={"query": "graph networks"})
+    assert res.status_code == 200, res.text
+    assert res.json()["venues"] == []

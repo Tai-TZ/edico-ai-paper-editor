@@ -1,3 +1,4 @@
+import type { TargetVenue } from "@/lib/api/research-api";
 import { citeTargetFromSelection } from "@/lib/cite-insert";
 import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type InputHTMLAttributes } from "react";
@@ -166,6 +167,25 @@ export function EditorWorkspace() {
     bootLogicAuditReport: bootAudit?.logicAuditReport ?? null,
     bootGateAuditReport: bootAudit?.gateAuditReport ?? null,
   });
+
+  // Target journal / conference: the paper's saved choice until the author picks another here.
+  const [targetVenueChoice, setTargetVenueChoice] = useState<{
+    projectId: string | undefined;
+    venue: TargetVenue | null;
+  } | null>(null);
+  const targetVenue =
+    targetVenueChoice && targetVenueChoice.projectId === projectId
+      ? targetVenueChoice.venue
+      : (bootAudit?.targetVenue ?? null);
+  const handleTargetVenueChange = useCallback(
+    (venue: TargetVenue | null) => {
+      setTargetVenueChoice({ projectId, venue });
+      if (projectId) {
+        updatePaper(projectId, { metadata: { target_venue: venue } }).catch(() => {});
+      }
+    },
+    [projectId],
+  );
 
   const preflight = useEditorPreflight({
     projectId,
@@ -545,8 +565,12 @@ export function EditorWorkspace() {
       mainFile: project.mainFile,
       projectAssets: project.assets,
       projectName: project.projectName,
+      targetVenue,
+      onTargetVenueChange: handleTargetVenueChange,
     }),
     [
+      targetVenue,
+      handleTargetVenueChange,
       tools.toolsPanelProps,
       auditInProgress,
       chatStreamProgress,

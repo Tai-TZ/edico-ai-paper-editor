@@ -1,11 +1,12 @@
 import { useState } from "react";
 
 import { useLocale } from "@/components/locale-context";
-import type { ResearchRelatedResponse } from "@/lib/api/research-api";
+import type { ResearchRelatedResponse, TargetVenue } from "@/lib/api/research-api";
 import type { CiteTarget } from "@/lib/cite-insert";
 import type { ProjectFile } from "@/lib/project-store";
 import { researchCopy } from "@/lib/research-i18n";
 import { ResearchCiteSection, type CiteWorkHandler } from "./research-cite-section";
+import { ResearchJournalsSection } from "./research-journals-section";
 import { ResearchLandscapeSection } from "./research-landscape-section";
 import { ResearchReferencesSection } from "./research-references-section";
 import { ResearchRelatedSection } from "./research-related-section";
@@ -20,6 +21,8 @@ type ResearchPanelProps = {
   citeTarget?: CiteTarget | null;
   onCiteWork?: CiteWorkHandler;
   onClearCiteTarget?: () => void;
+  targetVenue?: TargetVenue | null;
+  onTargetVenueChange?: (venue: TargetVenue | null) => void;
 };
 
 /** Tools → Research: related work and overlap, topic gaps, reference health (OpenAlex, no LLM). */
@@ -32,6 +35,8 @@ export function ResearchPanel({
   citeTarget = null,
   onCiteWork,
   onClearCiteTarget,
+  targetVenue = null,
+  onTargetVenueChange,
 }: ResearchPanelProps) {
   const { locale } = useLocale();
   const t = researchCopy(locale);
@@ -63,6 +68,16 @@ export function ResearchPanel({
           mainFile={mainFile}
           onAddBibEntry={onAddBibEntry}
           onResult={onRelated}
+        />
+      </div>
+      <div className="border-t border-border/60 pt-4">
+        <ResearchJournalsSection
+          key={`journals-${projectId}`}
+          projectId={projectId}
+          projectFiles={projectFiles}
+          mainFile={mainFile}
+          targetVenue={targetVenue}
+          onTargetVenueChange={onTargetVenueChange}
         />
       </div>
       <div className="border-t border-border/60 pt-4">

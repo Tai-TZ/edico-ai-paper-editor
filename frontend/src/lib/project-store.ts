@@ -1,3 +1,4 @@
+import type { TargetVenue } from "@/lib/api/research-api";
 import type { LogicAuditReport } from "@/lib/api/academic";
 import type { PreflightProfileInput } from "@/lib/api/preflight-api";
 import type { StoredDefenseSession } from "@/lib/defense-session-storage";
@@ -62,6 +63,8 @@ export type StoredProject = {
   defenseSession?: StoredDefenseSession;
   /** `metadata.preflight_profile` — the declared Submission Preflight profile, already normalized. */
   preflightProfile?: PreflightProfileInput;
+  /** `metadata.target_venue` — the journal / conference chosen in Tools → Research. */
+  targetVenue?: TargetVenue;
   createdAt: number;
   updatedAt: number;
 };

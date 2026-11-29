@@ -1,3 +1,4 @@
+import type { TargetVenue } from "@/lib/api/research-api";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import type { PreflightProfileInput } from "@/lib/api/preflight-api";
 import type { NavigateOptions } from "@tanstack/react-router";
@@ -43,6 +44,8 @@ export type EditorProjectBootPayload = {
   gateAuditFingerprint: string | null;
   /** Declared Submission Preflight profile saved on the paper, if any. */
   preflightProfile: PreflightProfileInput | null;
+  /** Target journal / conference saved on the paper, if any. */
+  targetVenue: TargetVenue | null;
 };
 
 export type UseEditorProjectOptions = {
@@ -154,6 +157,7 @@ export function useEditorProject({
         mainLatexFingerprint: panelFp,
         gateAuditFingerprint: gateFp,
         preflightProfile: project.preflightProfile ?? null,
+        targetVenue: project.targetVenue ?? null,
       });
 
       // Server already has this latex from GET /papers — skip redundant sync on boot.

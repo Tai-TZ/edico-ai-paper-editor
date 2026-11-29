@@ -509,3 +509,69 @@ def test_word_pattern_is_linear_on_a_long_run_of_one_letter():
     claim_terms("a" * 200_000)
     key_terms("", "a" * 200_000, [])
     assert time.perf_counter() - start < 2.0
+
+
+def test_parse_source_shape():
+    from src.services.research.openalex_api import parse_source
+
+    source = parse_source(
+        {
+            "id": "https://openalex.org/S1",
+            "display_name": "J.  Things",
+            "type": "journal",
+            "host_organization_name": "Pub",
+            "issn_l": "1234-5678",
+            "homepage_url": "javascript:alert(1)",
+            "is_in_doaj": True,
+            "apc_usd": 1500,
+            "summary_stats": {"h_index": 40, "2yr_mean_citedness": 3.456},
+            "works_count": 900,
+        }
+    )
+    assert source["name"] == "J. Things" and source["homepage"] == ""
+    assert (source["apc_usd"], source["h_index"], source["mean_citedness_2yr"]) == (1500, 40, 3.46)
+    assert parse_source({"id": "S1"}) is None
+
+
+@pytest.mark.asyncio
+async def test_find_journals_ranks_venues_by_summed_overlap(monkeypatch):
+    jchem = {"id": "https://openalex.org/S1", "display_name": "J. Chem", "type": "journal"}
+    other = {"id": "https://openalex.org/S2", "display_name": "Other Letters", "type": "journal"}
+    arxiv = {"id": "https://openalex.org/S3", "display_name": "arXiv", "type": "repository"}
+    gnn = "graph neural networks predict molecular properties"
+    works = [
+        _work("W1", "Graph neural networks for molecular property prediction", abstract=gnn, source=jchem),
+        _work("W2", "Molecular property prediction with graph networks", abstract=gnn, source=jchem),
+        _work("W3", "Keyboards", abstract="mobile keyboard typing", source=other),
+        _work("W4", "Graph neural networks preprint", abstract=gnn, source=arxiv),
+    ]
+    seen: list[dict] = []
+
+    async def fake_works(params, *, client=None):
+        seen.append(params)
+        return WorksPage(count=4, results=works)
+
+    async def fake_sources(params, *, client=None):
+        seen.append(params)
+        return WorksPage(
+            count=2,
+            results=[
+                {"id": "https://openalex.org/S1", "display_name": "J. Chem", "type": "journal", "apc_usd": 2000},
+                {"id": "https://openalex.org/S2", "display_name": "Other Letters", "type": "journal"},
+            ],
+        )
+
+    monkeypatch.setattr(service, "query_works", fake_works)
+    monkeypatch.setattr(service, "query_sources", fake_sources)
+    m = extract_manuscript(
+        "\\title{Graph neural networks for molecular property prediction}"
+        "\\begin{abstract}Graph neural networks predict molecular properties.\\end{abstract}"
+    )
+    out = await service.find_journals(m, [{"key": "a", "fields": {"journal": "J. Chem"}}], today=dt.date(2026, 6, 1))
+    assert seen[0]["filter"] == "from_publication_date:2021-01-01" and seen[0]["per-page"] == "100"
+    assert seen[1]["filter"] in ("openalex:S1|S2", "openalex:S2|S1")
+    assert [v["id"] for v in out["venues"]] == ["S1", "S2"]  # the repository is left out
+    top = out["venues"][0]
+    assert (top["fit"], top["matched"], top["cited_in_bib"], top["apc_usd"]) == (1.0, 2, 1, 2000)
+    assert top["examples"][0]["id"] in ("W1", "W2")
+    assert out["venues"][1]["fit"] < 0.2

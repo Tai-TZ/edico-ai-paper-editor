@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  findJournals,
+  parseTargetVenue,
+  toTargetVenue,
+  type VenueSuggestion,
   suggestCitations,
   checkReferenceGate,
   checkReferenceHealth,
@@ -71,6 +75,19 @@ describe("research API client", () => {
     });
   });
 
+  it("posts the manuscript to the journal finder", async () => {
+    fetchMock.mockImplementation(async () => json({ venues: [] }));
+    await findJournals({ latexContent: "\\title{T}", bibContent: "", fromYear: 2022 });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toMatch(/\/research\/journals$/);
+    expect(JSON.parse(init.body)).toEqual({
+      latex_content: "\\title{T}",
+      bib_content: "",
+      query: "",
+      from_year: 2022,
+    });
+  });
+
   it("turns known error codes into ResearchError", async () => {
     fetchMock.mockResolvedValue(json({ detail: "openalex_rate_limited" }, 503));
     const error = await checkReferenceHealth({ bibContent: "x" }).catch((e: unknown) => e);
@@ -115,5 +132,43 @@ describe("researchCopy", () => {
       expect(copy.errors.sentence_too_short.trim()).not.toBe("");
     }
     expect(vi.cite.title).not.toBe(en.cite.title);
+  });
+});
+
+describe("target venue", () => {
+  it("keeps only the stable venue facts and reads them back defensively", () => {
+    const venue = {
+      id: "S1",
+      name: "J. Chem",
+      type: "journal",
+      publisher: "Pub",
+      issn: "1234-5678",
+      homepage: "https://example.org/j",
+      apc_usd: 2000,
+      fit: 1,
+    } as unknown as VenueSuggestion;
+    const target = toTargetVenue(venue);
+    expect(target).toEqual({
+      id: "S1",
+      name: "J. Chem",
+      publisher: "Pub",
+      issn: "1234-5678",
+      homepage: "https://example.org/j",
+      type: "journal",
+    });
+    expect(parseTargetVenue(target)).toEqual(target);
+    expect(parseTargetVenue({ ...target, homepage: "javascript:alert(1)" })?.homepage).toBe("");
+    expect(parseTargetVenue({ id: "W1", name: "x" })).toBeNull();
+    expect(parseTargetVenue(null)).toBeNull();
+    expect(parseTargetVenue("S1")).toBeNull();
+  });
+
+  it("has journal copy in both locales", () => {
+    for (const locale of ["en", "vi"] as const) {
+      const t = researchCopy(locale).journals;
+      expect(t.similar(3)).toContain("3");
+      expect(t.types.journal.trim()).not.toBe("");
+      expect(t.bannerHint.trim()).not.toBe("");
+    }
   });
 });
