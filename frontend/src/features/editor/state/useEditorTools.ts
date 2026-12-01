@@ -391,6 +391,33 @@ export function useEditorTools({
     [locale, setMobileToolsOpen, chatBridgeRef],
   );
 
+  /** Propose appending several imported entries to a .bib file as one reviewed edit. */
+  const addBibEntries = useCallback(
+    (path: string, entries: string, count: number): boolean => {
+      const bridge = chatBridgeRef.current;
+      const content = bridge.resolveFileContent(path);
+      const plan = planBibAppend(content, entries);
+      bridge.proposeLocalEdits([
+        {
+          id: `import-bib-entries-${path}`,
+          file: path,
+          section: referencesCopy(locale).bulk.title,
+          applyMode: plan.applyMode,
+          originalText: plan.originalText,
+          replacementText: plan.replacementText,
+          description: referencesCopy(locale).bulk.editDescription(count),
+          flags: [],
+          accepted: false,
+          sourceFingerprint: contentFingerprint(content),
+        },
+      ]);
+      bridge.openFile(path);
+      setMobileToolsOpen(false);
+      return true;
+    },
+    [locale, setMobileToolsOpen, chatBridgeRef],
+  );
+
   const replaceBibEntry = useCallback(
     (path: string, key: string, entry: string): boolean => {
       const bridge = chatBridgeRef.current;
@@ -580,6 +607,7 @@ export function useEditorTools({
       onInsertStructureSkeleton: insertStructureSkeleton,
       onInsertBibliography: insertBibliography,
       onAddBibEntry: addBibEntry,
+      onAddBibEntries: addBibEntries,
       onReplaceBibEntry: replaceBibEntry,
       citeTarget,
       onCiteWork: citeWork,
@@ -614,6 +642,7 @@ export function useEditorTools({
       insertStructureSkeleton,
       insertBibliography,
       addBibEntry,
+      addBibEntries,
       replaceBibEntry,
       citeTarget,
       citeWork,

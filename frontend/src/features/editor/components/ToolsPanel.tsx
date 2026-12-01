@@ -34,6 +34,7 @@ import {
 } from "@/lib/project-store";
 import { ReferencesPanel } from "@/components/editor/references-panel";
 import { AddReferencePanel } from "@/components/editor/add-reference-panel";
+import { ImportReferencesPanel } from "@/components/editor/import-references-panel";
 import { ResearchPanel } from "@/components/editor/research-panel";
 import { TargetVenueBanner } from "@/components/editor/target-venue-banner";
 import { researchCopy } from "@/lib/research-i18n";
@@ -68,6 +69,7 @@ export const ToolsPanel = memo(function ToolsPanel({
   onInsertStructureSkeleton,
   onInsertBibliography,
   onAddBibEntry,
+  onAddBibEntries,
   onReplaceBibEntry,
   citeTarget,
   onCiteWork,
@@ -128,6 +130,7 @@ export const ToolsPanel = memo(function ToolsPanel({
   onInsertStructureSkeleton?: (suggestion: StructureSuggestion) => void;
   onInsertBibliography?: (block: string, styleLabel: string) => boolean;
   onAddBibEntry?: (path: string, entry: string, key: string) => boolean;
+  onAddBibEntries?: (path: string, entries: string, count: number) => boolean;
   onReplaceBibEntry?: (path: string, key: string, entry: string) => boolean;
   citeTarget?: CiteTarget | null;
   onCiteWork?: CiteWorkHandler;
@@ -462,6 +465,7 @@ export const ToolsPanel = memo(function ToolsPanel({
               ))}
             </ul>
             <AddReferencePanel projectFiles={projectFiles} onAddBibEntry={onAddBibEntry} />
+            <ImportReferencesPanel projectFiles={projectFiles} onAddBibEntries={onAddBibEntries} />
             <ReferencesPanel
               projectFiles={projectFiles}
               mainFile={mainFile}

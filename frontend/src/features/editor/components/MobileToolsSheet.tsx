@@ -38,6 +38,7 @@ export function MobileToolsSheet({
   onInsertStructureSkeleton,
   onInsertBibliography,
   onAddBibEntry,
+  onAddBibEntries,
   onReplaceBibEntry,
   citeTarget,
   onCiteWork,
@@ -98,6 +99,7 @@ export function MobileToolsSheet({
   onInsertStructureSkeleton?: (suggestion: StructureSuggestion) => void;
   onInsertBibliography?: (block: string, styleLabel: string) => boolean;
   onAddBibEntry?: (path: string, entry: string, key: string) => boolean;
+  onAddBibEntries?: (path: string, entries: string, count: number) => boolean;
   onReplaceBibEntry?: (path: string, key: string, entry: string) => boolean;
   citeTarget?: CiteTarget | null;
   onCiteWork?: CiteWorkHandler;
@@ -176,6 +178,7 @@ export function MobileToolsSheet({
           onInsertStructureSkeleton={onInsertStructureSkeleton}
           onInsertBibliography={onInsertBibliography}
           onAddBibEntry={onAddBibEntry}
+          onAddBibEntries={onAddBibEntries}
           onReplaceBibEntry={onReplaceBibEntry}
           citeTarget={citeTarget}
           onCiteWork={onCiteWork}

@@ -45,6 +45,27 @@ export type ReferencesCopy = {
     proposed: string;
     editDescription: (key: string) => string;
   };
+  bulk: {
+    title: string;
+    description: string;
+    label: string;
+    placeholder: string;
+    read: string;
+    reading: (done: number, total: number) => string;
+    formats: Record<"bibtex" | "ris" | "identifiers", string>;
+    nothing: string;
+    tooMany: (max: number) => string;
+    newEntry: string;
+    renamed: (from: string) => string;
+    duplicate: (key: string) => string;
+    failed: string;
+    failReasons: Record<"invalid_identifier" | "not_found" | "unavailable" | "error", string>;
+    target: string;
+    add: (n: number, file: string) => string;
+    proposed: (n: number) => string;
+    editDescription: (n: number) => string;
+    clear: string;
+  };
 };
 
 const EN: ReferencesCopy = {
@@ -96,6 +117,33 @@ const EN: ReferencesCopy = {
     proposed: "Proposed as an edit to the .bib file. Accept it to add the entry.",
     editDescription: (key) => `Add reference ${key} (from its registry record)`,
   },
+  bulk: {
+    title: "Import many references",
+    description:
+      'Paste BibTeX (Zotero, Mendeley, Google Scholar), an RIS file from a journal\'s "Download citation", or a list of DOIs and arXiv IDs. Works already in your bibliography are skipped, taken keys get a letter, and everything is added in one change you accept or reject.',
+    label: "References to import",
+    placeholder: "@article{…}  or  TY  - JOUR …  or one DOI / arXiv ID per line",
+    read: "Read",
+    reading: (done, total) => `Looking up ${done} of ${total}…`,
+    formats: { bibtex: "BibTeX", ris: "RIS", identifiers: "DOI / arXiv list" },
+    nothing: "No references found in the text.",
+    tooMany: (max) => `Only the first ${max} identifiers are looked up at once.`,
+    newEntry: "New",
+    renamed: (from) => `key ${from} was taken`,
+    duplicate: (key) => `Already in your bibliography as ${key}`,
+    failed: "Not found",
+    failReasons: {
+      invalid_identifier: "not a DOI or arXiv ID",
+      not_found: "no record found",
+      unavailable: "registry did not answer",
+      error: "lookup failed",
+    },
+    target: "Add to",
+    add: (n, file) => `Add ${n} ${n === 1 ? "reference" : "references"} to ${file}`,
+    proposed: (n) => `Proposed ${n} ${n === 1 ? "reference" : "references"} as one edit to review.`,
+    editDescription: (n) => `Import ${n} ${n === 1 ? "reference" : "references"}`,
+    clear: "Clear",
+  },
 };
 
 const VI: ReferencesCopy = {
@@ -146,6 +194,33 @@ const VI: ReferencesCopy = {
     copyCite: "Sao chép \\cite",
     proposed: "Đã đề xuất thành chỉnh sửa file .bib. Hãy chấp nhận để thêm mục này.",
     editDescription: (key) => `Thêm tài liệu ${key} (từ bản ghi gốc)`,
+  },
+  bulk: {
+    title: "Nhập nhiều tài liệu",
+    description:
+      'Dán BibTeX (Zotero, Mendeley, Google Scholar), file RIS từ nút "Download citation" của tạp chí, hoặc danh sách DOI và arXiv ID. Tài liệu đã có trong danh mục được bỏ qua, khóa bị trùng được thêm chữ cái, và tất cả được thêm trong một thay đổi để bạn chấp nhận hoặc từ chối.',
+    label: "Tài liệu cần nhập",
+    placeholder: "@article{…}  hoặc  TY  - JOUR …  hoặc mỗi dòng một DOI / arXiv ID",
+    read: "Đọc",
+    reading: (done, total) => `Đang tra ${done}/${total}…`,
+    formats: { bibtex: "BibTeX", ris: "RIS", identifiers: "Danh sách DOI / arXiv" },
+    nothing: "Không tìm thấy tài liệu nào trong đoạn đã dán.",
+    tooMany: (max) => `Mỗi lần chỉ tra ${max} mã đầu tiên.`,
+    newEntry: "Mới",
+    renamed: (from) => `khóa ${from} đã có`,
+    duplicate: (key) => `Đã có trong danh mục với khóa ${key}`,
+    failed: "Không tìm thấy",
+    failReasons: {
+      invalid_identifier: "không phải DOI hay arXiv ID",
+      not_found: "không có bản ghi",
+      unavailable: "nguồn tra cứu không phản hồi",
+      error: "tra cứu lỗi",
+    },
+    target: "Thêm vào",
+    add: (n, file) => `Thêm ${n} tài liệu vào ${file}`,
+    proposed: (n) => `Đã đề xuất ${n} tài liệu trong một thay đổi để bạn xem lại.`,
+    editDescription: (n) => `Nhập ${n} tài liệu`,
+    clear: "Xóa",
   },
 };
 
