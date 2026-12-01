@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
 import subprocess
 import uuid
 import zlib
@@ -14,6 +15,7 @@ from pydantic import ValidationError
 
 from src.agents.graph import agent
 from src.api.agent_deps import assert_paper_session_access, get_agent_user_id
+from src.api.paper_routes import CHAT_KEY, PROTECTED_KEYS, visible_metadata
 from src.config import get_settings, is_llm_provider_enabled
 from src.db.engine import db_is_ready, is_db_enabled
 from src.models.citation_schemas import (
@@ -64,21 +66,29 @@ from src.services.latex_compile import (
 )
 from src.services.llm import list_providers
 from src.services.llm_errors import friendly_llm_error
+from src.services.paper_access import Role
 from src.services.parser.latex import extract_bib_content, extract_cite_keys, parse_bib_entries, parse_bib_records
 from src.services.quota_policy import QuotaExceededError, enforce_llm_quota_for_paper
 from src.services.rate_window import RateLimitedError, SlidingWindow
 from src.services.research.reference_gate import retracted_dois
 from src.services.sessions import session_store
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
+_SESSION_PROTECTED_KEYS = PROTECTED_KEYS | {CHAT_KEY}
 
-def _session_to_response(session) -> SessionResponse:
+
+def _session_to_response(session, role: Role | None = None, user_id: uuid.UUID | None = None) -> SessionResponse:
+    metadata = session.metadata or {}
+    if role is not None and user_id is not None:
+        # Same view as GET /papers/{id}: own chats only, the share token only for the owner.
+        metadata = visible_metadata(metadata, role, user_id)
     return SessionResponse(
         id=session.id,
         name=session.name,
         latex_content=session.latex_content,
-        metadata=session.metadata,
+        metadata=metadata,
         created_at=session.created_at,
         updated_at=session.updated_at,
     )
@@ -167,19 +177,31 @@ async def get_providers():
     )
 
 
+def _writable_session_metadata(metadata: dict | None) -> dict | None:
+    """Metadata a session write may set: never the share link or anyone's chats (those have their
+    own owner-only or per-user routes on /papers)."""
+    if metadata is None:
+        return None
+    return {k: v for k, v in metadata.items() if k not in _SESSION_PROTECTED_KEYS}
+
+
 @router.post("/sessions", response_model=SessionResponse)
 async def create_session(
     body: SessionCreate,
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
-    assert_paper_session_access(body.id, user_id, minimum="viewer")
+    role = assert_paper_session_access(body.id, user_id, minimum="viewer")
+    existing = session_store.get(body.id) if body.id else None
+    if existing:
+        # Creating an existing paper must not reset its title or content.
+        return _session_to_response(existing, role, user_id)
     session = session_store.create(
         session_id=body.id,
         name=body.name,
         latex_content=body.latex_content,
-        metadata=body.metadata,
+        metadata=_writable_session_metadata(body.metadata),
     )
-    return _session_to_response(session)
+    return _session_to_response(session, role, user_id)
 
 
 @router.get("/sessions/{session_id}", response_model=SessionResponse)
@@ -187,11 +209,11 @@ async def get_session(
     session_id: str,
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
-    assert_paper_session_access(session_id, user_id, minimum="viewer")
+    role = assert_paper_session_access(session_id, user_id, minimum="viewer")
     session = session_store.get(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
-    return _session_to_response(session)
+    return _session_to_response(session, role, user_id)
 
 
 @router.patch("/sessions/{session_id}", response_model=SessionResponse)
@@ -200,24 +222,28 @@ async def update_session(
     body: SessionUpdate,
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
-    assert_paper_session_access(session_id, user_id, minimum="viewer")
+    role = assert_paper_session_access(session_id, user_id, minimum="viewer")
+    # Renaming is the owner's (as on PATCH /papers/{id}); others' names are ignored, not refused,
+    # because the editor sends the current name with every content sync.
+    name = body.name if role in (None, "owner") else None
+    metadata = _writable_session_metadata(body.metadata)
     session = session_store.get(session_id)
     if not session:
         session = session_store.get_or_create(
             session_id,
-            name=body.name or "Untitled",
+            name=name or "Untitled",
             latex_content=body.latex_content or "",
-            metadata=body.metadata,
+            metadata=metadata,
         )
     else:
         updated = session_store.update(
             session_id,
-            name=body.name,
+            name=name,
             latex_content=body.latex_content,
-            metadata=body.metadata,
+            metadata=metadata,
         )
         session = updated or session
-    return _session_to_response(session)
+    return _session_to_response(session, role, user_id)
 
 
 @router.get("/sessions/{session_id}/revisions", response_model=RevisionsListResponse)
@@ -295,7 +321,35 @@ async def chat_stream(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        logger.exception("Agent request failed")
+        raise HTTPException(status_code=500, detail=friendly_llm_error(e)) from e
+
+
+def _record_agent_usage(
+    session_id: str | None,
+    *,
+    task: str,
+    user_input: str,
+    ai_output: str,
+    provider: str | None,
+    model: str | None,
+    revision_id: str | None = None,
+) -> None:
+    """Charge a non-streaming agent call to the caller's usage (the streaming path does the same),
+    so the daily token and monthly cost limits see it, not just the per-minute rate."""
+    if not session_id:
+        return
+    from src.services.usage_tracking import record_ai_usage
+
+    record_ai_usage(
+        paper_id=session_id,
+        task_type=task,
+        user_input=user_input,
+        ai_output=ai_output or "",
+        llm_provider=provider or get_settings().llm_provider,
+        llm_model=model or "",
+        revision_id=revision_id,
+    )
 
 
 @router.post("/chat", response_model=ChatResponse)
@@ -325,11 +379,21 @@ async def chat(
             )
         )
         result["task"] = result.get("task") or request.task or "chat"
-        return _build_chat_response(result)
+        response = _build_chat_response(result)
+        _record_agent_usage(
+            request.session_id,
+            task=result["task"],
+            user_input="\n".join(p for p in (request.message, request.selection, request.latex_content[:4000]) if p),
+            ai_output=response.response,
+            provider=request.llm_provider,
+            model=request.llm_model,
+        )
+        return response
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        logger.exception("Agent request failed")
+        raise HTTPException(status_code=500, detail=friendly_llm_error(e)) from e
 
 
 @router.post("/edit/style", response_model=StyleEditResponse)
@@ -357,6 +421,15 @@ async def edit_style(
         )
         flags = [IntegrityFlagSchema(**f) for f in result.get("integrity_flags", [])]
         revision_id = (result.get("metadata") or {}).get("revision_id", "")
+        _record_agent_usage(
+            request.session_id,
+            task="style",
+            user_input=request.text,
+            ai_output=result.get("suggestion", ""),
+            provider=request.llm_provider,
+            model=request.llm_model,
+            revision_id=revision_id or None,
+        )
         return StyleEditResponse(
             original_text=result.get("original_text", request.text),
             suggestion=result.get("suggestion", ""),
@@ -367,7 +440,8 @@ async def edit_style(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        logger.exception("Agent request failed")
+        raise HTTPException(status_code=500, detail=friendly_llm_error(e)) from e
 
 
 # Per-user limits on the citation routes that call registries on the user's behalf (they share the
@@ -581,11 +655,9 @@ async def compile_manuscript(request: Request):
     except subprocess.TimeoutExpired as e:
         raise HTTPException(status_code=504, detail="LaTeX compilation timed out.") from e
     except Exception as e:
-        import traceback
-
-        tb = traceback.format_exc()
-        print(f"[COMPILE_ERROR] {tb}", flush=True)
-        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}") from e
+        # The message can carry temp paths or tool output: log it, return a generic one.
+        logger.exception("Compile failed")
+        raise HTTPException(status_code=500, detail="Compilation failed on the server. Try again.") from e
 
 
 def _client_ip(request: Request) -> str | None:

@@ -632,3 +632,53 @@ def test_normalize_match_text_is_linear_on_a_brace_heavy_line():
     # 4x the input. Linear predicts ~4x the time; the old quadratic predicted ~16x. 8x leaves
     # generous headroom for timer noise while still failing a quadratic regression.
     assert large < small * 8, f"{small=} {large=} — growth looks superlinear"
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["latexmkrc", ".latexmkrc", "sub/latexmkrc", "LatexMkRc", "biber.conf", "texmf.cnf", "x.cnf", ".git/config"],
+)
+def test_safe_asset_path_rejects_tool_configuration(name):
+    # latexmk runs its rc files as Perl: an uploaded one would execute outside the TeX sandbox.
+    assert lc._safe_asset_path(name) is None
+
+
+def test_latexmk_never_reads_rc_files(monkeypatch, tmp_path):
+    seen: list[list[str]] = []
+    monkeypatch.setattr(lc, "find_latexmk", lambda: "/usr/bin/latexmk")
+    monkeypatch.setattr(lc, "_run_subprocess", lambda cmd, *_a, **_k: (seen.append(cmd), (0, ""))[1])
+    lc._run_latexmk("pdflatex", tmp_path, "main.tex")
+    assert seen and seen[0][1] == "-norc"
+
+
+def _growth(build, run) -> tuple[float, float]:
+    import time
+
+    def elapsed(n: int) -> float:
+        text = build(n)
+        start = time.perf_counter()
+        run(text)
+        return time.perf_counter() - start
+
+    elapsed(2000)
+    return elapsed(4000), elapsed(16000)
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda n: "\\documentclass" + " " * (n * 10),  # long whitespace, no brace
+        lambda n: "\\documentclass[" * n,  # unclosed option lists
+        lambda n: "\\usepackage[" * n,
+        lambda n: "\\includegraphics[" * n,
+    ],
+)
+def test_preamble_regexes_stay_linear_on_hostile_input(build, tmp_path):
+    def run(text: str) -> None:
+        lc._extract_document_class(text)
+        lc._force_apply_known_fallbacks(text)
+        lc._strip_droppable_packages(text)
+        lc._prepare_latex_source(text, tmp_path, set())
+
+    small, large = _growth(build, run)
+    assert large < small * 8 + 0.05, f"{small=} {large=} — growth looks superlinear"

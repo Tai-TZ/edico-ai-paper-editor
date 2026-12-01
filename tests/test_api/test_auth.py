@@ -425,3 +425,16 @@ def test_oauth_state_needs_the_browser_nonce(monkeypatch):
         assert g.decode_oauth_state(backslash) is None
     finally:
         get_settings.cache_clear()
+
+
+def test_email_check_is_fast_and_unchanged_for_normal_addresses():
+    import time
+
+    from src.services.auth_service import validate_email
+
+    assert validate_email("ada@uni.edu") and validate_email("a.b+c@sub.uni.edu.vn")
+    for bad in ("", "ada", "ada@uni", "@uni.edu", "ada@@uni.edu", "a da@uni.edu", "ada@uni.", "ada@.edu"):
+        assert not validate_email(bad), bad
+    start = time.perf_counter()
+    validate_email("!@!." + "!." * 100_000)
+    assert time.perf_counter() - start < 0.5

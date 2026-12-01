@@ -189,7 +189,8 @@ def infer_edit_plan_rules(
 
     # rename patterns: đổi X thành Y / từ X sang Y
     rename = re.search(
-        r"(?:đổi|thay|sửa|chỉnh|replace|change)\s+(.+?)\s+(?:thành|sang|bằng|with|to)\s+(.+)",
+        r"(?:đổi|thay|sửa|chỉnh|replace|change)\s{1,10}([^\n]{1,300}?)\s{1,10}"
+        r"(?:thành|sang|bằng|with|to)\s{1,10}([^\n]{1,2000})",
         query,
         re.IGNORECASE,
     )

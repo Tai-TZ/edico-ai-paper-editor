@@ -82,7 +82,8 @@ async def _check_datacite(doi: str, *, client: httpx.AsyncClient | None = None) 
 
 
 async def _check_crossref(doi: str, *, client: httpx.AsyncClient | None = None) -> dict[str, Any]:
-    url = f"https://api.crossref.org/works/{doi}"
+    # DOIs come from the user's .bib: quote them so "?", "#" or ".." cannot change the request.
+    url = f"https://api.crossref.org/works/{quote(doi.strip(), safe='/')}"
     try:
         async with http_client(client, LOOKUP_TIMEOUT_SEC) as http:
             resp = await http.get(url, headers={"User-Agent": "Edico/1.0"}, timeout=LOOKUP_TIMEOUT_SEC)

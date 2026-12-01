@@ -17,8 +17,6 @@ from src.db.models import PasswordResetToken, SignupVerification, User, UserRole
 from src.services.email_service import send_password_reset_email, send_signup_verification_email
 from src.services.profile_service import apply_google_avatar_if_empty
 
-EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
-
 
 @dataclass(frozen=True)
 class SignupCodeRequestResult:
@@ -39,7 +37,16 @@ def normalize_email(email: str) -> str:
 
 
 def validate_email(email: str) -> bool:
-    return bool(email and EMAIL_RE.match(email))
+    r"""``local@domain.tld``: no spaces, exactly one "@", a dot inside the domain. Checked without a
+    regex: the old ``[^\s@]+@[^\s@]+\.[^\s@]+`` let two quantifiers claim the same characters, so a
+    long crafted address took quadratic time on the unauthenticated sign-up routes."""
+    if not email or len(email) > 320 or any(ch.isspace() for ch in email):
+        return False
+    local, at, domain = email.partition("@")
+    if not at or not local or "@" in domain:
+        return False
+    head, dot, tail = domain.rpartition(".")
+    return bool(dot and head and tail)
 
 
 def validate_password_strength(password: str) -> str | None:

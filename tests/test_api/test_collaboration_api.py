@@ -361,3 +361,41 @@ async def test_unknown_paper_and_bad_ids(client, collab_db):
     assert res_21.status_code == 400
     res_22 = await client.get(f"/api/v1/papers/{uuid.uuid4()}/collaborators", headers=owner)
     assert res_22.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_session_routes_respect_metadata_rules(client, team):
+    """/sessions must not be a way around the /papers rules: no share link, no one else's chats,
+    no rename unless owner, and reads show the same view as GET /papers/{id}."""
+    paper_id, people = team
+    url = f"/api/v1/papers/{paper_id}"
+    await client.post(f"{url}/share", headers=people["owner"][1])
+    owner_chat = [{"id": "o", "messages": []}]
+    await client.patch(url, headers=people["owner"][1], json={"metadata": {"chat_threads": owner_chat}})
+
+    res = await client.patch(
+        f"/api/v1/sessions/{paper_id}",
+        headers=people["editor"][1],
+        json={
+            "name": "Renamed by editor",
+            "metadata": {"share": {"token": "x", "enabled": True}, "chat_threads_by_user": {}, "compiler": "xelatex"},
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["name"] != "Renamed by editor"
+    assert "share" not in body["metadata"] and "chat_threads_by_user" not in body["metadata"]
+    assert body["metadata"]["chat_threads"] == []  # the editor's own (none), not the owner's
+    assert body["metadata"]["compiler"] == "xelatex"  # ordinary keys are still written
+
+    status = (await client.get(f"{url}/share", headers=people["owner"][1])).json()
+    assert status["token"] != "x"
+    owner_md = (await client.get(url, headers=people["owner"][1])).json()["metadata"]
+    assert owner_md["chat_threads"] == owner_chat
+
+    viewer = (await client.get(f"/api/v1/sessions/{paper_id}", headers=people["viewer"][1])).json()
+    assert "share" not in viewer["metadata"] and viewer["metadata"]["chat_threads"] == []
+
+    # The public share snapshot carries only what a reader needs.
+    public = (await client.get(f"/api/v1/share/{status['token']}")).json()
+    assert set(public["metadata"]) <= {"files", "mainFile", "compiler", "assets"}

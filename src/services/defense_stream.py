@@ -15,11 +15,11 @@ from src.db.engine import db_is_ready, get_db
 from src.db.models import User
 from src.models.schemas import DefenseConversationTurn, DefenseRequest
 from src.services.defense_citations import prepare_defense_council_markdown
-from src.services.defense_quota import assert_defense_allowed, record_defense_turn
+from src.services.defense_quota import record_defense_turn
 from src.services.llm import get_llm
 from src.services.llm_errors import friendly_llm_error
 from src.services.prompts import get_prompt, render_template
-from src.services.quota_policy import QuotaExceededError
+from src.services.quota_policy import QuotaExceededError, assert_llm_allowed
 from src.services.sse import KEEPALIVE_SSE, sse_event
 
 logger = logging.getLogger(__name__)
@@ -214,7 +214,12 @@ async def stream_defense(
             with get_db() as db:
                 user = db.query(User).filter(User.id == user_id, User.is_active.is_(True)).first()
                 if user:
-                    assert_defense_allowed(db, user)
+                    # The same AI switch, rate and daily limits as every other LLM path...
+                    assert_llm_allowed(db, user)
+                    # ...and the turn is checked and counted now, under a row lock: counting it
+                    # after the stream let parallel requests all pass the check, and a client that
+                    # hung up once it had the text was never charged.
+                    record_defense_turn(db, user)
         except QuotaExceededError as exc:
             yield _sse("error", {"message": str(exc)})
             return
@@ -298,13 +303,3 @@ async def stream_defense(
     full_response = strip_defense_boilerplate_opening("".join(assembled)) if use_stripper else "".join(assembled)
     full_response = prepare_defense_council_markdown(full_response, request.latex_content)
     yield _sse("done", {"response": full_response})
-
-    if user_id is not None and full_response.strip() and db_is_ready() and not _cancelled():
-        try:
-            with get_db() as db:
-                user = db.query(User).filter(User.id == user_id, User.is_active.is_(True)).first()
-                if user:
-                    record_defense_turn(db, user)
-        except Exception as exc:
-            # Non-fatal: the response was already sent. Log so ops can detect DB issues.
-            logger.warning("Failed to record defense turn for user %s: %s", user_id, exc)
