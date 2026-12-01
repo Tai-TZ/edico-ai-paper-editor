@@ -102,11 +102,26 @@ const RIS_TYPES: Record<string, string> = {
   UNPB: "unpublished",
 };
 
+// Text from an RIS file goes inside braces in the .bib, then through LaTeX: every character LaTeX
+// treats as special is escaped (a backslash too, so a record cannot carry a command such as
+// \input), and stray braces are dropped so the entry stays balanced. One pass, so an escape is
+// never escaped again.
+const BIB_SPECIAL: Record<string, string> = {
+  "\\": "\\textbackslash{}",
+  "&": "\\&",
+  "%": "\\%",
+  $: "\\$",
+  "#": "\\#",
+  _: "\\_",
+  "~": "\\textasciitilde{}",
+  "^": "\\textasciicircum{}",
+  "{": "",
+  "}": "",
+};
+
 function escapeBibValue(value: string): string {
-  // Text goes inside braces: escape what LaTeX treats as special and drop stray braces.
   return value
-    .replace(/[{}]/g, "")
-    .replace(/([&%$#_])/g, "\\$1")
+    .replace(/[\\&%$#_~^{}]/g, (ch) => BIB_SPECIAL[ch]!)
     .replace(/\s+/g, " ")
     .trim();
 }

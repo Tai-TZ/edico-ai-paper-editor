@@ -78,6 +78,15 @@ describe("parsing", () => {
     expect(conf!.bibtex).toContain("booktitle = {Proceedings of ACL}");
   });
 
+  it("escapes backslashes so an RIS record cannot carry a LaTeX command", () => {
+    const [entry] = parseRis(
+      "TY  - JOUR\nTI  - Evil \\input{/etc/passwd} ~ 50% {x}\nPY  - 2020\nER  - ",
+    );
+    expect(entry!.bibtex).toContain(
+      "title = {Evil \\textbackslash{}input/etc/passwd \\textasciitilde{} 50\\% x}",
+    );
+  });
+
   it("collects DOIs and arXiv IDs from lines and links, once each", () => {
     expect(
       parseIdentifiers(
