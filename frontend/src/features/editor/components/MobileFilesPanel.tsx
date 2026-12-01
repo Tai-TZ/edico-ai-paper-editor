@@ -5,6 +5,7 @@ import { SidebarFileOutlineSplit } from "@/components/editor/sidebar-file-outlin
 import { useLocale } from "@/components/locale-context";
 import { editorCopy } from "@/lib/editor-i18n";
 import type { ChatThread, ProjectAsset, ProjectFile } from "@/lib/project-store";
+import type { FileActivityMap } from "@/lib/collab/file-activity";
 import { ChatThreadList } from "./ChatThreadList";
 
 export function MobileFilesPanel({
@@ -22,6 +23,7 @@ export function MobileFilesPanel({
   onUploadFolder,
   onUploadZip,
   isDirty = false,
+  activity,
   chatThreads,
   activeChatId,
   onNewChat,
@@ -43,6 +45,8 @@ export function MobileFilesPanel({
   onUploadFolder: () => void;
   onUploadZip: () => void;
   isDirty?: boolean;
+  /** Shared paper: who has each file open and its open comment threads. */
+  activity?: FileActivityMap;
   chatThreads: ChatThread[];
   activeChatId: string;
   onNewChat: () => void;
@@ -95,6 +99,7 @@ export function MobileFilesPanel({
             activeFile={activeFile}
             mainFile={mainFile}
             isDirty={isDirty}
+            activity={activity}
             onSelectFile={onSelectFile}
             onUpload={onUpload}
             onUploadFolder={onUploadFolder}

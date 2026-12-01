@@ -4,6 +4,7 @@ import { editorCopy } from "@/lib/editor-i18n";
 import { ProjectFileTree } from "@/components/editor/project-file-tree";
 import { LatexOutlineNav } from "@/components/latex-outline-nav";
 import type { ProjectAsset, ProjectFile } from "@/lib/project-store";
+import type { FileActivityMap } from "@/lib/collab/file-activity";
 
 type SidebarFileOutlineSplitProps = {
   files: ProjectFile[];
@@ -19,6 +20,7 @@ type SidebarFileOutlineSplitProps = {
   highlightLine?: number | null;
   onOutlineJump?: (line: number) => void;
   compact?: boolean;
+  activity?: FileActivityMap;
 };
 
 export function SidebarFileOutlineSplit({
@@ -35,6 +37,7 @@ export function SidebarFileOutlineSplit({
   highlightLine = null,
   onOutlineJump,
   compact = false,
+  activity,
 }: SidebarFileOutlineSplitProps) {
   const { locale } = useLocale();
   const t = editorCopy(locale);
@@ -62,6 +65,7 @@ export function SidebarFileOutlineSplit({
           onUploadFolder={onUploadFolder}
           onUploadZip={onUploadZip}
           compact={compact}
+          activity={activity}
         />
       </ResizablePanel>
 

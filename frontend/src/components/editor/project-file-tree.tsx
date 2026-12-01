@@ -8,6 +8,7 @@ import {
   FileText,
   Folder,
   Image as ImageIcon,
+  MessageSquare,
   Upload,
 } from "lucide-react";
 import type { ProjectAsset, ProjectFile } from "@/lib/project-store";
@@ -20,6 +21,8 @@ import {
 import { SHOW_EDITOR_IMPORT } from "@/components/workspace/workspace-layout";
 import { useLocale } from "@/components/locale-context";
 import { editorCopy } from "@/lib/editor-i18n";
+import { collabCopy, type CollabCopy } from "@/lib/collab-i18n";
+import { activityUnder, type FileActivity, type FileActivityMap } from "@/lib/collab/file-activity";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,7 +41,47 @@ type ProjectFileTreeProps = {
   onUploadFolder?: () => void;
   onUploadZip?: () => void;
   compact?: boolean;
+  /** Shared paper: who has each file open and its open comment threads. */
+  activity?: FileActivityMap;
 };
+
+const MAX_DOTS = 3;
+
+/** Coloured dots for the people who have a file open, and its open comment count. */
+function ActivityBadge({ activity, copy }: { activity: FileActivity; copy: CollabCopy }) {
+  const { peers, openComments } = activity;
+  if (!peers.length && !openComments) return null;
+  const parts = [
+    peers.length ? copy.fileOpenBy(peers.map((p) => p.name).join(", ")) : "",
+    openComments ? copy.fileComments(openComments) : "",
+  ].filter(Boolean);
+  const description = parts.join(" · ");
+  return (
+    <span className="project-file-tree-activity" title={description}>
+      <span className="sr-only">{description}</span>
+      {peers.length ? (
+        <span className="project-file-tree-peers" aria-hidden>
+          {peers.slice(0, MAX_DOTS).map((peer) => (
+            <span
+              key={peer.userId}
+              className="project-file-tree-peer"
+              style={{ backgroundColor: peer.color }}
+            />
+          ))}
+          {peers.length > MAX_DOTS ? (
+            <span className="project-file-tree-peer-more">+{peers.length - MAX_DOTS}</span>
+          ) : null}
+        </span>
+      ) : null}
+      {openComments ? (
+        <span className="project-file-tree-comments" aria-hidden>
+          <MessageSquare className="h-3 w-3" strokeWidth={1.75} />
+          {openComments}
+        </span>
+      ) : null}
+    </span>
+  );
+}
 
 function TreeIcon({ node }: { node: ProjectTreeNode }) {
   switch (node.kind) {
@@ -67,6 +110,8 @@ function TreeRow({
   expanded,
   onToggleFolder,
   onSelectFile,
+  activity,
+  copy,
 }: {
   node: ProjectTreeNode;
   depth: number;
@@ -77,11 +122,21 @@ function TreeRow({
   expanded: Set<string>;
   onToggleFolder: (id: string) => void;
   onSelectFile: (path: string) => void;
+  activity?: FileActivityMap;
+  copy: CollabCopy;
 }) {
   const isFolder = node.kind === "folder";
   const isOpen = isFolder && expanded.has(node.id);
   const isActive = !isFolder && node.path === activeFile;
   const paddingLeft = 8 + depth * 14;
+  // An open folder shows its files' badges; a collapsed one sums them up.
+  const rowActivity = !activity
+    ? null
+    : isFolder
+      ? isOpen
+        ? null
+        : activityUnder(activity, node.path)
+      : (activity.get(node.path) ?? null);
 
   const handleClick = () => {
     if (isFolder) {
@@ -115,6 +170,7 @@ function TreeRow({
           <span className="project-file-tree-badge">{mainBadge}</span>
         ) : null}
         {isActive && isDirty && node.editable ? <span className="file-dirty-mark">*</span> : null}
+        {rowActivity ? <ActivityBadge activity={rowActivity} copy={copy} /> : null}
       </button>
       {isFolder && isOpen
         ? (node.children ?? []).map((child) => (
@@ -129,6 +185,8 @@ function TreeRow({
               expanded={expanded}
               onToggleFolder={onToggleFolder}
               onSelectFile={onSelectFile}
+              activity={activity}
+              copy={copy}
             />
           ))
         : null}
@@ -147,9 +205,11 @@ export function ProjectFileTree({
   onUploadFolder,
   onUploadZip,
   compact = false,
+  activity,
 }: ProjectFileTreeProps) {
   const { locale } = useLocale();
   const t = editorCopy(locale);
+  const collab = collabCopy(locale);
   const tree = useMemo(() => buildProjectFileTree(files, assets), [files, assets]);
   const fileCount = useMemo(() => countTreeFiles(tree), [tree]);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
@@ -241,6 +301,8 @@ export function ProjectFileTree({
                 expanded={expanded}
                 onToggleFolder={toggleFolder}
                 onSelectFile={onSelectFile}
+                activity={activity}
+                copy={collab}
               />
             ))
           )}

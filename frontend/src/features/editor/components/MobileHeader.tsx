@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { FileOutput, Settings } from "lucide-react";
 import { SHOW_EDITOR_IMPORT } from "@/components/workspace/workspace-layout";
 
@@ -7,11 +8,14 @@ export function MobileHeader({
   onUpload,
   onExport,
   exportEnabled = false,
+  presence = null,
 }: {
   projectName: string;
   onUpload: () => void;
   onExport?: () => void;
   exportEnabled?: boolean;
+  /** Shared paper: live status and who else is here. */
+  presence?: ReactNode;
 }) {
   return (
     <header className="flex md:hidden shrink-0 items-center justify-between border-b border-border/40 bg-card px-3 py-2.5">
@@ -21,8 +25,11 @@ export function MobileHeader({
       >
         <Settings className="h-4 w-4" />
       </Link>
-      <span className="text-sm font-medium truncate px-2">{projectName}</span>
+      <span className="min-w-0 flex-1 truncate px-2 text-center text-sm font-medium">
+        {projectName}
+      </span>
       <div className="flex items-center gap-1.5">
+        {presence}
         {onExport ? (
           <button
             type="button"

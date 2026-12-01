@@ -261,7 +261,7 @@ Chỉ owner/editor được nhận đề xuất sửa và Accept. Commenter (n�
 - **IME**: giữa `compositionstart` và `compositionend` không đẩy gì vào Y và hoãn thay đổi từ xa của file đang mở; khi ghép xong, thay thế nhỏ nhất của từ vừa gõ được dời qua các delta đã đến rồi áp vào Y.
 - **Rate limit**: mỗi socket 300 message dồn, nạp lại 50/giây; quá thì đóng 4429 (client tự nối lại và đồng bộ lại, không bỏ một update lẻ vì sẽ làm lệch doc).
 - **Kiểm lại quyền**: room kiểm mỗi 60 giây vai trò hiện tại của từng người và `exp` của token; mất quyền → 4403, token hết hạn → 4401, đổi vai trò → áp dụng ngay cho message tiếp theo.
-- **Chưa làm**: tab Bình luận chưa có trên bảng Tools của mobile; chấm màu cạnh file trong cây file.
+- **Mobile và cây file** (làm sau Phase C, 01/12): bảng Tools của mobile có tab Bình luận; editor mobile vẽ con trỏ, vùng chọn và đoạn được bình luận như desktop, thanh chọn văn bản theo vai trò (commenter và viewer chỉ thấy Bình luận, không có pending edit); header mobile hiện trạng thái live và avatar. Cây file hiện chấm màu của người đang mở từng file và số thread chưa xong (`frontend/src/lib/collab/file-activity.ts`); thư mục đang gập cộng dồn các file bên trong.
 
 ## 9. Bảo mật — kiểm tra trước khi merge mỗi phase
 
