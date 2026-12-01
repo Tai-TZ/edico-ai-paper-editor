@@ -17,6 +17,26 @@ export type { AuthUser };
 
 const TOKEN_KEY = "edico-access-token";
 const USER_KEY = "edico-session";
+/**
+ * "Remember me" off: the session lives in localStorage (so every tab shares it) but ends with the
+ * browser. A cookie with no expiry is dropped when the browser closes; without it, a session
+ * marked ephemeral is cleared on the next read.
+ */
+const EPHEMERAL_KEY = "edico-session-ephemeral";
+const ALIVE_COOKIE = "edico_session_alive";
+
+function browserSessionAlive(): boolean {
+  if (typeof document === "undefined") return true;
+  return document.cookie.split(";").some((part) => part.trim() === `${ALIVE_COOKIE}=1`);
+}
+
+function setAliveCookie(alive: boolean) {
+  if (typeof document === "undefined") return;
+  const secure = globalThis.location?.protocol === "https:" ? "; Secure" : "";
+  document.cookie = alive
+    ? `${ALIVE_COOKIE}=1; path=/; SameSite=Strict${secure}`
+    : `${ALIVE_COOKIE}=; path=/; max-age=0; SameSite=Strict${secure}`;
+}
 
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -69,6 +89,11 @@ function isAccessTokenExpired(token: string): boolean {
 function readToken(): string | null {
   const token = readFromStorages(TOKEN_KEY);
   if (!token) return null;
+  if (localStorage.getItem(EPHEMERAL_KEY) && !browserSessionAlive()) {
+    // A "don't remember me" session from a browser run that has since closed.
+    clearSession();
+    return null;
+  }
   if (isAccessTokenExpired(token)) {
     clearSession();
     return null;
@@ -86,12 +111,16 @@ function readCachedUser(): AuthUser | null {
   }
 }
 
-function persistSession(user: AuthUser, accessToken: string, _remember = false) {
+function persistSession(user: AuthUser, accessToken: string, remember = false) {
   clearSession();
   const storage = authStorage();
   if (!storage) return;
   writeToStorage(storage, TOKEN_KEY, accessToken);
   writeToStorage(storage, USER_KEY, JSON.stringify(user));
+  if (!remember) {
+    storage.setItem(EPHEMERAL_KEY, "1");
+    setAliveCookie(true);
+  }
 }
 
 function writeCachedUser(user: AuthUser) {
@@ -106,6 +135,8 @@ function clearSession() {
     writeToStorage(storage, TOKEN_KEY, null);
     writeToStorage(storage, USER_KEY, null);
   }
+  localStorage.removeItem(EPHEMERAL_KEY);
+  setAliveCookie(false);
 }
 
 /**
@@ -135,13 +166,33 @@ export function logoutUser() {
 }
 
 /** Start Google OAuth — browser navigates to backend, then returns via /auth/google/callback. */
+/** sessionStorage key for the nonce of the Google sign-in this tab started. */
+export const OAUTH_NONCE_KEY = "edico-oauth-nonce";
+
+function randomNonce(): string {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export function startGoogleOAuth(options?: { returnTo?: string; remember?: boolean }): void {
-  if (typeof window === "undefined") return;
+  // The callback page accepts only a token that comes back with this tab's nonce, so a sign-in
+  // link someone else started cannot sign this browser into their account.
+  const nonce = randomNonce();
+  sessionStorage.setItem(OAUTH_NONCE_KEY, nonce);
   const path = getGoogleOAuthStartPath(
     options?.returnTo ?? "/projects",
     options?.remember ?? false,
+    nonce,
   );
   window.location.assign(path);
+}
+
+/** True once: the nonce came back from this tab's own sign-in (it is consumed either way). */
+export function consumeOAuthNonce(nonce: string | null): boolean {
+  const expected = sessionStorage.getItem(OAUTH_NONCE_KEY);
+  sessionStorage.removeItem(OAUTH_NONCE_KEY);
+  return Boolean(expected && nonce && expected === nonce);
 }
 
 export async function completeOAuthSession(
@@ -205,7 +256,8 @@ export async function verifySignupCode(
 
   const result = await apiVerifySignup(normalizeEmail(email), cleaned);
   if (!result.ok) return result;
-  persistSession(result.user, result.accessToken);
+  // A new account stays signed in, as before (the sign-up form has no "remember me").
+  persistSession(result.user, result.accessToken, true);
   return { ok: true, user: result.user };
 }
 

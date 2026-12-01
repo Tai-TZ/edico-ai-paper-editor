@@ -69,7 +69,11 @@ def _shared_paper(owner_id: uuid.UUID, *, latex: str = "\\documentclass{article}
 def _protocols(user_id: uuid.UUID | None, email: str = "x@test.local") -> list[str]:
     protocols = [share_room.SHARE_SUBPROTOCOL]
     if user_id is not None:
-        protocols.append(f"bearer.{create_access_token(user_id=str(user_id), email=email)}")
+        with get_db() as db:
+            user = db.get(User, user_id)
+            password_hash = user.password_hash if user else None
+        token = create_access_token(user_id=str(user_id), email=email, password_hash=password_hash)
+        protocols.append(f"bearer.{token}")
     return protocols
 
 

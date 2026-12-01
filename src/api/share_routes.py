@@ -10,7 +10,7 @@ from src.api.deps import get_current_user, get_db_session
 from src.db.engine import db_is_ready, get_db
 from src.db.models import User
 from src.models.schemas import PaperSharePublicResponse, PaperShareStatusResponse
-from src.services.auth_service import decode_access_token, get_user_by_id
+from src.services.auth_service import decode_access_token, user_for_token
 from src.services.share_room import (
     CLOSE_FORBIDDEN,
     CLOSE_UNAUTHENTICATED,
@@ -99,12 +99,12 @@ async def read_shared_paper(
     )
 
 
-def _is_share_owner(share_token: str, user_sub: str) -> bool:
+def _is_share_owner(share_token: str, token_payload: dict) -> bool:
     """True when the share link is enabled and belongs to a paper owned by this active user."""
     if not db_is_ready():
         return False
     with get_db() as db:
-        user = get_user_by_id(db, user_sub)
+        user = user_for_token(db, token_payload)
         if user is None:
             return False
         paper = get_shared_paper(db, share_token)
@@ -124,7 +124,7 @@ async def share_yjs_websocket(websocket: WebSocket, token: str):
     if not sub:
         await websocket.close(code=CLOSE_UNAUTHENTICATED)
         return
-    if not await asyncio.to_thread(_is_share_owner, token, sub):
+    if not await asyncio.to_thread(_is_share_owner, token, payload):
         await websocket.close(code=CLOSE_FORBIDDEN)
         return
     await relay_share_websocket(websocket, token)

@@ -164,6 +164,10 @@ class Settings(BaseSettings):
 
     # Auth (JWT)
     auth_secret_key: str = DEFAULT_AUTH_SECRET_KEY
+    # Key for secrets stored in the database (admin LLM provider keys). Separate from the JWT key so
+    # leaking or rotating one does not expose or orphan the other. Unset: derived from
+    # AUTH_SECRET_KEY, as before; once set, keys saved earlier still decrypt.
+    secrets_encryption_key: str = ""
     auth_token_expire_hours: int = Field(default=72, ge=1, le=168)  # 3 days
     auth_token_remember_days: int = Field(default=30, ge=1, le=90)
     auth_reset_expire_minutes: int = Field(default=30, ge=5, le=120)

@@ -12,6 +12,9 @@ MAX_IMPORT_BYTES = 15 * 1024 * 1024
 # DOCX is a ZIP container — bound the inflated size so a small upload cannot expand into gigabytes.
 MAX_DOCX_UNCOMPRESSED_BYTES = 200 * 1024 * 1024
 MAX_DOCX_ENTRIES = 5000
+# The XML parts are what lxml loads into memory (several times their size): bound them tighter than
+# the whole container, whose bulk is usually images.
+MAX_DOCX_XML_BYTES = 40 * 1024 * 1024
 
 SUPPORTED_EXTENSIONS: dict[str, DocumentFormat] = {".docx": "docx", ".pdf": "pdf"}
 
@@ -68,7 +71,12 @@ def _validate_docx_container(data: bytes) -> None:
                     "The file is not a valid Word document (.docx).",
                     status_code=400,
                 )
-            if len(infos) > MAX_DOCX_ENTRIES or sum(info.file_size for info in infos) > MAX_DOCX_UNCOMPRESSED_BYTES:
+            xml_bytes = sum(info.file_size for info in infos if info.filename.lower().endswith((".xml", ".rels")))
+            if (
+                len(infos) > MAX_DOCX_ENTRIES
+                or sum(info.file_size for info in infos) > MAX_DOCX_UNCOMPRESSED_BYTES
+                or xml_bytes > MAX_DOCX_XML_BYTES
+            ):
                 raise DocumentImportError(
                     "file_too_large",
                     "The Word document expands to more data than the import limit allows.",

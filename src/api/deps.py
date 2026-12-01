@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from src.db.engine import db_error_detail, db_is_ready, get_db, is_db_enabled
 from src.db.models import User
-from src.services.auth_service import decode_access_token, get_user_by_id, is_god_admin
+from src.services.auth_service import decode_access_token, is_god_admin, user_for_token
 
 
 def _require_db() -> None:
@@ -39,11 +39,7 @@ def get_current_user(
         raise HTTPException(status_code=401, detail="Not authenticated.")
 
     token = authorization.split(" ", 1)[1].strip()
-    payload = decode_access_token(token)
-    if not payload or not payload.get("sub"):
-        raise HTTPException(status_code=401, detail="Invalid or expired session.")
-
-    user = get_user_by_id(db, str(payload["sub"]))
+    user = user_for_token(db, decode_access_token(token))
     if not user:
         raise HTTPException(status_code=401, detail="Invalid or expired session.")
 
@@ -54,10 +50,7 @@ def _user_from_bearer(authorization: str | None, db: Session) -> User | None:
     if not authorization or not authorization.lower().startswith("bearer "):
         return None
     token = authorization.split(" ", 1)[1].strip()
-    payload = decode_access_token(token)
-    if not payload or not payload.get("sub"):
-        return None
-    return get_user_by_id(db, str(payload["sub"]))
+    return user_for_token(db, decode_access_token(token))
 
 
 def get_admin_user(

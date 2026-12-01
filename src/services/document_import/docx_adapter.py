@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import itertools
 import re
+import warnings
 from dataclasses import dataclass, replace
 
 from docx import Document
@@ -203,6 +204,10 @@ def render_segments(segments: list[_Segment], *, allow_breaks: bool = True) -> s
     return re.sub(r" {2,}", " ", "".join(parts)).strip()
 
 
+# Figures in a paper fit well under this (e.g. 8000 x 5000); larger canvases are refused.
+MAX_IMAGE_PIXELS = 40_000_000
+
+
 def _normalize_image(content_type: str, partname_ext: str, blob: bytes) -> tuple[str, str, bytes] | None:
     """Return ``(extension, mime, bytes)`` usable by pdflatex/xelatex, or ``None`` when unsupported."""
     ext = _CONTENT_TYPE_EXT.get((content_type or "").lower()) or (partname_ext or "").lower().lstrip(".")
@@ -214,7 +219,15 @@ def _normalize_image(content_type: str, partname_ext: str, blob: bytes) -> tuple
         try:
             from PIL import Image
 
-            with Image.open(io.BytesIO(blob)) as image:
+            with warnings.catch_warnings():
+                # A small file can declare a huge canvas (a decompression bomb): refuse it rather
+                # than allocate gigabytes. Pillow warns above MAX_IMAGE_PIXELS and raises at 2x.
+                warnings.simplefilter("error", Image.DecompressionBombWarning)
+                image = Image.open(io.BytesIO(blob))
+                if image.width * image.height > MAX_IMAGE_PIXELS:
+                    image.close()
+                    return None
+            with image:
                 converted = image if image.mode in ("RGB", "RGBA", "L", "LA", "P") else image.convert("RGBA")
                 out = io.BytesIO()
                 converted.save(out, format="PNG")

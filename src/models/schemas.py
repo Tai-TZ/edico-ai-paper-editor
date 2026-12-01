@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from src.config import LLMProvider, normalize_llm_provider
+from src.services.model_allowlist import ClientModel
 
 ChatTask = Literal["style", "structure", "logic", "citation", "chat", "edit", "template"]
 LogicAuditMode = Literal["quick", "deep", "gate"]
@@ -25,7 +26,7 @@ class ChatRequest(BaseModel):
     selection: str = Field(default="", max_length=20000)
     task: ChatTask | None = None
     llm_provider: LLMProvider | None = None
-    llm_model: str | None = None
+    llm_model: ClientModel = None
     integrity_strictness: Literal["relaxed", "standard", "strict"] | None = None
     logic_audit_mode: LogicAuditMode | None = None
     logic_audit_scope: LogicAuditScope | None = None
@@ -166,7 +167,7 @@ class StyleEditRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=20000)
     section: str = ""
     llm_provider: LLMProvider | None = None
-    llm_model: str | None = None
+    llm_model: ClientModel = None
 
 
 class StyleEditResponse(BaseModel):
@@ -196,7 +197,7 @@ class RevisionsListResponse(BaseModel):
 
 class CitationVerifyRequest(BaseModel):
     session_id: str
-    bib_content: str = ""
+    bib_content: str = Field(default="", max_length=2_000_000)
 
 
 class CitationVerifyResponse(BaseModel):
@@ -353,16 +354,17 @@ class SyncTeXLookupResponse(BaseModel):
 
 class DefenseConversationTurn(BaseModel):
     role: Literal["user", "assistant"]
-    content: str
+    content: str = Field(max_length=20_000)
 
 
 class DefenseRequest(BaseModel):
     latex_content: str = Field(..., max_length=500_000)
-    conversation_history: list[DefenseConversationTurn] = Field(default_factory=list)
+    # Bounded: one metered turn must not carry an unbounded prompt.
+    conversation_history: list[DefenseConversationTurn] = Field(default_factory=list, max_length=60)
     mode: Literal["proactive"] = "proactive"
     paper_id: str | None = None
     llm_provider: LLMProvider | None = None
-    llm_model: str | None = None
+    llm_model: ClientModel = None
     locale: Literal["en", "vi"] = "vi"
     user_name: str | None = Field(default=None, max_length=128)
 
