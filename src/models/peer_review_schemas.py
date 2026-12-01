@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 from src.config import LLMProvider, normalize_llm_provider
+from src.services.model_allowlist import ClientModel
 
 ReviewCategory = Literal["major", "minor", "editorial", "question"]
 ReviewTone = Literal["courteous", "formal", "concise", "confident"]
@@ -30,7 +31,7 @@ class PeerReviewRequest(BaseModel):
     locale: Literal["vi", "en"] | None = None
     tone: ReviewTone | None = None
     llm_provider: LLMProvider | None = None
-    llm_model: str | None = None
+    llm_model: ClientModel = None
 
     @field_validator("comments", mode="before")
     @classmethod

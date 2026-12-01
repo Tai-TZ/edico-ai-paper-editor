@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
@@ -18,16 +19,17 @@ from src.models.auth_schemas import (
     ResetPasswordRequest,
     VerifySignupRequest,
 )
+from src.services.auth_limits import enforce_auth_limit
 from src.services.auth_service import (
     AUTH_ACCOUNT_DISABLED,
     authenticate_user,
     create_access_token,
     decode_access_token,
     find_or_create_google_user,
-    get_user_by_id,
     request_password_reset,
     request_signup_verification,
     reset_password_with_token,
+    user_for_token,
     user_to_dict,
     verify_signup_and_register,
 )
@@ -39,8 +41,10 @@ from src.services.google_oauth_service import (
     frontend_oauth_callback_url,
     frontend_oauth_error_url,
     google_oauth_configured,
+    valid_client_nonce,
 )
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 FORGOT_PASSWORD_MESSAGE = "If that email is registered, we sent a password reset link. The link expires in 30 minutes."
@@ -54,12 +58,13 @@ DB_BUSY_MESSAGE = "Database is busy. Please wait a moment and try again."
 LOGIN_TIMEOUT_SEC = 20.0
 
 
-def _authenticate_user_for_login(email: str, password: str) -> tuple[dict | None, str | None]:
+def _authenticate_user_for_login(email: str, password: str) -> tuple[dict | None, str | None, str | None]:
+    """The user (as a dict), the error, and the password hash the token's fingerprint is made from."""
     with get_db() as db:
         user, auth_error = authenticate_user(db, email, password)
         if user is None:
-            return None, auth_error
-        return user_to_dict(user), auth_error
+            return None, auth_error, None
+        return user_to_dict(user), auth_error, user.password_hash
 
 
 def _raise_db_busy(exc: OperationalError) -> None:
@@ -90,7 +95,8 @@ def _get_db_session():
 
 
 @router.post("/register/send-code", response_model=MessageResponse)
-def register_send_code(body: RegisterRequest, db: Session = Depends(_get_db_session)):
+def register_send_code(request: Request, body: RegisterRequest, db: Session = Depends(_get_db_session)):
+    enforce_auth_limit("signup_code", request, body.email)
     result = request_signup_verification(
         db,
         name=body.name,
@@ -109,12 +115,13 @@ def register_send_code(body: RegisterRequest, db: Session = Depends(_get_db_sess
 
 
 @router.post("/register/verify", response_model=AuthTokenResponse)
-def register_verify(body: VerifySignupRequest, db: Session = Depends(_get_db_session)):
+def register_verify(request: Request, body: VerifySignupRequest, db: Session = Depends(_get_db_session)):
+    enforce_auth_limit("signup_verify", request, body.email)
     user, error = verify_signup_and_register(db, email=body.email, code=body.code)
     if error or not user:
         raise HTTPException(status_code=400, detail=error or "Registration failed.")
 
-    token = create_access_token(user_id=str(user.id), email=user.email)
+    token = create_access_token(user_id=str(user.id), email=user.email, password_hash=user.password_hash)
     return AuthTokenResponse(
         access_token=token,
         user=AuthUserResponse(**user_to_dict(user)),
@@ -130,9 +137,10 @@ def register(body: RegisterRequest, db: Session = Depends(_get_db_session)):
 
 
 @router.post("/login", response_model=AuthTokenResponse)
-async def login(body: LoginRequest):
+async def login(request: Request, body: LoginRequest):
+    enforce_auth_limit("login", request, body.email)
     try:
-        user_dict, auth_error = await asyncio.wait_for(
+        user_dict, auth_error, password_hash = await asyncio.wait_for(
             asyncio.to_thread(_authenticate_user_for_login, body.email, body.password),
             timeout=LOGIN_TIMEOUT_SEC,
         )
@@ -151,6 +159,7 @@ async def login(body: LoginRequest):
     token = create_access_token(
         user_id=user_dict["id"],
         email=user_dict["email"],
+        password_hash=password_hash,
         remember=body.remember,
     )
     return AuthTokenResponse(
@@ -160,7 +169,8 @@ async def login(body: LoginRequest):
 
 
 @router.post("/forgot-password", response_model=MessageResponse)
-def forgot_password(body: ForgotPasswordRequest, db: Session = Depends(_get_db_session)):
+def forgot_password(request: Request, body: ForgotPasswordRequest, db: Session = Depends(_get_db_session)):
+    enforce_auth_limit("forgot_password", request, body.email)
     result = request_password_reset(db, body.email)
     if result.error:
         raise HTTPException(status_code=400, detail=result.error)
@@ -172,7 +182,8 @@ def forgot_password(body: ForgotPasswordRequest, db: Session = Depends(_get_db_s
 
 
 @router.post("/reset-password", response_model=MessageResponse)
-def reset_password(body: ResetPasswordRequest, db: Session = Depends(_get_db_session)):
+def reset_password(request: Request, body: ResetPasswordRequest, db: Session = Depends(_get_db_session)):
+    enforce_auth_limit("reset_password", request)
     error = reset_password_with_token(db, body.token, body.password)
     if error:
         raise HTTPException(status_code=400, detail=error)
@@ -193,7 +204,7 @@ def me(
         raise HTTPException(status_code=401, detail="Invalid or expired session.")
 
     try:
-        user = get_user_by_id(db, str(payload["sub"]))
+        user = user_for_token(db, payload)
     except OperationalError as exc:
         _raise_db_busy(exc)
     if not user:
@@ -203,7 +214,7 @@ def me(
 
 
 def _safe_return_to(value: str | None) -> str:
-    if not value or not value.startswith("/") or value.startswith("//"):
+    if not value or not value.startswith("/") or value.startswith("//") or "\\" in value:
         return "/projects"
     return value
 
@@ -212,6 +223,7 @@ def _safe_return_to(value: str | None) -> str:
 async def google_start(
     return_to: str = Query(default="/projects"),
     remember: bool = Query(default=False),
+    client_nonce: str = Query(default=""),
 ):
     _require_db()
     if not google_oauth_configured():
@@ -219,14 +231,21 @@ async def google_start(
             status_code=503,
             detail="Google sign-in is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.",
         )
+    if not valid_client_nonce(client_nonce):
+        raise HTTPException(status_code=400, detail="Start Google sign-in from the Edico sign-in page.")
     try:
         url = build_google_authorization_url(
             return_to=_safe_return_to(return_to),
             remember=remember,
+            client_nonce=client_nonce,
         )
     except GoogleOAuthError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     return RedirectResponse(url=url, status_code=302)
+
+
+def _oauth_error(code: str) -> RedirectResponse:
+    return RedirectResponse(url=frontend_oauth_error_url(code), status_code=302)
 
 
 @router.get("/google/callback")
@@ -237,35 +256,24 @@ async def google_callback(
     db: Session = Depends(_get_db_session),
 ):
     if error:
-        return RedirectResponse(
-            url=frontend_oauth_error_url("Google sign-in was cancelled."),
-            status_code=302,
-        )
+        return _oauth_error("cancelled")
     if not code or not state:
-        return RedirectResponse(
-            url=frontend_oauth_error_url("Google sign-in failed. Please try again."),
-            status_code=302,
-        )
+        return _oauth_error("failed")
 
     state_payload = decode_oauth_state(state)
     if not state_payload:
-        return RedirectResponse(
-            url=frontend_oauth_error_url("Sign-in session expired. Please try again."),
-            status_code=302,
-        )
+        return _oauth_error("expired")
 
     try:
         profile = await exchange_google_code(code)
-    except GoogleOAuthError as exc:
-        return RedirectResponse(url=frontend_oauth_error_url(str(exc)), status_code=302)
+    except GoogleOAuthError:
+        logger.warning("Google code exchange failed", exc_info=True)
+        return _oauth_error("exchange_failed")
 
     # An unverified address could belong to someone else, and sign-in links it to the Edico account
     # registered with that address: refuse it.
     if profile.get("email_verified") is not True:
-        return RedirectResponse(
-            url=frontend_oauth_error_url("Your Google account's e-mail address is not verified."),
-            status_code=302,
-        )
+        return _oauth_error("unverified_email")
 
     google_sub = str(profile.get("sub") or "")
     email = str(profile.get("email") or "")
@@ -280,28 +288,20 @@ async def google_callback(
         avatar_url=picture or None,
     )
     if auth_error or not user:
-        if auth_error == AUTH_ACCOUNT_DISABLED:
-            return RedirectResponse(
-                url=frontend_oauth_error_url(
-                    ACCOUNT_DISABLED_MESSAGE,
-                    code=AUTH_ACCOUNT_DISABLED,
-                ),
-                status_code=302,
-            )
-        return RedirectResponse(
-            url=frontend_oauth_error_url(auth_error or "Could not sign in with Google."),
-            status_code=302,
-        )
+        return _oauth_error(AUTH_ACCOUNT_DISABLED if auth_error == AUTH_ACCOUNT_DISABLED else "failed")
 
     token = create_access_token(
         user_id=str(user.id),
         email=user.email,
+        password_hash=user.password_hash,
         remember=state_payload["remember"],
     )
     return RedirectResponse(
         url=frontend_oauth_callback_url(
             access_token=token,
             return_to=state_payload["return_to"],
+            remember="1" if state_payload["remember"] else "0",
+            nonce=state_payload["client_nonce"],
         ),
         status_code=302,
     )

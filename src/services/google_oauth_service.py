@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import secrets
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
@@ -13,6 +14,15 @@ GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
 OAUTH_STATE_TTL_MINUTES = 10
+# The browser that starts a sign-in makes a random nonce and keeps it in its sessionStorage; it
+# travels in the state and comes back with the token, and the page only accepts a token carrying
+# its own nonce. A sign-in link made by someone else (to drop the victim into the attacker's
+# account) carries the wrong nonce.
+_CLIENT_NONCE_RE = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
+
+
+def valid_client_nonce(value: str) -> bool:
+    return bool(_CLIENT_NONCE_RE.match(value or ""))
 
 
 class GoogleOAuthError(Exception):
@@ -33,12 +43,13 @@ def google_redirect_uri() -> str:
     return f"{base}/api/v1/auth/google/callback"
 
 
-def create_oauth_state(*, return_to: str, remember: bool) -> str:
+def create_oauth_state(*, return_to: str, remember: bool, client_nonce: str) -> str:
     settings = get_settings()
     expire = datetime.now(UTC) + timedelta(minutes=OAUTH_STATE_TTL_MINUTES)
     payload = {
         "return_to": return_to,
         "remember": remember,
+        "client_nonce": client_nonce,
         "nonce": secrets.token_urlsafe(12),
         "exp": expire,
     }
@@ -54,18 +65,24 @@ def decode_oauth_state(state: str) -> dict | None:
     return_to = payload.get("return_to")
     if not isinstance(return_to, str) or not return_to.startswith("/") or return_to.startswith("//"):
         return None
+    if "\\" in return_to:
+        return None
+    client_nonce = payload.get("client_nonce")
+    if not isinstance(client_nonce, str) or not valid_client_nonce(client_nonce):
+        return None
     return {
         "return_to": return_to,
         "remember": bool(payload.get("remember")),
+        "client_nonce": client_nonce,
     }
 
 
-def build_google_authorization_url(*, return_to: str, remember: bool) -> str:
+def build_google_authorization_url(*, return_to: str, remember: bool, client_nonce: str) -> str:
     settings = get_settings()
     if not google_oauth_configured():
         raise GoogleOAuthError("Google sign-in is not configured.")
 
-    state = create_oauth_state(return_to=return_to, remember=remember)
+    state = create_oauth_state(return_to=return_to, remember=remember, client_nonce=client_nonce)
     params = {
         "client_id": settings.google_client_id.strip(),
         "redirect_uri": google_redirect_uri(),
@@ -117,14 +134,16 @@ async def exchange_google_code(code: str) -> dict:
         return user_res.json()
 
 
+def _frontend_callback_base() -> str:
+    return f"{get_settings().frontend_base_url.rstrip('/')}/auth/google/callback"
+
+
 def frontend_oauth_callback_url(**params: str) -> str:
-    settings = get_settings()
-    base = f"{settings.frontend_base_url.rstrip('/')}/auth/google/callback"
-    return f"{base}?{urlencode(params)}"
+    """Where a successful sign-in lands. The token goes in the fragment: browsers never send it to
+    a server, so it stays out of access logs, proxies and Referer headers."""
+    return f"{_frontend_callback_base()}#{urlencode(params)}"
 
 
-def frontend_oauth_error_url(message: str, *, code: str | None = None) -> str:
-    params: dict[str, str] = {"error": message}
-    if code:
-        params["error_code"] = code
-    return frontend_oauth_callback_url(**params)
+def frontend_oauth_error_url(code: str) -> str:
+    """A failed sign-in: only an error code, which the page turns into its own wording."""
+    return f"{_frontend_callback_base()}?{urlencode({'error_code': code})}"

@@ -104,6 +104,8 @@ type AuthPagesCopy = {
     couldNotComplete: string;
     cancelled: string;
     expired: string;
+    unverifiedEmail: string;
+    mismatch: string;
   };
 };
 
@@ -216,6 +218,10 @@ const EN: AuthPagesCopy = {
     couldNotComplete: "Could not complete Google sign-in.",
     cancelled: "Google sign-in was cancelled.",
     expired: "Sign-in session expired. Please try again.",
+    unverifiedEmail:
+      "Your Google account's e-mail address is not verified. Verify it with Google, then try again.",
+    mismatch:
+      "This sign-in was not started in this browser tab. Start it again from the sign-in page.",
   },
 };
 
@@ -328,6 +334,10 @@ const VI: AuthPagesCopy = {
     couldNotComplete: "Không thể hoàn tất đăng nhập Google. Vui lòng thử lại.",
     cancelled: "Đăng nhập Google đã bị hủy.",
     expired: "Phiên đăng nhập đã hết hạn. Vui lòng thử lại.",
+    unverifiedEmail:
+      "Địa chỉ email của tài khoản Google chưa được xác minh. Hãy xác minh với Google rồi thử lại.",
+    mismatch:
+      "Lượt đăng nhập này không bắt đầu từ tab trình duyệt này. Hãy đăng nhập lại từ trang đăng nhập.",
   },
 };
 
