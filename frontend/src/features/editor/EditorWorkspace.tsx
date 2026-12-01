@@ -17,6 +17,9 @@ import { PdfPreviewPanel } from "@/components/pdf-preview-panel";
 import { SuggestionPanel } from "@/components/suggestion-panel";
 import { useLocale } from "@/components/locale-context";
 import { CommentsPanel } from "@/components/editor/comments-panel";
+import { HistoryPanel } from "@/components/editor/history-panel";
+import { saveSnapshot, type SnapshotDetail } from "@/lib/api/snapshots-api";
+import { historyCopy } from "@/lib/history-i18n";
 import type { CommentThread } from "@/lib/api/comments-api";
 import { collabCopy } from "@/lib/collab-i18n";
 import type { EditorMark } from "@/lib/editor-marks";
@@ -59,7 +62,7 @@ import { MobileToolsSheet } from "./components/MobileToolsSheet";
 import { PendingEditsPanel } from "./components/PendingEditsPanel";
 import { StatusBar } from "./components/StatusBar";
 import { ToolsPanel } from "./components/ToolsPanel";
-import type { MobileTab } from "./types";
+import type { MobileTab, PendingEdit } from "./types";
 import { useEditorChat, type AcceptedEditState } from "./state/useEditorChat";
 import { useEditorPreflight } from "./state/useEditorPreflight";
 import { useEditorProject, type EditorProjectBootPayload } from "./state/useEditorProject";
@@ -846,6 +849,79 @@ export function EditorWorkspace() {
       onApplySuggestion={handleApplySuggestion}
     />
   ) : null;
+  /** The project's text files as they are now, active file included (for comparing versions). */
+  const { projectFiles } = project;
+  const currentProjectText = useCallback(
+    () => projectFiles.map((file) => ({ path: file.path, content: resolveFileContent(file.path) })),
+    [projectFiles, resolveFileContent],
+  );
+
+  /**
+   * Restore a version: every file whose text differs becomes a whole-file pending edit, reviewed
+   * and accepted like any other change. The text now is saved as a version first, so a restore can
+   * itself be undone. Files deleted since the version are reported, not recreated.
+   */
+  const handleRestoreVersion = useCallback(
+    async (version: SnapshotDetail, label: string) => {
+      const copy = historyCopy(locale);
+      if (!projectId) return;
+      const paths = new Set(projectFiles.map((file) => file.path));
+      const missing: string[] = [];
+      const edits: PendingEdit[] = [];
+      for (const file of version.files) {
+        if (!paths.has(file.path)) {
+          missing.push(file.path);
+          continue;
+        }
+        const current = resolveFileContent(file.path);
+        if (current === file.content) continue;
+        edits.push({
+          id: `restore-${version.id}-${file.path}`,
+          file: file.path,
+          section: copy.restoreSection,
+          applyMode: "document",
+          originalText: current,
+          replacementText: file.content,
+          description: copy.restoreDescription(label),
+          flags: [],
+          accepted: false,
+          sourceFingerprint: contentFingerprint(current),
+        });
+      }
+      const missingNote = missing.length ? copy.restoreMissing(missing.join(", ")) : undefined;
+      if (!edits.length) {
+        toast.info(copy.restoreNothing, { description: missingNote });
+        return;
+      }
+      try {
+        await saveSnapshot(projectId, copy.beforeRestore(label));
+      } catch {
+        // Not fatal: the restore is still reviewed edit by edit, and the next save checkpoints.
+        toast.warning(historyCopy(locale).failed);
+      }
+      proposeLocalEdits(edits);
+      if (!edits.some((edit) => edit.file === currentFile)) switchActiveFile(edits[0]!.file);
+      toast.success(copy.restoreQueued(edits.length), { description: missingNote });
+    },
+    [
+      locale,
+      projectId,
+      projectFiles,
+      resolveFileContent,
+      proposeLocalEdits,
+      currentFile,
+      switchActiveFile,
+    ],
+  );
+
+  const historyPanel = projectId ? (
+    <HistoryPanel
+      paperId={projectId}
+      currentFiles={currentProjectText}
+      onRestore={handleRestoreVersion}
+    />
+  ) : null;
+
   const commentsLabel = comments.openCount
     ? collabText.comments.tabCount(comments.openCount)
     : collabText.comments.tab;
@@ -1134,6 +1210,7 @@ export function EditorWorkspace() {
                     onClose={handleCloseTools}
                     {...toolsPanelBindings}
                     commentsPanel={commentsPanel}
+                    historyPanel={historyPanel}
                     commentsLabel={commentsLabel}
                   />
                 ) : (
@@ -1292,6 +1369,7 @@ export function EditorWorkspace() {
               onCancelLogicAudit={handleStopChat}
               {...toolsPanelBindings}
               commentsPanel={commentsPanel}
+              historyPanel={historyPanel}
               commentsLabel={commentsLabel}
             />
           )}

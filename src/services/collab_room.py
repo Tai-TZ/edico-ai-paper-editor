@@ -49,6 +49,7 @@ from starlette.websockets import WebSocketDisconnect, WebSocketState
 from src.db.engine import get_db
 from src.db.models import Paper, PaperYDoc, User
 from src.services.paper_access import RANK, Role, paper_access
+from src.services.snapshot_service import checkpoint_before_change
 
 logger = logging.getLogger(__name__)
 
@@ -154,6 +155,7 @@ def _write_back(paper_id: uuid.UUID, state: bytes, contents: dict[str, str]) -> 
         previous = {path: content for path, content in _text_files(metadata)}
         changed = previous != contents
         if changed:
+            checkpoint_before_change(db, paper)  # the text before this live-editing spell
             existing = {
                 item.get("path"): item
                 for item in (metadata.get("files") or [])

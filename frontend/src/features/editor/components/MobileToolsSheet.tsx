@@ -77,6 +77,7 @@ export function MobileToolsSheet({
   preflightHasPdf = false,
   commentsPanel = null,
   commentsLabel,
+  historyPanel = null,
 }: {
   onClose: () => void;
   latex: string;
@@ -137,6 +138,7 @@ export function MobileToolsSheet({
   /** Shared paper: the Comments tab. */
   commentsPanel?: ReactNode;
   commentsLabel?: string;
+  historyPanel?: ReactNode;
 }) {
   const { locale } = useLocale();
   const t = editorCopy(locale);
@@ -214,6 +216,7 @@ export function MobileToolsSheet({
           preflightHasPdf={preflightHasPdf}
           commentsPanel={commentsPanel}
           commentsLabel={commentsLabel}
+          historyPanel={historyPanel}
         />
       </div>
     </div>

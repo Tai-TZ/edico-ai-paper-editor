@@ -133,6 +133,11 @@ def apply_paper_update(
     content_change = latex is not None or bool(isinstance(metadata, dict) and metadata.get("files"))
     if content_change and expected_version is not None and expected_version != (paper.version or 0):
         raise PaperVersionConflictError(paper.version or 0)
+    if content_change:
+        # Keep the text as it was before this editing spell (document history).
+        from src.services.snapshot_service import checkpoint_before_change
+
+        checkpoint_before_change(db, paper)
 
     if name is not None:
         paper.title = name

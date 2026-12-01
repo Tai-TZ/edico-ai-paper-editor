@@ -273,6 +273,7 @@ class Paper(Base):
     )
     ydoc: Mapped[PaperYDoc | None] = relationship(back_populates="paper", passive_deletes=True)
     comments: Mapped[list[PaperComment]] = relationship(back_populates="paper", passive_deletes=True)
+    snapshots: Mapped[list[PaperSnapshot]] = relationship(back_populates="paper", passive_deletes=True)
     # Children are removed by the database (ON DELETE CASCADE / SET NULL in the migrations), so
     # deleting a paper never loads its sessions, citations or audit rows first.
     sections: Mapped[list[PaperSection]] = relationship(
@@ -630,4 +631,30 @@ class PaperComment(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
 
     paper: Mapped[Paper] = relationship(back_populates="comments")
+    author: Mapped[User | None] = relationship()
+
+
+class PaperSnapshot(Base):
+    """A saved version of a paper's text files (document history): named by someone, or taken
+    automatically before edits after a quiet spell."""
+
+    __tablename__ = "paper_snapshots"
+    __table_args__ = (
+        Index("paper_snapshots_paper_id_created_at_idx", "paper_id", "created_at"),
+        Index("paper_snapshots_author_id_idx", "author_id"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    paper_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("papers.id", ondelete="CASCADE"), nullable=False
+    )
+    author_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+    label: Mapped[str | None] = mapped_column(String(200))
+    kind: Mapped[str] = mapped_column(String(16), default="manual", nullable=False)
+    files: Mapped[list] = mapped_column(JsonType, nullable=False)
+    main_file: Mapped[str] = mapped_column(String(512), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    paper: Mapped[Paper] = relationship(back_populates="snapshots")
     author: Mapped[User | None] = relationship()
