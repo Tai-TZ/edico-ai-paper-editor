@@ -141,3 +141,27 @@ async def test_patch_profile_empty_strings_coerced(client, profile_db):
 async def test_profile_requires_auth(client, profile_db):
     res = await client.get("/api/v1/users/me/profile")
     assert res.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_profile_save_keeps_admin_limits(client, profile_db):
+    """Admin-set LLM limits share the profile JSON column: a user's own save must not erase them."""
+    from src.db.engine import get_db
+    from src.db.models import User
+
+    reg_body = await register_user_via_verification(
+        client, name="Limited", email="limited@university.edu", password="SecurePass1"
+    )
+    headers = {"Authorization": f"Bearer {reg_body['access_token']}"}
+    limits = {"llm_enabled": False}
+    with get_db() as db:
+        user = db.query(User).filter(User.email == "limited@university.edu").one()
+        user.profile_settings = {**(user.profile_settings or {}), "llm_limits": limits}
+
+    patch = await client.patch("/api/v1/users/me/profile", headers=headers, json={"ui_language": "vi"})
+    assert patch.status_code == 200
+
+    with get_db() as db:
+        user = db.query(User).filter(User.email == "limited@university.edu").one()
+        assert user.profile_settings["llm_limits"] == limits
+        assert user.profile_settings["ui_language"] == "vi"

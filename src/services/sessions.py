@@ -209,6 +209,18 @@ class SessionStoreProxy:
             return None
         return get_session_store().set_revision_action(session_id, revision_id, action)
 
+    # Both are saved on the paper (its citation table, the audit report in metadata), so a
+    # commenter or viewer running a check reads the result but does not overwrite the paper's.
+    def set_citation_registry(self, session_id: str, *args, **kwargs):
+        if not self._writes_allowed():
+            return None
+        return get_session_store().set_citation_registry(session_id, *args, **kwargs)
+
+    def set_logic_audit_report(self, session_id: str, *args, **kwargs):
+        if not self._writes_allowed():
+            return None
+        return get_session_store().set_logic_audit_report(session_id, *args, **kwargs)
+
 
 session_store = SessionStoreProxy()
 

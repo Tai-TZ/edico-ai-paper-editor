@@ -4,26 +4,30 @@ import re
 
 from src.services.latex_outline import find_latex_command_block as _find_latex_command_block
 
+# Gaps are bounded so a long crafted instruction cannot make the engine try every split.
 _RENAME_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"đổi\s+(?:đề\s+tài\s+)?từ\s+(.+?)\s+sang\s+(.+)", re.IGNORECASE),
-    re.compile(r"đổi\s+(.+?)\s+sang\s+(.+)", re.IGNORECASE),
-    re.compile(r"đổi\s+(.+?)\s+thành\s+(.+)", re.IGNORECASE),
-    re.compile(r"thay\s+(.+?)\s+bằng\s+(.+)", re.IGNORECASE),
-    re.compile(r"sửa\s+(.+?)\s+thành\s+(.+)", re.IGNORECASE),
-    re.compile(r"chỉnh\s+(.+?)\s+thành\s+(.+)", re.IGNORECASE),
-    re.compile(r"change\s+(.+?)\s+to\s+(.+)", re.IGNORECASE),
-    re.compile(r"replace\s+(.+?)\s+with\s+(.+)", re.IGNORECASE),
+    re.compile(
+        r"đổi\s{1,10}(?:đề\s{1,10}tài\s{1,10})?từ\s{1,10}([^\n]{1,300}?)\s{1,10}sang\s{1,10}([^\n]{1,2000})",
+        re.IGNORECASE,
+    ),
+    re.compile(r"đổi\s{1,10}([^\n]{1,300}?)\s{1,10}sang\s{1,10}([^\n]{1,2000})", re.IGNORECASE),
+    re.compile(r"đổi\s{1,10}([^\n]{1,300}?)\s{1,10}thành\s{1,10}([^\n]{1,2000})", re.IGNORECASE),
+    re.compile(r"thay\s{1,10}([^\n]{1,300}?)\s{1,10}bằng\s{1,10}([^\n]{1,2000})", re.IGNORECASE),
+    re.compile(r"sửa\s{1,10}([^\n]{1,300}?)\s{1,10}thành\s{1,10}([^\n]{1,2000})", re.IGNORECASE),
+    re.compile(r"chỉnh\s{1,10}([^\n]{1,300}?)\s{1,10}thành\s{1,10}([^\n]{1,2000})", re.IGNORECASE),
+    re.compile(r"change\s{1,10}([^\n]{1,300}?)\s{1,10}to\s{1,10}([^\n]{1,2000})", re.IGNORECASE),
+    re.compile(r"replace\s{1,10}([^\n]{1,300}?)\s{1,10}with\s{1,10}([^\n]{1,2000})", re.IGNORECASE),
 )
 
 # Quick Edit on a selection: "đổi thành X" = replace whole selection with X
 _SELECTION_REPLACE_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"^đổi\s+thành\s+(.+)$", re.IGNORECASE),
-    re.compile(r"^thay\s+bằng\s+(.+)$", re.IGNORECASE),
-    re.compile(r"^sửa\s+thành\s+(.+)$", re.IGNORECASE),
-    re.compile(r"^chỉnh\s+thành\s+(.+)$", re.IGNORECASE),
-    re.compile(r"^change\s+to\s+(.+)$", re.IGNORECASE),
-    re.compile(r"^replace\s+with\s+(.+)$", re.IGNORECASE),
-    re.compile(r"^set\s+to\s+(.+)$", re.IGNORECASE),
+    re.compile(r"^đổi\s{1,10}thành\s{1,10}([^\n]{1,2000})$", re.IGNORECASE),
+    re.compile(r"^thay\s{1,10}bằng\s{1,10}([^\n]{1,2000})$", re.IGNORECASE),
+    re.compile(r"^sửa\s{1,10}thành\s{1,10}([^\n]{1,2000})$", re.IGNORECASE),
+    re.compile(r"^chỉnh\s{1,10}thành\s{1,10}([^\n]{1,2000})$", re.IGNORECASE),
+    re.compile(r"^change\s{1,10}to\s{1,10}([^\n]{1,2000})$", re.IGNORECASE),
+    re.compile(r"^replace\s{1,10}with\s{1,10}([^\n]{1,2000})$", re.IGNORECASE),
+    re.compile(r"^set\s{1,10}to\s{1,10}([^\n]{1,2000})$", re.IGNORECASE),
 )
 
 

@@ -13,10 +13,13 @@ _STYLE_RE = re.compile(
     r"văn\s*phong|viết\s*lại|polish|tone|học\s*thuật|academic|paraphrase|chỉnh\s*lý|làm\s*mượt|rewrite",
     re.IGNORECASE,
 )
+# Bounded gaps: "\s+.+\s+" let the regex engine try every split of a long message (cubic for
+# "đổi … từ … sang"), which froze the worker on a crafted chat message. A rename instruction fits
+# in one line of a few hundred characters.
 _RENAME_EDIT_RE = re.compile(
-    r"đổi\s+.+\s+thành|đổi\s+.+\s+sang|đổi\s+.+\s+từ\s+.+\s+sang|"
-    r"thay\s+.+\s+bằng|sửa\s+.+\s+thành|chỉnh\s+.+\s+thành|"
-    r"replace\s+.+\s+with|change\s+.+\s+to",
+    r"đổi\s[^\n]{1,300}?\s(?:thành|sang)|thay\s[^\n]{1,300}?\sbằng|"
+    r"(?:sửa|chỉnh)\s[^\n]{1,300}?\sthành|"
+    r"replace\s[^\n]{1,300}?\swith|change\s[^\n]{1,300}?\sto",
     re.IGNORECASE,
 )
 _TITLE_EDIT_RE = re.compile(

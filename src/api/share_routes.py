@@ -81,6 +81,9 @@ async def revoke_paper_share_link(
         raise HTTPException(status_code=404, detail="Paper not found.") from e
 
 
+PUBLIC_SHARE_KEYS = ("files", "mainFile", "compiler", "assets")
+
+
 @router.get("/share/{token}", response_model=PaperSharePublicResponse)
 async def read_shared_paper(
     token: str,
@@ -94,7 +97,9 @@ async def read_shared_paper(
         id=str(paper.id),
         name=paper.title,
         latex=paper.raw_latex,
-        metadata=metadata,
+        # Only what a reader needs to view and compile the paper: never chats, the share token,
+        # audit reports or anything else kept in metadata.
+        metadata={k: metadata[k] for k in PUBLIC_SHARE_KEYS if k in metadata},
         updated_at=paper.updated_at,
     )
 

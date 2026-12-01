@@ -61,7 +61,7 @@ def _to_summary(paper: Paper, role: Role = "owner", owner_name: str = "") -> Pap
     )
 
 
-def _visible_metadata(metadata: dict, role: Role, user_id: uuid.UUID) -> dict:
+def visible_metadata(metadata: dict, role: Role, user_id: uuid.UUID) -> dict:
     """The metadata this user sees: their own chat threads; the share token only for the owner."""
     visible = {k: v for k, v in metadata.items() if k != CHATS_BY_USER_KEY}
     if role != "owner":
@@ -77,7 +77,7 @@ def _to_response(db: Session, paper: Paper, role: Role, user_id: uuid.UUID) -> P
         id=str(paper.id),
         name=paper.title,
         latex=paper.raw_latex,
-        metadata=_visible_metadata(paper.metadata_ or {}, role, user_id),
+        metadata=visible_metadata(paper.metadata_ or {}, role, user_id),
         created_at=paper.created_at,
         updated_at=paper.updated_at,
         role=role,
