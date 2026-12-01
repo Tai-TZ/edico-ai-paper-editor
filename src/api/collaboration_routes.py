@@ -20,7 +20,7 @@ from src.models.collaboration_schemas import (
     RoleChangeRequest,
 )
 from src.services import collaboration_service as collab
-from src.services.auth_service import decode_access_token, get_user_by_id
+from src.services.auth_service import decode_access_token, user_for_token
 from src.services.collab_room import (
     CLOSE_FORBIDDEN,
     CLOSE_NOT_FOUND,
@@ -150,9 +150,9 @@ def _collab_bearer(subprotocols: list[str] | None) -> str | None:
     return None
 
 
-def _live_role(user_sub: str, paper_id: uuid.UUID) -> tuple[uuid.UUID, Role] | None:
+def _live_role(token_payload: dict, paper_id: uuid.UUID) -> tuple[uuid.UUID, Role] | None:
     with get_db() as db:
-        user = get_user_by_id(db, user_sub)
+        user = user_for_token(db, token_payload)
         if user is None or not user.is_active:
             return None
         access = paper_access(db, user.id, paper_id, light=True)
@@ -177,7 +177,7 @@ async def collab_websocket(websocket: WebSocket, paper_id: str):
     except ValueError:
         await websocket.close(code=CLOSE_NOT_FOUND)
         return
-    found = await asyncio.to_thread(_live_role, sub, pid)
+    found = await asyncio.to_thread(_live_role, payload, pid)
     if found is None:
         await websocket.close(code=CLOSE_NOT_FOUND)
         return

@@ -158,7 +158,7 @@ def jwt_secret(monkeypatch):
 
 def test_client_key_uses_verified_user_id(jwt_secret):
     user_id = str(uuid.uuid4())
-    token = create_access_token(user_id=user_id, email="u@test.local")
+    token = create_access_token(user_id=user_id, email="u@test.local", password_hash=None)
     key = routes._compile_client_key(_request({"Authorization": f"Bearer {token}", "X-Forwarded-For": "1.2.3.4"}))
     assert key == f"user:{user_id}"
 

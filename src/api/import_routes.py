@@ -23,6 +23,8 @@ from src.services.document_import import (
 
 logger = logging.getLogger(__name__)
 
+IMPORT_TIMEOUT_SEC = 90.0
+
 router = APIRouter(prefix="/import", tags=["import"])
 
 _READ_CHUNK_BYTES = 1024 * 1024
@@ -57,9 +59,19 @@ async def import_document(
     try:
         format_from_filename(filename)
         data = await _read_upload(file, MAX_IMPORT_BYTES)
-        project = await asyncio.to_thread(convert_document, data, filename)
+        # Bounded: a hostile file must not hold the request (and the user's retry) for minutes.
+        project = await asyncio.wait_for(asyncio.to_thread(convert_document, data, filename), IMPORT_TIMEOUT_SEC)
     except DocumentImportError as error:
         raise _http_error(error) from error
+    except TimeoutError as exc:
+        logger.warning("Document import timed out for %r", filename)
+        raise HTTPException(
+            status_code=504,
+            detail={
+                "code": "conversion_timeout",
+                "message": "The document took too long to convert. Try a smaller file or split it.",
+            },
+        ) from exc
     except Exception as exc:
         logger.exception("Document import failed for %r", filename)
         raise HTTPException(

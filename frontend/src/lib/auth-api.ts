@@ -14,8 +14,12 @@ export type AuthUser = {
   is_god_admin?: boolean;
 };
 
-export function getGoogleOAuthStartPath(returnTo = "/projects", remember = false): string {
-  const params = new URLSearchParams({ return_to: returnTo });
+export function getGoogleOAuthStartPath(
+  returnTo = "/projects",
+  remember = false,
+  clientNonce = "",
+): string {
+  const params = new URLSearchParams({ return_to: returnTo, client_nonce: clientNonce });
   if (remember) params.set("remember", "true");
   return `${API_BASE}/auth/google/start?${params.toString()}`;
 }

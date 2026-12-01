@@ -5,7 +5,7 @@ import uuid
 from fastapi import Header, HTTPException
 
 from src.db.engine import db_is_ready, get_db, is_db_enabled
-from src.services.auth_service import decode_access_token, get_user_by_id
+from src.services.auth_service import decode_access_token, user_for_token
 from src.services.paper_access import PaperAccessError, Role, bind_actor, require_paper
 
 
@@ -29,7 +29,7 @@ def get_agent_user_id(authorization: str | None = Header(default=None)) -> uuid.
     if not payload or not payload.get("sub"):
         raise HTTPException(status_code=401, detail="Invalid or expired session.")
     with get_db() as db:
-        user = get_user_by_id(db, str(payload["sub"]))
+        user = user_for_token(db, payload)
         if not user:
             raise HTTPException(status_code=401, detail="Invalid or expired session.")
         return user.id

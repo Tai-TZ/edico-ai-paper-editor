@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { invalidateFetchKey } from "@/lib/api/fetch-dedupe";
-import { refreshSession, signOut } from "@/lib/auth-store";
+import { getAccessToken, loginUser, refreshSession, signOut } from "@/lib/auth-store";
 
 class MemoryStorage implements Storage {
   private data = new Map<string, string>();
@@ -99,5 +99,35 @@ describe("auth session storage", () => {
     expect(session.length).toBe(0);
     expect(local.getItem("edico-locale")).toBe("vi");
     expect(local.getItem("edico-theme")).toBe("dark");
+  });
+
+  it("ends a session without 'remember me' when the browser closes", async () => {
+    // A cookie jar that keeps only session cookies' names, like a browser run.
+    let jar = "";
+    vi.stubGlobal("document", {
+      get cookie() {
+        return jar;
+      },
+      set cookie(value: string) {
+        const [pair] = value.split(";");
+        jar = value.includes("max-age=0") ? "" : pair!;
+      },
+    });
+    local.clear();
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(
+        jsonResponse(200, { access_token: "token-short", token_type: "bearer", user: USER }),
+      ),
+    );
+    await loginUser("ada@example.com", "SecurePass1", false);
+    expect(getAccessToken()).toBe("token-short");
+    jar = ""; // the browser closed: session cookies are gone, localStorage is not
+    expect(getAccessToken()).toBeNull();
+    expect(local.getItem("edico-access-token")).toBeNull();
+
+    // "Remember me" survives a browser restart.
+    await loginUser("ada@example.com", "SecurePass1", true);
+    jar = "";
+    expect(getAccessToken()).toBe("token-short");
   });
 });

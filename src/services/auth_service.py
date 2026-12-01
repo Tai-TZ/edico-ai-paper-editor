@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import re
 import secrets
 from dataclasses import dataclass
@@ -8,14 +9,13 @@ from datetime import UTC, datetime, timedelta
 
 import bcrypt
 import jwt
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from src.config import Settings, get_settings
 from src.db.models import PasswordResetToken, SignupVerification, User, UserRole
 from src.services.email_service import send_password_reset_email, send_signup_verification_email
 from src.services.profile_service import apply_google_avatar_if_empty
-
-EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 
 
 @dataclass(frozen=True)
@@ -37,7 +37,16 @@ def normalize_email(email: str) -> str:
 
 
 def validate_email(email: str) -> bool:
-    return bool(email and EMAIL_RE.match(email))
+    r"""``local@domain.tld``: no spaces, exactly one "@", a dot inside the domain. Checked without a
+    regex: the old ``[^\s@]+@[^\s@]+\.[^\s@]+`` let two quantifiers claim the same characters, so a
+    long crafted address took quadratic time on the unauthenticated sign-up routes."""
+    if not email or len(email) > 320 or any(ch.isspace() for ch in email):
+        return False
+    local, at, domain = email.partition("@")
+    if not at or not local or "@" in domain:
+        return False
+    head, dot, tail = domain.rpartition(".")
+    return bool(dot and head and tail)
 
 
 def validate_password_strength(password: str) -> str | None:
@@ -65,11 +74,17 @@ def verify_password(plain: str, hashed: str | None) -> bool:
         return False
 
 
-def create_access_token(*, user_id: str, email: str, remember: bool = False) -> str:
+def credential_fingerprint(password_hash: str | None) -> str:
+    """A short value that changes whenever the password does. Tokens carry it (``pv``), so setting
+    a new password (a reset after a leak) ends every session issued before it."""
+    return hashlib.sha256(b"edico-pv:" + (password_hash or "").encode("utf-8")).hexdigest()[:16]
+
+
+def create_access_token(*, user_id: str, email: str, password_hash: str | None, remember: bool = False) -> str:
     settings = get_settings()
     hours = settings.auth_token_remember_days * 24 if remember else settings.auth_token_expire_hours
     expire = datetime.now(UTC) + timedelta(hours=hours)
-    payload = {"sub": user_id, "email": email, "exp": expire}
+    payload = {"sub": user_id, "email": email, "pv": credential_fingerprint(password_hash), "exp": expire}
     return jwt.encode(payload, settings.auth_secret_key, algorithm="HS256")
 
 
@@ -308,12 +323,23 @@ def verify_signup_and_register(
     if not record:
         return None, "Verification code is invalid or has expired."
 
-    if record.attempt_count >= settings.auth_signup_max_attempts:
+    # Count the attempt before comparing, in one conditional UPDATE: parallel guesses each take a
+    # slot, so the cap holds (read-then-increment let them all read a count under the cap).
+    claimed = db.execute(
+        update(SignupVerification)
+        .where(
+            SignupVerification.id == record.id,
+            SignupVerification.attempt_count < settings.auth_signup_max_attempts,
+        )
+        .values(attempt_count=SignupVerification.attempt_count + 1)
+    ).rowcount
+    # Committed now: a wrong code makes the route answer 400, which rolls the request's session
+    # back, and the attempt would never be counted.
+    db.commit()
+    if not claimed:
         return None, "Too many failed attempts. Request a new code."
 
-    if record.code_hash != _hash_verification_code(cleaned):
-        record.attempt_count += 1
-        db.flush()
+    if not hmac.compare_digest(record.code_hash, _hash_verification_code(cleaned)):
         return None, "Verification code is incorrect."
 
     existing = db.query(User).filter(User.email == normalized).first()
@@ -399,6 +425,17 @@ def reset_password_with_token(db: Session, token: str, new_password: str) -> str
     record.used_at = now
     db.flush()
     return None
+
+
+def user_for_token(db: Session, payload: dict | None) -> User | None:
+    """The active user a verified token belongs to, or None when the token was issued before their
+    password last changed (or carries no credential fingerprint at all)."""
+    if not payload or not payload.get("sub"):
+        return None
+    user = get_user_by_id(db, str(payload["sub"]))
+    if user is None or payload.get("pv") != credential_fingerprint(user.password_hash):
+        return None
+    return user
 
 
 def get_user_by_id(db: Session, user_id: str) -> User | None:

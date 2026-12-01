@@ -69,6 +69,7 @@ from src.services.llm_errors import friendly_llm_error
 from src.services.paper_access import Role
 from src.services.parser.latex import extract_bib_content, extract_cite_keys, parse_bib_entries, parse_bib_records
 from src.services.quota_policy import QuotaExceededError, enforce_llm_quota_for_paper
+from src.services.rate_window import RateLimitedError, SlidingWindow
 from src.services.research.reference_gate import retracted_dois
 from src.services.sessions import session_store
 
@@ -443,12 +444,27 @@ async def edit_style(
         raise HTTPException(status_code=500, detail=friendly_llm_error(e)) from e
 
 
+# Per-user limits on the citation routes that call registries on the user's behalf (they share the
+# server's free OpenAlex / CrossRef budget with everyone).
+MAX_VERIFY_ENTRIES = 400
+_CITATION_VERIFY_LIMIT = SlidingWindow(limit=6, window_sec=60.0)
+_CITATION_LOOKUP_LIMIT = SlidingWindow(limit=30, window_sec=60.0)
+
+
+def _limit_outbound(window: SlidingWindow, user_id: uuid.UUID | None) -> None:
+    try:
+        window.check(str(user_id) if user_id else "anonymous")
+    except RateLimitedError as exc:
+        raise HTTPException(status_code=429, detail="Too many requests. Wait a minute and try again.") from exc
+
+
 @router.post("/citations/verify", response_model=CitationVerifyResponse)
 async def verify_session_citations(
     request: CitationVerifyRequest,
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
     assert_paper_session_access(request.session_id, user_id, minimum="commenter")
+    _limit_outbound(_CITATION_VERIFY_LIMIT, user_id)
     session = session_store.get_or_create(request.session_id)
     latex = session.latex_content
     bib = extract_bib_content(latex, request.bib_content)
@@ -464,6 +480,8 @@ async def verify_session_citations(
             results=[],
             summary="No citations found in manuscript.",
         )
+    # Each entry may cost up to four registry calls (arXiv, CrossRef, S2, OpenAlex).
+    entries = entries[:MAX_VERIFY_ENTRIES]
 
     settings = get_settings()
     results = await verify_citations(
@@ -522,6 +540,7 @@ async def lookup_citation(
 
     Only CrossRef, DataCite and the arXiv API are contacted; the identifier is validated first.
     """
+    _limit_outbound(_CITATION_LOOKUP_LIMIT, _user_id)
     result = await lookup_reference(request.identifier, mailto=get_settings().openalex_mailto)
     if not result.found:
         return CitationLookupResponse(

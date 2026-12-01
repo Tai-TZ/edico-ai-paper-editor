@@ -46,6 +46,27 @@ def test_secret_crypto_roundtrip():
     assert key_hint(plain).startswith("sk-o")
 
 
+def test_dedicated_secrets_key_keeps_old_secrets_readable(monkeypatch):
+    from src.config import get_settings
+
+    monkeypatch.setenv("SECRETS_ENCRYPTION_KEY", "")
+    get_settings.cache_clear()
+    legacy = encrypt_secret("sk-saved-before")
+    monkeypatch.setenv("SECRETS_ENCRYPTION_KEY", "a-dedicated-key-for-stored-secrets-000000")
+    get_settings.cache_clear()
+    try:
+        assert decrypt_secret(legacy) == "sk-saved-before"  # saved under the JWT-derived key
+        fresh = encrypt_secret("sk-saved-after")
+        assert decrypt_secret(fresh) == "sk-saved-after"
+        # New secrets no longer depend on the JWT secret alone.
+        monkeypatch.setenv("SECRETS_ENCRYPTION_KEY", "")
+        get_settings.cache_clear()
+        with pytest.raises(ValueError):
+            decrypt_secret(fresh)
+    finally:
+        get_settings.cache_clear()
+
+
 def test_is_provider_key_error_detects_auth_and_quota():
     assert is_provider_key_error("Error 401: Invalid API key")
     assert is_provider_key_error("402 Payment Required — insufficient balance")

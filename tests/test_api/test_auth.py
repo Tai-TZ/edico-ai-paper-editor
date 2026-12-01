@@ -312,6 +312,58 @@ def test_find_or_create_google_user_links_existing_email(auth_db):
 
 
 @pytest.mark.asyncio
+async def test_password_reset_ends_earlier_sessions(client, auth_db):
+    """A token issued before the password changed stops working once it does."""
+    from src.db.engine import get_db
+    from src.db.models import User
+    from src.services.auth_service import hash_password
+
+    reg = await register_user_via_verification(
+        client, name="Reset Me", email="resetme@university.edu", password="SecurePass1"
+    )
+    headers = {"Authorization": f"Bearer {reg['access_token']}"}
+    assert (await client.get("/api/v1/auth/me", headers=headers)).status_code == 200
+    with get_db() as db:
+        user = db.query(User).filter(User.email == "resetme@university.edu").one()
+        user.password_hash = hash_password("AnotherPass2")
+    assert (await client.get("/api/v1/auth/me", headers=headers)).status_code == 401
+    fresh = await client.post(
+        "/api/v1/auth/login", json={"email": "resetme@university.edu", "password": "AnotherPass2"}
+    )
+    new_headers = {"Authorization": f"Bearer {fresh.json()['access_token']}"}
+    assert (await client.get("/api/v1/auth/me", headers=new_headers)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_password_guessing_is_rate_limited(client, auth_db):
+    await register_user_via_verification(client, name="Guess", email="guess@university.edu", password="SecurePass1")
+    codes = []
+    for _ in range(12):
+        res = await client.post("/api/v1/auth/login", json={"email": "guess@university.edu", "password": "wrong-pass"})
+        codes.append(res.status_code)
+    assert codes[:10] == [401] * 10 and codes[10:] == [429, 429]
+
+
+@pytest.mark.asyncio
+async def test_signup_code_attempts_are_capped(client, auth_db):
+    sent = await client.post(
+        "/api/v1/auth/register/send-code",
+        json={"name": "Cap", "email": "cap@university.edu", "password": "SecurePass1"},
+    )
+    code = sent.json()["dev_verification_code"]
+    wrong = "000000" if code != "000000" else "111111"
+    for _ in range(5):
+        res = await client.post("/api/v1/auth/register/verify", json={"email": "cap@university.edu", "code": wrong})
+        assert res.status_code == 400
+    # The cap is spent: even the right code is refused now.
+    res = await client.post("/api/v1/auth/register/verify", json={"email": "cap@university.edu", "code": code})
+    assert res.status_code == 400 and "Too many" in res.json()["detail"]
+
+
+NONCE = "n" * 24
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("verified", [False, None])
 async def test_google_sign_in_refuses_unverified_email(client, auth_db, monkeypatch, verified):
     """An unverified Google address must not sign in to (or link with) the account that owns it."""
@@ -324,8 +376,65 @@ async def test_google_sign_in_refuses_unverified_email(client, auth_db, monkeypa
         return profile
 
     monkeypatch.setattr(auth_routes, "exchange_google_code", fake_exchange)
-    monkeypatch.setattr(auth_routes, "decode_oauth_state", lambda _s: {"remember": False, "return_to": "/"})
+    monkeypatch.setattr(
+        auth_routes,
+        "decode_oauth_state",
+        lambda _s: {"remember": False, "return_to": "/", "client_nonce": NONCE},
+    )
     res = await client.get("/api/v1/auth/google/callback?code=c&state=s", follow_redirects=False)
     assert res.status_code == 302
-    assert "access_token" not in res.headers["location"]
-    assert "error" in res.headers["location"]
+    location = res.headers["location"]
+    assert "access_token" not in location and location.endswith("?error_code=unverified_email")
+
+
+@pytest.mark.asyncio
+async def test_google_sign_in_returns_the_token_in_the_fragment_with_the_nonce(client, auth_db, monkeypatch):
+    from urllib.parse import parse_qs, urlsplit
+
+    from src.api import auth_routes
+
+    async def fake_exchange(_code: str) -> dict:
+        return {"sub": "g-2", "email": "gina@university.edu", "email_verified": True, "name": "Gina"}
+
+    monkeypatch.setattr(auth_routes, "exchange_google_code", fake_exchange)
+    monkeypatch.setattr(
+        auth_routes,
+        "decode_oauth_state",
+        lambda _s: {"remember": True, "return_to": "/projects", "client_nonce": NONCE},
+    )
+    res = await client.get("/api/v1/auth/google/callback?code=c&state=s", follow_redirects=False)
+    parts = urlsplit(res.headers["location"])
+    assert parts.query == ""  # nothing in the query string, which servers and proxies log
+    fragment = parse_qs(parts.fragment)
+    assert fragment["nonce"] == [NONCE] and fragment["remember"] == ["1"] and fragment["access_token"]
+
+
+def test_oauth_state_needs_the_browser_nonce(monkeypatch):
+    from src.services import google_oauth_service as g
+
+    monkeypatch.setenv("AUTH_SECRET_KEY", "test-secret-key-for-jwt-signing-32chars")
+    from src.config import get_settings
+
+    get_settings.cache_clear()
+    try:
+        state = g.create_oauth_state(return_to="/projects", remember=False, client_nonce=NONCE)
+        assert g.decode_oauth_state(state)["client_nonce"] == NONCE
+        bad = g.create_oauth_state(return_to="/projects", remember=False, client_nonce="short")
+        assert g.decode_oauth_state(bad) is None
+        backslash = g.create_oauth_state(return_to="/\\evil.com", remember=False, client_nonce=NONCE)
+        assert g.decode_oauth_state(backslash) is None
+    finally:
+        get_settings.cache_clear()
+
+
+def test_email_check_is_fast_and_unchanged_for_normal_addresses():
+    import time
+
+    from src.services.auth_service import validate_email
+
+    assert validate_email("ada@uni.edu") and validate_email("a.b+c@sub.uni.edu.vn")
+    for bad in ("", "ada", "ada@uni", "@uni.edu", "ada@@uni.edu", "a da@uni.edu", "ada@uni.", "ada@.edu"):
+        assert not validate_email(bad), bad
+    start = time.perf_counter()
+    validate_email("!@!." + "!." * 100_000)
+    assert time.perf_counter() - start < 0.5
