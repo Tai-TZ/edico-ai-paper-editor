@@ -119,6 +119,11 @@ const BIB_SPECIAL: Record<string, string> = {
   "}": "",
 };
 
+/** A value kept verbatim (URL, page range): only what could end the field or start a command goes. */
+function verbatimBibValue(value: string): string {
+  return value.replace(/[{}\\]/g, "").trim();
+}
+
 function escapeBibValue(value: string): string {
   return value
     .replace(/[\\&%$#_~^{}]/g, (ch) => BIB_SPECIAL[ch]!)
@@ -193,10 +198,13 @@ function risToBibtex(record: [string, string][]): ImportedEntry | null {
     ["year", year],
     ["volume", escapeBibValue(first("VL"))],
     ["number", escapeBibValue(first("IS"))],
-    ["pages", start && end ? `${start}--${end}` : escapeBibValue(start)],
+    [
+      "pages",
+      start && end ? `${verbatimBibValue(start)}--${verbatimBibValue(end)}` : escapeBibValue(start),
+    ],
     ["publisher", escapeBibValue(first("PB"))],
     ["doi", doi],
-    ["url", doi ? "" : first("UR")],
+    ["url", doi ? "" : verbatimBibValue(first("UR"))],
   ];
   const key = makeKey(authors[0] ?? "", year, title);
   const body = fields

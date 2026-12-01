@@ -87,6 +87,15 @@ describe("parsing", () => {
     );
   });
 
+  it("keeps a crafted URL or page range from closing the field", () => {
+    const [entry] = parseRis(
+      "TY  - JOUR\nTI  - T\nSP  - 1}\nEP  - 2\nUR  - http://x.org/a}, note = {\\input{y}\nER  - ",
+    );
+    expect(entry!.bibtex).toContain("pages = {1--2}");
+    expect(entry!.bibtex).toContain("url = {http://x.org/a, note = inputy}");
+    expect(entry!.bibtex).not.toContain("\\input");
+  });
+
   it("collects DOIs and arXiv IDs from lines and links, once each", () => {
     expect(
       parseIdentifiers(
