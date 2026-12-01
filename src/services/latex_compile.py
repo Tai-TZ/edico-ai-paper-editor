@@ -184,17 +184,29 @@ def _decode_asset_payload(content_base64: str) -> bytes:
     return base64.b64decode(payload)
 
 
+# Files that tools in the compile chain read as configuration (latexmk runs its rc files as Perl;
+# kpathsea and biber read .cnf / biber.conf from the working directory). Never written from assets.
+_CONFIG_ASSET_NAMES = frozenset({"latexmkrc", "biber.conf", "texmf.cnf", "mktex.cnf"})
+
+
 def _safe_asset_path(name: str) -> Path | None:
     normalized = name.replace("\\", "/").lstrip("/")
     # ":" covers Windows drive letters (C:/x) and NTFS alternate streams (a.png:x), which
     # pathlib would resolve outside the workspace.
-    if not normalized or ".." in normalized.split("/") or ":" in normalized:
+    if not normalized or ":" in normalized:
+        return None
+    parts = normalized.split("/")
+    # Hidden files and folders (.latexmkrc, .git/...) are never part of a paper; ".." escapes.
+    if any(part.startswith(".") for part in parts):
+        return None
+    base = parts[-1].lower()
+    if base in _CONFIG_ASSET_NAMES or base.endswith(".cnf"):
         return None
     return Path(normalized)
 
 
 def _extract_document_class(latex: str) -> str | None:
-    match = re.search(r"\\documentclass\s*(?:\[[^\]]*\])?\s*\{([^}]+)\}", latex)
+    match = re.search(r"\\documentclass\s*(?:\[[^\]]{0,2000}\]\s*)?\{([^}]{1,500})\}", latex)
     if not match:
         return None
     cls_name = match.group(1).strip()
@@ -236,7 +248,7 @@ def _resolve_document_class(latex: str, work_dir: Path) -> tuple[str, list[str]]
     fallback = _DOCUMENTCLASS_FALLBACKS.get(cls_name) or _DOCUMENTCLASS_FALLBACKS.get(cls_name.lower())
     if fallback:
         substituted = re.sub(
-            r"\\documentclass\s*(?:\[[^\]]*\])?\s*\{[^}]+\}",
+            r"\\documentclass\s*(?:\[[^\]]{0,2000}\]\s*)?\{[^}]{1,500}\}",
             lambda _match: fallback,
             latex,
             count=1,
@@ -666,10 +678,10 @@ _DROPPABLE_PACKAGES = {
 def _resolve_algorithm_package_conflict(latex: str) -> tuple[str, list[str]]:
     """algorithm2e and algorithms/algorithm packages cannot be loaded together."""
     warnings: list[str] = []
-    has_algo2e = bool(re.search(r"\\usepackage(?:\[[^\]]*\])?\{algorithm2e\}", latex))
-    has_algorithms = bool(re.search(r"\\usepackage(?:\[[^\]]*\])?\{[^}]*\balgorithms?\b", latex))
+    has_algo2e = bool(re.search(r"\\usepackage(?:\[[^\]]{0,2000}\])?\{algorithm2e\}", latex))
+    has_algorithms = bool(re.search(r"\\usepackage(?:\[[^\]]{0,2000}\])?\{[^}]{0,2000}\balgorithms?\b", latex))
     if has_algo2e and has_algorithms:
-        latex = re.sub(r"\\usepackage(?:\[[^\]]*\])?\{algorithm2e\}\s*\n?", "", latex)
+        latex = re.sub(r"\\usepackage(?:\[[^\]]{0,2000}\])?\{algorithm2e\}\s*\n?", "", latex)
         warnings.append("Removed `algorithm2e` (conflicts with `algorithm` / `algorithms`).")
     return latex, warnings
 
@@ -721,7 +733,7 @@ def _strip_droppable_packages(latex: str, extra: set[str] | None = None) -> str:
         return r"\usepackage{" + ",".join(kept) + "}"
 
     return re.sub(
-        r"\\usepackage(?:\[[^\]]*\])?\{([^}]+)\}",
+        r"\\usepackage(?:\[[^\]]{0,2000}\])?\{([^}]{1,2000})\}",
         _replace,
         latex,
     )
@@ -790,7 +802,7 @@ def _prepare_latex_source(latex: str, work_dir: Path, asset_names: set[str]) -> 
     )
     prepared = _strip_droppable_packages(prepared)
 
-    figure_paths = re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", prepared)
+    figure_paths = re.findall(r"\\includegraphics(?:\[[^\]]{0,2000}\])?\{([^}]{1,2000})\}", prepared)
     missing_figures = [path for path in figure_paths if not _figure_available(path, work_dir)]
     if missing_figures and "\\usepackage{graphicx}" in prepared:
         prepared = prepared.replace(
@@ -894,6 +906,9 @@ def _run_latexmk(
         return -1, ""
     cmd = [
         latexmk,
+        # Never read latexmkrc files: they are Perl, and one in the workspace (an uploaded asset or a
+        # file TeX wrote) would run outside the TeX sandbox.
+        "-norc",
         *_latexmk_compiler_flag(compiler),
         f"-interaction={_LATEX_INTERACTION}",
     ]
@@ -1117,7 +1132,7 @@ def _force_apply_known_fallbacks(latex: str) -> tuple[str, list[str]]:
     applied: list[str] = []
     for cls_name, fallback_decl in _DOCUMENTCLASS_FALLBACKS.items():
         pattern = re.compile(
-            r"\\documentclass\s*(?:\[[^\]]*\])?\s*\{" + re.escape(cls_name) + r"\}",
+            r"\\documentclass\s*(?:\[[^\]]{0,2000}\]\s*)?\{" + re.escape(cls_name) + r"\}",
             re.IGNORECASE,
         )
         if pattern.search(latex):

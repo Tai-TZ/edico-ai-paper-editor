@@ -58,3 +58,23 @@ def test_preview_edit_scope_for_title():
     )
     assert "title" in detail.lower() or "Tiêu đề" in detail
     assert "Toàn bộ main.tex" not in detail
+
+
+def test_rename_detection_stays_fast_on_crafted_messages():
+    """A message of repeated "đổi từ " made the old `đổi\\s+.+\\s+từ\\s+.+\\s+sang` cubic (seconds per KB)."""
+    import time
+
+    from src.services.direct_edit import _RENAME_PATTERNS
+    from src.services.edit_planner import infer_edit_plan_rules  # noqa: F401  (imports the planner regex)
+    from src.services.intent_rules import _RENAME_EDIT_RE
+
+    hostile = ["đổi từ " * 1500, "change" + " " * 10000 + "x", "đổi " + "a " * 5000]
+    start = time.perf_counter()
+    for text in hostile:
+        _RENAME_EDIT_RE.search(text)
+        for pattern in _RENAME_PATTERNS:
+            pattern.search(text)
+    assert time.perf_counter() - start < 1.0
+    # Ordinary instructions still match.
+    assert _RENAME_EDIT_RE.search("đổi tiêu đề từ A sang B")
+    assert _RENAME_EDIT_RE.search("change the title to Something")

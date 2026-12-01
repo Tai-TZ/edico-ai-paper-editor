@@ -30,6 +30,7 @@ import { formatLogicAuditProgress } from "@/lib/logic-audit";
 import type { EditorSelectionContext, SelectionAnchor } from "@/lib/editor-selection-anchor";
 import { isImageAssetFile, type LatexCompiler } from "@/lib/project-store";
 import { useLatestRef } from "@/lib/use-latest-ref";
+import { isOtherEditableTarget } from "@/lib/editable-target";
 import type { LatexCodeEditorHandle } from "@/components/latex-code-editor";
 import { Route } from "@/routes/editor";
 import { persistChatThreads } from "./lib/editor-thread-storage";
@@ -56,16 +57,6 @@ import { useEditorProject, type EditorProjectBootPayload } from "./state/useEdit
 import { useEditorProviders } from "./state/useEditorProviders";
 import { useEditorTools, type EditorToolsChatBridge } from "./state/useEditorTools";
 import { useLatexWorkspace } from "./state/useLatexWorkspace";
-
-/**
- * Ctrl+Z / Ctrl+Y typed into another field (chat, rename, search…) belong to that field;
- * only the LaTeX editor's own textarea maps them to project undo/redo.
- */
-function isOtherEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.closest(".latex-input")) return false;
-  return target.isContentEditable || target.matches("input, textarea, select");
-}
 
 type LeaveLocation = { pathname: string; search: unknown };
 

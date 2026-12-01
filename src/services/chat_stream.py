@@ -1433,8 +1433,10 @@ async def stream_chat(
         yield _sse("trace", trace)
         done_payload["run_id"] = tracker.run_id
         done_payload["total_ms"] = trace.get("total_ms")
-        yield _sse("done", done_payload)
-
+        # Internal: never sent to the client.
+        provider_tokens = done_payload.pop("_provider_tokens", None)
+        # Recorded before "done": a client that disconnects once it sees "done" ends the stream at
+        # that yield, and usage written after it would be lost (and the quota never charged).
         if request.session_id:
             from src.services.usage_tracking import record_ai_usage
 
@@ -1442,7 +1444,6 @@ async def stream_chat(
                 part for part in (request.message, request.selection, request.latex_content[:4000]) if part
             )
             output_text = done_payload.get("response") or ""
-            provider_tokens = done_payload.pop("_provider_tokens", None)
             record_ai_usage(
                 paper_id=request.session_id,
                 task_type=task,
@@ -1453,6 +1454,8 @@ async def stream_chat(
                 llm_model=model or "",
                 revision_id=done_payload.get("revision_id") or None,
             )
+
+        yield _sse("done", done_payload)
 
         await tracker.complete(
             success=True,

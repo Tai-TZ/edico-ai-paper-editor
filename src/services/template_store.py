@@ -74,6 +74,10 @@ def _ensure_dirs() -> None:
 
 
 def _template_dir(template_id: str) -> Path:
+    # Ids come from URLs (GET /templates/{id}/preview): only a slug names a folder under the root,
+    # so "..", "%2e%2e" or "a/b" can never reach other files.
+    if not _SLUG_RE.match(template_id):
+        return _TEMPLATES_ROOT / "__invalid__"
     return _TEMPLATES_ROOT / template_id
 
 

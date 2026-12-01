@@ -78,6 +78,12 @@ def _validate_orcid(value: str | None) -> str | None:
     return cleaned
 
 
+def _merged_settings(raw: dict | None, settings: dict) -> dict:
+    """The profile keys over the stored JSON. Keys the profile does not own (admin-set ``llm_limits``,
+    the ``is_god_admin`` flag) live in the same column and must survive a profile save."""
+    return {**(raw if isinstance(raw, dict) else {}), **settings}
+
+
 def apply_google_avatar_if_empty(user: User, avatar_url: str | None) -> None:
     """Set profile avatar from Google SSO when the user has none yet."""
     if not avatar_url or not avatar_url.strip():
@@ -87,7 +93,7 @@ def apply_google_avatar_if_empty(user: User, avatar_url: str | None) -> None:
     if settings.get("avatar_url"):
         return
     settings["avatar_url"] = url
-    user.profile_settings = settings
+    user.profile_settings = _merged_settings(user.profile_settings, settings)
 
 
 def user_to_profile(user: User) -> ResearcherProfileResponse:
@@ -167,7 +173,7 @@ def update_user_profile(db: Session, user: User, patch: ResearcherProfileUpdate)
         if key in settings:
             settings[key] = value
 
-    user.profile_settings = settings
+    user.profile_settings = _merged_settings(user.profile_settings, settings)
     user.last_active_at = datetime.now(UTC)
     db.flush()
     return user_to_profile(user)

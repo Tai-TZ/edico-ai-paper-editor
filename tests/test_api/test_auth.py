@@ -309,3 +309,23 @@ def test_find_or_create_google_user_links_existing_email(auth_db):
         assert linked.id == existing.id
         assert linked.google_sub == "google-sub-456"
         assert linked.profile_settings.get("avatar_url") == "https://lh3.googleusercontent.com/a/link-photo"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("verified", [False, None])
+async def test_google_sign_in_refuses_unverified_email(client, auth_db, monkeypatch, verified):
+    """An unverified Google address must not sign in to (or link with) the account that owns it."""
+    from src.api import auth_routes
+
+    async def fake_exchange(_code: str) -> dict:
+        profile = {"sub": "g-1", "email": "victim@university.edu", "name": "X"}
+        if verified is not None:
+            profile["email_verified"] = verified
+        return profile
+
+    monkeypatch.setattr(auth_routes, "exchange_google_code", fake_exchange)
+    monkeypatch.setattr(auth_routes, "decode_oauth_state", lambda _s: {"remember": False, "return_to": "/"})
+    res = await client.get("/api/v1/auth/google/callback?code=c&state=s", follow_redirects=False)
+    assert res.status_code == 302
+    assert "access_token" not in res.headers["location"]
+    assert "error" in res.headers["location"]

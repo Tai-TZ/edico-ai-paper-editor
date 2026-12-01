@@ -259,6 +259,14 @@ async def google_callback(
     except GoogleOAuthError as exc:
         return RedirectResponse(url=frontend_oauth_error_url(str(exc)), status_code=302)
 
+    # An unverified address could belong to someone else, and sign-in links it to the Edico account
+    # registered with that address: refuse it.
+    if profile.get("email_verified") is not True:
+        return RedirectResponse(
+            url=frontend_oauth_error_url("Your Google account's e-mail address is not verified."),
+            status_code=302,
+        )
+
     google_sub = str(profile.get("sub") or "")
     email = str(profile.get("email") or "")
     name = str(profile.get("name") or profile.get("given_name") or "")

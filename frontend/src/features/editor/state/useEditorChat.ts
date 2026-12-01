@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isOtherEditableTarget } from "@/lib/editable-target";
 import { flushSync } from "react-dom";
 import type { ChatMessage } from "@/components/chat-overlay";
 import { editorCopy } from "@/lib/editor-i18n";
@@ -1496,6 +1497,9 @@ export function useEditorChat(options: UseEditorChatOptions) {
   useEffect(() => {
     if (!pendingSuggestion) return;
     const onKey = (e: KeyboardEvent) => {
+      // Keys typed in the chat box, a comment or a dialog belong there: Cmd+Enter that sends a
+      // message must not also accept the diff (that would apply AI text the user never reviewed).
+      if (e.defaultPrevented || isOtherEditableTarget(e.target)) return;
       if (e.key === "Escape") {
         e.preventDefault();
         handleRejectSuggestion();

@@ -204,7 +204,9 @@ class Settings(BaseSettings):
     def billing_demo_checkout_enabled(self) -> bool:
         if self.billing_demo_checkout is not None:
             return self.billing_demo_checkout
-        return self.app_env != "production"
+        # Unset: only on a machine that says it is for development or tests. A deployment with any
+        # other (or a misspelt) APP_ENV must not hand out free upgrades.
+        return self.app_env in ("development", "test")
 
     # Observability — GCP project for Cloud Logging trace links (falls back to GOOGLE_CLOUD_PROJECT)
     gcp_project_id: str = ""

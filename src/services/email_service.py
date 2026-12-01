@@ -3,6 +3,7 @@ from __future__ import annotations
 import html
 import logging
 import smtplib
+import ssl
 from dataclasses import dataclass
 from email.message import EmailMessage
 
@@ -46,7 +47,7 @@ def _smtp_auth_error_message(exc: OSError) -> str:
             "https://myaccount.google.com/apppasswords, update SMTP_PASSWORD in .env, "
             "then restart uvicorn if the error persists."
         )
-    return f"Could not send email: {exc}"
+    return "Could not send email. Try again later."
 
 
 def _dispatch_smtp(*, subject: str, to_email: str, plain_body: str, html_body: str) -> EmailDeliveryResult:
@@ -67,15 +68,18 @@ def _dispatch_smtp(*, subject: str, to_email: str, plain_body: str, html_body: s
         user = settings.smtp_user.strip()
         password = settings.smtp_password.replace(" ", "")
 
+        # Verify the server certificate: without a context smtplib does not, and the login and
+        # every verification code would be readable by anyone on the path.
+        tls = ssl.create_default_context()
         if settings.smtp_use_ssl:
-            with smtplib.SMTP_SSL(host, port, timeout=15) as server:
+            with smtplib.SMTP_SSL(host, port, timeout=15, context=tls) as server:
                 if user and password:
                     server.login(user, password)
                 server.send_message(msg)
         else:
             with smtplib.SMTP(host, port, timeout=15) as server:
                 if settings.smtp_use_tls:
-                    server.starttls()
+                    server.starttls(context=tls)
                 if user and password:
                     server.login(user, password)
                 server.send_message(msg)
