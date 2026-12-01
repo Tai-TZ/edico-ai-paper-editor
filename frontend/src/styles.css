@@ -6391,6 +6391,49 @@ html[lang="vi"] .hero-headline {
   color: var(--primary);
 }
 
+.editor-shell .project-file-tree-activity {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 400;
+}
+
+.editor-shell .project-file-tree-peers {
+  display: inline-flex;
+  align-items: center;
+}
+
+.editor-shell .project-file-tree-peer {
+  height: 0.5rem;
+  width: 0.5rem;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 1.5px var(--sidebar);
+}
+
+.editor-shell .project-file-tree-peer + .project-file-tree-peer {
+  margin-left: -0.15rem;
+}
+
+.editor-shell .project-file-tree-peer-more {
+  margin-left: 0.15rem;
+  font-size: 0.6rem;
+  color: var(--muted-foreground);
+}
+
+.editor-shell .project-file-tree-comments {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  font-size: 0.65rem;
+  font-variant-numeric: tabular-nums;
+  color: #b45309;
+}
+
+.dark .editor-shell .project-file-tree-comments {
+  color: #f59e0b;
+}
+
 .editor-shell .project-file-tree.is-compact .project-file-tree-row {
   font-size: 0.82rem;
   padding-top: 0.38rem;

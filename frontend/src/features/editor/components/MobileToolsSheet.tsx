@@ -1,4 +1,5 @@
 import { X } from "lucide-react";
+import type { ReactNode } from "react";
 import type { ProjectAsset, ProjectFile } from "@/lib/project-store";
 import { useLocale } from "@/components/locale-context";
 import { editorCopy } from "@/lib/editor-i18n";
@@ -74,6 +75,8 @@ export function MobileToolsSheet({
   canJumpToPreflightFinding,
   preflightPageCount = null,
   preflightHasPdf = false,
+  commentsPanel = null,
+  commentsLabel,
 }: {
   onClose: () => void;
   latex: string;
@@ -131,6 +134,9 @@ export function MobileToolsSheet({
   canJumpToPreflightFinding: (finding: PreflightFinding) => boolean;
   preflightPageCount?: number | null;
   preflightHasPdf?: boolean;
+  /** Shared paper: the Comments tab. */
+  commentsPanel?: ReactNode;
+  commentsLabel?: string;
 }) {
   const { locale } = useLocale();
   const t = editorCopy(locale);
@@ -206,6 +212,8 @@ export function MobileToolsSheet({
           canJumpToPreflightFinding={canJumpToPreflightFinding}
           preflightPageCount={preflightPageCount}
           preflightHasPdf={preflightHasPdf}
+          commentsPanel={commentsPanel}
+          commentsLabel={commentsLabel}
         />
       </div>
     </div>

@@ -73,6 +73,8 @@ export function useComments({
     }
   }, [paperId, enabled]);
 
+  // Load on open, and again whenever the room connects: changes made while disconnected were not
+  // announced.
   useEffect(() => {
     if (!enabled) {
       setThreads([]);
@@ -81,11 +83,6 @@ export function useComments({
       return;
     }
     void load();
-  }, [enabled, load]);
-
-  // Back live after a disconnect: changes made meanwhile were not announced, fetch again.
-  useEffect(() => {
-    if (enabled && live) void load();
   }, [enabled, live, load]);
 
   // Someone changed a comment: fetch again (coalesced, several may change at once).

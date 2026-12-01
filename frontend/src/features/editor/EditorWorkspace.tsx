@@ -19,6 +19,8 @@ import { useLocale } from "@/components/locale-context";
 import { CommentsPanel } from "@/components/editor/comments-panel";
 import { collabCopy } from "@/lib/collab-i18n";
 import type { EditorMark } from "@/lib/editor-marks";
+import { buildFileActivity } from "@/lib/collab/file-activity";
+import { CollabPresence } from "@/components/editor/collab-presence";
 import { useComments } from "./state/useComments";
 import { updatePaper } from "@/lib/api/papers-api";
 import { commonCopy } from "@/lib/common-i18n";
@@ -557,9 +559,22 @@ export function EditorWorkspace() {
     const { start, end, text } = selectionPick.context;
     setCommentDraft({ file: project.activeFile, start, end, quote: text });
     setToolsTab("comments");
-    setToolsOpen(true);
+    // The tools panel is a column on desktop and a full-screen sheet on phones.
+    if (window.matchMedia("(max-width: 767px)").matches) setMobileToolsOpen(true);
+    else setToolsOpen(true);
     setSelectionPick(null);
   }, [selectionPick, project.activeFile, setCommentDraft, setToolsOpen, setToolsTab]);
+  const canCommentSelection = project.paperShared && comments.canComment;
+  /** A viewer or commenter on a shared paper: read-only text, no edits offered. */
+  const readOnlyRole =
+    project.paperRole === "commenter" || project.paperRole === "viewer" ? project.paperRole : null;
+
+  /** Who has each file open and its open threads, for the file tree. */
+  const fileActivity = useMemo(
+    () =>
+      project.paperShared ? buildFileActivity(project.collabPeers, comments.threads) : undefined,
+    [project.paperShared, project.collabPeers, comments.threads],
+  );
 
   const { activeFile: currentFile, latex: currentLatex, switchActiveFile } = project;
   const handleJumpToComment = useCallback(
@@ -789,6 +804,7 @@ export function EditorWorkspace() {
             onUpload={() => project.fileInputRef.current?.click()}
             onExport={() => setExportOpen(true)}
             exportEnabled={Boolean(latexWs.pdfData)}
+            presence={<CollabPresence status={project.collabStatus} peers={project.collabPeers} />}
           />
           <MobileTabBar tab={mobileTab} onChange={setMobileTab} />
 
@@ -845,6 +861,7 @@ export function EditorWorkspace() {
               onUploadZip={handleUploadZipClick}
               onUploadAsset={handleUploadAssetClick}
               isDirty={project.isDirty}
+              activity={fileActivity}
               chatThreads={chatThreads}
               activeChatId={activeChatId}
               onNewChat={handleNewChat}
@@ -869,19 +886,13 @@ export function EditorWorkspace() {
                   onAddSelectionToChat={handleAddSelectionToChat}
                   onQuickEditSelection={handleQuickEditSelection}
                   onCiteSelection={project.canEdit ? handleCiteSelection : undefined}
-                  onCommentSelection={
-                    project.paperShared && comments.canComment ? handleCommentSelection : undefined
-                  }
+                  onCommentSelection={canCommentSelection ? handleCommentSelection : undefined}
                   commentLabel={collabText.comments.toolbar}
                   commentTitle={collabText.comments.toolbarTitle}
                   editorMarks={editorMarks}
                   collabStatus={project.collabStatus}
                   collabPeers={project.collabPeers}
-                  readOnlyRole={
-                    project.paperRole === "commenter" || project.paperRole === "viewer"
-                      ? project.paperRole
-                      : null
-                  }
+                  readOnlyRole={readOnlyRole}
                   onDismissSelectionToolbar={handleDismissSelectionToolbar}
                   onQuickEditRequest={openQuickEditFromPick}
                   chatOpen={chatOpen}
@@ -950,6 +961,7 @@ export function EditorWorkspace() {
                 onUploadFolder={() => project.folderInputRef.current?.click()}
                 onUploadZip={() => project.zipInputRef.current?.click()}
                 isDirty={project.isDirty}
+                activity={fileActivity}
                 chatThreads={chatThreads}
                 activeChatId={activeChatId}
                 onNewChat={handleNewChat}
@@ -985,18 +997,32 @@ export function EditorWorkspace() {
                       highlightLine={latexWs.highlightLine}
                       synctexHighlight={latexWs.synctexHighlight}
                       inlineSuggestion={inlineSuggestion}
+                      marks={editorMarks}
                     />
-                    {selectionPick && (
+                    {readOnlyRole ? (
+                      <p
+                        className="absolute right-3 top-2 z-10 rounded-full border border-border bg-card/95 px-2.5 py-1 text-[11px] text-muted-foreground shadow-sm"
+                        role="status"
+                      >
+                        {t.collab.readOnly[readOnlyRole]}
+                      </p>
+                    ) : null}
+                    {selectionPick && (!readOnlyRole || canCommentSelection) && (
                       <EditorSelectionToolbar
                         context={selectionPick.context}
                         anchor={selectionPick.anchor}
                         copy={t.selectionToolbar}
-                        onAskSelection={handleAddSelectionToChat}
-                        onEditSelection={handleQuickEditSelection}
+                        onAskSelection={readOnlyRole ? undefined : handleAddSelectionToChat}
+                        onEditSelection={readOnlyRole ? undefined : handleQuickEditSelection}
+                        onCommentSelection={
+                          canCommentSelection ? handleCommentSelection : undefined
+                        }
+                        commentLabel={collabText.comments.toolbar}
+                        commentTitle={collabText.comments.toolbarTitle}
                         onDismiss={() => setSelectionPick(null)}
                       />
                     )}
-                    {pendingEdits?.length ? (
+                    {readOnlyRole ? null : pendingEdits?.length ? (
                       <PendingEditsPanel
                         pendingEdits={pendingEdits}
                         activeEditId={activeEditId}
@@ -1060,6 +1086,8 @@ export function EditorWorkspace() {
               logicAuditSectionProgress={auditSectionProgress}
               onCancelLogicAudit={handleStopChat}
               {...toolsPanelBindings}
+              commentsPanel={commentsPanel}
+              commentsLabel={commentsLabel}
             />
           )}
 

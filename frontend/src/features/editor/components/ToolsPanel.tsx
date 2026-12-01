@@ -1,4 +1,12 @@
-import { memo, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  memo,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { HelpCircle, X } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useLocale } from "@/components/locale-context";
@@ -169,6 +177,15 @@ export const ToolsPanel = memo(function ToolsPanel({
   const [citationSummary, setCitationSummary] = useState(citationSummaryProp);
   const [citationLoading, setCitationLoading] = useState(false);
 
+  // A tab opened from elsewhere (e.g. Comment on a selection) may sit past the visible edge of
+  // the scrolling tab bar, as it does on phones: bring it into view.
+  const tabNavRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    tabNavRef.current
+      ?.querySelector<HTMLElement>(".tools-tab-btn.is-active")
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [tab]);
+
   useEffect(() => {
     setCitationResults(citationResultsProp);
     setCitationSummary(citationSummaryProp);
@@ -229,7 +246,10 @@ export const ToolsPanel = memo(function ToolsPanel({
   return (
     <section className="tools-panel flex h-full min-h-0 flex-col bg-secondary/20">
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border/60 bg-card/80 px-3 backdrop-blur-sm min-w-0">
-        <nav className="tools-tab-nav flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+        <nav
+          ref={tabNavRef}
+          className="tools-tab-nav flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
+        >
           {(
             [
               { id: "info" as const, label: t.tools.projectInfo },
@@ -252,8 +272,10 @@ export const ToolsPanel = memo(function ToolsPanel({
           ).map((item) => (
             <button
               key={item.id}
+              type="button"
               onClick={() => setTab(item.id)}
               className={`tools-tab-btn ${tab === item.id ? "is-active" : ""}`}
+              aria-pressed={tab === item.id}
             >
               {item.label}
             </button>
