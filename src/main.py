@@ -21,6 +21,7 @@ from src.api.research_routes import router as research_router
 from src.api.review_routes import router as review_router
 from src.api.routes import router
 from src.api.share_routes import router as share_router
+from src.api.snapshot_routes import router as snapshot_router
 from src.api.template_routes import router as template_router
 from src.config import get_settings, validate_production_settings
 from src.cors_config import build_cors_middleware_kwargs
@@ -106,6 +107,7 @@ app.include_router(admin_router, prefix="/api/v1")
 app.include_router(share_router, prefix="/api/v1")
 app.include_router(collaboration_router, prefix="/api/v1")
 app.include_router(comment_router, prefix="/api/v1")
+app.include_router(snapshot_router, prefix="/api/v1")
 app.include_router(defense_router, prefix="/api/v1")
 app.include_router(review_router, prefix="/api/v1")
 app.include_router(template_router, prefix="/api/v1")

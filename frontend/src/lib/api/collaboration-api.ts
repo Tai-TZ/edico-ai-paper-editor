@@ -57,6 +57,11 @@ export const COLLAB_ERROR_CODES = [
   "suggestion_too_long",
   "suggestion_unchanged",
   "not_a_suggestion",
+  // Document history
+  "snapshot_not_found",
+  "snapshot_too_large",
+  "too_many_snapshots",
+  "label_too_long",
 ] as const;
 
 export type CollabErrorCode = (typeof COLLAB_ERROR_CODES)[number];

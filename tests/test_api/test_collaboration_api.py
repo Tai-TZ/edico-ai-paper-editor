@@ -399,3 +399,70 @@ async def test_session_routes_respect_metadata_rules(client, team):
     # The public share snapshot carries only what a reader needs.
     public = (await client.get(f"/api/v1/share/{status['token']}")).json()
     assert set(public["metadata"]) <= {"files", "mainFile", "compiler", "assets"}
+
+
+# --- document history ------------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("role", ROLES)
+async def test_matrix_document_history(client, team, role):
+    paper_id, people = team
+    url = f"/api/v1/papers/{paper_id}/snapshots"
+    owner = people["owner"][1]
+    first = await client.post(url, headers=owner, json={"label": "Submitted"})
+    assert first.status_code == 201, first.text
+    sid = first.json()["id"]
+    headers = people[role][1]
+
+    listed = await client.get(url, headers=headers)
+    assert listed.status_code == _expect({"owner", "editor", "commenter", "viewer"}, role)
+    read = await client.get(f"{url}/{sid}", headers=headers)
+    assert read.status_code == _expect({"owner", "editor", "commenter", "viewer"}, role)
+    if read.status_code == 200:
+        assert read.json()["files"][0]["content"] == "\\documentclass{article}"
+        assert listed.json()["can_save"] == (role in ("owner", "editor"))
+    saved = await client.post(url, headers=headers, json={"label": "Mine"})
+    assert saved.status_code == {"owner": 201, "editor": 201}.get(role, _expect(set(), role))
+    renamed = await client.patch(f"{url}/{sid}", headers=headers, json={"label": "Camera-ready"})
+    assert renamed.status_code == _expect({"owner", "editor"}, role)
+    deleted = await client.delete(f"{url}/{sid}", headers=headers)
+    assert deleted.status_code == {"owner": 204}.get(role, _expect(set(), role))
+
+
+@pytest.mark.asyncio
+async def test_history_checkpoints_before_edits_and_keeps_versions_private(client, team, monkeypatch):
+    from datetime import timedelta
+
+    from src.services import snapshot_service
+
+    paper_id, people = team
+    url = f"/api/v1/papers/{paper_id}"
+    owner = people["owner"][1]
+    # The first content save keeps the text as it was before it.
+    res = await client.patch(url, headers=owner, json={"latex": "VERSION 2"})
+    assert res.status_code == 200
+    versions = (await client.get(f"{url}/snapshots", headers=owner)).json()["snapshots"]
+    assert [v["kind"] for v in versions] == ["auto"]
+    auto = (await client.get(f"{url}/snapshots/{versions[0]['id']}", headers=owner)).json()
+    assert auto["files"][0]["content"] == "\\documentclass{article}"
+    # A second save within the interval takes no new checkpoint.
+    await client.patch(url, headers=owner, json={"latex": "VERSION 3"})
+    assert len((await client.get(f"{url}/snapshots", headers=owner)).json()["snapshots"]) == 1
+    # After a quiet spell it does; old automatic ones are pruned, named ones kept.
+    monkeypatch.setattr(snapshot_service, "AUTO_INTERVAL", timedelta(0))
+    monkeypatch.setattr(snapshot_service, "MAX_AUTO", 2)
+    for n in range(4, 8):
+        await client.patch(url, headers=owner, json={"latex": f"VERSION {n}"})
+    kinds = [v["kind"] for v in (await client.get(f"{url}/snapshots", headers=owner)).json()["snapshots"]]
+    assert kinds.count("auto") == 2
+    # Naming an automatic version keeps it.
+    newest = (await client.get(f"{url}/snapshots", headers=owner)).json()["snapshots"][0]
+    named = await client.patch(f"{url}/snapshots/{newest['id']}", headers=owner, json={"label": "Keep"})
+    assert named.json()["kind"] == "manual"
+    # A version id from another paper is not found through this one.
+    other = await _paper(client, people["outsider"][1])
+    crossed = await client.get(f"/api/v1/papers/{other}/snapshots/{newest['id']}", headers=people["outsider"][1])
+    assert crossed.status_code == 404
+    too_long = await client.post(f"{url}/snapshots", headers=owner, json={"label": "x" * 201})
+    assert too_long.status_code == 422

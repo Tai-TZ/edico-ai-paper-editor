@@ -77,6 +77,7 @@ export const ToolsPanel = memo(function ToolsPanel({
   researchSnapshot = null,
   onResearchSnapshotChange,
   commentsPanel = null,
+  historyPanel = null,
   commentsLabel,
   projectFiles = [],
   projectAssets = [],
@@ -137,6 +138,8 @@ export const ToolsPanel = memo(function ToolsPanel({
   onResearchSnapshotChange?: (snapshot: ResearchSnapshot) => void;
   /** Tools → Comments (shared papers only). */
   commentsPanel?: ReactNode;
+  /** Document history (saved versions), shown above the AI revision log on Versions. */
+  historyPanel?: ReactNode;
   commentsLabel?: string;
   projectFiles?: ProjectFile[];
   projectAssets?: ProjectAsset[];
@@ -506,6 +509,7 @@ export const ToolsPanel = memo(function ToolsPanel({
           <div className="tools-section">{commentsPanel}</div>
         ) : (
           <div className="tools-section">
+            {historyPanel ? <div className="mb-6">{historyPanel}</div> : null}
             <div className="flex items-center gap-2">
               <h2 className="tools-section-title mb-0">{t.tools.aiRevisionHistory}</h2>
               <button

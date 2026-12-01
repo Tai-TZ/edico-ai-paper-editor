@@ -154,6 +154,7 @@ model User {
   providerKeysUpdated PlatformProviderKey[] @relation("ProviderKeyUpdater")
   collaborations      PaperCollaborator[]
   paperComments       PaperComment[]
+  paperSnapshots      PaperSnapshot[]
 
   @@map("users")
 }
@@ -231,6 +232,7 @@ model Paper {
   invites          PaperInvite[]
   ydoc             PaperYDoc?
   comments         PaperComment[]
+  snapshots        PaperSnapshot[]
 
   @@index([userId])
   @@map("papers")
@@ -496,4 +498,26 @@ model PaperComment {
   @@index([parentId])
   @@index([authorId])
   @@map("paper_comments")
+}
+
+/// A saved version of a shared or private paper's text files (document history). `kind` is
+/// "manual" (named by someone) or "auto" (taken while people edit; older ones are pruned).
+model PaperSnapshot {
+  id        String   @id @default(uuid()) @db.Uuid
+  paperId   String   @map("paper_id") @db.Uuid
+  authorId  String?  @map("author_id") @db.Uuid
+  label     String?  @db.VarChar(200)
+  kind      String   @default("manual") @db.VarChar(16)
+  /// [{path, content}] for every text file at the time.
+  files     Json
+  mainFile  String   @map("main_file") @db.VarChar(512)
+  sizeBytes Int      @map("size_bytes")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  paper  Paper @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([paperId, createdAt])
+  @@index([authorId])
+  @@map("paper_snapshots")
 }
