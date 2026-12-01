@@ -18,6 +18,7 @@ class Comment(BaseModel):
     anchor_end: str | None = None
     quote: str = ""
     body: str
+    suggestion: str | None = None
     resolved: bool = False
     author: CommentAuthor | None = None
     created_at: str | None = None
@@ -37,14 +38,17 @@ class CommentsResponse(BaseModel):
 
 
 class CommentCreate(BaseModel):
-    body: str = Field(min_length=1, max_length=5000)
+    # May be empty when the comment is a suggestion (the suggested text says it all).
+    body: str = Field(default="", max_length=5000)
     file: str | None = Field(default=None, max_length=512)
     anchor_start: str | None = Field(default=None, max_length=512)
     anchor_end: str | None = Field(default=None, max_length=512)
     quote: str = Field(default="", max_length=2000)
     parent_id: str | None = None
+    suggestion: str | None = Field(default=None, max_length=20000)
 
 
 class CommentUpdate(BaseModel):
-    body: str | None = Field(default=None, min_length=1, max_length=5000)
+    body: str | None = Field(default=None, max_length=5000)
+    suggestion: str | None = Field(default=None, max_length=20000)
     resolved: bool | None = None

@@ -63,6 +63,7 @@ async def add_comment(
             anchor_end=body.anchor_end,
             quote=body.quote,
             parent_id=parent,
+            suggestion=body.suggestion,
         )
     except comments.CommentError as e:
         raise _fail(e) from e
@@ -82,7 +83,13 @@ async def change_comment(
     access = _access(db, user, paper_id, "commenter")
     try:
         updated = comments.update_comment(
-            db, access, user, _uuid(comment_id, "comment"), body=body.body, resolved=body.resolved
+            db,
+            access,
+            user,
+            _uuid(comment_id, "comment"),
+            body=body.body,
+            suggestion=body.suggestion,
+            resolved=body.resolved,
         )
     except comments.CommentError as e:
         raise _fail(e) from e

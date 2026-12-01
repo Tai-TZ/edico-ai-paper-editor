@@ -622,6 +622,8 @@ class PaperComment(Base):
     anchor_end: Mapped[str | None] = mapped_column(String(512))
     quote: Mapped[str] = mapped_column(String(2000), default="", nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
+    # A suggested replacement for the quoted passage ("" = delete it); None on plain comments.
+    suggestion: Mapped[str | None] = mapped_column(Text)
     resolved: Mapped[bool] = mapped_column(default=False, nullable=False)
     resolved_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)

@@ -71,6 +71,17 @@ export type CollabCopy = {
     toolbar: string;
     toolbarTitle: string;
     failed: string;
+    suggestToggle: string;
+    suggestHint: string;
+    suggestionLabel: string;
+    suggested: string;
+    deletes: string;
+    apply: string;
+    applyTitle: string;
+    applyCannot: string;
+    applyStale: string;
+    applyDescription: (author: string) => string;
+    tooLongToSuggest: string;
   };
 };
 
@@ -124,6 +135,11 @@ const EN: CollabCopy = {
     cannot_resolve: "Only its author or an editor can resolve this thread.",
     invalid_file: "Select a passage in a file to comment on it.",
     anchor_too_long: "That passage could not be pinned. Select it again.",
+    suggestion_on_reply: "Suggest an edit in a new thread on the passage.",
+    suggestion_needs_passage: "Select the passage you want to change.",
+    suggestion_too_long: "The suggested text is too long.",
+    suggestion_unchanged: "The suggestion is the same as the passage.",
+    not_a_suggestion: "This comment has no suggested edit.",
   },
   shared: "Shared with me",
   sharedBy: (owner) => `Shared by ${owner}`,
@@ -183,6 +199,17 @@ const EN: CollabCopy = {
     toolbar: "Comment",
     toolbarTitle: "Comment on this passage",
     failed: "Could not load comments.",
+    suggestToggle: "Suggest an edit",
+    suggestHint: "People who can edit apply it as a change they accept or reject.",
+    suggestionLabel: "Suggested text",
+    suggested: "Suggested edit",
+    deletes: "Delete this passage",
+    apply: "Apply",
+    applyTitle: "Review this suggestion as a change to accept or reject",
+    applyCannot: "Only people who can edit apply suggestions.",
+    applyStale: "The passage changed since this suggestion, so it can no longer be applied.",
+    applyDescription: (author) => `Suggestion from ${author}`,
+    tooLongToSuggest: "Select a shorter passage (under 2,000 characters) to suggest an edit.",
   },
 };
 
@@ -234,6 +261,11 @@ const VI: CollabCopy = {
     cannot_resolve: "Chỉ người viết hoặc biên tập viên mới đánh dấu xong được.",
     invalid_file: "Hãy chọn một đoạn trong file để bình luận.",
     anchor_too_long: "Không ghim được đoạn này. Hãy chọn lại.",
+    suggestion_on_reply: "Hãy đề xuất sửa trong một bình luận mới trên đoạn văn.",
+    suggestion_needs_passage: "Hãy chọn đoạn văn muốn sửa.",
+    suggestion_too_long: "Đoạn đề xuất quá dài.",
+    suggestion_unchanged: "Đề xuất giống hệt đoạn văn hiện tại.",
+    not_a_suggestion: "Bình luận này không có đề xuất sửa.",
   },
   shared: "Được chia sẻ với tôi",
   sharedBy: (owner) => `Chia sẻ bởi ${owner}`,
@@ -293,6 +325,17 @@ const VI: CollabCopy = {
     toolbar: "Bình luận",
     toolbarTitle: "Bình luận về đoạn này",
     failed: "Không tải được bình luận.",
+    suggestToggle: "Đề xuất sửa",
+    suggestHint: "Người có quyền sửa sẽ áp dụng nó như một thay đổi để chấp nhận hoặc từ chối.",
+    suggestionLabel: "Đoạn đề xuất",
+    suggested: "Đề xuất sửa",
+    deletes: "Xóa đoạn này",
+    apply: "Áp dụng",
+    applyTitle: "Xem đề xuất này như một thay đổi để chấp nhận hoặc từ chối",
+    applyCannot: "Chỉ người có quyền sửa mới áp dụng được đề xuất.",
+    applyStale: "Đoạn văn đã thay đổi sau khi có đề xuất này nên không áp dụng được nữa.",
+    applyDescription: (author) => `Đề xuất của ${author}`,
+    tooLongToSuggest: "Hãy chọn đoạn ngắn hơn (dưới 2.000 ký tự) để đề xuất sửa.",
   },
 };
 
