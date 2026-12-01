@@ -480,6 +480,8 @@ model PaperComment {
   anchorEnd   String?  @map("anchor_end") @db.VarChar(512)
   quote       String   @default("") @db.VarChar(2000)
   body        String
+  /// A suggested replacement for the quoted passage (empty = delete it); null on plain comments.
+  suggestion  String?
   resolved    Boolean  @default(false)
   resolvedBy  String?  @map("resolved_by") @db.Uuid
   createdAt   DateTime @default(now()) @map("created_at")

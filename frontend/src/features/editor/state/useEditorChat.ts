@@ -96,6 +96,8 @@ export type AcceptedEditState = {
   files: ProjectFile[];
   latex: string;
   changedPaths: string[];
+  /** Ids of the pending edits just accepted (none for an inline suggestion). */
+  editIds: string[];
 };
 
 export type UseEditorChatOptions = {
@@ -1256,6 +1258,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
       files: nextProjectFiles ?? projectFiles,
       latex: nextActiveLatex ?? latex,
       changedPaths: [pseudoEdit.file || mainFile],
+      editIds: [],
     });
     if (autoCompile && nextActiveLatex) {
       runCompileAfterEdit(nextActiveLatex);
@@ -1335,6 +1338,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
         files: nextProjectFiles ?? projectFiles,
         latex: nextLatex ?? latex,
         changedPaths: [edit.file || mainFile],
+        editIds: [edit.id],
       });
       if (nextLatex) {
         runCompileAfterEdit(nextLatex);
@@ -1411,6 +1415,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
       files,
       latex: nextLatex,
       changedPaths: applicable.map((edit) => edit.file || mainFile),
+      editIds: applicable.map((edit) => edit.id),
     });
     if (nextLatex !== latex) {
       runCompileAfterEdit(nextLatex);

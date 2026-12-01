@@ -17,6 +17,7 @@ import { PdfPreviewPanel } from "@/components/pdf-preview-panel";
 import { SuggestionPanel } from "@/components/suggestion-panel";
 import { useLocale } from "@/components/locale-context";
 import { CommentsPanel } from "@/components/editor/comments-panel";
+import type { CommentThread } from "@/lib/api/comments-api";
 import { collabCopy } from "@/lib/collab-i18n";
 import type { EditorMark } from "@/lib/editor-marks";
 import { buildFileActivity } from "@/lib/collab/file-activity";
@@ -58,7 +59,7 @@ import { PendingEditsPanel } from "./components/PendingEditsPanel";
 import { StatusBar } from "./components/StatusBar";
 import { ToolsPanel } from "./components/ToolsPanel";
 import type { MobileTab } from "./types";
-import { useEditorChat } from "./state/useEditorChat";
+import { useEditorChat, type AcceptedEditState } from "./state/useEditorChat";
 import { useEditorPreflight } from "./state/useEditorPreflight";
 import { useEditorProject, type EditorProjectBootPayload } from "./state/useEditorProject";
 import { useEditorProviders } from "./state/useEditorProviders";
@@ -85,6 +86,9 @@ function visibleLatexTextarea(): HTMLTextAreaElement | null {
   }
   return null;
 }
+
+/** Pending edits made from a comment's suggestion: `<prefix><thread id>`. */
+const SUGGESTION_EDIT_PREFIX = "comment-suggestion-";
 
 type LeaveLocation = { pathname: string; search: unknown };
 
@@ -245,6 +249,17 @@ export function EditorWorkspace() {
     serverProfile: bootAudit?.preflightProfile ?? null,
   });
 
+  // Accepting the edit a comment suggested resolves that thread; set once comments exist below.
+  const suggestionsAcceptedRef = useRef<(editIds: string[]) => void>(() => {});
+  const { saveProjectAfterEdit } = project;
+  const handleAfterEditAccepted = useCallback(
+    (accepted: AcceptedEditState) => {
+      saveProjectAfterEdit(accepted);
+      suggestionsAcceptedRef.current(accepted.editIds);
+    },
+    [saveProjectAfterEdit],
+  );
+
   const chat = useEditorChat({
     projectId,
     projectName: project.projectName,
@@ -274,7 +289,7 @@ export function EditorWorkspace() {
     scheduleCompile: latexWs.scheduleCompile,
     compileNow: latexWs.handleCompile,
     onCompileAfterEdit: latexWs.markCompileAfterEdit,
-    onAfterEditAccepted: project.saveProjectAfterEdit,
+    onAfterEditAccepted: handleAfterEditAccepted,
     setMobileChatOpen,
     scoreAuditLoading: tools.scoreAuditLoading,
     sideEffects: tools.chatSideEffects,
@@ -721,6 +736,76 @@ export function EditorWorkspace() {
     ],
   );
 
+  /**
+   * Apply a comment's suggested text: the passage it quotes, found where it is now (its anchors
+   * while live, else the quote), becomes a pending edit behind Accept/Reject. A passage that no
+   * longer reads as quoted is not touched.
+   */
+  const { setResolved: setCommentResolved } = comments;
+  const { resolveCollabAnchor, collabLive } = project;
+  const handleApplySuggestion = useCallback(
+    (thread: CommentThread) => {
+      const copy = collabText.comments;
+      if (thread.suggestion === null) return;
+      if (!project.canEdit) {
+        toast.error(copy.applyCannot);
+        return;
+      }
+      const file = thread.file;
+      const content = file === currentFile ? currentLatex : resolveFileContent(file);
+      let range: { start: number; end: number } | null = null;
+      if (collabLive && thread.anchor_start && thread.anchor_end) {
+        range = resolveCollabAnchor(file, { start: thread.anchor_start, end: thread.anchor_end });
+      }
+      if (!range || content.slice(range.start, range.end) !== thread.quote) {
+        const at = thread.quote ? content.indexOf(thread.quote) : -1;
+        range = at >= 0 ? { start: at, end: at + thread.quote.length } : null;
+      }
+      if (!range) {
+        toast.error(copy.applyStale);
+        return;
+      }
+      proposeLocalEdits([
+        {
+          id: `${SUGGESTION_EDIT_PREFIX}${thread.id}`,
+          file,
+          section: copy.suggested,
+          applyMode: "selection",
+          exact: true,
+          selectionStart: range.start,
+          selectionEnd: range.end,
+          originalText: thread.quote,
+          replacementText: thread.suggestion,
+          description: copy.applyDescription(thread.author?.name ?? copy.formerMember),
+          flags: [],
+          accepted: false,
+          sourceFingerprint: contentFingerprint(content),
+        },
+      ]);
+      if (file !== currentFile) switchActiveFile(file);
+    },
+    [
+      collabText,
+      project.canEdit,
+      currentFile,
+      currentLatex,
+      resolveFileContent,
+      collabLive,
+      resolveCollabAnchor,
+      proposeLocalEdits,
+      switchActiveFile,
+    ],
+  );
+  useEffect(() => {
+    suggestionsAcceptedRef.current = (editIds) => {
+      for (const id of editIds) {
+        if (id.startsWith(SUGGESTION_EDIT_PREFIX)) {
+          void setCommentResolved(id.slice(SUGGESTION_EDIT_PREFIX.length), true);
+        }
+      }
+    };
+  }, [setCommentResolved]);
+
   /** Other people's carets and selections, and commented passages, drawn over the editor. */
   const editorMarks = useMemo<EditorMark[]>(() => {
     const marks: EditorMark[] = [...comments.marks];
@@ -766,6 +851,8 @@ export function EditorWorkspace() {
       onEdit={comments.edit}
       onResolve={comments.setResolved}
       onDelete={comments.remove}
+      canApply={project.canEdit}
+      onApplySuggestion={handleApplySuggestion}
     />
   ) : null;
   const commentsLabel = comments.openCount

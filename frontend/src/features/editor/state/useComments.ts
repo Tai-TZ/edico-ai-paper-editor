@@ -121,8 +121,9 @@ export function useComments({
     [paperId, load, fail],
   );
 
+  /** Post the draft; with `suggestion` it proposes that text for the quoted passage. */
   const post = useCallback(
-    async (body: string) => {
+    async (body: string, suggestion?: string) => {
       if (!draft || !paperId) return false;
       const anchor = anchorRange(draft.file, draft.start, draft.end);
       const ok = await run(() =>
@@ -132,6 +133,7 @@ export function useComments({
           anchor_start: anchor?.start ?? null,
           anchor_end: anchor?.end ?? null,
           quote: draft.quote.slice(0, 2000),
+          ...(suggestion !== undefined ? { suggestion } : {}),
         }),
       );
       if (ok) setDraft(null);
