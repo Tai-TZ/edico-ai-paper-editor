@@ -474,6 +474,43 @@ def test_bad_comments_are_refused(api, people):
     assert _post(api, paper_id, p["editor"], body="hi", parent_id=str(uuid.uuid4())).status_code == 404
 
 
+def test_suggested_edits(api, people):
+    """A commenter proposes replacement text for a passage; only threads on a passage carry one."""
+    paper_id, p = people
+    created = _post(
+        api,
+        paper_id,
+        p["commenter"],
+        file="main.tex",
+        quote="results are good",
+        suggestion="results are strong",
+    )
+    assert created.status_code == 201, created.text
+    thread = created.json()
+    assert thread["suggestion"] == "results are strong" and thread["body"] == ""  # the text says it all
+    url = f"/api/v1/papers/{paper_id}/comments/{thread['id']}"
+    # Its author refines it; nobody else can.
+    assert api.patch(url, headers=p["editor"]["headers"], json={"suggestion": "x"}).status_code == 403
+    fixed = api.patch(url, headers=p["commenter"]["headers"], json={"suggestion": "results are robust"})
+    assert fixed.json()["suggestion"] == "results are robust"
+    # Deleting the passage is a suggestion too (empty text).
+    removal = _post(api, paper_id, p["commenter"], file="main.tex", quote="very", suggestion="")
+    assert removal.status_code == 201 and removal.json()["suggestion"] == ""
+    # Refused: no passage, a reply, the same text, too long, and turning a plain comment into one.
+    assert _post(api, paper_id, p["commenter"], file="main.tex", suggestion="new").status_code == 422
+    reply = _post(api, paper_id, p["editor"], body="ok", parent_id=thread["id"], suggestion="y")
+    assert reply.status_code == 422
+    same = _post(api, paper_id, p["commenter"], file="main.tex", quote="abc", suggestion="abc")
+    assert same.status_code == 422
+    long = _post(api, paper_id, p["commenter"], file="main.tex", quote="abc", suggestion="x" * 20001)
+    assert long.status_code == 422
+    plain = _thread(api, paper_id, p["commenter"])
+    plain_url = f"/api/v1/papers/{paper_id}/comments/{plain['id']}"
+    assert api.patch(plain_url, headers=p["commenter"]["headers"], json={"suggestion": "z"}).status_code == 422
+    # A plain comment still needs words.
+    assert api.patch(plain_url, headers=p["commenter"]["headers"], json={"body": " "}).status_code == 422
+
+
 def test_people_editing_live_hear_about_new_comments(api, people):
     paper_id, p = people
     with _connect(api, paper_id, p["viewer"]["token"]) as viewer:

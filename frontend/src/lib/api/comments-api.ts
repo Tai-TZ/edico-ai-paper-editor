@@ -11,6 +11,8 @@ export type PaperComment = {
   /** The passage when the comment was made. */
   quote: string;
   body: string;
+  /** Suggested replacement for `quote` ("" = delete it); null on a plain comment. */
+  suggestion: string | null;
   resolved: boolean;
   author: { id: string; name: string } | null;
   created_at: string | null;
@@ -31,6 +33,7 @@ export type NewComment = {
   anchor_end?: string | null;
   quote?: string;
   parent_id?: string;
+  suggestion?: string;
 };
 
 const base = (paperId: string) => `/papers/${encodeURIComponent(paperId)}/comments`;
@@ -46,7 +49,7 @@ export function createComment(paperId: string, comment: NewComment): Promise<Pap
 export function updateComment(
   paperId: string,
   commentId: string,
-  change: { body?: string; resolved?: boolean },
+  change: { body?: string; suggestion?: string; resolved?: boolean },
 ): Promise<PaperComment> {
   return collabFetch(`${base(paperId)}/${encodeURIComponent(commentId)}`, {
     method: "PATCH",

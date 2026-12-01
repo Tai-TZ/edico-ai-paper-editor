@@ -51,6 +51,12 @@ export const COLLAB_ERROR_CODES = [
   "cannot_resolve",
   "invalid_file",
   "anchor_too_long",
+  // Suggested edits
+  "suggestion_on_reply",
+  "suggestion_needs_passage",
+  "suggestion_too_long",
+  "suggestion_unchanged",
+  "not_a_suggestion",
 ] as const;
 
 export type CollabErrorCode = (typeof COLLAB_ERROR_CODES)[number];

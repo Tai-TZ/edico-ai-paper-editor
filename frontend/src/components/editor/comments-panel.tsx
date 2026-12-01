@@ -1,5 +1,5 @@
 import { Check, CornerDownRight, LocateFixed, Pencil, RotateCcw, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 
 import type { CommentThread, PaperComment } from "@/lib/api/comments-api";
 import type { CollabCopy } from "@/lib/collab-i18n";
@@ -18,7 +18,10 @@ type Props = {
   focusedId: string | null;
   onFocus: (id: string | null) => void;
   onJump: (thread: CommentThread, range: CommentRange) => void;
-  onPost: (body: string) => Promise<boolean>;
+  onPost: (body: string, suggestion?: string) => Promise<boolean>;
+  /** The reader may edit the paper, so suggestions can be applied. */
+  canApply: boolean;
+  onApplySuggestion: (thread: CommentThread) => void;
   onCancelDraft: () => void;
   onReply: (threadId: string, body: string) => Promise<boolean>;
   onEdit: (id: string, body: string) => Promise<boolean>;
@@ -116,6 +119,143 @@ function Composer({
   );
 }
 
+/** The new-thread composer: a comment, optionally with replacement text for the passage. */
+function DraftComposer({
+  copy,
+  quote,
+  onSubmit,
+  onCancel,
+}: {
+  copy: CollabCopy;
+  quote: string;
+  onSubmit: (body: string, suggestion?: string) => Promise<boolean>;
+  onCancel: () => void;
+}) {
+  const c = copy.comments;
+  const [body, setBody] = useState("");
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestion, setSuggestion] = useState(quote);
+  const [busy, setBusy] = useState(false);
+  const canSuggest = quote.length > 0 && quote.length <= 2000;
+  const ready = suggesting ? suggestion !== quote : Boolean(body.trim());
+  const submit = async () => {
+    if (!ready || busy) return;
+    setBusy(true);
+    const ok = await onSubmit(body.trim(), suggesting ? suggestion : undefined);
+    setBusy(false);
+    if (ok) setBody("");
+  };
+  const keys = (e: KeyboardEvent) => {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      void submit();
+    }
+    if (e.key === "Escape") onCancel();
+  };
+  return (
+    <form
+      className="space-y-1.5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <label
+        className="flex items-start gap-2 text-[11px]"
+        title={canSuggest ? c.suggestHint : c.tooLongToSuggest}
+      >
+        <input
+          type="checkbox"
+          className="mt-0.5"
+          checked={suggesting}
+          disabled={!canSuggest}
+          onChange={(e) => setSuggesting(e.target.checked)}
+        />
+        <span>
+          {c.suggestToggle}
+          <span className="block text-muted-foreground">
+            {canSuggest ? c.suggestHint : c.tooLongToSuggest}
+          </span>
+        </span>
+      </label>
+      {suggesting ? (
+        <textarea
+          className={`${inputClass} font-mono`}
+          rows={3}
+          value={suggestion}
+          maxLength={20000}
+          aria-label={c.suggestionLabel}
+          placeholder={c.deletes}
+          // Opening the suggestion puts the cursor in the text to change.
+          autoFocus
+          onChange={(e) => setSuggestion(e.target.value)}
+          onKeyDown={keys}
+        />
+      ) : null}
+      <textarea
+        className={inputClass}
+        rows={2}
+        value={body}
+        maxLength={5000}
+        placeholder={c.placeholder}
+        aria-label={c.placeholder}
+        // The composer opens on an explicit "Comment" click: put the cursor in it.
+        autoFocus={!suggesting}
+        onChange={(e) => setBody(e.target.value)}
+        onKeyDown={keys}
+      />
+      <div className="flex justify-end gap-1.5">
+        <button type="button" className={quietButton} onClick={onCancel}>
+          {c.cancel}
+        </button>
+        <button type="submit" className={primaryButton} disabled={busy || !ready}>
+          {busy ? c.posting : c.post}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** The replacement text a thread proposes, and Apply for people who can edit. */
+function SuggestionBlock({
+  thread,
+  copy,
+  canApply,
+  gone,
+  onApply,
+}: {
+  thread: CommentThread;
+  copy: CollabCopy;
+  canApply: boolean;
+  gone: boolean;
+  onApply: (thread: CommentThread) => void;
+}) {
+  const c = copy.comments;
+  return (
+    <div className="space-y-1 rounded border border-emerald-600/30 bg-emerald-500/5 p-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] font-medium uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+          {c.suggested}
+        </span>
+        {canApply && !thread.resolved ? (
+          <button
+            type="button"
+            className={primaryButton}
+            disabled={gone}
+            title={gone ? c.applyStale : c.applyTitle}
+            onClick={() => onApply(thread)}
+          >
+            {c.apply}
+          </button>
+        ) : null}
+      </div>
+      <p className="line-clamp-6 whitespace-pre-wrap break-words font-mono text-[11px] text-emerald-800 dark:text-emerald-300">
+        {thread.suggestion ? thread.suggestion : <em>{c.deletes}</em>}
+      </p>
+    </div>
+  );
+}
+
 function CommentBody({
   comment,
   copy,
@@ -182,11 +322,11 @@ function CommentBody({
             return ok;
           }}
         />
-      ) : (
+      ) : comment.body ? (
         <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground">
           {comment.body}
         </p>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -205,6 +345,8 @@ export function CommentsPanel({
   onFocus,
   onJump,
   onPost,
+  canApply,
+  onApplySuggestion,
   onCancelDraft,
   onReply,
   onEdit,
@@ -241,12 +383,10 @@ export function CommentsPanel({
           <blockquote className="line-clamp-3 border-l-2 border-amber-500 pl-2 font-mono text-[11px] text-muted-foreground">
             {draft.quote}
           </blockquote>
-          <Composer
-            placeholder={c.placeholder}
-            submitLabel={c.post}
-            busyLabel={c.posting}
-            cancelLabel={c.cancel}
-            autoFocus
+          <DraftComposer
+            key={`${draft.file}:${draft.start}:${draft.end}`}
+            copy={copy}
+            quote={draft.quote}
             onSubmit={onPost}
             onCancel={onCancelDraft}
           />
@@ -318,6 +458,15 @@ export function CommentsPanel({
                   </button>
                 ) : null}
               </div>
+              {thread.suggestion !== null ? (
+                <SuggestionBlock
+                  thread={thread}
+                  copy={copy}
+                  canApply={canApply}
+                  gone={gone}
+                  onApply={onApplySuggestion}
+                />
+              ) : null}
               <CommentBody
                 comment={thread}
                 copy={copy}

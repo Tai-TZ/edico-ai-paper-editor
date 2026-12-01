@@ -26,6 +26,7 @@ from src.services.paper_access import PaperAccess
 
 MAX_BODY = 5000
 MAX_QUOTE = 2000
+MAX_SUGGESTION = 20000
 MAX_ANCHOR = 512
 MAX_PATH = 512
 MAX_COMMENTS_PER_PAPER = 2000
@@ -69,6 +70,7 @@ def _out(comment: PaperComment, access: PaperAccess, user_id: uuid.UUID) -> dict
         "anchor_end": comment.anchor_end,
         "quote": comment.quote,
         "body": comment.body,
+        "suggestion": comment.suggestion,
         "resolved": comment.resolved,
         "author": _author(comment.author),
         "created_at": _iso(comment.created_at),
@@ -99,9 +101,9 @@ def list_comments(db: Session, access: PaperAccess, user_id: uuid.UUID) -> list[
     return list(threads.values())
 
 
-def _clean_body(body: str) -> str:
+def _clean_body(body: str, *, allow_empty: bool = False) -> str:
     text = (body or "").strip()
-    if not text:
+    if not text and not allow_empty:
         raise CommentError(422, "empty_comment")
     if len(text) > MAX_BODY:
         raise CommentError(422, "comment_too_long")
@@ -135,8 +137,11 @@ def create_comment(
     anchor_end: str | None = None,
     quote: str = "",
     parent_id: uuid.UUID | None = None,
+    suggestion: str | None = None,
 ) -> dict[str, Any]:
-    text = _clean_body(body)
+    """A thread on a passage, or a reply. A thread may carry a suggested replacement for its quoted
+    passage, which people who can edit apply through the usual Accept/Reject gate."""
+    text = _clean_body(body, allow_empty=suggestion is not None)
     count = db.scalar(select(func.count()).select_from(PaperComment).where(PaperComment.paper_id == access.paper.id))
     if (count or 0) >= MAX_COMMENTS_PER_PAPER:
         raise CommentError(409, "too_many_comments")
@@ -144,6 +149,8 @@ def create_comment(
         parent = _get(db, access, parent_id)
         if parent.parent_id is not None:
             raise CommentError(422, "reply_to_reply")  # one level of replies
+        if suggestion is not None:
+            raise CommentError(422, "suggestion_on_reply")
         comment = PaperComment(
             paper_id=access.paper.id, author_id=user.id, parent_id=parent.id, file_path=parent.file_path, body=text
         )
@@ -151,6 +158,7 @@ def create_comment(
         path = (file or "").strip()
         if not path or len(path) > MAX_PATH:
             raise CommentError(422, "invalid_file")
+        _check_suggestion(suggestion, quote)
         comment = PaperComment(
             paper_id=access.paper.id,
             author_id=user.id,
@@ -159,6 +167,7 @@ def create_comment(
             anchor_end=_clean_anchor(anchor_end),
             quote=(quote or "")[:MAX_QUOTE],
             body=text,
+            suggestion=suggestion,
         )
     db.add(comment)
     db.flush()
@@ -173,14 +182,22 @@ def update_comment(
     comment_id: uuid.UUID,
     *,
     body: str | None = None,
+    suggestion: str | None = None,
     resolved: bool | None = None,
 ) -> dict[str, Any]:
     comment = _get(db, access, comment_id)
     allowed = _permissions(comment, access, user.id)
+    if suggestion is not None:
+        if not allowed["can_edit"]:
+            raise CommentError(403, "not_your_comment")
+        if comment.suggestion is None:
+            raise CommentError(422, "not_a_suggestion")  # a plain comment does not become one
+        _check_suggestion(suggestion, comment.quote)
+        comment.suggestion = suggestion
     if body is not None:
         if not allowed["can_edit"]:
             raise CommentError(403, "not_your_comment")
-        comment.body = _clean_body(body)
+        comment.body = _clean_body(body, allow_empty=comment.suggestion is not None)
     if resolved is not None:
         if not allowed["can_resolve"]:
             raise CommentError(403, "cannot_resolve")
@@ -189,6 +206,17 @@ def update_comment(
     db.flush()
     db.refresh(comment)
     return _out(comment, access, user.id)
+
+
+def _check_suggestion(suggestion: str | None, quote: str) -> None:
+    if suggestion is None:
+        return
+    if not (quote or "").strip():
+        raise CommentError(422, "suggestion_needs_passage")  # nothing to replace
+    if len(suggestion) > MAX_SUGGESTION:
+        raise CommentError(422, "suggestion_too_long")
+    if suggestion == quote:
+        raise CommentError(422, "suggestion_unchanged")
 
 
 def delete_comment(db: Session, access: PaperAccess, user: User, comment_id: uuid.UUID) -> None:
