@@ -20,6 +20,14 @@ import { CommentsPanel } from "@/components/editor/comments-panel";
 import { collabCopy } from "@/lib/collab-i18n";
 import type { EditorMark } from "@/lib/editor-marks";
 import { buildFileActivity } from "@/lib/collab/file-activity";
+import {
+  InsertTableDialog,
+  type InsertTableRequest,
+} from "@/components/editor/insert-table-dialog";
+import { hasBooktabs, planBooktabsImport } from "@/lib/latex-table";
+import { contentFingerprint } from "@/lib/pending-edit-utils";
+import { tableCopy } from "@/lib/table-i18n";
+import { toast } from "sonner";
 import { CollabPresence } from "@/components/editor/collab-presence";
 import { useComments } from "./state/useComments";
 import { updatePaper } from "@/lib/api/papers-api";
@@ -58,6 +66,17 @@ import { useEditorProviders } from "./state/useEditorProviders";
 import { useEditorTools, type EditorToolsChatBridge } from "./state/useEditorTools";
 import { useLatexWorkspace } from "./state/useLatexWorkspace";
 
+/**
+ * The LaTeX textarea the user sees. Desktop and phone layouts each mount one and hide the other
+ * with CSS, so the first one in the document is not always it.
+ */
+function visibleLatexTextarea(): HTMLTextAreaElement | null {
+  for (const ta of document.querySelectorAll<HTMLTextAreaElement>("textarea.latex-input")) {
+    if (ta.offsetParent) return ta;
+  }
+  return null;
+}
+
 type LeaveLocation = { pathname: string; search: unknown };
 
 function projectIdOf(search: unknown): unknown {
@@ -79,6 +98,7 @@ export function EditorWorkspace() {
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [tableOpen, setTableOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const onboardingScheduledRef = useRef(false);
   const [selection, setSelection] = useState("");
@@ -577,13 +597,119 @@ export function EditorWorkspace() {
       if (!range) return;
       const line = currentLatex.slice(0, range.start).split("\n").length;
       latexEditorRef.current?.scrollToLine(line);
-      const ta = document.querySelector<HTMLTextAreaElement>("textarea.latex-input");
+      const ta = visibleLatexTextarea();
       if (ta) {
         ta.focus({ preventScroll: true });
         ta.setSelectionRange(range.start, range.end);
       }
     },
     [currentFile, currentLatex, switchActiveFile],
+  );
+
+  // Where the table goes: the caret when the dialog opens (the dialog then takes focus).
+  const caretRef = useRef<number | null>(null);
+  const handleOpenTable = useCallback(() => {
+    caretRef.current = visibleLatexTextarea()?.selectionEnd ?? null;
+    setTableOpen(true);
+  }, []);
+  /**
+   * A table pasted from a spreadsheet goes in at the cursor of the open .tex file as a pending edit
+   * (Accept/Reject). When booktabs is missing it is loaded in the same change if the table goes in
+   * the main file (two edits in one file would shift each other), else as a second edit.
+   */
+  const { proposeLocalEdits } = chat;
+  const handleInsertTable = useCallback(
+    ({ latex: block, rows, cols, booktabs }: InsertTableRequest): boolean => {
+      const copy = tableCopy(locale);
+      const file = currentFile;
+      if (project.viewingAsset || !project.canEdit || !/\.(tex|latex)$/i.test(file)) {
+        toast.error(copy.noDocument);
+        return false;
+      }
+      const content = currentLatex;
+      const pos = Math.min(caretRef.current ?? content.length, content.length);
+      const before = pos > 0 && content[pos - 1] !== "\n" ? "\n" : "";
+      const after = content[pos] === "\n" ? "\n" : "\n\n";
+      const insert = `${before}${block}${after}`;
+      const description = copy.editDescription(rows, cols);
+      const id = `insert-table-${Date.now()}`;
+      const main = project.mainFile;
+      const mainContent = file === main ? content : resolveFileContent(main);
+      const importPlan =
+        booktabs && !hasBooktabs(mainContent) ? planBooktabsImport(mainContent) : null;
+      const docAt = content.indexOf("\\begin{document}");
+      if (file === main && (docAt < 0 || pos <= docAt)) {
+        // The cursor is in the preamble (or there is no body): a table there does not compile.
+        toast.error(copy.cursorInPreamble);
+        return false;
+      }
+
+      if (importPlan && file === main) {
+        const span = content.slice(docAt, pos);
+        proposeLocalEdits([
+          {
+            id,
+            file,
+            section: "Table",
+            applyMode: "selection",
+            exact: true,
+            selectionStart: docAt,
+            selectionEnd: pos,
+            originalText: span,
+            replacementText: `\\usepackage{booktabs}\n${span}${insert}`,
+            description: `${description} · ${copy.booktabsDescription}`,
+            flags: [],
+            accepted: false,
+            sourceFingerprint: contentFingerprint(content),
+          },
+        ]);
+        return true;
+      }
+      proposeLocalEdits([
+        {
+          id,
+          file,
+          section: "Table",
+          applyMode: "selection",
+          exact: true,
+          selectionStart: pos,
+          selectionEnd: pos,
+          originalText: "",
+          replacementText: insert,
+          description,
+          flags: [],
+          accepted: false,
+          sourceFingerprint: contentFingerprint(content),
+        },
+        ...(importPlan && file !== main
+          ? [
+              {
+                id: `${id}-booktabs`,
+                file: main,
+                section: "Preamble",
+                applyMode: "selection" as const,
+                originalText: importPlan.originalText,
+                replacementText: importPlan.replacementText,
+                description: copy.booktabsDescription,
+                flags: [],
+                accepted: false,
+                sourceFingerprint: contentFingerprint(mainContent),
+              },
+            ]
+          : []),
+      ]);
+      return true;
+    },
+    [
+      locale,
+      currentFile,
+      currentLatex,
+      project.viewingAsset,
+      project.canEdit,
+      project.mainFile,
+      resolveFileContent,
+      proposeLocalEdits,
+    ],
   );
 
   /** Other people's carets and selections, and commented passages, drawn over the editor. */
@@ -889,6 +1015,7 @@ export function EditorWorkspace() {
                   chatOpen={chatOpen}
                   toolsOpen={tools.toolsOpen}
                   onToggleTools={handleToggleTools}
+                  onInsertTable={project.canEdit ? handleOpenTable : undefined}
                   onShare={handleOpenShare}
                   onExport={handleOpenExport}
                   onDefense={handleOpenDefense}
@@ -1110,6 +1237,11 @@ export function EditorWorkspace() {
             {...tools.exportDialogProps}
           />
           <EditorOnboardingDialog open={onboardingOpen} onOpenChange={setOnboardingOpen} />
+          <InsertTableDialog
+            open={tableOpen}
+            onOpenChange={setTableOpen}
+            onInsert={handleInsertTable}
+          />
         </div>
       )}
     </div>

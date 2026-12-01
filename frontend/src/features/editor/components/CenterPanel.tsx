@@ -2,7 +2,17 @@ import { CollabPresence } from "@/components/editor/collab-presence";
 import type { CollabPeer, CollabStatus } from "../state/useCollabSync";
 import { memo, useMemo } from "react";
 import type React from "react";
-import { FileOutput, FileText, GraduationCap, Redo2, Share2, Undo2, Wrench } from "lucide-react";
+import {
+  FileOutput,
+  FileText,
+  GraduationCap,
+  Redo2,
+  Share2,
+  Table2,
+  Undo2,
+  Wrench,
+} from "lucide-react";
+import { tableCopy } from "@/lib/table-i18n";
 import { useLocale } from "@/components/locale-context";
 import { ChatOverlay, type ChatMessage } from "@/components/chat-overlay";
 import { PanelErrorBoundary } from "@/components/panel-error-boundary";
@@ -86,6 +96,7 @@ export const CenterPanel = memo(function CenterPanel({
   mainFile = "main.tex",
   resolveFileContent,
   onUndo,
+  onInsertTable,
   onRedo,
   canUndo = false,
   canRedo = false,
@@ -163,6 +174,8 @@ export const CenterPanel = memo(function CenterPanel({
   mainFile?: string;
   resolveFileContent?: (filePath: string) => string;
   onUndo?: () => void;
+  /** Open the paste-a-table dialog (editable text only). */
+  onInsertTable?: () => void;
   onRedo?: () => void;
   canUndo?: boolean;
   canRedo?: boolean;
@@ -210,6 +223,17 @@ export const CenterPanel = memo(function CenterPanel({
                 >
                   <Redo2 className="h-3.5 w-3.5" />
                 </button>
+                {onInsertTable && !readOnlyRole ? (
+                  <button
+                    type="button"
+                    onClick={onInsertTable}
+                    className="editor-history-btn"
+                    aria-label={tableCopy(locale).buttonTitle}
+                    title={tableCopy(locale).buttonTitle}
+                  >
+                    <Table2 className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
               </div>
             ) : null}
           </div>
