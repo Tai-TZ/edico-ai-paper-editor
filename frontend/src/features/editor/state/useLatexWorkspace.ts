@@ -62,6 +62,8 @@ export function useLatexWorkspace({
 }: UseLatexWorkspaceOptions) {
   const [compileLog, setCompileLog] = useState<string | null>(null);
   const [synctexBase64, setSynctexBase64] = useState<string | null>(null);
+  /** The .bbl of the last successful compile (for the arXiv source zip). */
+  const [compiledBbl, setCompiledBbl] = useState<string | null>(null);
   const [pdfBase64, setPdfBase64] = useState<string | null>(null);
   const [highlightLine, setHighlightLine] = useState<number | null>(null);
   const [synctexHighlight, setSynctexHighlight] = useState<SynctexWordHighlight | null>(null);
@@ -179,6 +181,7 @@ export function useLatexWorkspace({
           setPdfData(bytes);
           setPdfBase64(result.pdf_base64);
           setSynctexBase64(result.synctex_base64?.trim() || null);
+          setCompiledBbl(result.bbl?.trim() ? result.bbl : null);
           setCompileWarning(result.warning?.trim() || null);
           lastCompiledFingerprintRef.current = fingerprint;
           knownCompileAssetHashesRef.current = assetHashes;
@@ -351,6 +354,7 @@ export function useLatexWorkspace({
   return useMemo(
     () => ({
       compileLog,
+      compiledBbl,
       synctexBase64,
       pdfBase64,
       highlightLine,
@@ -373,6 +377,7 @@ export function useLatexWorkspace({
     }),
     [
       compileLog,
+      compiledBbl,
       synctexBase64,
       pdfBase64,
       highlightLine,

@@ -310,6 +310,9 @@ class CompileResponse(BaseModel):
     warning: str = ""
     synctex_base64: str = ""
     main_file: str = "main.tex"
+    # The bibliography BibTeX/biber wrote (``<main>.bbl``): arXiv does not run BibTeX, so its source
+    # upload needs this file. Empty when the paper has no bibliography.
+    bbl: str = ""
 
 
 class CompileStatusResponse(BaseModel):

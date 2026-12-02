@@ -49,6 +49,7 @@ export function MobileToolsSheet({
   onResearchSnapshotChange,
   projectFiles = [],
   projectAssets = [],
+  compiledBbl = null,
   projectName = "",
   mainFile = "main.tex",
   onAskDicoCitation,
@@ -110,6 +111,7 @@ export function MobileToolsSheet({
   onResearchSnapshotChange?: (snapshot: ResearchSnapshot) => void;
   projectFiles?: ProjectFile[];
   projectAssets?: ProjectAsset[];
+  compiledBbl?: string | null;
   projectName?: string;
   mainFile?: string;
   onAskDicoCitation: (prefill: string, citeKey?: string) => void;
@@ -189,6 +191,7 @@ export function MobileToolsSheet({
           onResearchSnapshotChange={onResearchSnapshotChange}
           projectFiles={projectFiles}
           projectAssets={projectAssets}
+          compiledBbl={compiledBbl}
           projectName={projectName}
           mainFile={mainFile}
           onAskDicoCitation={onAskDicoCitation}

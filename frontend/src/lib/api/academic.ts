@@ -787,6 +787,8 @@ export type CompileResult = {
   warning?: string;
   synctex_base64?: string;
   main_file?: string;
+  /** The bibliography BibTeX/biber wrote; arXiv's source upload needs it. */
+  bbl?: string;
 };
 
 export type CompileStatus = {

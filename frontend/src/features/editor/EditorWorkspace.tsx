@@ -1213,6 +1213,7 @@ export function EditorWorkspace() {
                     {...toolsPanelBindings}
                     commentsPanel={commentsPanel}
                     historyPanel={historyPanel}
+                    compiledBbl={latexWs.compiledBbl}
                     commentsLabel={commentsLabel}
                   />
                 ) : (
@@ -1372,6 +1373,7 @@ export function EditorWorkspace() {
               {...toolsPanelBindings}
               commentsPanel={commentsPanel}
               historyPanel={historyPanel}
+              compiledBbl={latexWs.compiledBbl}
               commentsLabel={commentsLabel}
             />
           )}

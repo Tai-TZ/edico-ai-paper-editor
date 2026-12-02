@@ -84,6 +84,7 @@ export const ToolsPanel = memo(function ToolsPanel({
   commentsLabel,
   projectFiles = [],
   projectAssets = [],
+  compiledBbl = null,
   projectName = "",
   mainFile = "main.tex",
   onAskDicoCitation,
@@ -147,6 +148,8 @@ export const ToolsPanel = memo(function ToolsPanel({
   commentsLabel?: string;
   projectFiles?: ProjectFile[];
   projectAssets?: ProjectAsset[];
+  /** The .bbl of the last successful compile, for the arXiv source zip. */
+  compiledBbl?: string | null;
   projectName?: string;
   mainFile?: string;
   onAskDicoCitation: (prefill: string, citeKey?: string) => void;
@@ -341,6 +344,8 @@ export const ToolsPanel = memo(function ToolsPanel({
               projectName={projectName}
               files={projectFiles}
               assets={projectAssets}
+              mainFile={mainFile}
+              compiledBbl={compiledBbl}
             />
             {projectId ? <WordExportSection paperId={projectId} /> : null}
           </div>
