@@ -36,6 +36,7 @@ export function MobileToolsSheet({
   onAskDicoStructure,
   onApplyStructureFix,
   onInsertStructureSkeleton,
+  onReorderSections,
   onInsertBibliography,
   onAddBibEntry,
   onAddBibEntries,
@@ -97,6 +98,7 @@ export function MobileToolsSheet({
   onAskDicoStructure: (prefill: string) => void;
   onApplyStructureFix?: (suggestion: StructureSuggestion) => void;
   onInsertStructureSkeleton?: (suggestion: StructureSuggestion) => void;
+  onReorderSections?: () => void;
   onInsertBibliography?: (block: string, styleLabel: string) => boolean;
   onAddBibEntry?: (path: string, entry: string, key: string) => boolean;
   onAddBibEntries?: (path: string, entries: string, count: number) => boolean;
@@ -176,6 +178,7 @@ export function MobileToolsSheet({
           onAskDicoStructure={onAskDicoStructure}
           onApplyStructureFix={onApplyStructureFix}
           onInsertStructureSkeleton={onInsertStructureSkeleton}
+          onReorderSections={onReorderSections}
           onInsertBibliography={onInsertBibliography}
           onAddBibEntry={onAddBibEntry}
           onAddBibEntries={onAddBibEntries}
