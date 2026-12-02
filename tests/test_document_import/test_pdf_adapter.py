@@ -348,3 +348,29 @@ The gain holds across seeds.
     body = convert_pdf(base64.b64decode(result.pdf_base64), "real.pdf").main_content
     assert "Ours & 91.2 \\\\" in body and "Baseline & 87.5 \\\\" in body
     assert body.count("91.2") == 1
+
+
+def test_rows_from_words_keeps_words_whole_in_booktabs_columns():
+    """Left- and right-aligned columns with only horizontal rules: no column edge inside a word."""
+    from src.services.document_import.pdf_adapter import PdfWord, clean_table_rows, rows_from_words
+
+    def w(text, x0, x1, top):
+        return PdfWord(text=text, x0=x0, x1=x1, top=top, bottom=top + 8, size=10)
+
+    words = [
+        w("Model", 200, 226, 100),
+        w("Accuracy", 282, 320, 100),
+        w("Ours", 200, 219, 114),
+        w("91.2", 303, 320, 114),
+        w("Proposed", 200, 238, 126),
+        w("method", 241.3, 270, 126),
+        w("93.0", 303, 320, 126),
+    ]
+    rows = clean_table_rows(rows_from_words(words))
+    assert rows == [["Model", "Accuracy"], ["Ours", "91.2"], ["Proposed method", "93.0"]]
+
+
+def test_rows_from_words_handles_no_words():
+    from src.services.document_import.pdf_adapter import rows_from_words
+
+    assert rows_from_words([]) == []

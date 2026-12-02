@@ -46,6 +46,8 @@ FIGURE_DPI = 150
 MAX_TABLE_CELL_CHARS = 300
 HEADING_SIZE_RATIO = 1.15
 PDF_X_TOLERANCE = 1.5
+# Narrower than the 12pt LaTeX leaves between tabular columns, wider than a space between words.
+MIN_TABLE_COLUMN_GAP = 7.0
 # Running headers/footers live in the top/bottom bands of the page. The folio can sit as high as ~84%
 # of the page (LaTeX on A4), so the top-most / bottom-most row of every page is checked as well.
 MARGIN_FRACTION = 0.1
@@ -644,6 +646,40 @@ def clean_table_rows(raw_rows: list[list[object]]) -> list[list[str]] | None:
     return rows
 
 
+def rows_from_words(words: list[PdfWord]) -> list[list[str]]:
+    """Rows and columns of a table without vertical rules, rebuilt from where its words sit.
+
+    pdfplumber's text strategy guesses column edges from words that share an x position, and in
+    a small booktabs table two such words are enough to cut "Ours" into "Ou" and "rs". Here a
+    column is a run of x positions covered by words in any row, and columns are split only where
+    every row leaves a gap wider than a space (tabular puts 2 x tabcolsep = 12pt between columns).
+    """
+    if not words:
+        return []
+    spans = sorted((word.x0, word.x1) for word in words)
+    columns: list[list[float]] = [list(spans[0])]
+    for x0, x1 in spans[1:]:
+        if x0 - columns[-1][1] < MIN_TABLE_COLUMN_GAP:
+            columns[-1][1] = max(columns[-1][1], x1)
+        else:
+            columns.append([x0, x1])
+    lines: list[list[PdfWord]] = []
+    for word in sorted(words, key=lambda w: (w.top, w.x0)):
+        if lines and word.top - lines[-1][0].top <= max(2.0, (word.bottom - word.top) / 2):
+            lines[-1].append(word)
+        else:
+            lines.append([word])
+    rows: list[list[str]] = []
+    for line in lines:
+        cells: list[list[str]] = [[] for _ in columns]
+        for word in sorted(line, key=lambda w: w.x0):
+            center = (word.x0 + word.x1) / 2
+            col = next((i for i, (c0, c1) in enumerate(columns) if c0 <= center <= c1), len(columns) - 1)
+            cells[col].append(word.text)
+        rows.append([" ".join(cell) for cell in cells])
+    return rows
+
+
 def _object_column(lines: list[PdfLine], page: int, x0: float, x1: float) -> int:
     columns = Counter(
         line.column for line in lines if line.page == page and line.x0 < x1 and line.x1 > x0 and line.column
@@ -835,7 +871,7 @@ def _overlaps(a: tuple[float, float, float, float], b: tuple[float, float, float
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
-def _page_tables(page, index: int) -> list[PdfTable]:
+def _page_tables(page, index: int, words: list[PdfWord]) -> list[PdfTable]:
     found: list[PdfTable] = []
     for settings in _TABLE_STRATEGIES:
         try:
@@ -847,7 +883,13 @@ def _page_tables(page, index: int) -> list[PdfTable]:
             if any(_overlaps((x0, top, x1, bottom), (t.x0, t.top, t.x1, t.bottom)) for t in found):
                 continue
             try:
-                rows = clean_table_rows(candidate.extract(x_tolerance=PDF_X_TOLERANCE))
+                if settings["vertical_strategy"] == "text":
+                    inside = [
+                        w for w in words if x0 <= (w.x0 + w.x1) / 2 <= x1 and top <= (w.top + w.bottom) / 2 <= bottom
+                    ]
+                    rows = clean_table_rows(rows_from_words(inside))
+                else:
+                    rows = clean_table_rows(candidate.extract(x_tolerance=PDF_X_TOLERANCE))
             except Exception:
                 rows = None
             if rows:
@@ -923,7 +965,7 @@ def extract_pdf(data: bytes, *, max_pages: int = MAX_PDF_PAGES) -> PdfExtraction
                             bold=_is_bold_font(raw.get("fontname")),
                         )
                     )
-                tables = _page_tables(page, index) if len(result.tables) < MAX_PDF_TABLES else []
+                tables = _page_tables(page, index, words) if len(result.tables) < MAX_PDF_TABLES else []
                 if tables:
                     # The table's words come back as cells, not also as paragraphs.
                     words = [word for word in words if not _inside_any(word, tables)]
