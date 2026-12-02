@@ -39,6 +39,7 @@ import { ResearchPanel } from "@/components/editor/research-panel";
 import { TargetVenueBanner } from "@/components/editor/target-venue-banner";
 import { researchCopy } from "@/lib/research-i18n";
 import { SourceExportSection } from "@/components/editor/source-export-section";
+import { WordExportSection } from "@/components/editor/word-export-section";
 import { collectPreflightBibContent } from "@/lib/preflight-panel";
 import type { LogicAuditMode, LogicAuditScope } from "@/lib/logic-audit";
 import type { StructureSuggestion } from "@/lib/structure-suggestions";
@@ -341,6 +342,7 @@ export const ToolsPanel = memo(function ToolsPanel({
               files={projectFiles}
               assets={projectAssets}
             />
+            {projectId ? <WordExportSection paperId={projectId} /> : null}
           </div>
         ) : tab === "structure" ? (
           <div className="tools-section">

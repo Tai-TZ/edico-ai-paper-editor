@@ -12,6 +12,7 @@ from src.api.billing_routes import router as billing_router
 from src.api.collaboration_routes import router as collaboration_router
 from src.api.comment_routes import router as comment_router
 from src.api.defense_routes import router as defense_router
+from src.api.export_routes import router as export_router
 from src.api.health_routes import router as health_router
 from src.api.import_routes import router as import_router
 from src.api.paper_routes import router as papers_router
@@ -108,6 +109,7 @@ app.include_router(share_router, prefix="/api/v1")
 app.include_router(collaboration_router, prefix="/api/v1")
 app.include_router(comment_router, prefix="/api/v1")
 app.include_router(snapshot_router, prefix="/api/v1")
+app.include_router(export_router, prefix="/api/v1")
 app.include_router(defense_router, prefix="/api/v1")
 app.include_router(review_router, prefix="/api/v1")
 app.include_router(template_router, prefix="/api/v1")

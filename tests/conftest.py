@@ -28,6 +28,9 @@ def _fresh_rate_windows():
     from src.services.mention_service import reset_mention_limits
 
     reset_mention_limits()
+    from src.api.export_routes import reset_export_limits
+
+    reset_export_limits()
     yield
 
 
