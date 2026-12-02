@@ -488,6 +488,12 @@ function ProfilePage() {
                 checked={form.store_drafts}
                 onCheckedChange={(v) => patch("store_drafts", v)}
               />
+              <ToggleField
+                label={t.fields.mention_emails}
+                hint={t.hints.mentionEmails}
+                checked={form.mention_emails}
+                onCheckedChange={(v) => patch("mention_emails", v)}
+              />
             </ProfileSection>
 
             <ProfileSection id="privacy" title={t.sections.privacy} icon={Shield}>

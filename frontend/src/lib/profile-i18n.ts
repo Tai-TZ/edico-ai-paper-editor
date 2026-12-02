@@ -78,6 +78,7 @@ const EN: ProfileCopy = {
     synctex_highlight_ms: "SyncTeX highlight duration (ms)",
     store_drafts: "Store draft versions",
     telemetry_opt_in: "Anonymous usage analytics",
+    mention_emails: "E-mail me when I am mentioned",
   },
   hints: {
     orcid: "Format: 0000-0000-0000-0000",
@@ -85,6 +86,7 @@ const EN: ProfileCopy = {
     auto_save: "Saves your project every few seconds while you edit.",
     integrity: "Higher levels apply stricter checks on AI suggestions.",
     telemetry: "Helps improve Edico — no manuscript content is sent.",
+    mentionEmails: "When a collaborator writes @your name in a comment on a shared paper.",
   },
   footer: {
     signedInAs: (email) => `Signed in as ${email}`,
@@ -141,6 +143,7 @@ const VI: ProfileCopy = {
     synctex_highlight_ms: "Thời gian highlight SyncTeX (ms)",
     store_drafts: "Lưu bản nháp",
     telemetry_opt_in: "Phân tích sử dụng ẩn danh",
+    mention_emails: "Gửi email khi tôi được nhắc tên",
   },
   hints: {
     orcid: "Định dạng: 0000-0000-0000-0000",
@@ -148,6 +151,7 @@ const VI: ProfileCopy = {
     auto_save: "Lưu dự án mỗi vài giây khi bạn chỉnh sửa.",
     integrity: "Mức cao hơn = kiểm tra chặt hơn với gợi ý AI.",
     telemetry: "Giúp cải thiện Edico — không gửi nội dung bản thảo.",
+    mentionEmails: "Khi người cùng viết gõ @tên bạn trong bình luận của một bài được chia sẻ.",
   },
   footer: {
     signedInAs: (email) => `Đã đăng nhập với ${email}`,

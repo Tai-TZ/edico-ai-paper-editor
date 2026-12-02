@@ -4,6 +4,9 @@ import { useState, type KeyboardEvent } from "react";
 import type { CommentThread, PaperComment } from "@/lib/api/comments-api";
 import type { CollabCopy } from "@/lib/collab-i18n";
 import type { CommentDraft, CommentRange } from "@/features/editor/state/useComments";
+import { mentionSegments, type Member } from "@/lib/mentions";
+
+import { useMentionInput } from "./use-mention-input";
 
 type Props = {
   copy: CollabCopy;
@@ -18,12 +21,16 @@ type Props = {
   focusedId: string | null;
   onFocus: (id: string | null) => void;
   onJump: (thread: CommentThread, range: CommentRange) => void;
-  onPost: (body: string, suggestion?: string) => Promise<boolean>;
+  onPost: (body: string, suggestion?: string, mentions?: string[]) => Promise<boolean>;
+  /** People who can be mentioned with "@" (the paper's members, without the reader). */
+  members: Member[];
+  /** Every member's name, the reader included, for highlighting mentions. */
+  memberNames: string[];
   /** The reader may edit the paper, so suggestions can be applied. */
   canApply: boolean;
   onApplySuggestion: (thread: CommentThread) => void;
   onCancelDraft: () => void;
-  onReply: (threadId: string, body: string) => Promise<boolean>;
+  onReply: (threadId: string, body: string, mentions?: string[]) => Promise<boolean>;
   onEdit: (id: string, body: string) => Promise<boolean>;
   onResolve: (id: string, resolved: boolean) => Promise<boolean>;
   onDelete: (id: string) => Promise<boolean>;
@@ -51,6 +58,41 @@ function when(iso: string | null, locale: string): string {
       });
 }
 
+/** The "@" suggestions under a composer. */
+function MentionList({
+  options,
+  active,
+  onPick,
+}: {
+  options: Member[];
+  active: number;
+  onPick: (member: Member) => void;
+}) {
+  if (!options.length) return null;
+  return (
+    <ul
+      role="listbox"
+      className="absolute left-0 right-0 top-full z-20 mt-0.5 overflow-hidden rounded border border-border bg-popover py-0.5 text-xs shadow-md"
+    >
+      {options.map((member, index) => (
+        <li
+          key={member.id}
+          role="option"
+          aria-selected={index === active}
+          className={`cursor-pointer px-2 py-1 ${index === active ? "bg-secondary text-foreground" : "text-muted-foreground"}`}
+          // mousedown, not click: the textarea must keep focus.
+          onMouseDown={(e) => {
+            e.preventDefault();
+            onPick(member);
+          }}
+        >
+          @{member.name}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Composer({
   placeholder,
   submitLabel,
@@ -58,6 +100,7 @@ function Composer({
   cancelLabel,
   initial = "",
   autoFocus = false,
+  members = [],
   onSubmit,
   onCancel,
 }: {
@@ -67,17 +110,23 @@ function Composer({
   cancelLabel?: string;
   initial?: string;
   autoFocus?: boolean;
-  onSubmit: (body: string) => Promise<boolean>;
+  /** People "@" can mention (none: mentions are off, as when editing). */
+  members?: Member[];
+  onSubmit: (body: string, mentions: string[]) => Promise<boolean>;
   onCancel?: () => void;
 }) {
   const [body, setBody] = useState(initial);
   const [busy, setBusy] = useState(false);
+  const mention = useMentionInput(members, body, setBody);
   const submit = async () => {
     if (!body.trim() || busy) return;
     setBusy(true);
-    const ok = await onSubmit(body.trim());
+    const ok = await onSubmit(body.trim(), mention.mentions());
     setBusy(false);
-    if (ok) setBody("");
+    if (ok) {
+      setBody("");
+      mention.reset();
+    }
   };
   return (
     <form
@@ -87,24 +136,29 @@ function Composer({
         void submit();
       }}
     >
-      <textarea
-        className={inputClass}
-        rows={2}
-        value={body}
-        maxLength={5000}
-        placeholder={placeholder}
-        aria-label={placeholder}
-        // The composer opens on an explicit "Comment" click: put the cursor in it.
-        autoFocus={autoFocus}
-        onChange={(e) => setBody(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-            e.preventDefault();
-            void submit();
-          }
-          if (e.key === "Escape" && onCancel) onCancel();
-        }}
-      />
+      <div className="relative">
+        <textarea
+          ref={mention.ref}
+          className={inputClass}
+          rows={2}
+          value={body}
+          maxLength={5000}
+          placeholder={placeholder}
+          aria-label={placeholder}
+          // The composer opens on an explicit "Comment" click: put the cursor in it.
+          autoFocus={autoFocus}
+          onChange={mention.onChange}
+          onKeyDown={(e) => {
+            if (mention.onKeyDown(e)) return;
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault();
+              void submit();
+            }
+            if (e.key === "Escape" && onCancel) onCancel();
+          }}
+        />
+        <MentionList options={mention.options} active={mention.active} onPick={mention.pick} />
+      </div>
       <div className="flex justify-end gap-1.5">
         {onCancel ? (
           <button type="button" className={quietButton} onClick={onCancel}>
@@ -123,16 +177,19 @@ function Composer({
 function DraftComposer({
   copy,
   quote,
+  members,
   onSubmit,
   onCancel,
 }: {
   copy: CollabCopy;
   quote: string;
-  onSubmit: (body: string, suggestion?: string) => Promise<boolean>;
+  members: Member[];
+  onSubmit: (body: string, suggestion: string | undefined, mentions: string[]) => Promise<boolean>;
   onCancel: () => void;
 }) {
   const c = copy.comments;
   const [body, setBody] = useState("");
+  const mention = useMentionInput(members, body, setBody);
   const [suggesting, setSuggesting] = useState(false);
   const [suggestion, setSuggestion] = useState(quote);
   const [busy, setBusy] = useState(false);
@@ -141,7 +198,7 @@ function DraftComposer({
   const submit = async () => {
     if (!ready || busy) return;
     setBusy(true);
-    const ok = await onSubmit(body.trim(), suggesting ? suggestion : undefined);
+    const ok = await onSubmit(body.trim(), suggesting ? suggestion : undefined, mention.mentions());
     setBusy(false);
     if (ok) setBody("");
   };
@@ -192,18 +249,24 @@ function DraftComposer({
           onKeyDown={keys}
         />
       ) : null}
-      <textarea
-        className={inputClass}
-        rows={2}
-        value={body}
-        maxLength={5000}
-        placeholder={c.placeholder}
-        aria-label={c.placeholder}
-        // The composer opens on an explicit "Comment" click: put the cursor in it.
-        autoFocus={!suggesting}
-        onChange={(e) => setBody(e.target.value)}
-        onKeyDown={keys}
-      />
+      <div className="relative">
+        <textarea
+          ref={mention.ref}
+          className={inputClass}
+          rows={2}
+          value={body}
+          maxLength={5000}
+          placeholder={c.placeholder}
+          aria-label={c.placeholder}
+          // The composer opens on an explicit "Comment" click: put the cursor in it.
+          autoFocus={!suggesting}
+          onChange={mention.onChange}
+          onKeyDown={(e) => {
+            if (!mention.onKeyDown(e)) keys(e);
+          }}
+        />
+        <MentionList options={mention.options} active={mention.active} onPick={mention.pick} />
+      </div>
       <div className="flex justify-end gap-1.5">
         <button type="button" className={quietButton} onClick={onCancel}>
           {c.cancel}
@@ -260,12 +323,14 @@ function CommentBody({
   comment,
   copy,
   locale,
+  memberNames,
   onEdit,
   onDelete,
 }: {
   comment: PaperComment;
   copy: CollabCopy;
   locale: string;
+  memberNames: string[];
   onEdit: (id: string, body: string) => Promise<boolean>;
   onDelete: (id: string) => Promise<boolean>;
 }) {
@@ -324,7 +389,15 @@ function CommentBody({
         />
       ) : comment.body ? (
         <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground">
-          {comment.body}
+          {mentionSegments(comment.body, memberNames).map((part, i) =>
+            part.mention ? (
+              <span key={i} className="rounded bg-primary/10 px-0.5 font-medium text-primary">
+                {part.text}
+              </span>
+            ) : (
+              part.text
+            ),
+          )}
         </p>
       ) : null}
     </div>
@@ -345,6 +418,8 @@ export function CommentsPanel({
   onFocus,
   onJump,
   onPost,
+  members,
+  memberNames,
   canApply,
   onApplySuggestion,
   onCancelDraft,
@@ -387,6 +462,7 @@ export function CommentsPanel({
             key={`${draft.file}:${draft.start}:${draft.end}`}
             copy={copy}
             quote={draft.quote}
+            members={members}
             onSubmit={onPost}
             onCancel={onCancelDraft}
           />
@@ -471,6 +547,7 @@ export function CommentsPanel({
                 comment={thread}
                 copy={copy}
                 locale={locale}
+                memberNames={memberNames}
                 onEdit={onEdit}
                 onDelete={onDelete}
               />
@@ -482,6 +559,7 @@ export function CommentsPanel({
                         comment={reply}
                         copy={copy}
                         locale={locale}
+                        memberNames={memberNames}
                         onEdit={onEdit}
                         onDelete={onDelete}
                       />
@@ -497,9 +575,10 @@ export function CommentsPanel({
                     busyLabel={c.posting}
                     cancelLabel={c.cancel}
                     autoFocus
+                    members={members}
                     onCancel={() => setReplyingTo(null)}
-                    onSubmit={async (body) => {
-                      const ok = await onReply(thread.id, body);
+                    onSubmit={async (body, mentions) => {
+                      const ok = await onReply(thread.id, body, mentions);
                       if (ok) setReplyingTo(null);
                       return ok;
                     }}

@@ -35,6 +35,7 @@ DEFAULT_PROFILE_SETTINGS: dict[str, Any] = {
     "synctex_highlight_ms": 5000,
     "store_drafts": True,
     "telemetry_opt_in": False,
+    "mention_emails": True,
     "subscription_plan": "free",
 }
 
@@ -154,6 +155,7 @@ def user_to_profile(user: User) -> ResearcherProfileResponse:
         synctex_highlight_ms=_coerce_synctex_ms(settings.get("synctex_highlight_ms", 5000)),
         store_drafts=bool(settings.get("store_drafts", True)),
         telemetry_opt_in=bool(settings.get("telemetry_opt_in", False)),
+        mention_emails=bool(settings.get("mention_emails", True)),
         updated_at=updated.isoformat() if updated else None,
     )
 

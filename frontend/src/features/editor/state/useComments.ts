@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { CollabError } from "@/lib/api/collaboration-api";
+import { CollabError, fetchCollaborators } from "@/lib/api/collaboration-api";
+import { getSession } from "@/lib/auth-store";
+import type { Member } from "@/lib/mentions";
 import {
   createComment,
   deleteComment,
@@ -58,6 +60,21 @@ export function useComments({
   const [draft, setDraft] = useState<CommentDraft | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const loadSeq = useRef(0);
+  const [people, setPeople] = useState<Member[]>([]);
+
+  // The people on the paper, for "@" mentions and highlighting them (refreshed with comments).
+  const loadPeople = useCallback(async () => {
+    if (!paperId || !enabled) return;
+    try {
+      const data = await fetchCollaborators(paperId);
+      setPeople([
+        { id: data.owner.user_id, name: data.owner.name },
+        ...data.collaborators.map((c) => ({ id: c.user_id, name: c.name })),
+      ]);
+    } catch {
+      // Mentions are a convenience: without the list the composer works as plain text.
+    }
+  }, [paperId, enabled]);
 
   const load = useCallback(async () => {
     if (!paperId || !enabled) return;
@@ -83,7 +100,8 @@ export function useComments({
       return;
     }
     void load();
-  }, [enabled, live, load]);
+    void loadPeople();
+  }, [enabled, live, load, loadPeople]);
 
   // Someone changed a comment: fetch again (coalesced, several may change at once).
   useEffect(() => {
@@ -123,7 +141,7 @@ export function useComments({
 
   /** Post the draft; with `suggestion` it proposes that text for the quoted passage. */
   const post = useCallback(
-    async (body: string, suggestion?: string) => {
+    async (body: string, suggestion?: string, mentions: string[] = []) => {
       if (!draft || !paperId) return false;
       const anchor = anchorRange(draft.file, draft.start, draft.end);
       const ok = await run(() =>
@@ -134,6 +152,7 @@ export function useComments({
           anchor_end: anchor?.end ?? null,
           quote: draft.quote.slice(0, 2000),
           ...(suggestion !== undefined ? { suggestion } : {}),
+          ...(mentions.length ? { mentions } : {}),
         }),
       );
       if (ok) setDraft(null);
@@ -143,8 +162,14 @@ export function useComments({
   );
 
   const reply = useCallback(
-    (threadId: string, body: string) =>
-      run(() => createComment(paperId!, { body, parent_id: threadId })),
+    (threadId: string, body: string, mentions: string[] = []) =>
+      run(() =>
+        createComment(paperId!, {
+          body,
+          parent_id: threadId,
+          ...(mentions.length ? { mentions } : {}),
+        }),
+      ),
     [paperId, run],
   );
   const edit = useCallback(
@@ -197,9 +222,17 @@ export function useComments({
   }, [threads, ranges, focusedId]);
 
   const openCount = useMemo(() => threads.filter((t) => !t.resolved).length, [threads]);
+  const selfId = getSession()?.id;
+  const members = useMemo(
+    () => people.filter((p) => p.id !== selfId && p.name.trim()),
+    [people, selfId],
+  );
+  const memberNames = useMemo(() => people.map((p) => p.name).filter(Boolean), [people]);
 
   return {
     threads,
+    members,
+    memberNames,
     canComment,
     error,
     draft,

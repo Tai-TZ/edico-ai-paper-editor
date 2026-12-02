@@ -36,6 +36,8 @@ export type ResearcherProfile = {
   synctex_highlight_ms: number;
   store_drafts: boolean;
   telemetry_opt_in: boolean;
+  /** E-mail me when someone mentions me with "@" in a comment. */
+  mention_emails: boolean;
   updated_at?: string | null;
 };
 

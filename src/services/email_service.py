@@ -259,3 +259,65 @@ def send_collaboration_invite_email(
         dev_log_label="collaboration invite link",
         dev_log_value=invite_url,
     )
+
+
+def _comment_mention_html(*, author: str, paper_title: str, excerpt: str, quote: str, url: str) -> str:
+    # Everything but the link text comes from users: escaped, never interpreted as markup.
+    author_html = html.escape(author)
+    title_html = html.escape(paper_title)
+    excerpt_html = html.escape(excerpt)
+    quote_html = (
+        f'<p style="margin:0 0 12px;padding-left:10px;border-left:3px solid #d97706;color:#555;'
+        f'font-family:monospace;font-size:13px;">{html.escape(quote)}</p>'
+        if quote
+        else ""
+    )
+    url_html = html.escape(url, quote=True)
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:0;background:#f6f3ee;font-family:Georgia,'Times New Roman',serif;color:#1a1a1a;">
+  <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+    <tr><td align="center" style="padding:32px 16px;">
+      <table width="100%" style="max-width:480px;background:#fff;border:1px solid #d4cfc6;" cellpadding="0" cellspacing="0">
+        <tr><td style="padding:28px 32px 8px;">
+          <p style="margin:0;font-size:11px;letter-spacing:0.15em;text-transform:uppercase;color:#8b0000;">Edico</p>
+          <h1 style="margin:12px 0 0;font-size:20px;font-weight:600;">{author_html} mentioned you</h1>
+        </td></tr>
+        <tr><td style="padding:8px 32px 24px;font-size:15px;line-height:1.6;color:#333;">
+          <p style="margin:0 0 12px;">In a comment on <strong>{title_html}</strong>:</p>
+          {quote_html}
+          <p style="margin:0 0 20px;white-space:pre-wrap;">{excerpt_html}</p>
+          <p style="margin:0 0 20px;"><a href="{url_html}" style="display:inline-block;padding:12px 24px;background:#1a1a1a;color:#fff;text-decoration:none;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;">Open the paper</a></p>
+          <p style="margin:0;color:#666;font-size:13px;">You can turn off these e-mails in your Edico profile.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>"""
+
+
+def send_comment_mention_email(
+    *, to_email: str, author: str, paper_title: str, excerpt: str, quote: str, url: str
+) -> EmailDeliveryResult:
+    """Tell someone a collaborator mentioned them in a comment on a paper they share."""
+    author = " ".join(author.split())[:120]  # one line: it goes into a header
+    paper_title = " ".join(paper_title.split())[:300]
+    excerpt = excerpt.strip()[:600]
+    quote = " ".join(quote.split())[:300]
+    subject = f"{author} mentioned you in “{paper_title}”"
+    plain_body = (
+        f"{author} mentioned you in a comment on “{paper_title}” on Edico.\n\n"
+        + (f"> {quote}\n\n" if quote else "")
+        + f"{excerpt}\n\nOpen the paper: {url}\n\n"
+        "You can turn off these e-mails in your Edico profile."
+    )
+    html_body = _comment_mention_html(author=author, paper_title=paper_title, excerpt=excerpt, quote=quote, url=url)
+    return _deliver_auth_email(
+        to_email=to_email,
+        subject=subject,
+        plain_body=plain_body,
+        html_body=html_body,
+        dev_log_label="comment mention",
+        dev_log_value=url,
+    )

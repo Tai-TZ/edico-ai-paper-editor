@@ -27,6 +27,7 @@ const PROFILE_PATCH_KEYS = new Set<keyof ResearcherProfilePatch>([
   "synctex_highlight_ms",
   "store_drafts",
   "telemetry_opt_in",
+  "mention_emails",
 ]);
 
 function normalizeOptionalString(value: unknown): string | null | undefined {

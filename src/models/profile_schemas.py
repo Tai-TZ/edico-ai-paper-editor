@@ -43,6 +43,7 @@ class ResearcherProfileResponse(BaseModel):
     synctex_highlight_ms: int = Field(default=5000, ge=1000, le=15000)
     store_drafts: bool = True
     telemetry_opt_in: bool = False
+    mention_emails: bool = True
     updated_at: str | None = None
 
 
@@ -73,6 +74,7 @@ class ResearcherProfileUpdate(BaseModel):
     synctex_highlight_ms: int | None = Field(default=None, ge=1000, le=15000)
     store_drafts: bool | None = None
     telemetry_opt_in: bool | None = None
+    mention_emails: bool | None = None
 
     @field_validator("name", mode="before")
     @classmethod

@@ -34,6 +34,8 @@ export type NewComment = {
   quote?: string;
   parent_id?: string;
   suggestion?: string;
+  /** Ids of the people the comment mentions; each gets an e-mail. */
+  mentions?: string[];
 };
 
 const base = (paperId: string) => `/papers/${encodeURIComponent(paperId)}/comments`;

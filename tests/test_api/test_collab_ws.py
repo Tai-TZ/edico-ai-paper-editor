@@ -511,6 +511,61 @@ def test_suggested_edits(api, people):
     assert api.patch(plain_url, headers=p["commenter"]["headers"], json={"body": " "}).status_code == 422
 
 
+def test_mentions_email_the_people_named(api, people, monkeypatch):
+    """Only people on the paper get a mention e-mail; not the author, not strangers, not opt-outs."""
+    from src.db.engine import get_db
+    from src.db.models import User
+    from src.services import mention_service
+
+    sent: list[dict] = []
+
+    def fake_send(**kw):
+        sent.append(kw)
+        return _Ok()
+
+    monkeypatch.setattr(mention_service, "send_comment_mention_email", fake_send)
+    paper_id, p = people
+    with get_db() as db:
+        viewer = db.get(User, uuid.UUID(p["viewer"]["id"]))
+        viewer.profile_settings = {**(viewer.profile_settings or {}), "mention_emails": False}
+    res = _post(
+        api,
+        paper_id,
+        p["commenter"],
+        body="@Owner @editor please check <b>this</b>",
+        file="main.tex",
+        quote="The results are good.",
+        mentions=[p["owner"]["id"], p["editor"]["id"], p["viewer"]["id"], p["commenter"]["id"], str(uuid.uuid4())],
+    )
+    assert res.status_code == 201, res.text
+    assert sorted(m["to_email"] for m in sent) == ["editor@uni.edu", "owner@uni.edu"]
+    first = sent[0]
+    assert first["quote"] == "The results are good." and "<b>this</b>" in first["excerpt"]
+    assert first["url"].endswith(f"/editor?projectId={paper_id}")
+    # A reply can mention too; a viewer cannot comment, so cannot mention.
+    sent.clear()
+    reply = _post(
+        api, paper_id, p["editor"], body="@outsider ok", parent_id=res.json()["id"], mentions=[p["commenter"]["id"]]
+    )
+    assert reply.status_code == 201 and [m["to_email"] for m in sent] == ["outsider@uni.edu"]
+    assert _post(api, paper_id, p["viewer"], body="@x", file="main.tex", mentions=[p["owner"]["id"]]).status_code == 403
+
+
+class _Ok:
+    ok = True
+    error = None
+
+
+def test_mention_email_escapes_user_text():
+    from src.services.email_service import _comment_mention_html
+
+    html_out = _comment_mention_html(
+        author="<script>x</script>", paper_title="A & B", excerpt="<img src=x>", quote="q<", url="https://e/?a=1&b=2"
+    )
+    assert "<script>" not in html_out and "&lt;script&gt;" in html_out
+    assert "<img" not in html_out and "A &amp; B" in html_out and "a=1&amp;b=2" in html_out
+
+
 def test_people_editing_live_hear_about_new_comments(api, people):
     paper_id, p = people
     with _connect(api, paper_id, p["viewer"]["token"]) as viewer:

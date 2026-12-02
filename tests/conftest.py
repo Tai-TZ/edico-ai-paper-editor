@@ -25,6 +25,9 @@ def _fresh_rate_windows():
     for window in (routes._CITATION_VERIFY_LIMIT, routes._CITATION_LOOKUP_LIMIT):
         window.reset()
     reset_auth_limits()
+    from src.services.mention_service import reset_mention_limits
+
+    reset_mention_limits()
     yield
 
 
