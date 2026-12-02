@@ -71,7 +71,7 @@ Edico là nền tảng **Assisted Editing** — AI đóng vai biên tập viên 
 |------------|-----|
 | Tài liệu | `ARCHITECTURE.md` §4.1 vẫn ghi mock auth / localStorage projects ở vài chỗ |
 | Citation reformat | Chưa chuyển tiêu đề sang sentence case cho APA/Vancouver (giữ nguyên như trong `.bib`) |
-| PDF import | Chỉ lấy text — không dựng lại hình, bảng, công thức |
+| PDF import | Không dựng lại công thức, hình vẽ vector và bảng không có đường kẻ (bảng có kẻ và ảnh raster đã có từ 03/12) |
 
 ---
 
@@ -365,7 +365,7 @@ gantt
 Đã xong (28/11): Citation reformat IEEE / APA 7 / Vancouver + DataCite fallback; Preflight v2 (page limit từ PDF, metadata PDF, DOI sai định dạng, CONSORT/PRISMA/ARRIVE, mục trong Export, hồ sơ lưu theo paper); khung section trống cho gợi ý "missing"; parser: natbib viết hoa (`\Citep`, `\Citet`), tiêu đề section có brace, section cuối không còn nuốt bibliography.
 
 1. **Collaborative edit** — Phase A xong 29/11 (vai trò owner/editor/commenter/viewer, mời qua email phải chấp nhận, kiểm quyền tập trung, "Được chia sẻ với tôi", hạn mức AI tính cho người gọi, chat riêng từng người, khóa lạc quan 409); Phase B xong 29/11 (sửa trực tiếp cùng lúc qua Yjs, room `pycrdt` trên `/ws/collab/{id}`, lưu `PaperYDoc` + ghi ngược `metadata.files`, giữ con trỏ, undo chỉ chữ của mình, avatar người đang mở); Phase C xong 29/11 (con trỏ và vùng chọn màu của người khác, bình luận neo theo đoạn văn với trả lời và đánh dấu xong, pending edit của AI đi theo đoạn văn khi người khác gõ, gõ Telex/VNI không bị ngắt, rate limit và kiểm lại quyền mỗi phút); 01/12 thêm tab Bình luận trên mobile và chấm màu người đang mở + số bình luận cạnh file trong cây file. Thiết kế: [2026-11-29-realtime-collaboration-design.md](docs/superpowers/specs/2026-11-29-realtime-collaboration-design.md) (vai trò + mời, Y.Doc theo bài với `pycrdt-websocket`, neo pending edit bằng RelativePosition, 3 phase)  
-2. **PDF import** — dựng lại bảng/hình (hiện chỉ text)  
+2. **PDF import** — ✅ 03/12/2026: bảng có đường kẻ (lưới đầy đủ hoặc kiểu booktabs) thành `tabular` kèm chú thích "Table N"; ảnh raster thành hình (PNG) kèm chú thích "Figure N". Còn lại: công thức, hình vector, bảng không kẻ  
 3. **Structure auto-apply (phần còn lại)** — "misplaced" (sắp xếp lại section) và "length" vẫn cần Dico; có thể làm diff sắp xếp lại deterministic  
 4. **Template ACM** — cần font Libertine/newtx (`texlive-fonts-extra` hoặc gói font tối thiểu) trong image  
 5. **Preflight — còn lại**: DOI resolve thật qua network (hiện chỉ kiểm cú pháp; verify citations đã có DataCite); thêm chuẩn báo cáo khác (STROBE, CARE, TRIPOD)  

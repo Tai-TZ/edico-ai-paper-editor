@@ -205,7 +205,7 @@ def test_pdf_end_to_end_headings_paragraphs_and_cleanup():
 
     codes = [warning.code for warning in project.warnings]
     assert codes == ["pdf_text_only"]
-    assert "% - PDF import is text-only and lossy" in tex
+    assert "% - PDF import is lossy" in tex
 
 
 def test_pdf_without_headings_warns():
@@ -227,3 +227,124 @@ def test_corrupt_pdf_is_rejected():
     with pytest.raises(DocumentImportError) as info:
         convert_document(b"%PDF-1.4\nthis is not a real pdf body", "broken.pdf")
     assert info.value.code in {"pdf_invalid", "pdf_no_text"}
+
+
+# --- tables and figures ---------------------------------------------------------------------------
+
+
+def test_clean_table_rows_keeps_tables_and_rejects_prose():
+    from src.services.document_import.pdf_adapter import clean_table_rows
+
+    assert clean_table_rows([["Model", None, "Acc"], ["Ours", "", "91.2"], [None, None, None]]) == [
+        ["Model", "Acc"],
+        ["Ours", "91.2"],
+    ]
+    assert clean_table_rows([["one column"], ["still one"]]) is None
+    assert clean_table_rows([["only", "one row"]]) is None
+    assert clean_table_rows([["x" * 400, "y"], ["a", "b"]]) is None  # prose between two rules
+    assert clean_table_rows([["a", ""], ["b", ""], ["c", "d"]]) is None  # mostly single-cell lines
+    # A booktabs body arrives as one row with a line per row; wrapped text in one cell stays joined.
+    assert clean_table_rows([["H1", "H2"], ["a\nb", "1\n2"]]) == [["H1", "H2"], ["a", "1"], ["b", "2"]]
+    assert clean_table_rows([["H1", "H2"], ["long text\nwrapped", "1"]]) == [["H1", "H2"], ["long text wrapped", "1"]]
+
+
+def test_attach_captions_takes_the_nearby_label():
+    from src.services.document_import.blocks import FigureBlock, ParagraphBlock, TableBlock, TableCell
+    from src.services.document_import.pdf_adapter import attach_captions
+
+    blocks = [
+        ParagraphBlock(latex="Table 1: Main results", plain="Table 1: Main results"),
+        TableBlock(rows=[[TableCell(latex="a")]]),
+        FigureBlock(path="figures/figure1.png"),
+        ParagraphBlock(latex="Hình 2. Bản đồ", plain="Hình 2. Bản đồ"),
+        ParagraphBlock(latex="Body.", plain="Body."),
+    ]
+    out = attach_captions(blocks)
+    assert [type(b).__name__ for b in out] == ["TableBlock", "FigureBlock", "ParagraphBlock"]
+    assert out[0].caption == "Main results" and out[1].caption == "Bản đồ"
+
+
+def _booktabs_pdf() -> bytes:
+    from tests.test_document_import.builders import PdfPicture, PdfRule, PdfText, build_pdf
+
+    texts = [
+        PdfText("Results", y=60, size=14, bold=True),
+        PdfText("Our model is compared with the baseline below.", y=90),
+        PdfText("Table 1: Accuracy on the test set", y=120),
+        PdfText("Model", y=150, x=150),
+        PdfText("Accuracy", y=150, x=330),
+        PdfText("Ours", y=175, x=150),
+        PdfText("91.2", y=175, x=330),
+        PdfText("Baseline", y=195, x=150),
+        PdfText("87.5", y=195, x=330),
+        PdfText("The gain is consistent across seeds.", y=240),
+        PdfText("Figure 1: A red square", y=420),
+        PdfText("That is all.", y=520),
+    ]
+    rules = [PdfRule(140, 420, 142), PdfRule(140, 420, 168), PdfRule(140, 420, 212)]
+    return build_pdf([texts], rules={0: rules}, pictures={0: [PdfPicture(150, 280, 160, 120)]})
+
+
+def test_booktabs_table_and_image_are_rebuilt():
+    from src.services.document_import.pdf_adapter import convert_pdf
+
+    project = convert_pdf(_booktabs_pdf(), "results.pdf")
+    body = project.main_content
+    assert "\\caption{Accuracy on the test set}" in body
+    assert "Model & Accuracy \\\\" in body and "Ours & 91.2 \\\\" in body and "Baseline & 87.5 \\\\" in body
+    # The cells are not repeated as paragraphs, and the caption line is not left behind.
+    assert body.count("91.2") == 1 and "Table 1:" not in body
+    assert body.index("compared with the baseline") < body.index("\\begin{table}") < body.index("consistent across")
+    assert [a.name for a in project.assets] == ["figures/figure1.png"]
+    assert project.assets[0].data[:4] == b"\x89PNG"
+    assert "\\includegraphics" in body and "\\caption{A red square}" in body
+    assert body.index("\\begin{figure}") < body.index("That is all.")
+    assert any("1 table(s) and 1 image(s) were rebuilt" in w.message for w in project.warnings)
+
+
+def test_full_grid_table_is_rebuilt():
+    from src.services.document_import.pdf_adapter import convert_pdf
+    from tests.test_document_import.builders import PdfBox, PdfRule, PdfText, build_pdf
+
+    texts = [PdfText("Intro text here.", y=60), PdfText("A", y=110, x=110), PdfText("B", y=110, x=210)]
+    texts += [PdfText("1", y=135, x=110), PdfText("2", y=135, x=210)]
+    grid = [PdfRule(100, 300, y) for y in (100, 125, 150)] + [PdfBox(x, 100, 150) for x in (100, 200, 300)]
+    body = convert_pdf(build_pdf([texts], rules={0: grid}), "grid.pdf").main_content
+    assert "A & B \\\\" in body and "1 & 2 \\\\" in body
+
+
+def test_small_images_are_not_figures():
+    from src.services.document_import.pdf_adapter import convert_pdf
+    from tests.test_document_import.builders import PdfPicture, PdfText, build_pdf
+
+    pdf = build_pdf([[PdfText("Logo only.", y=60)]], pictures={0: [PdfPicture(72, 100, 20, 20)]})
+    assert convert_pdf(pdf, "logo.pdf").assets == []
+
+
+def test_table_in_a_real_pdflatex_pdf_is_rebuilt():
+    """End to end on a PDF that pdflatex wrote (runs in the TeX Live job; skipped without TeX)."""
+    import base64
+
+    from src.models.schemas import CompileRequest
+    from src.services import latex_compile as lc
+    from src.services.document_import.pdf_adapter import convert_pdf
+
+    if not lc.find_pdflatex():
+        return
+    source = r"""\documentclass{article}
+\usepackage{booktabs}
+\begin{document}
+\section{Results}
+We compare two models.
+\begin{table}[h]\centering
+\caption{Accuracy on the test set}
+\begin{tabular}{lr}\toprule Model & Accuracy \\ \midrule Ours & 91.2 \\ Baseline & 87.5 \\ \bottomrule\end{tabular}
+\end{table}
+The gain holds across seeds.
+\end{document}
+"""
+    result = lc.compile_latex(CompileRequest(latex=source, compiler="pdflatex"))
+    assert result.success, result.error
+    body = convert_pdf(base64.b64decode(result.pdf_base64), "real.pdf").main_content
+    assert "Ours & 91.2 \\\\" in body and "Baseline & 87.5 \\\\" in body
+    assert body.count("91.2") == 1

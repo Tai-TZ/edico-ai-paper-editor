@@ -1,8 +1,10 @@
 """PDF → LaTeX adapter built on pdfplumber.
 
-Text-only and lossy by design: images, tables and equations are not reconstructed. Extraction
-(pdfplumber → ``PdfWord``) is kept separate from layout analysis so the heuristics are pure,
-unit-testable functions over plain dataclasses.
+Lossy by design. Text, headings and lists come from the words; tables come back when the PDF draws
+them with ruling lines (full grids, or booktabs-style horizontal rules); embedded raster images
+come back as figures. Equations, vector drawings and the original layout are not reconstructed.
+Extraction (pdfplumber → ``PdfWord``/``PdfTable``/``PdfImage``) is kept separate from layout
+analysis so the heuristics are pure, unit-testable functions over plain dataclasses.
 """
 
 from __future__ import annotations
@@ -15,7 +17,15 @@ import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
-from src.services.document_import.blocks import Block, HeadingBlock, ListItemBlock, ParagraphBlock
+from src.services.document_import.blocks import (
+    Block,
+    FigureBlock,
+    HeadingBlock,
+    ListItemBlock,
+    ParagraphBlock,
+    TableBlock,
+    TableCell,
+)
 from src.services.document_import.latex_escape import collapse_whitespace, escape_latex
 from src.services.document_import.latex_writer import (
     build_project,
@@ -23,9 +33,17 @@ from src.services.document_import.latex_writer import (
     has_abstract_prefix,
     strip_heading_number,
 )
-from src.services.document_import.models import DocumentImportError, ImportedProject, ImportWarning
+from src.services.document_import.models import DocumentImportError, ImportedAsset, ImportedProject, ImportWarning
 
 MAX_PDF_PAGES = 120
+MAX_PDF_TABLES = 60
+MAX_PDF_FIGURES = 30
+MAX_PDF_FIGURE_BYTES = 25 * 1024 * 1024
+# Smaller images are logos, icons and decorations, not figures (in PDF points).
+MIN_FIGURE_WIDTH = 60.0
+MIN_FIGURE_HEIGHT = 40.0
+FIGURE_DPI = 150
+MAX_TABLE_CELL_CHARS = 300
 HEADING_SIZE_RATIO = 1.15
 PDF_X_TOLERANCE = 1.5
 # Running headers/footers live in the top/bottom bands of the page. The folio can sit as high as ~84%
@@ -112,8 +130,34 @@ class PdfLine:
 
 
 @dataclass
+class PdfTable:
+    """A table found on a page: its box (PDF points, top-down) and its cells as text."""
+
+    page: int
+    x0: float
+    x1: float
+    top: float
+    bottom: float
+    rows: list[list[str]]
+
+
+@dataclass
+class PdfImage:
+    """A raster image on a page, rendered to PNG."""
+
+    page: int
+    x0: float
+    x1: float
+    top: float
+    bottom: float
+    png: bytes
+
+
+@dataclass
 class PdfExtraction:
     lines: list[PdfLine] = field(default_factory=list)
+    tables: list[PdfTable] = field(default_factory=list)
+    images: list[PdfImage] = field(default_factory=list)
     page_count: int = 0
     pages_read: int = 0
     metadata_title: str | None = None
@@ -555,8 +599,110 @@ def _starts_new_paragraph(previous: PdfLine, line: PdfLine, metrics: _FlowMetric
     return previous.text.rstrip().endswith((".", "!", "?", ":")) and previous.width < metrics.typical_width * 0.75
 
 
-def build_pdf_blocks(lines: list[PdfLine], page_count: int) -> tuple[str | None, list[Block], int]:
-    """Return ``(title, blocks, heading_count)`` for extracted lines."""
+# ── Tables and figures (pure) ────────────────────────────────────────────────
+
+_CAPTION_PREFIX_RE = re.compile(
+    r"^\s*(?P<kind>figure|fig\.|table|hình|bảng)\s*(?P<num>\d{1,3})\s*[.:\-–—]?\s*", re.IGNORECASE
+)
+
+
+def clean_table_rows(raw_rows: list[list[object]]) -> list[list[str]] | None:
+    """Cell texts of a detected table, or None when it does not look like a real table.
+
+    Empty rows and columns go; rows stacked in one cell (booktabs bodies) are split. A "table" with one column, a single row, or prose-length cells is
+    usually text between two rules (a boxed abstract, a page header) and is rejected.
+    """
+    rows: list[list[str]] = []
+    for raw in raw_rows:
+        parts = [normalize_pdf_text(str(value or ""))[0].split("\n") for value in raw]
+        heights = {len(lines) for lines in parts if any(line.strip() for line in lines)}
+        # A booktabs body has no rules between its rows, so several rows arrive as one, each cell
+        # holding one line per row. Split them when every filled cell has the same number of lines;
+        # otherwise the lines are wrapped text inside one cell and are joined.
+        if len(heights) == 1 and (count := heights.pop()) > 1:
+            split = [[lines[i] if len(lines) == count else "" for lines in parts] for i in range(count)]
+        else:
+            split = [[" ".join(lines) for lines in parts]]
+        for cells in split:
+            cells = [collapse_whitespace(cell) for cell in cells]
+            if any(cells):
+                rows.append(cells)
+    if len(rows) < 2:
+        return None
+    width = max(len(row) for row in rows)
+    rows = [row + [""] * (width - len(row)) for row in rows]
+    keep = [col for col in range(width) if any(row[col] for row in rows)]
+    rows = [[row[col] for col in keep] for row in rows]
+    if len(keep) < 2:
+        return None
+    filled = [cell for row in rows for cell in row if cell]
+    if any(len(cell) > MAX_TABLE_CELL_CHARS for cell in filled):
+        return None
+    # Most rows should use at least two columns; otherwise it is a list of lines, not a table.
+    if sum(1 for row in rows if sum(1 for cell in row if cell) >= 2) * 2 < len(rows):
+        return None
+    return rows
+
+
+def _object_column(lines: list[PdfLine], page: int, x0: float, x1: float) -> int:
+    columns = Counter(
+        line.column for line in lines if line.page == page and line.x0 < x1 and line.x1 > x0 and line.column
+    )
+    return columns.most_common(1)[0][0] if columns else 0
+
+
+def insertion_index(lines: list[PdfLine], page: int, top: float, x0: float, x1: float) -> int:
+    """Where an object at (page, top) belongs among ``lines`` (which are in reading order)."""
+    column = _object_column(lines, page, x0, x1)
+    last_on_page = None
+    for index, line in enumerate(lines):
+        if line.page < page:
+            continue
+        if line.page > page:
+            return index if last_on_page is None else last_on_page + 1
+        last_on_page = index
+        same_flow = column == 0 or line.column in (0, column)
+        if same_flow and line.top >= top:
+            # In a two-column page the full-width lines come first; an object in the right column
+            # goes after the left column's lines.
+            if column == 2 and line.column == 1:
+                continue
+            return index
+    return len(lines) if last_on_page is None else last_on_page + 1
+
+
+def attach_captions(blocks: list[Block]) -> list[Block]:
+    """Turn a "Table 2: …" paragraph next to a table (or "Figure 1. …" next to a figure) into its caption."""
+    out: list[Block] = list(blocks)
+    used: set[int] = set()
+    for index, block in enumerate(out):
+        if not isinstance(block, (TableBlock, FigureBlock)) or block.caption:
+            continue
+        want = ("table", "bảng") if isinstance(block, TableBlock) else ("figure", "fig.", "hình")
+        # Tables are captioned above, figures below; look there first, then on the other side.
+        order = (index - 1, index + 1) if isinstance(block, TableBlock) else (index + 1, index - 1)
+        for near in order:
+            if near in used or not 0 <= near < len(out):
+                continue
+            candidate = out[near]
+            if not isinstance(candidate, ParagraphBlock):
+                continue
+            match = _CAPTION_PREFIX_RE.match(candidate.plain)
+            if match and match.group("kind").lower() in want:
+                block.caption = escape_latex(candidate.plain[match.end() :].strip()) or None
+                used.add(near)
+                break
+    return [block for index, block in enumerate(out) if index not in used]
+
+
+def build_pdf_blocks(
+    lines: list[PdfLine],
+    page_count: int,
+    tables: list[PdfTable] | None = None,
+    figures: list[tuple[PdfImage, str]] | None = None,
+) -> tuple[str | None, list[Block], int]:
+    """Return ``(title, blocks, heading_count)`` for extracted lines, with tables and figures
+    (``(image, asset path)``) placed where they sat on the page."""
     lines = [line for line in remove_page_furniture(lines, page_count) if line.text.strip()]
     if not lines:
         return None, [], 0
@@ -577,6 +723,16 @@ def build_pdf_blocks(lines: list[PdfLine], page_count: int) -> tuple[str | None,
     paragraph: list[PdfLine] = []
     previous_heading: tuple[int, HeadingCandidate] | None = None
 
+    placed: dict[int, list[Block]] = defaultdict(list)
+    for table in tables or []:
+        rows = [[TableCell(latex=escape_latex(cell)) for cell in row] for row in table.rows]
+        placed[insertion_index(content, table.page, table.top, table.x0, table.x1)].append(TableBlock(rows=rows))
+    for image, path in figures or []:
+        width = min(1.0, max(0.3, round((image.x1 - image.x0) / 470.0, 2)))
+        placed[insertion_index(content, image.page, image.top, image.x0, image.x1)].append(
+            FigureBlock(path=path, width=width)
+        )
+
     def flush() -> None:
         if paragraph:
             text = join_lines([line.text for line in paragraph])
@@ -590,6 +746,9 @@ def build_pdf_blocks(lines: list[PdfLine], page_count: int) -> tuple[str | None,
             paragraph.clear()
 
     for index, line in enumerate(content):
+        if index in placed:
+            flush()
+            blocks.extend(placed.pop(index))
         candidate = headings.get(index)
         if candidate is not None:
             flush()
@@ -619,7 +778,10 @@ def build_pdf_blocks(lines: list[PdfLine], page_count: int) -> tuple[str | None,
             flush()
         paragraph.append(line)
     flush()
+    for index in sorted(placed):  # objects after the last line
+        blocks.extend(placed[index])
 
+    blocks = attach_captions(blocks)
     blocks = extract_abstract(blocks)  # an "Abstract" heading is folded into the abstract environment
     heading_count = sum(1 for block in blocks if isinstance(block, HeadingBlock))
     return title, blocks, heading_count
@@ -652,6 +814,74 @@ def _pdf_error(exc: Exception) -> DocumentImportError:
     if "password" in text or "encrypt" in text:
         return DocumentImportError("pdf_encrypted", "The PDF is password-protected. Remove the password and try again.")
     return DocumentImportError("pdf_invalid", "The PDF could not be read. It may be corrupt.")
+
+
+# Ruled tables first (every cell boxed); then booktabs-style tables, which have only horizontal rules,
+# with columns read from the alignment of the words between them.
+_TABLE_STRATEGIES = (
+    {"vertical_strategy": "lines", "horizontal_strategy": "lines"},
+    {
+        "vertical_strategy": "text",
+        "horizontal_strategy": "lines",
+        "snap_tolerance": 3,
+        "intersection_tolerance": 5,
+        "text_x_tolerance": PDF_X_TOLERANCE,
+        "min_words_vertical": 2,
+    },
+)
+
+
+def _overlaps(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> bool:
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def _page_tables(page, index: int) -> list[PdfTable]:
+    found: list[PdfTable] = []
+    for settings in _TABLE_STRATEGIES:
+        try:
+            candidates = page.find_tables(table_settings=settings)
+        except Exception:
+            continue
+        for candidate in candidates:
+            x0, top, x1, bottom = (float(v) for v in candidate.bbox)
+            if any(_overlaps((x0, top, x1, bottom), (t.x0, t.top, t.x1, t.bottom)) for t in found):
+                continue
+            try:
+                rows = clean_table_rows(candidate.extract(x_tolerance=PDF_X_TOLERANCE))
+            except Exception:
+                rows = None
+            if rows:
+                found.append(PdfTable(page=index, x0=x0, x1=x1, top=top, bottom=bottom, rows=rows))
+        if found:
+            break
+    return found
+
+
+def _page_images(page, index: int, budget: int) -> list[PdfImage]:
+    out: list[PdfImage] = []
+    for raw in page.images or []:
+        if len(out) >= budget:
+            break
+        try:
+            x0, top = max(0.0, float(raw["x0"])), max(0.0, float(raw["top"]))
+            x1, bottom = min(float(page.width), float(raw["x1"])), min(float(page.height), float(raw["bottom"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if x1 - x0 < MIN_FIGURE_WIDTH or bottom - top < MIN_FIGURE_HEIGHT:
+            continue
+        try:
+            rendered = page.crop((x0, top, x1, bottom)).to_image(resolution=FIGURE_DPI).original
+            buffer = io.BytesIO()
+            rendered.save(buffer, format="PNG", optimize=True)
+        except Exception:
+            continue
+        out.append(PdfImage(page=index, x0=x0, x1=x1, top=top, bottom=bottom, png=buffer.getvalue()))
+    return out
+
+
+def _inside_any(word: PdfWord, tables: list[PdfTable]) -> bool:
+    cx, cy = (word.x0 + word.x1) / 2, (word.top + word.bottom) / 2
+    return any(t.x0 - 1 <= cx <= t.x1 + 1 and t.top - 1 <= cy <= t.bottom + 1 for t in tables)
 
 
 def extract_pdf(data: bytes, *, max_pages: int = MAX_PDF_PAGES) -> PdfExtraction:
@@ -693,6 +923,14 @@ def extract_pdf(data: bytes, *, max_pages: int = MAX_PDF_PAGES) -> PdfExtraction
                             bold=_is_bold_font(raw.get("fontname")),
                         )
                     )
+                tables = _page_tables(page, index) if len(result.tables) < MAX_PDF_TABLES else []
+                if tables:
+                    # The table's words come back as cells, not also as paragraphs.
+                    words = [word for word in words if not _inside_any(word, tables)]
+                    result.tables.extend(tables[: MAX_PDF_TABLES - len(result.tables)])
+                figure_budget = MAX_PDF_FIGURES - len(result.images)
+                if figure_budget > 0:
+                    result.images.extend(_page_images(page, index, figure_budget))
                 result.lines.extend(layout_page_lines(words, float(page.width), float(page.height), index))
                 result.pages_read = index + 1
                 page.close()
@@ -705,18 +943,35 @@ def extract_pdf(data: bytes, *, max_pages: int = MAX_PDF_PAGES) -> PdfExtraction
 
 def convert_pdf(data: bytes, filename: str) -> ImportedProject:
     extraction = extract_pdf(data)
-    title, blocks, heading_count = build_pdf_blocks(extraction.lines, extraction.pages_read)
+    assets: list[ImportedAsset] = []
+    figures: list[tuple[PdfImage, str]] = []
+    total = 0
+    for image in extraction.images:
+        total += len(image.png)
+        if total > MAX_PDF_FIGURE_BYTES:
+            break
+        path = f"figures/figure{len(assets) + 1}.png"
+        assets.append(ImportedAsset(name=path, mime_type="image/png", data=image.png))
+        figures.append((image, path))
+    title, blocks, heading_count = build_pdf_blocks(extraction.lines, extraction.pages_read, extraction.tables, figures)
     if not blocks and not title:
         raise DocumentImportError(
             "pdf_no_text",
             "No extractable text was found. Scanned PDFs need OCR, which is not supported.",
         )
 
+    rebuilt = []
+    if extraction.tables:
+        rebuilt.append(f"{len(extraction.tables)} table(s)")
+    if figures:
+        rebuilt.append(f"{len(figures)} image(s)")
     warnings = [
         ImportWarning(
             code="pdf_text_only",
             message=(
-                "PDF import is text-only and lossy: images, tables, equations and the original layout are not "
+                "PDF import is lossy: "
+                + (f"{' and '.join(rebuilt)} were rebuilt, but " if rebuilt else "")
+                + "equations, vector drawings, tables without ruling lines and the original layout are not "
                 "preserved. Review the converted text carefully."
             ),
         )
@@ -750,6 +1005,6 @@ def convert_pdf(data: bytes, filename: str) -> ImportedProject:
         title_plain=title or extraction.metadata_title,
         filename=filename,
         source_format="pdf",
-        assets=[],
+        assets=assets,
         warnings=warnings,
     )

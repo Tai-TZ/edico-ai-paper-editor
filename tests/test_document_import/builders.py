@@ -38,8 +38,44 @@ def _pdf_string(text: str) -> bytes:
     return b"(" + escaped.encode("cp1252") + b")"
 
 
-def build_pdf(pages: list[list[PdfText]], *, width: float = 612, height: float = 792) -> bytes:
-    """Write a minimal, valid PDF using the standard Helvetica fonts (metrics built into pdfminer)."""
+@dataclass(frozen=True)
+class PdfRule:
+    """A horizontal line from ``x0`` to ``x1`` at ``y`` (from the top), like a table rule."""
+
+    x0: float
+    x1: float
+    y: float
+
+
+@dataclass(frozen=True)
+class PdfBox:
+    """A vertical line, so rules and boxes can form a full grid."""
+
+    x: float
+    y0: float
+    y1: float
+
+
+@dataclass(frozen=True)
+class PdfPicture:
+    """A solid-colour raster image placed at ``x``, ``y`` (top-left) with size ``w`` × ``h`` points."""
+
+    x: float
+    y: float
+    w: float
+    h: float
+
+
+def build_pdf(
+    pages: list[list[PdfText]],
+    *,
+    width: float = 612,
+    height: float = 792,
+    rules: dict[int, list[PdfRule | PdfBox]] | None = None,
+    pictures: dict[int, list[PdfPicture]] | None = None,
+) -> bytes:
+    """Write a minimal, valid PDF using the standard Helvetica fonts (metrics built into pdfminer),
+    optionally with ruling lines and raster images per page index."""
     objects: list[bytes] = []
 
     def add(body: bytes) -> int:
@@ -51,19 +87,32 @@ def build_pdf(pages: list[list[PdfText]], *, width: float = 612, height: float =
     regular = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
     bold = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
 
+    pixels = bytes([220, 40, 40]) * 64  # 8 x 8 red RGB
+    image = add(
+        b"<< /Type /XObject /Subtype /Image /Width 8 /Height 8 /ColorSpace /DeviceRGB "
+        b"/BitsPerComponent 8 /Length %d >>\nstream\n%s\nendstream" % (len(pixels), pixels)
+    )
+
     page_ids: list[int] = []
-    for items in pages:
+    for page_index, items in enumerate(pages):
         stream = b"".join(
             b"BT /%s %.1f Tf %.2f %.2f Td %s Tj ET\n"
             % (b"F2" if item.bold else b"F1", item.size, item.x, height - item.y - item.size, _pdf_string(item.text))
             for item in items
         )
+        for line in (rules or {}).get(page_index, []):
+            if isinstance(line, PdfRule):
+                stream += b"0.5 w %.2f %.2f m %.2f %.2f l S\n" % (line.x0, height - line.y, line.x1, height - line.y)
+            else:
+                stream += b"0.5 w %.2f %.2f m %.2f %.2f l S\n" % (line.x, height - line.y0, line.x, height - line.y1)
+        for pic in (pictures or {}).get(page_index, []):
+            stream += b"q %.2f 0 0 %.2f %.2f %.2f cm /Im1 Do Q\n" % (pic.w, pic.h, pic.x, height - pic.y - pic.h)
         content = add(b"<< /Length %d >>\nstream\n%s\nendstream" % (len(stream), stream))
         page_ids.append(
             add(
                 b"<< /Type /Page /Parent %d 0 R /MediaBox [0 0 %d %d] "
-                b"/Resources << /Font << /F1 %d 0 R /F2 %d 0 R >> >> /Contents %d 0 R >>"
-                % (pages_id, width, height, regular, bold, content)
+                b"/Resources << /Font << /F1 %d 0 R /F2 %d 0 R >> /XObject << /Im1 %d 0 R >> >> /Contents %d 0 R >>"
+                % (pages_id, width, height, regular, bold, image, content)
             )
         )
 
