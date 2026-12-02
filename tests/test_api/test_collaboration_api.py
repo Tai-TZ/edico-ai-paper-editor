@@ -466,3 +466,16 @@ async def test_history_checkpoints_before_edits_and_keeps_versions_private(clien
     assert crossed.status_code == 404
     too_long = await client.post(f"{url}/snapshots", headers=owner, json={"label": "x" * 201})
     assert too_long.status_code == 422
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("role", ROLES)
+async def test_matrix_word_export(client, team, role):
+    paper_id, people = team
+    res = await client.get(f"/api/v1/papers/{paper_id}/export/docx?style=apa", headers=people[role][1])
+    assert res.status_code == _expect({"owner", "editor", "commenter", "viewer"}, role)
+    if res.status_code == 200:
+        assert res.headers["content-type"].startswith("application/vnd.openxmlformats")
+        assert res.content[:2] == b"PK" and "x-export-warnings" in res.headers
+    bad = await client.get(f"/api/v1/papers/{paper_id}/export/docx?style=mla", headers=people[role][1])
+    assert bad.status_code in (404, 422)

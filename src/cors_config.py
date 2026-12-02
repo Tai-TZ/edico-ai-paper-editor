@@ -30,6 +30,8 @@ def build_cors_middleware_kwargs(settings: Settings) -> dict:
         "allow_credentials": True,
         "allow_methods": ["*"],
         "allow_headers": ["*"],
+        # Read by the browser on file downloads (name, and what an export could not carry over).
+        "expose_headers": ["Content-Disposition", "X-Export-Warnings"],
         "allow_origins": resolve_cors_origins(settings),
     }
     if settings.app_env == "development":
