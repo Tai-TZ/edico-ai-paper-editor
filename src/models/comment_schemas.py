@@ -46,6 +46,8 @@ class CommentCreate(BaseModel):
     quote: str = Field(default="", max_length=2000)
     parent_id: str | None = None
     suggestion: str | None = Field(default=None, max_length=20000)
+    # Ids of the people the comment mentions (picked in the composer); each gets an e-mail.
+    mentions: list[str] = Field(default_factory=list, max_length=20)
 
 
 class CommentUpdate(BaseModel):

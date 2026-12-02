@@ -840,6 +840,8 @@ export function EditorWorkspace() {
       onFocus={comments.setFocusedId}
       onJump={handleJumpToComment}
       onPost={comments.post}
+      members={comments.members}
+      memberNames={comments.memberNames}
       onCancelDraft={() => comments.setDraft(null)}
       onReply={comments.reply}
       onEdit={comments.edit}
