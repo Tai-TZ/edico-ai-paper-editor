@@ -479,3 +479,55 @@ async def test_matrix_word_export(client, team, role):
         assert res.content[:2] == b"PK" and "x-export-warnings" in res.headers
     bad = await client.get(f"/api/v1/papers/{paper_id}/export/docx?style=mla", headers=people[role][1])
     assert bad.status_code in (404, 422)
+
+
+@pytest.mark.asyncio
+async def test_changes_copy_against_a_version(client, team, monkeypatch, tmp_path):
+    """Readers can download the marked-up copy (latexdiff) as .tex or PDF; outsiders cannot."""
+    import base64
+    import stat
+
+    from src.models.schemas import CompileResponse
+    from src.services import changes_export
+
+    paper_id, people = team
+    owner = people["owner"][1]
+    url = f"/api/v1/papers/{paper_id}"
+    sid = (await client.post(f"{url}/snapshots", headers=owner, json={"label": "Submitted"})).json()["id"]
+    await client.patch(url, headers=owner, json={"latex": "\\begin{document} revised \\end{document}"})
+
+    script = tmp_path / "latexdiff"
+    script.write_text('#!/bin/sh\necho DIFF; cat "$3"\n')
+    script.chmod(script.stat().st_mode | stat.S_IEXEC)
+    monkeypatch.setattr(changes_export, "find_latexdiff", lambda: str(script))
+    compiled = {}
+
+    def fake_compile(request, *, owner_key=""):
+        compiled["latex"], compiled["owner"] = request.latex, owner_key
+        return CompileResponse(success=True, pdf_base64=base64.b64encode(b"%PDF-1.5 marked").decode())
+
+    monkeypatch.setattr("src.api.snapshot_routes.compile_latex", fake_compile)
+
+    tex = await client.get(f"{url}/snapshots/{sid}/changes?format=tex", headers=people["viewer"][1])
+    assert tex.status_code == 200, tex.text
+    assert "DIFF" in tex.text and "revised" in tex.text
+    assert "paper-changes.tex" in tex.headers["content-disposition"]
+    pdf = await client.get(f"{url}/snapshots/{sid}/changes", headers=people["commenter"][1])
+    assert pdf.status_code == 200 and pdf.content == b"%PDF-1.5 marked"
+    assert pdf.headers["content-type"] == "application/pdf"
+    assert compiled["owner"] == f"user:{people['commenter'][0]}"
+
+    outsider = await client.get(f"{url}/snapshots/{sid}/changes", headers=people["outsider"][1])
+    assert outsider.status_code in (403, 404)
+    missing = await client.get(f"{url}/snapshots/00000000-0000-0000-0000-000000000000/changes", headers=owner)
+    assert missing.status_code == 404
+
+    def failing_compile(request, *, owner_key=""):
+        return CompileResponse(success=False, error="! Undefined control sequence.")
+
+    monkeypatch.setattr("src.api.snapshot_routes.compile_latex", failing_compile)
+    failed = await client.get(f"{url}/snapshots/{sid}/changes", headers=owner)
+    assert (failed.status_code, failed.json()["detail"]) == (422, "changes_compile_failed")
+    monkeypatch.setattr(changes_export, "find_latexdiff", lambda: None)
+    unavailable = await client.get(f"{url}/snapshots/{sid}/changes?format=tex", headers=owner)
+    assert (unavailable.status_code, unavailable.json()["detail"]) == (503, "latexdiff_unavailable")

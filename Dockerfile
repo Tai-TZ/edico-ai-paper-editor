@@ -22,6 +22,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     texlive-luatex \
     latexmk \
     biber \
+    latexdiff \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 

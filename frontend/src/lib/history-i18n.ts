@@ -34,6 +34,12 @@ export type HistoryCopy = {
   restoreNothing: string;
   restoreMissing: (paths: string) => string;
   readOnly: string;
+  markedTitle: string;
+  markedHint: string;
+  markedPdf: string;
+  markedTex: string;
+  markedBusy: string;
+  markedErrors: Record<string, string>;
 };
 
 const EN: HistoryCopy = {
@@ -73,6 +79,26 @@ const EN: HistoryCopy = {
   restoreNothing: "The text already matches this version.",
   restoreMissing: (paths) => `Not restored (no longer in the project): ${paths}`,
   readOnly: "Viewers and commenters can compare versions; editors save and restore them.",
+  markedTitle: "Copy with changes marked",
+  markedHint:
+    "For a revision: the saved paper with text deleted since this version struck out in red and new text underlined in blue (latexdiff).",
+  markedPdf: "PDF with changes",
+  markedTex: "Source (.tex)",
+  markedBusy: "Preparing…",
+  markedErrors: {
+    latexdiff_unavailable: "Marking changes is not available on this server right now.",
+    no_changes: "The saved text is the same as in this version.",
+    latexdiff_failed: "The changes could not be marked in this paper.",
+    latexdiff_timeout: "Marking the changes took too long. Try again later.",
+    changes_too_large: "The paper is too large to mark up here.",
+    changes_compile_failed:
+      "The marked-up copy did not compile. Download the .tex and compile it in your own LaTeX setup.",
+    changes_compile_timeout:
+      "Compiling the marked-up copy took too long. Download the .tex instead.",
+    too_many_requests: "Too many requests. Wait a minute and try again.",
+    network: "Could not reach the server.",
+    unknown: "Could not make the marked-up copy.",
+  },
 };
 
 const VI: HistoryCopy = {
@@ -111,6 +137,25 @@ const VI: HistoryCopy = {
   restoreNothing: "Văn bản đã giống phiên bản này.",
   restoreMissing: (paths) => `Không khôi phục (không còn trong dự án): ${paths}`,
   readOnly: "Người xem và người bình luận so sánh được phiên bản; người sửa mới lưu và khôi phục.",
+  markedTitle: "Bản đánh dấu thay đổi",
+  markedHint:
+    "Dùng khi nộp bản sửa: bài đã lưu, phần xóa từ phiên bản này gạch ngang màu đỏ, phần mới gạch chân màu xanh (latexdiff).",
+  markedPdf: "PDF đánh dấu thay đổi",
+  markedTex: "Mã nguồn (.tex)",
+  markedBusy: "Đang chuẩn bị…",
+  markedErrors: {
+    latexdiff_unavailable: "Máy chủ hiện chưa đánh dấu thay đổi được.",
+    no_changes: "Văn bản đã lưu giống hệt phiên bản này.",
+    latexdiff_failed: "Không đánh dấu được thay đổi trong bài này.",
+    latexdiff_timeout: "Đánh dấu thay đổi mất quá lâu. Hãy thử lại sau.",
+    changes_too_large: "Bài quá lớn để đánh dấu tại đây.",
+    changes_compile_failed:
+      "Bản đánh dấu không biên dịch được. Hãy tải file .tex và biên dịch bằng LaTeX trên máy bạn.",
+    changes_compile_timeout: "Biên dịch bản đánh dấu mất quá lâu. Hãy tải file .tex.",
+    too_many_requests: "Quá nhiều yêu cầu. Đợi một phút rồi thử lại.",
+    network: "Không kết nối được máy chủ.",
+    unknown: "Không tạo được bản đánh dấu thay đổi.",
+  },
 };
 
 export function historyCopy(locale: UiLanguage): HistoryCopy {

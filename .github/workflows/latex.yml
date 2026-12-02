@@ -10,6 +10,7 @@ on:
       - src/services/latex_compile.py
       - src/services/template_*.py
       - src/services/document_import/**
+      - src/services/changes_export.py
       - frontend/public/latex-stubs/**
       - tests/**
       - requirements*.txt
@@ -19,6 +20,7 @@ on:
       - src/services/latex_compile.py
       - src/services/template_*.py
       - src/services/document_import/**
+      - src/services/changes_export.py
       - frontend/public/latex-stubs/**
       - .github/workflows/latex.yml
   schedule:
@@ -48,7 +50,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             texlive-latex-base texlive-latex-recommended texlive-latex-extra \
             texlive-fonts-recommended texlive-bibtex-extra texlive-science \
-            texlive-publishers texlive-xetex latexmk biber
+            texlive-publishers texlive-xetex latexmk biber latexdiff
 
       - uses: actions/setup-python@v7
         with:
