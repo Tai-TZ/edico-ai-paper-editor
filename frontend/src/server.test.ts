@@ -20,4 +20,17 @@ describe("withSecurityHeaders", () => {
     );
     expect(out.headers.get("referrer-policy")).toBe("no-referrer");
   });
+
+  it("limits scripts to the app and this render's nonce when given one", () => {
+    const csp = withSecurityHeaders(new Response(""), "abc123").headers.get(
+      "content-security-policy",
+    );
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("script-src 'self' 'nonce-abc123'");
+  });
+
+  it("sends no script policy without a nonce (development)", () => {
+    const csp = withSecurityHeaders(new Response("")).headers.get("content-security-policy");
+    expect(csp).not.toContain("script-src");
+  });
 });
