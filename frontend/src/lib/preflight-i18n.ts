@@ -9,7 +9,7 @@ export type PreflightRuleCopy = { title: string; hint: string };
 // group/statement labels have somewhere typed to live.
 export type PreflightGroupId =
   "crossref" | "bib" | "statement" | "format" | "anon" | "length" | "report" | "writing";
-export type ReportingGuidelineId = "consort" | "prisma" | "arrive";
+export type ReportingGuidelineId = "consort" | "prisma" | "arrive" | "strobe" | "care" | "tripod";
 export type RequiredStatementId =
   "data_availability" | "ethics" | "coi" | "funding" | "author_contributions";
 
@@ -167,6 +167,9 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       consort: "CONSORT (randomised trials)",
       prisma: "PRISMA 2020 (systematic reviews)",
       arrive: "ARRIVE 2.0 (animal research)",
+      strobe: "STROBE (observational studies)",
+      care: "CARE (case reports)",
+      tripod: "TRIPOD (prediction models)",
     },
     requiredStatementLabel: {
       data_availability: "Data availability",
@@ -360,6 +363,50 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
         title: "Eligibility criteria not found",
         hint: "No inclusion/exclusion criteria were found. State which studies, participants or animals were included and why others were excluded.",
       },
+      "report.study_design_missing": {
+        title: "Study design not named",
+        hint: "Say which observational design this is (cohort, case-control or cross-sectional), ideally in the title or abstract. STROBE item 1 and 4.",
+      },
+      "report.setting_dates_missing": {
+        title: "Setting and dates not found",
+        hint: "No place or period of recruitment, exposure or follow-up was found. STROBE asks for the setting, locations and relevant dates.",
+      },
+      "report.confounding_missing": {
+        title: "Confounding not addressed",
+        hint: "Nothing mentions confounders or an adjusted analysis. Say which variables were adjusted for, and how.",
+      },
+      "report.missing_data_missing": {
+        title: "Missing data not addressed",
+        hint: "Nothing says how missing data were handled (complete-case, imputation) or that there were none.",
+      },
+      "report.patient_consent_missing": {
+        title: "Patient consent not found",
+        hint: "No informed consent for publication was found. CARE and most journals require it for a case report.",
+      },
+      "report.timeline_missing": {
+        title: "Timeline not found",
+        hint: "No timeline of the case was found. CARE asks for the history and course in time order, often as a table or figure.",
+      },
+      "report.follow_up_missing": {
+        title: "Follow-up and outcome not found",
+        hint: "Nothing describes the follow-up or the outcome of the case.",
+      },
+      "report.patient_perspective_missing": {
+        title: "Patient perspective not found",
+        hint: "CARE suggests the patient's own view of the care they received, where it can be shared.",
+      },
+      "report.model_validation_missing": {
+        title: "Model validation not described",
+        hint: "No internal or external validation (cross-validation, bootstrap, a test set) was found. TRIPOD requires it.",
+      },
+      "report.discrimination_missing": {
+        title: "Discrimination not reported",
+        hint: "No C-statistic or AUC was found. TRIPOD asks for discrimination with a confidence interval.",
+      },
+      "report.calibration_missing": {
+        title: "Calibration not reported",
+        hint: "No calibration (plot, slope, calibration-in-the-large) was found. Discrimination alone does not show predictions can be trusted.",
+      },
       "report.animal_details_missing": {
         title: "Animal details may be incomplete",
         hint: "No strain, sex or age of the animals was found. ARRIVE asks for species, strain/substrain, sex, age and weight.",
@@ -448,6 +495,9 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       consort: "CONSORT (thử nghiệm ngẫu nhiên)",
       prisma: "PRISMA 2020 (tổng quan hệ thống)",
       arrive: "ARRIVE 2.0 (nghiên cứu trên động vật)",
+      strobe: "STROBE (nghiên cứu quan sát)",
+      care: "CARE (báo cáo ca bệnh)",
+      tripod: "TRIPOD (mô hình dự báo)",
     },
     requiredStatementLabel: {
       data_availability: "Khả năng truy cập dữ liệu",
@@ -641,6 +691,50 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       "report.eligibility_criteria_missing": {
         title: "Không thấy tiêu chí lựa chọn",
         hint: "Không tìm thấy tiêu chí lựa chọn/loại trừ. Hãy nêu rõ nghiên cứu, người tham gia hoặc động vật nào được đưa vào và vì sao loại các trường hợp khác.",
+      },
+      "report.study_design_missing": {
+        title: "Chưa nêu thiết kế nghiên cứu",
+        hint: "Hãy nêu đây là thiết kế quan sát nào (thuần tập, bệnh chứng hay cắt ngang), tốt nhất ngay ở tiêu đề hoặc tóm tắt. Mục 1 và 4 của STROBE.",
+      },
+      "report.setting_dates_missing": {
+        title: "Không thấy bối cảnh và thời gian",
+        hint: "Không tìm thấy nơi và thời gian tuyển chọn, phơi nhiễm hoặc theo dõi. STROBE yêu cầu nêu bối cảnh, địa điểm và các mốc thời gian.",
+      },
+      "report.confounding_missing": {
+        title: "Chưa xử lý yếu tố gây nhiễu",
+        hint: "Không thấy nhắc tới yếu tố gây nhiễu hay phân tích hiệu chỉnh. Hãy nêu các biến được hiệu chỉnh và cách làm.",
+      },
+      "report.missing_data_missing": {
+        title: "Chưa nêu cách xử lý dữ liệu thiếu",
+        hint: "Không thấy nêu cách xử lý dữ liệu thiếu (loại bỏ, ước lượng thay thế) hoặc rằng không có dữ liệu thiếu.",
+      },
+      "report.patient_consent_missing": {
+        title: "Không thấy đồng ý của bệnh nhân",
+        hint: "Không tìm thấy sự đồng ý công bố của bệnh nhân. CARE và hầu hết tạp chí yêu cầu điều này với báo cáo ca bệnh.",
+      },
+      "report.timeline_missing": {
+        title: "Không thấy dòng thời gian",
+        hint: "Không tìm thấy dòng thời gian của ca bệnh. CARE yêu cầu trình bày bệnh sử và diễn tiến theo thứ tự thời gian, thường dưới dạng bảng hoặc hình.",
+      },
+      "report.follow_up_missing": {
+        title: "Không thấy theo dõi và kết cục",
+        hint: "Không thấy mô tả việc theo dõi hoặc kết cục của ca bệnh.",
+      },
+      "report.patient_perspective_missing": {
+        title: "Không thấy góc nhìn của bệnh nhân",
+        hint: "CARE khuyến khích nêu cảm nhận của chính bệnh nhân về quá trình điều trị, nếu có thể chia sẻ.",
+      },
+      "report.model_validation_missing": {
+        title: "Chưa mô tả kiểm định mô hình",
+        hint: "Không tìm thấy kiểm định nội hoặc ngoại (kiểm định chéo, bootstrap, tập kiểm định). TRIPOD yêu cầu điều này.",
+      },
+      "report.discrimination_missing": {
+        title: "Chưa báo cáo khả năng phân biệt",
+        hint: "Không tìm thấy C-statistic hay AUC. TRIPOD yêu cầu báo cáo khả năng phân biệt kèm khoảng tin cậy.",
+      },
+      "report.calibration_missing": {
+        title: "Chưa báo cáo hiệu chuẩn",
+        hint: "Không tìm thấy hiệu chuẩn (biểu đồ, độ dốc, calibration-in-the-large). Chỉ khả năng phân biệt chưa cho thấy dự báo đáng tin.",
       },
       "report.animal_details_missing": {
         title: "Thông tin về động vật có thể chưa đủ",
