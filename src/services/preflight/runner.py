@@ -67,6 +67,7 @@ from src.services.preflight.rules.crossref import check_crossref
 from src.services.preflight.rules.formatting import check_formatting
 from src.services.preflight.rules.length import check_length, check_page_count
 from src.services.preflight.rules.pdf_metadata import check_pdf_metadata
+from src.services.preflight.rules.prose import check_prose
 from src.services.preflight.rules.reporting import check_reporting
 from src.services.preflight.rules.statements import check_statements
 from src.services.preflight.source import PreflightSource, build_source
@@ -138,6 +139,7 @@ def run_preflight(request: PreflightRequest) -> PreflightReport:
     raw.extend(check_statements(src, profile.required_statements))
     raw.extend(check_formatting(src))
     raw.extend(check_acronyms(src))
+    raw.extend(check_prose(src))
 
     # anon (§3.5) only applies under double-blind review. The PDF metadata check rides along: it
     # only sees what the editor read from the last compiled PDF (nothing, when there is none).

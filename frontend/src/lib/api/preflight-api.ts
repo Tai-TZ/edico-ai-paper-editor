@@ -62,7 +62,12 @@ export type PreflightRuleId =
   // writing.* (acronym consistency, always runs)
   | "writing.acronym_undefined"
   | "writing.acronym_used_before_definition"
-  | "writing.acronym_redefined";
+  | "writing.acronym_redefined"
+  | "writing.repeated_word"
+  | "writing.straight_quotes"
+  | "writing.missing_tie"
+  | "writing.long_sentence"
+  | "writing.contraction";
 
 export type PreflightSeverity = "critical" | "warning" | "info";
 

@@ -376,6 +376,26 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
         title: "Acronym spelled out more than once",
         hint: "This acronym is introduced more than once in the body. Keep the first definition and use the short form afterwards (the abstract may define it separately).",
       },
+      "writing.repeated_word": {
+        title: "Word repeated",
+        hint: "The same word appears twice in a row, often across a line break. Delete one of them.",
+      },
+      "writing.straight_quotes": {
+        title: "Straight double quotes",
+        hint: "LaTeX prints \" as a closing quote on both sides. Write ``text'' (two backticks, two apostrophes) or use \\enquote{text} from csquotes.",
+      },
+      "writing.missing_tie": {
+        title: "Space before \\ref",
+        hint: 'With a plain space, "Figure" can end one line and its number start the next. Use a tie: Figure~\\ref{…}.',
+      },
+      "writing.long_sentence": {
+        title: "Very long sentence",
+        hint: "This sentence has more than 50 words (count shown). Reviewers read long sentences as unclear; consider splitting it.",
+      },
+      "writing.contraction": {
+        title: "Contractions",
+        hint: "Most journals ask for full forms in formal writing: do not, it is, they have. The first one is shown.",
+      },
     },
   },
   vi: {
@@ -657,6 +677,26 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       "writing.acronym_redefined": {
         title: "Từ viết tắt được định nghĩa nhiều lần",
         hint: "Từ viết tắt này được giới thiệu nhiều hơn một lần trong thân bài. Giữ định nghĩa đầu tiên và dùng dạng viết tắt về sau (phần tóm tắt có thể định nghĩa riêng).",
+      },
+      "writing.repeated_word": {
+        title: "Lặp từ",
+        hint: "Cùng một từ xuất hiện hai lần liền nhau, thường ở chỗ xuống dòng. Hãy xóa một từ.",
+      },
+      "writing.straight_quotes": {
+        title: "Ngoặc kép thẳng",
+        hint: "LaTeX in \" thành dấu đóng ngoặc ở cả hai bên. Hãy viết ``text'' (hai dấu huyền ngược, hai dấu nháy đơn) hoặc dùng \\enquote{text} của csquotes.",
+      },
+      "writing.missing_tie": {
+        title: "Dấu cách trước \\ref",
+        hint: 'Với dấu cách thường, chữ "Figure" có thể nằm cuối dòng còn số của nó sang dòng sau. Dùng dấu nối: Figure~\\ref{…}.',
+      },
+      "writing.long_sentence": {
+        title: "Câu quá dài",
+        hint: "Câu này dài hơn 50 từ (số từ hiển thị bên cạnh). Người phản biện thường thấy câu dài khó hiểu; cân nhắc tách câu.",
+      },
+      "writing.contraction": {
+        title: "Dạng viết rút gọn",
+        hint: "Phần lớn tạp chí yêu cầu dạng đầy đủ trong văn viết trang trọng: do not, it is, they have. Hiển thị trường hợp đầu tiên.",
       },
     },
   },
