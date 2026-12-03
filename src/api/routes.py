@@ -520,7 +520,13 @@ async def format_citations(
     """Format the bibliography as IEEE / APA / Vancouver — deterministic, read-only, no LLM or network."""
     cite_order = extract_cite_keys(request.latex_content)
     records = parse_bib_records(request.bib_content)
-    references = format_references(records, request.style, cite_order, include_uncited=request.include_uncited)
+    references = format_references(
+        records,
+        request.style,
+        cite_order,
+        include_uncited=request.include_uncited,
+        sentence_case=request.sentence_case,
+    )
     known = {record["key"] for record in records}
     return CitationFormatResponse(
         style=request.style,

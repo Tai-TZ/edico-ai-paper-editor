@@ -181,3 +181,41 @@ def test_long_whitespace_fields_render_quickly():
     start = time.perf_counter()
     format_references(recs, "ieee", ["w"])
     assert time.perf_counter() - start < 1.0
+
+
+@pytest.mark.parametrize(
+    "title, expected",
+    [
+        ("Deep Residual Learning for Image Recognition", "Deep residual learning for image recognition"),
+        (
+            "BERT: Pre-Training of Deep Bidirectional Transformers",
+            "BERT: Pre-training of deep bidirectional transformers",
+        ),
+        (
+            "Rainfall Prediction in {Vietnam} Using LSTM Networks",
+            "Rainfall prediction in {Vietnam} using LSTM networks",
+        ),
+        ("A Study of $O(n^2)$ Algorithms? Yes Indeed", "A study of $O(n^2)$ algorithms? Yes indeed"),
+        ("iPhone Usage and COVID-19 Data", "iPhone usage and COVID-19 data"),
+        ("What Do I Know About McCarthy's Theory", "What do I know about McCarthy's theory"),
+        ("State-of-the-Art Results in X-Ray Imaging", "State-of-the-art results in x-ray imaging"),
+        ("deep {L}earning with \\emph{Small} Data", "Deep {L}earning with \\emph{Small} data"),
+    ],
+)
+def test_sentence_case_keeps_protected_words(title, expected):
+    from src.services.citations.formatter import sentence_case_latex
+
+    assert sentence_case_latex(title) == expected
+
+
+def test_sentence_case_applies_to_apa_and_vancouver_only():
+    from src.services.citations.formatter import format_references
+
+    records = parse_bib_records(
+        "@article{a, author={Doe, Jane}, title={Deep Learning in {Vietnam}}, journal={Journal of AI}, year={2020}}"
+    )
+    apa = format_references(records, "apa", ["a"], sentence_case=True)[0].text
+    assert "Deep learning in Vietnam." in apa and "Journal of AI" in apa  # journal names keep their case
+    assert "Deep Learning in Vietnam" in format_references(records, "apa", ["a"])[0].text  # off by default
+    assert "Deep learning in Vietnam." in format_references(records, "vancouver", ["a"], sentence_case=True)[0].text
+    assert "Deep Learning in Vietnam" in format_references(records, "ieee", ["a"], sentence_case=True)[0].text

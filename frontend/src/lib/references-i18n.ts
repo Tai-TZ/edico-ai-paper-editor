@@ -7,6 +7,8 @@ export type ReferencesCopy = {
   styleLabel: string;
   styles: Record<ReferenceStyle, string>;
   includeUncited: string;
+  sentenceCase: string;
+  sentenceCaseHint: string;
   format: string;
   formatting: string;
   noBib: string;
@@ -75,6 +77,9 @@ const EN: ReferencesCopy = {
   styleLabel: "Style",
   styles: { ieee: "IEEE", apa: "APA 7", vancouver: "Vancouver" },
   includeUncited: "Include uncited entries",
+  sentenceCase: "Sentence-case titles",
+  sentenceCaseHint:
+    "APA and Vancouver capitalise only the first word of a title (and after a colon). Acronyms stay; protect proper nouns in your .bib with braces, e.g. {Vietnam}, or they are lowercased too.",
   format: "Format references",
   formatting: "Formatting…",
   noBib: "This project has no .bib file yet. Add one to format its references.",
@@ -153,6 +158,9 @@ const VI: ReferencesCopy = {
   styleLabel: "Kiểu",
   styles: { ieee: "IEEE", apa: "APA 7", vancouver: "Vancouver" },
   includeUncited: "Gồm cả mục chưa được trích dẫn",
+  sentenceCase: "Tiêu đề viết hoa kiểu câu",
+  sentenceCaseHint:
+    "APA và Vancouver chỉ viết hoa chữ đầu tiêu đề (và chữ đầu sau dấu hai chấm). Từ viết tắt được giữ; hãy bọc tên riêng trong .bib bằng ngoặc nhọn, vd. {Vietnam}, nếu không chúng cũng bị viết thường.",
   format: "Định dạng danh mục",
   formatting: "Đang định dạng…",
   noBib: "Dự án chưa có file .bib. Hãy thêm một file để định dạng danh mục.",

@@ -122,6 +122,9 @@ export type EditorCopy = {
     structureSkeletonTodo: (section: string) => string;
     structureSkeletonDescription: (section: string) => string;
     structureSkeletonNoAnchor: string;
+    structureReorder: string;
+    structureReorderDescription: (order: string) => string;
+    structureAlreadyOrdered: string;
     referencesEditDescription: (style: string) => string;
     structureUnknownSection: string;
     citationAskDico: string;
@@ -446,6 +449,11 @@ const EN: EditorCopy = {
     structureSkeletonTodo: (section) => `write the ${section} section.`,
     structureSkeletonDescription: (section) => `Empty ${section} section (skeleton only, no text)`,
     structureSkeletonNoAnchor: "Could not find where to place this section in the main file.",
+    structureReorder: "Reorder sections",
+    structureReorderDescription: (order) =>
+      `Sections in IMRaD order: ${order} (moved, not rewritten)`,
+    structureAlreadyOrdered:
+      "The sections in the main file are already in IMRaD order (sections in other files are not moved).",
     referencesEditDescription: (style) => `Formatted reference list (${style})`,
     structureUnknownSection: "Manuscript",
     citationAskDico: "Ask Dico",
@@ -800,6 +808,11 @@ const VI: EditorCopy = {
     structureSkeletonDescription: (section) =>
       `Section ${section} trống (chỉ khung, không có nội dung)`,
     structureSkeletonNoAnchor: "Không tìm được vị trí đặt section này trong file chính.",
+    structureReorder: "Sắp xếp lại section",
+    structureReorderDescription: (order) =>
+      `Các section theo thứ tự IMRaD: ${order} (chỉ di chuyển, không viết lại)`,
+    structureAlreadyOrdered:
+      "Các section trong file chính đã đúng thứ tự IMRaD (section nằm ở file khác không được di chuyển).",
     referencesEditDescription: (style) => `Danh mục tài liệu tham khảo đã định dạng (${style})`,
     structureUnknownSection: "Bản thảo",
     citationAskDico: "Nhờ Dico sửa",

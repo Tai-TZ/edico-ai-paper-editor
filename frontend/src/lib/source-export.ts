@@ -82,16 +82,30 @@ function safeZipPath(path: string): string | null {
   return parts.join("/");
 }
 
-export type SourceExportOptions = { stripComments: boolean };
+export type SourceExportOptions = {
+  stripComments: boolean;
+  /** Files that are not in the project, such as the compiled `main.bbl` arXiv needs. */
+  extraFiles?: ProjectFile[];
+};
+
+/** `chapters/main.tex` → `chapters/main.bbl`: the name BibTeX gives the bibliography it writes. */
+export function bblPathFor(mainFile: string): string {
+  return mainFile.replace(/\.(tex|latex)$/i, "") + ".bbl";
+}
 
 /** Every project file and asset in one zip, ready for arXiv or a journal's source upload. */
 export function buildSourceZip(
   files: ProjectFile[],
   assets: ProjectAsset[],
-  { stripComments }: SourceExportOptions,
+  { stripComments, extraFiles = [] }: SourceExportOptions,
 ): Uint8Array {
   const entries: Zippable = {};
-  for (const file of files) {
+  // Generated files (the compiled .bbl) never replace one the project has.
+  const projectPaths = new Set(files.map((f) => safeZipPath(f.path)));
+  for (const file of [
+    ...files,
+    ...extraFiles.filter((f) => !projectPaths.has(safeZipPath(f.path))),
+  ]) {
     const path = safeZipPath(file.path);
     if (!path) continue;
     const content =

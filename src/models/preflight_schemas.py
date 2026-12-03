@@ -21,7 +21,7 @@ from src.models.schemas import validate_main_file_path
 
 PreflightSeverity = Literal["critical", "warning", "info"]
 PreflightGroup = Literal["crossref", "bib", "statement", "format", "anon", "length", "report", "writing"]
-ReportingGuideline = Literal["consort", "prisma", "arrive"]
+ReportingGuideline = Literal["consort", "prisma", "arrive", "strobe", "care", "tripod"]
 RequiredStatement = Literal["data_availability", "ethics", "coi", "funding", "author_contributions"]
 
 

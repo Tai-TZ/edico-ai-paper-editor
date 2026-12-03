@@ -34,6 +34,8 @@ export type FormatReferencesOptions = {
   latexContent: string;
   bibContent: string;
   includeUncited?: boolean;
+  /** APA / Vancouver: titles in sentence case (words braced in the .bib stay as written). */
+  sentenceCase?: boolean;
   locale?: UiLanguage;
   signal?: AbortSignal;
 };
@@ -44,6 +46,7 @@ export async function formatReferences({
   latexContent,
   bibContent,
   includeUncited = false,
+  sentenceCase = false,
   locale,
   signal,
 }: FormatReferencesOptions): Promise<CitationFormatResponse> {
@@ -61,6 +64,7 @@ export async function formatReferences({
         latex_content: latexContent,
         bib_content: bibContent,
         include_uncited: includeUncited,
+        sentence_case: sentenceCase,
       }),
       signal,
     });

@@ -646,6 +646,95 @@ def _format_vancouver(entry_type: str, f: dict[str, str]) -> tuple[_Builder, lis
 _FORMATTERS = {"ieee": _format_ieee, "apa": _format_apa, "vancouver": _format_vancouver}
 
 
+_SENTENCE_STARTS = (":", "?", "!")
+
+
+def _lower_title_cased(part: str) -> str:
+    # Title-cased ("Learning", "Self") goes down; acronyms and inner capitals (DNA, BERT, McCarthy) stay.
+    rest = part[1:]
+    if part[:1].isupper() and not any(ch.isupper() for ch in rest):
+        return part[:1].lower() + rest
+    return part
+
+
+def _sentence_case_word(word: str, *, first: bool) -> str:
+    if not any(ch.isalpha() for ch in word):
+        return word
+    if not first and (word == "I" or any(ch.isdigit() for ch in word)):
+        return word
+    head, *tail = word.split("-")
+    if first:
+        # Only the first letter goes up; "iPhone"-style words stay as written.
+        if head and not head[0].isupper() and not any(ch.isupper() for ch in head[1:]):
+            head = head[0].upper() + head[1:]
+    else:
+        head = _lower_title_cased(head)
+    return "-".join([head, *(_lower_title_cased(part) for part in tail)])
+
+
+def sentence_case_latex(title: str) -> str:
+    """APA / Vancouver title capitalisation of a BibTeX title, LaTeX kept intact.
+
+    Only the first word and the first word after ``:``, ``?`` or ``!`` start with a capital; other
+    title-cased words are lowered. Anything in braces (``{Vietnam}``, the BibTeX way to protect a
+    proper noun), commands, math, acronyms and words with inner capitals are left as written.
+    """
+    out: list[str] = []
+    i = 0
+    first = True
+    word = ""
+
+    def flush() -> None:
+        nonlocal word, first
+        if word:
+            out.append(_sentence_case_word(word, first=first))
+            first = False
+            word = ""
+
+    while i < len(title):
+        ch = title[i]
+        if ch == "{":
+            flush()
+            depth, j = 0, i
+            while j < len(title):
+                if title[j] == "{" and (j == 0 or title[j - 1] != "\\"):
+                    depth += 1
+                elif title[j] == "}" and title[j - 1] != "\\":
+                    depth -= 1
+                    if depth == 0:
+                        break
+                j += 1
+            out.append(title[i : j + 1])
+            first = False
+            i = j + 1
+        elif ch == "\\":
+            flush()
+            j = i + 1
+            while j < len(title) and title[j].isalpha():
+                j += 1
+            j = max(j, i + 2)
+            out.append(title[i:j])
+            i = j
+        elif ch == "$":
+            flush()
+            j = title.find("$", i + 1)
+            j = len(title) - 1 if j < 0 else j
+            out.append(title[i : j + 1])
+            first = False
+            i = j + 1
+        elif ch.isalnum() or ch in "'-":
+            word += ch
+            i += 1
+        else:
+            flush()
+            out.append(ch)
+            if ch in _SENTENCE_STARTS:
+                first = True
+            i += 1
+    flush()
+    return "".join(out)
+
+
 def _apa_sort_key(record: dict) -> tuple[str, str, str]:
     fields = record["fields"]
     names = parse_names(fields.get("author", "")) or parse_names(fields.get("editor", ""))
@@ -659,6 +748,7 @@ def format_references(
     cite_order: list[str],
     *,
     include_uncited: bool = False,
+    sentence_case: bool = False,
 ) -> list[FormattedReference]:
     """Format ``records`` (from ``parse_bib_records``) in ``style``.
 
@@ -678,7 +768,10 @@ def format_references(
     formatter = _FORMATTERS[style]
     out: list[FormattedReference] = []
     for index, record in enumerate(chosen, start=1):
-        builder, warnings = formatter(record["type"], record["fields"])
+        fields = record["fields"]
+        if sentence_case and style in ("apa", "vancouver") and fields.get("title"):
+            fields = {**fields, "title": sentence_case_latex(fields["title"])}
+        builder, warnings = formatter(record["type"], fields)
         warnings += _doi_warning(record["fields"])
         text, latex, parts = builder.render()
         label = f"[{index}]" if style == "ieee" else f"{index}." if style == "vancouver" else ""

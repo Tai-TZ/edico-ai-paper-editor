@@ -377,7 +377,7 @@ describe("normalizePreflightProfile", () => {
     const ok = normalizePreflightProfile({ pageLimit: 8.7, reportingGuideline: "arrive" });
     expect(ok.pageLimit).toBe(8);
     expect(ok.reportingGuideline).toBe("arrive");
-    const bad = normalizePreflightProfile({ pageLimit: -3, reportingGuideline: "strobe" });
+    const bad = normalizePreflightProfile({ pageLimit: -3, reportingGuideline: "stard" });
     expect(bad.pageLimit).toBeNull();
     expect(bad.reportingGuideline).toBeNull();
     expect(normalizePreflightProfile({ pageLimit: 5000 }).pageLimit).toBe(PREFLIGHT_PAGE_LIMIT_MAX);

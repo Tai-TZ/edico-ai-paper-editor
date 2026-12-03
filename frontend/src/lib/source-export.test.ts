@@ -2,6 +2,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 
 import {
+  bblPathFor,
   buildSourceZip,
   commentStart,
   sourceZipFilename,
@@ -66,5 +67,19 @@ describe("sourceZipFilename", () => {
   it("slugs the project name", () => {
     expect(sourceZipFilename("Mô hình: Attention v2!")).toBe("mo-hinh-attention-v2-source.zip");
     expect(sourceZipFilename("***")).toBe("paper-source.zip");
+  });
+});
+
+describe("compiled .bbl for arXiv", () => {
+  it("is named after the main file and added unless the project has one", () => {
+    expect(bblPathFor("main.tex")).toBe("main.bbl");
+    expect(bblPathFor("paper/Thesis.LaTeX")).toBe("paper/Thesis.bbl");
+    const files = [{ path: "main.tex", content: "x" }];
+    const extra = [{ path: "main.bbl", content: "\\begin{thebibliography}{1}" }];
+    const zip = unzipSync(buildSourceZip(files, [], { stripComments: false, extraFiles: extra }));
+    expect(strFromU8(zip["main.bbl"]!)).toBe("\\begin{thebibliography}{1}");
+    const own = [...files, { path: "main.bbl", content: "mine" }];
+    const kept = unzipSync(buildSourceZip(own, [], { stripComments: false, extraFiles: extra }));
+    expect(strFromU8(kept["main.bbl"]!)).toBe("mine");
   });
 });

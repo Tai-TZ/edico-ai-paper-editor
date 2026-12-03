@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Outlet, createRootRouteWithContext, HeadContent, Scripts } from "@tanstack/react-router";
+import {
+  Outlet,
+  createRootRouteWithContext,
+  HeadContent,
+  Scripts,
+  useRouter,
+} from "@tanstack/react-router";
 import { type ReactNode } from "react";
 
 import dicoAvatar from "../../assets/avatar/dico-mark.svg?url";
@@ -60,11 +66,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  // The request's CSP nonce on the server; browsers hide it after parsing, hence no hydration check.
+  const nonce = useRouter().options.ssr?.nonce;
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
         <script
+          nonce={nonce}
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var t=localStorage.getItem('edico-theme');if(t==='dark')document.documentElement.classList.add('dark');var l=localStorage.getItem('edico-locale');if(l==='vi'){document.documentElement.lang='vi';document.documentElement.setAttribute('data-locale','vi')}else{document.documentElement.lang='en';document.documentElement.setAttribute('data-locale','en')}}catch(e){}})();`,
           }}
