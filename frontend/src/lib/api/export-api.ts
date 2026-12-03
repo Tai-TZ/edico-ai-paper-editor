@@ -9,7 +9,7 @@ export type WordExportStyle = "ieee" | "apa" | "vancouver";
 
 export type WordExport = { blob: Blob; filename: string; warnings: string[] };
 
-function filenameFrom(disposition: string | null): string {
+function filenameFrom(disposition: string | null, fallback = "paper-review.docx"): string {
   const star = /filename\*=UTF-8''([^;]{1,300})/i.exec(disposition ?? "");
   if (star) {
     try {
@@ -18,7 +18,7 @@ function filenameFrom(disposition: string | null): string {
       // fall through to the plain name
     }
   }
-  return "paper-review.docx";
+  return fallback;
 }
 
 function warningsFrom(header: string | null): string[] {
@@ -53,5 +53,51 @@ export async function downloadWordExport(
     blob: await res.blob(),
     filename: filenameFrom(res.headers.get("Content-Disposition")),
     warnings: warningsFrom(res.headers.get("X-Export-Warnings")),
+  };
+}
+
+export type ChangesFormat = "pdf" | "tex";
+
+/** Why a marked-up copy could not be made: a code from the server, or "network" / "unknown". */
+export class ChangesExportError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+    this.name = "ChangesExportError";
+  }
+}
+
+/**
+ * The saved paper marked up against a version (latexdiff): deletions struck out, additions
+ * underlined. The "changes highlighted" copy journals ask for with a revision.
+ */
+export async function downloadChangesCopy(
+  paperId: string,
+  snapshotId: string,
+  format: ChangesFormat,
+): Promise<{ blob: Blob; filename: string }> {
+  const token = getAccessToken();
+  let res: Response;
+  try {
+    res = await fetch(
+      `${API_BASE}/papers/${encodeURIComponent(paperId)}/snapshots/${encodeURIComponent(snapshotId)}/changes?format=${format}`,
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+    );
+  } catch {
+    throw new ChangesExportError("network");
+  }
+  if (res.status === 401) logoutUser();
+  if (!res.ok) {
+    let code = "unknown";
+    try {
+      const detail: unknown = ((await res.json()) as { detail?: unknown }).detail;
+      if (typeof detail === "string" && /^[a-z_]{1,40}$/.test(detail)) code = detail;
+    } catch {
+      /* not JSON */
+    }
+    throw new ChangesExportError(code);
+  }
+  return {
+    blob: await res.blob(),
+    filename: filenameFrom(res.headers.get("Content-Disposition"), `paper-changes.${format}`),
   };
 }

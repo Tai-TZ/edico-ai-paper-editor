@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import { useLocale } from "@/components/locale-context";
 import { CollabError } from "@/lib/api/collaboration-api";
+import { ChangesExportError, downloadChangesCopy, type ChangesFormat } from "@/lib/api/export-api";
 import {
   deleteSnapshot,
   fetchSnapshot,
@@ -114,6 +115,70 @@ function DiffView({ changes, copy }: { changes: FileChange[]; copy: HistoryCopy 
           ) : null}
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Download the saved paper marked up against `versionId` (latexdiff) as a PDF or .tex. */
+function MarkedCopy({
+  paperId,
+  versionId,
+  copy,
+}: {
+  paperId: string;
+  versionId: string;
+  copy: HistoryCopy;
+}) {
+  const [busy, setBusy] = useState<ChangesFormat | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const download = async (format: ChangesFormat) => {
+    if (busy) return;
+    setBusy(format);
+    setError(null);
+    try {
+      const { blob, filename } = await downloadChangesCopy(paperId, versionId, format);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = filename;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      const code = e instanceof ChangesExportError ? e.code : "unknown";
+      setError(copy.markedErrors[code] ?? copy.markedErrors.unknown!);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="space-y-1 rounded border border-border/60 bg-secondary/30 p-2">
+      <p className="text-[11px] font-medium text-foreground">{copy.markedTitle}</p>
+      <p className="text-[11px] leading-relaxed text-muted-foreground">{copy.markedHint}</p>
+      <div className="flex flex-wrap gap-1">
+        <button
+          type="button"
+          className={primaryButton}
+          disabled={busy !== null}
+          onClick={() => void download("pdf")}
+        >
+          {busy === "pdf" ? copy.markedBusy : copy.markedPdf}
+        </button>
+        <button
+          type="button"
+          className={quietButton}
+          disabled={busy !== null}
+          onClick={() => void download("tex")}
+        >
+          {busy === "tex" ? copy.markedBusy : copy.markedTex}
+        </button>
+      </div>
+      {error ? (
+        <p className="text-[11px] text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -326,6 +391,9 @@ export function HistoryPanel({ paperId, currentFiles, onRestore }: Props) {
                     {copy.comparingWith(versionLabel(version, copy, locale))}
                   </p>
                   <DiffView changes={changes} copy={copy} />
+                  {changes.length ? (
+                    <MarkedCopy paperId={paperId} versionId={version.id} copy={copy} />
+                  ) : null}
                 </div>
               ) : null}
             </li>

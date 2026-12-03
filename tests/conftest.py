@@ -31,6 +31,9 @@ def _fresh_rate_windows():
     from src.api.export_routes import reset_export_limits
 
     reset_export_limits()
+    from src.api.snapshot_routes import reset_changes_limits
+
+    reset_changes_limits()
     yield
 
 

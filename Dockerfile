@@ -20,8 +20,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     texlive-publishers \
     texlive-xetex \
     texlive-luatex \
+    texlive-plain-generic \
     latexmk \
     biber \
+    latexdiff \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 

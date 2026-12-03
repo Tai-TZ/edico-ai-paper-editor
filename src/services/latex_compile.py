@@ -1360,6 +1360,14 @@ def _compile_latex_impl(request: CompileRequest, *, owner_key: str = "") -> Comp
 
     if not pdf_path.is_file():
         merged_log = "\n".join(logs)
+        # In batchmode TeX writes its errors ("! Undefined control sequence") only to <jobname>.log;
+        # without it the author sees an empty log and a generic message.
+        try:
+            tex_log = (work_dir / f"{jobname}.log").read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            tex_log = ""
+        if tex_log and tex_log not in merged_log:
+            merged_log = f"{merged_log}\n{tex_log}"
         return CompileResponse(
             success=False,
             log=merged_log[-_LOG_LIMIT:],
