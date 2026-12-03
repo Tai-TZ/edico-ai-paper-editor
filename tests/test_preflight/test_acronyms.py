@@ -18,8 +18,8 @@ def _rules(doc: str):
     return {(rule, symbol) for rule, symbol, _line, _count in _findings(doc)}
 
 
-def test_all_writing_rules_are_info():
-    assert {RULE_SEVERITY[r] for r in RULE_SEVERITY if r.startswith("writing.")} == {"info"}
+def test_all_acronym_rules_are_info():
+    assert {RULE_SEVERITY[r] for r in RULE_SEVERITY if r.startswith("writing.acronym")} == {"info"}
 
 
 def test_defined_acronym_is_clean():

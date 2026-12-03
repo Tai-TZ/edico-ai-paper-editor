@@ -96,6 +96,11 @@ PREFLIGHT_RULE_IDS: tuple[str, ...] = (
     "writing.acronym_undefined",
     "writing.acronym_used_before_definition",
     "writing.acronym_redefined",
+    "writing.repeated_word",
+    "writing.straight_quotes",
+    "writing.missing_tie",
+    "writing.long_sentence",
+    "writing.contraction",
 )
 
 # rule id -> "critical" | "warning" | "info". `critical` is reserved for rules that are certain
@@ -174,6 +179,13 @@ RULE_SEVERITY: Mapping[str, str] = {
     "writing.acronym_undefined": "info",
     "writing.acronym_used_before_definition": "info",
     "writing.acronym_redefined": "info",
+    # "the the" is nearly always a slip, and a straight " prints as a closing quote on both sides
+    # under pdflatex: both show in the PDF, so warning. The rest are style advice.
+    "writing.repeated_word": "warning",
+    "writing.straight_quotes": "warning",
+    "writing.missing_tie": "info",
+    "writing.long_sentence": "info",
+    "writing.contraction": "info",
 }
 
 

@@ -51,6 +51,7 @@ Edico là nền tảng **Assisted Editing** — AI đóng vai biên tập viên 
 | **Citation** | Định dạng danh mục IEEE / APA 7 / Vancouver (`POST /citations/format`, deterministic) + chèn `thebibliography` qua diff Accept/Reject; DataCite fallback cho DOI CrossRef không có | ✅ 28/11/2026 |
 | **Structure** | Gợi ý "thiếu section" có nút chèn khung section trống (không LLM) qua Human Gate | ✅ 28/11/2026 |
 | **Citation** | Thêm tài liệu từ DOI / arXiv ID (`POST /citations/lookup`): BibTeX từ bản ghi gốc, khóa không trùng, báo DOI đã có, thêm vào `.bib` qua diff | ✅ 28/11/2026 |
+| **Preflight** | Nhóm `writing.*` mở rộng: lặp từ ("the the", kể cả qua chỗ xuống dòng), ngoặc kép thẳng `"` (pdflatex in sai; bỏ qua khi babel dùng `"` làm phím tắt hoặc csquotes), thiếu `~` trước `\ref`, câu dài hơn 50 từ, dạng viết rút gọn (don't, it's). Không chạy các luật tiếng Anh cho bài tiếng Việt | ✅ 03/12/2026 |
 | **Preflight** | Nhóm `writing.*`: từ viết tắt chưa định nghĩa / dùng trước khi định nghĩa / định nghĩa lại (info, tôn trọng abstract và thứ tự `\input`) | ✅ 28/11/2026 |
 | **Export** | Tải mã nguồn `.zip` (tex, bib, hình) với tùy chọn xóa comment kiểu arXiv, trong Tools → Project Info | ✅ 28/11/2026 |
 | **Theo dõi bài mới** | Lần tìm "Nghiên cứu liên quan" gần nhất được lưu vào bài (`metadata.research_snapshot`, mở lại không tốn request); "Kiểm tra bài mới" tìm bài công bố từ lần kiểm tra trước, bỏ bài đã thấy/bị rút, đánh dấu "Mới"; mở tab Research sau hơn 7 ngày thì tự kiểm tra, tab hiện số bài mới (`POST /research/watch`, 1 request) | ✅ 29/11/2026 |
