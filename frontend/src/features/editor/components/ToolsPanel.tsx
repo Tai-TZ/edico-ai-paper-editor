@@ -68,6 +68,7 @@ export const ToolsPanel = memo(function ToolsPanel({
   onAskDicoStructure,
   onApplyStructureFix,
   onInsertStructureSkeleton,
+  onReorderSections,
   onInsertBibliography,
   onAddBibEntry,
   onAddBibEntries,
@@ -84,6 +85,7 @@ export const ToolsPanel = memo(function ToolsPanel({
   commentsLabel,
   projectFiles = [],
   projectAssets = [],
+  compiledBbl = null,
   projectName = "",
   mainFile = "main.tex",
   onAskDicoCitation,
@@ -129,6 +131,7 @@ export const ToolsPanel = memo(function ToolsPanel({
   onAskDicoStructure: (prefill: string) => void;
   onApplyStructureFix?: (suggestion: StructureSuggestion) => void;
   onInsertStructureSkeleton?: (suggestion: StructureSuggestion) => void;
+  onReorderSections?: () => void;
   onInsertBibliography?: (block: string, styleLabel: string) => boolean;
   onAddBibEntry?: (path: string, entry: string, key: string) => boolean;
   onAddBibEntries?: (path: string, entries: string, count: number) => boolean;
@@ -147,6 +150,8 @@ export const ToolsPanel = memo(function ToolsPanel({
   commentsLabel?: string;
   projectFiles?: ProjectFile[];
   projectAssets?: ProjectAsset[];
+  /** The .bbl of the last successful compile, for the arXiv source zip. */
+  compiledBbl?: string | null;
   projectName?: string;
   mainFile?: string;
   onAskDicoCitation: (prefill: string, citeKey?: string) => void;
@@ -341,6 +346,8 @@ export const ToolsPanel = memo(function ToolsPanel({
               projectName={projectName}
               files={projectFiles}
               assets={projectAssets}
+              mainFile={mainFile}
+              compiledBbl={compiledBbl}
             />
             {projectId ? <WordExportSection paperId={projectId} /> : null}
           </div>
@@ -353,6 +360,7 @@ export const ToolsPanel = memo(function ToolsPanel({
               onAskDico={onAskDicoStructure}
               onApplyFix={onApplyStructureFix}
               onInsertSkeleton={onInsertStructureSkeleton}
+              onReorder={onReorderSections}
               canJump={canJumpToStructureSection}
             />
           </div>

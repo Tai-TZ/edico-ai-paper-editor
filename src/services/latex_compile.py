@@ -44,6 +44,7 @@ _WINDOWS_MIKTEX_BIN = (
     Path.home() / "AppData" / "Local" / "Programs" / "MiKTeX" / "miktex" / "bin" / "x64",
 )
 _LOG_LIMIT = 200_000
+MAX_BBL_CHARS = 2_000_000
 _WORKSPACE_TTL_SEC = 2 * 60 * 60
 _WORKSPACE_MAX = 24
 _PDF_CACHE_TTL_SEC = 30 * 60
@@ -1371,6 +1372,8 @@ def _compile_latex_impl(request: CompileRequest, *, owner_key: str = "") -> Comp
     if fast:
         (work_dir / f"{jobname}.synctex.gz").unlink(missing_ok=True)
     merged_log = "\n".join(logs)
+    bbl_path = work_dir / f"{jobname}.bbl"
+    bbl = bbl_path.read_text(encoding="utf-8", errors="replace")[:MAX_BBL_CHARS] if bbl_path.is_file() else ""
     response = CompileResponse(
         success=True,
         pdf_base64=base64.b64encode(pdf_path.read_bytes()).decode("ascii"),
@@ -1380,6 +1383,7 @@ def _compile_latex_impl(request: CompileRequest, *, owner_key: str = "") -> Comp
         warning="\n".join(warnings),
         synctex_base64=synctex_b64,
         main_file=main_file,
+        bbl=bbl,
     )
     _store_cached_pdf(pdf_cache_key, response)
     return response

@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
+import { currentCspNonce } from "./lib/csp-nonce";
 import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () => {
@@ -16,6 +17,9 @@ export const getRouter = () => {
     // caching to react-query.
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
+    // Server render: the request's CSP nonce goes on every script the router writes (and into a
+    // csp-nonce meta tag the client reads back). Undefined in the browser and in development.
+    ssr: { nonce: currentCspNonce() },
   });
 
   return router;

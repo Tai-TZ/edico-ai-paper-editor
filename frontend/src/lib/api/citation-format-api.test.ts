@@ -49,6 +49,7 @@ describe("formatReferences", () => {
       latex_content: "\\cite{a}",
       bib_content: "@x{a,}",
       include_uncited: false,
+      sentence_case: false,
     });
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer test-token");
   });

@@ -36,6 +36,7 @@ export function MobileToolsSheet({
   onAskDicoStructure,
   onApplyStructureFix,
   onInsertStructureSkeleton,
+  onReorderSections,
   onInsertBibliography,
   onAddBibEntry,
   onAddBibEntries,
@@ -49,6 +50,7 @@ export function MobileToolsSheet({
   onResearchSnapshotChange,
   projectFiles = [],
   projectAssets = [],
+  compiledBbl = null,
   projectName = "",
   mainFile = "main.tex",
   onAskDicoCitation,
@@ -97,6 +99,7 @@ export function MobileToolsSheet({
   onAskDicoStructure: (prefill: string) => void;
   onApplyStructureFix?: (suggestion: StructureSuggestion) => void;
   onInsertStructureSkeleton?: (suggestion: StructureSuggestion) => void;
+  onReorderSections?: () => void;
   onInsertBibliography?: (block: string, styleLabel: string) => boolean;
   onAddBibEntry?: (path: string, entry: string, key: string) => boolean;
   onAddBibEntries?: (path: string, entries: string, count: number) => boolean;
@@ -110,6 +113,7 @@ export function MobileToolsSheet({
   onResearchSnapshotChange?: (snapshot: ResearchSnapshot) => void;
   projectFiles?: ProjectFile[];
   projectAssets?: ProjectAsset[];
+  compiledBbl?: string | null;
   projectName?: string;
   mainFile?: string;
   onAskDicoCitation: (prefill: string, citeKey?: string) => void;
@@ -176,6 +180,7 @@ export function MobileToolsSheet({
           onAskDicoStructure={onAskDicoStructure}
           onApplyStructureFix={onApplyStructureFix}
           onInsertStructureSkeleton={onInsertStructureSkeleton}
+          onReorderSections={onReorderSections}
           onInsertBibliography={onInsertBibliography}
           onAddBibEntry={onAddBibEntry}
           onAddBibEntries={onAddBibEntries}
@@ -189,6 +194,7 @@ export function MobileToolsSheet({
           onResearchSnapshotChange={onResearchSnapshotChange}
           projectFiles={projectFiles}
           projectAssets={projectAssets}
+          compiledBbl={compiledBbl}
           projectName={projectName}
           mainFile={mainFile}
           onAskDicoCitation={onAskDicoCitation}

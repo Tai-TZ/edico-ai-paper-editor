@@ -55,6 +55,7 @@ Edico là nền tảng **Assisted Editing** — AI đóng vai biên tập viên 
 | **Export** | Tải mã nguồn `.zip` (tex, bib, hình) với tùy chọn xóa comment kiểu arXiv, trong Tools → Project Info | ✅ 28/11/2026 |
 | **Theo dõi bài mới** | Lần tìm "Nghiên cứu liên quan" gần nhất được lưu vào bài (`metadata.research_snapshot`, mở lại không tốn request); "Kiểm tra bài mới" tìm bài công bố từ lần kiểm tra trước, bỏ bài đã thấy/bị rút, đánh dấu "Mới"; mở tab Research sau hơn 7 ngày thì tự kiểm tra, tab hiện số bài mới (`POST /research/watch`, 1 request) | ✅ 29/11/2026 |
 | **Nơi nộp bài** | Tools → Research → "Nơi nộp bài": tạp chí/hội nghị của mọi nhà xuất bản đã đăng bài giống bản thảo (100 bài gần nhất trong 5 năm, điểm = tổng mức trùng), kèm APC, truy cập mở/DOAJ, h-index, trích dẫn TB 2 năm, số tài liệu trong `.bib` từ nơi đó, bài mẫu; "Chọn làm nơi nộp" lưu `metadata.target_venue`, Preflight hiện nơi nộp kèm link hướng dẫn tác giả (`POST /research/journals`) | ✅ 29/11/2026 |
+| **Sentence case cho APA/Vancouver** | Tools → Citations → Reference list: công tắc "Tiêu đề viết hoa kiểu câu" khi chọn APA hoặc Vancouver — chỉ viết hoa chữ đầu (và sau `:` `?` `!`), giữ nguyên từ viết tắt / có chữ hoa bên trong (BERT, COVID-19, iPhone, McCarthy), công thức, lệnh LaTeX và mọi thứ trong ngoặc nhọn của .bib ({Vietnam}). Tắt mặc định vì tên riêng không bọc ngoặc sẽ bị viết thường; tên tạp chí giữ nguyên | ✅ 02/12/2026 |
 | **Bản Word để góp ý** | Tools → Project Info → "Bản Word để góp ý": .docx của bản đã lưu (tiêu đề, tác giả, tóm tắt, đề mục có đánh số, chữ đậm/nghiêng/mono, danh sách, chú thích cuối bài, hình từ asset của dự án, bảng Word, tham chiếu Section/Fig./Table/Eq. có số, trích dẫn và danh mục IEEE/APA/Vancouver từ .bib). Công thức giữ dạng LaTeX; báo những gì không chuyển được (hình thiếu, tham chiếu không giải được, khóa không có trong .bib). Không cần pandoc, không LLM (`docx_export.py`, `GET /papers/{id}/export/docx`) | ✅ 02/12/2026 |
 | **@mention trong bình luận** | Gõ @ trong ô bình luận/trả lời → gợi ý người trong bài (bỏ dấu khi tìm, phím mũi tên + Enter/Tab); tên được tô sáng trong bình luận; người được nhắc nhận email (tiêu đề bài, đoạn được bình luận, nội dung, link mở bài). Server chỉ giữ người thuộc bài (không gồm người viết), tối đa 20 người/bình luận, 60 email/giờ mỗi người viết, gửi sau khi trả lời; tắt được trong Profile ("Gửi email khi tôi được nhắc tên") | ✅ 02/12/2026 |
 | **Nhập nhiều tài liệu** | Tools → Citations → "Nhập nhiều tài liệu": dán BibTeX (Zotero, Mendeley, Google Scholar), file RIS ("Download citation" của tạp chí) hoặc danh sách DOI / arXiv ID (tra lần lượt qua CrossRef/DataCite/arXiv, tối đa 25 mã một lần). Mục có DOI đã nằm trong .bib bị bỏ qua, khóa trùng được thêm chữ cái (smith2020 → smith2020b), RIS chuyển sang BibTeX theo từng trường (thoát ký tự LaTeX); tất cả thành một pending edit vào file .bib đã chọn. Không LLM, không đoán trường | ✅ 01/12/2026 |
@@ -71,7 +72,6 @@ Edico là nền tảng **Assisted Editing** — AI đóng vai biên tập viên 
 | Thành phần | Gap |
 |------------|-----|
 | Tài liệu | `ARCHITECTURE.md` §4.1 vẫn ghi mock auth / localStorage projects ở vài chỗ |
-| Citation reformat | Chưa chuyển tiêu đề sang sentence case cho APA/Vancouver (giữ nguyên như trong `.bib`) |
 | PDF import | Chỉ lấy text — không dựng lại hình, bảng, công thức |
 
 ---
@@ -367,11 +367,11 @@ gantt
 
 1. **Collaborative edit** — Phase A xong 29/11 (vai trò owner/editor/commenter/viewer, mời qua email phải chấp nhận, kiểm quyền tập trung, "Được chia sẻ với tôi", hạn mức AI tính cho người gọi, chat riêng từng người, khóa lạc quan 409); Phase B xong 29/11 (sửa trực tiếp cùng lúc qua Yjs, room `pycrdt` trên `/ws/collab/{id}`, lưu `PaperYDoc` + ghi ngược `metadata.files`, giữ con trỏ, undo chỉ chữ của mình, avatar người đang mở); Phase C xong 29/11 (con trỏ và vùng chọn màu của người khác, bình luận neo theo đoạn văn với trả lời và đánh dấu xong, pending edit của AI đi theo đoạn văn khi người khác gõ, gõ Telex/VNI không bị ngắt, rate limit và kiểm lại quyền mỗi phút); 01/12 thêm tab Bình luận trên mobile và chấm màu người đang mở + số bình luận cạnh file trong cây file. Thiết kế: [2026-11-29-realtime-collaboration-design.md](docs/superpowers/specs/2026-11-29-realtime-collaboration-design.md) (vai trò + mời, Y.Doc theo bài với `pycrdt-websocket`, neo pending edit bằng RelativePosition, 3 phase)  
 2. **PDF import** — dựng lại bảng/hình (hiện chỉ text)  
-3. **Structure auto-apply (phần còn lại)** — "misplaced" (sắp xếp lại section) và "length" vẫn cần Dico; có thể làm diff sắp xếp lại deterministic  
+3. **Structure auto-apply (phần còn lại)** — "misplaced" ✅ 02/12/2026: nút "Sắp xếp lại section" tạo diff deterministic đưa các section cấp cao của file chính (kể cả dòng `\input`) về thứ tự IMRaD, chỉ di chuyển không viết lại; "length" vẫn cần Dico  
 4. **Template ACM** — cần font Libertine/newtx (`texlive-fonts-extra` hoặc gói font tối thiểu) trong image  
-5. **Preflight — còn lại**: DOI resolve thật qua network (hiện chỉ kiểm cú pháp; verify citations đã có DataCite); thêm chuẩn báo cáo khác (STROBE, CARE, TRIPOD)  
+5. **Preflight — còn lại**: DOI resolve thật qua network (hiện chỉ kiểm cú pháp; verify citations đã có DataCite); chuẩn báo cáo STROBE, CARE, TRIPOD ✅ 02/12/2026 (Preflight → hồ sơ → Reporting guideline)  
 6. **Citation** — sentence case cho tiêu đề APA/Vancouver (cần phân biệt danh từ riêng)
-7. **Export arXiv** — kèm file `.bbl` từ lần compile (compile hiện chỉ trả PDF + SyncTeX)
+7. **Export arXiv** — ✅ 02/12/2026: compile trả kèm `.bbl`; Tools → Project Info → Xuất mã nguồn tự kèm `<main>.bbl` của lần compile gần nhất (có thể bỏ chọn; không ghi đè `.bbl` có sẵn trong dự án)
 8. **Research — tiếp theo**: so khớp ngữ nghĩa (embedding) cho mức trùng thay vì chỉ từ vựng; lưu kết quả Research theo paper; cảnh báo bài bị rút ngay trong Preflight (cần network, hiện Preflight thuần offline)
 
 ---

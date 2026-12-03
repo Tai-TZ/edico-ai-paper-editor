@@ -97,4 +97,4 @@ def test_real_latexdiff_marks_up_and_compiles():
     out = ce.marked_up_source(OLD, NEW, "main.tex")
     assert "\\DIFadd" in out.latex and "\\DIFdel" in out.latex
     result = lc.compile_latex(ce.compile_request(out, NEW, [], "pdflatex"))
-    assert result.success, result.error
+    assert result.success, (result.error, result.log[-3000:])

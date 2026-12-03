@@ -44,7 +44,15 @@ export const DEFAULT_PREFLIGHT_PROFILE: PreflightProfileInput = {
   reportingGuideline: null,
 };
 
-const REPORTING_GUIDELINES: readonly ReportingGuideline[] = ["consort", "prisma", "arrive"];
+/** Every guideline the panel offers, in the order shown. */
+export const REPORTING_GUIDELINES: readonly ReportingGuideline[] = [
+  "consort",
+  "prisma",
+  "arrive",
+  "strobe",
+  "care",
+  "tripod",
+];
 
 function preflightProfileStorageKey(paperId: string): string {
   return `edico-preflight-profile:${paperId}`;
@@ -177,6 +185,9 @@ export const REPORTING_GUIDELINE_URL: Record<ReportingGuideline, string> = {
   consort: "https://www.consort-spirit.org/",
   prisma: "https://www.prisma-statement.org/prisma-2020-checklist",
   arrive: "https://arriveguidelines.org/arrive-guidelines",
+  strobe: "https://www.strobe-statement.org/checklists/",
+  care: "https://www.care-statement.org/checklist",
+  tripod: "https://www.tripod-statement.org/",
 };
 
 export type PreflightSuppressionReason =

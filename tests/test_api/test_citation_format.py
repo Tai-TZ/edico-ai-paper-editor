@@ -111,3 +111,13 @@ async def test_lookup_endpoint_reports_invalid_identifier(client):
     res = await client.post("/api/v1/citations/lookup", json={"identifier": "hello"})
     assert res.status_code == 200
     assert res.json() == {**res.json(), "found": False, "reason": "invalid_identifier"}
+
+
+@pytest.mark.asyncio
+async def test_format_endpoint_sentence_case(client):
+    res = await client.post(
+        "/api/v1/citations/format",
+        json={"style": "apa", "latex_content": LATEX, "bib_content": BIB, "sentence_case": True},
+    )
+    texts = [r["text"] for r in res.json()["references"]]
+    assert any("Attention is all you need." in t for t in texts)

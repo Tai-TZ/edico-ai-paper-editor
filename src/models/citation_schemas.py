@@ -86,6 +86,8 @@ class CitationFormatRequest(BaseModel):
     latex_content: str = Field(default="", max_length=2_000_000)
     bib_content: str = Field(default="", max_length=2_000_000)
     include_uncited: bool = False
+    # APA / Vancouver: put titles in sentence case (braced words in the .bib stay as written).
+    sentence_case: bool = False
 
 
 class FormattedReferencePart(BaseModel):

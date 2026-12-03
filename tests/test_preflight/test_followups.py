@@ -120,7 +120,7 @@ def test_reporting_group_skipped_until_declared():
     assert "report" in run_preflight(_req()).skipped
 
 
-@pytest.mark.parametrize("guideline", ["consort", "prisma", "arrive"])
+@pytest.mark.parametrize("guideline", ["consort", "prisma", "arrive", "strobe", "care", "tripod"])
 def test_empty_manuscript_misses_every_item(guideline):
     findings = check_reporting(_src("We did a study.\n"), guideline)
     assert [f.rule for f in findings] == list(GUIDELINE_ITEMS[guideline])
@@ -155,6 +155,46 @@ def test_complete_arrive_study_is_clean():
     assert check_reporting(_src(doc), "arrive") == []
 
 
+def test_complete_strobe_study_is_clean():
+    doc = (
+        "This retrospective cohort study was conducted at two hospitals between January 2015 and December 2019. "
+        "Inclusion criteria were adults with type 2 diabetes. The sample size was fixed by the registry. "
+        "Hazard ratios were adjusted for age, sex and BMI. Missing data were handled by multiple imputation.\n"
+    )
+    assert check_reporting(_src(doc), "strobe") == []
+
+
+def test_complete_care_report_is_clean():
+    doc = (
+        "Written informed consent for publication was obtained from the patient. On day 3 the fever resolved; "
+        "a timeline is shown in Table 1. At the 6-month follow-up she was well. "
+        "In her own words: 'I can walk again.'\n"
+    )
+    assert check_reporting(_src(doc), "care") == []
+
+
+def test_complete_tripod_model_is_clean():
+    doc = (
+        "Eligibility criteria were adults admitted to the ICU. The sample size followed Riley et al. "
+        "Missing values were imputed. The model was assessed with 10-fold cross-validation and external "
+        "validation; the C-statistic was 0.81 and the calibration slope was 0.97.\n"
+    )
+    assert check_reporting(_src(doc), "tripod") == []
+
+
+def test_vietnamese_strobe_terms_are_recognised():
+    doc = (
+        "Nghiên cứu cắt ngang thực hiện từ tháng 1/2020 đến tháng 12/2021. Tiêu chí lựa chọn: người lớn. "
+        "Cỡ mẫu 400. Kết quả được hiệu chỉnh theo tuổi. Dữ liệu thiếu được loại bỏ.\n"
+    )
+    assert check_reporting(_src(doc), "strobe") == []
+
+
+def test_tripod_without_calibration_is_flagged():
+    doc = "Eligibility criteria: adults. Sample size 500. No missing data. External validation gave an AUC of 0.8.\n"
+    assert {f.rule for f in check_reporting(_src(doc), "tripod")} == {"report.calibration_missing"}
+
+
 def test_vietnamese_terms_are_recognised():
     doc = "Cỡ mẫu được tính trước. Bệnh nhân được phân bổ ngẫu nhiên và làm mù đôi. Sơ đồ CONSORT ở Hình 1.\n"
     missing = {f.rule for f in check_reporting(_src(doc), "consort")}
@@ -173,7 +213,7 @@ def test_lowercase_grade_is_not_the_grade_framework():
 
 def test_unknown_guideline_rejected_by_schema():
     with pytest.raises(ValidationError):
-        PreflightProfile(reporting_guideline="strobe")
+        PreflightProfile(reporting_guideline="stard")
 
 
 # --- regex cost on hostile input (CodeQL py/polynomial-redos) -----------------------------------
@@ -193,4 +233,14 @@ def test_reporting_patterns_stay_fast_on_unclosed_paths():
 
     start = time.perf_counter()
     check_reporting(_src("\\includegraphics{" + "flow" * 20_000 + "\n"), "prisma")
+    assert time.perf_counter() - start < 1.0
+
+
+@pytest.mark.parametrize("guideline", ["strobe", "care", "tripod"])
+def test_new_reporting_patterns_stay_fast_on_hostile_text(guideline):
+    import time
+
+    hostile = "between 2010 " * 4000 + "patient " * 4000 + "consent " * 4000 + "cohort " * 4000 + "day " * 4000
+    start = time.perf_counter()
+    check_reporting(_src(hostile + "\n"), guideline)
     assert time.perf_counter() - start < 1.0

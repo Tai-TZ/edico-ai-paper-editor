@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { planSectionReorder } from "@/lib/section-reorder";
 import { toast } from "sonner";
 
 import {
@@ -336,6 +337,44 @@ export function useEditorTools({
     [locale, mainFile, setMobileToolsOpen, chatBridgeRef],
   );
 
+  /** Propose the main file's top-level sections in IMRaD order (moved, not rewritten) for review. */
+  const reorderSections = useCallback(() => {
+    const bridge = chatBridgeRef.current;
+    const copy = editorCopy(locale).tools;
+    const content = bridge.resolveFileContent(mainFile);
+    const read = (name: string) => {
+      for (const path of [name, `${name}.tex`]) {
+        const text = bridge.resolveFileContent(path);
+        if (text) return text;
+      }
+      return null;
+    };
+    const plan = planSectionReorder(content, read);
+    if (!plan) {
+      toast.info(copy.structureAlreadyOrdered);
+      return;
+    }
+    bridge.proposeLocalEdits([
+      {
+        id: "structure-reorder",
+        file: mainFile,
+        section: "Structure",
+        applyMode: "selection",
+        exact: true,
+        selectionStart: plan.start,
+        selectionEnd: plan.end,
+        originalText: plan.originalText,
+        replacementText: plan.replacementText,
+        description: copy.structureReorderDescription(plan.order.join(" → ")),
+        flags: [],
+        accepted: false,
+        sourceFingerprint: contentFingerprint(content),
+      },
+    ]);
+    bridge.openFile(mainFile);
+    setMobileToolsOpen(false);
+  }, [locale, mainFile, setMobileToolsOpen, chatBridgeRef]);
+
   /** Propose a formatted `thebibliography` block for the main file; false when it has no anchor. */
   const insertBibliography = useCallback(
     (block: string, styleLabel: string): boolean => {
@@ -605,6 +644,7 @@ export function useEditorTools({
       onAskDicoStructure: (prefill: string) => chatBridgeRef.current.queueChatFollowUp(prefill),
       onApplyStructureFix: applyStructureFix,
       onInsertStructureSkeleton: insertStructureSkeleton,
+      onReorderSections: reorderSections,
       onInsertBibliography: insertBibliography,
       onAddBibEntry: addBibEntry,
       onAddBibEntries: addBibEntries,
@@ -640,6 +680,7 @@ export function useEditorTools({
       canJumpToStructureSection,
       applyStructureFix,
       insertStructureSkeleton,
+      reorderSections,
       insertBibliography,
       addBibEntry,
       addBibEntries,

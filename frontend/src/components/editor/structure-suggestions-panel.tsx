@@ -1,4 +1,4 @@
-import { ArrowRight, MapPin, Sparkles, SquarePlus, Wrench } from "lucide-react";
+import { ArrowRight, ArrowUpDown, MapPin, Sparkles, SquarePlus, Wrench } from "lucide-react";
 
 import type { StructureSuggestion } from "@/lib/structure-suggestions";
 import { buildStructureAskPrompt } from "@/lib/structure-suggestions";
@@ -12,6 +12,8 @@ type StructureSuggestionsPanelProps = {
   onApplyFix?: (suggestion: StructureSuggestion) => void;
   /** Deterministic fix for "missing" suggestions: propose an empty section skeleton as a diff. */
   onInsertSkeleton?: (suggestion: StructureSuggestion) => void;
+  /** Deterministic fix for "misplaced" suggestions: put the sections in IMRaD order as a diff. */
+  onReorder?: () => void;
   canJump: (sectionName: string) => boolean;
 };
 
@@ -31,6 +33,7 @@ export function StructureSuggestionsPanel({
   onAskDico,
   onApplyFix,
   onInsertSkeleton,
+  onReorder,
   canJump,
 }: StructureSuggestionsPanelProps) {
   const { locale } = useLocale();
@@ -88,6 +91,16 @@ export function StructureSuggestionsPanel({
                   >
                     <SquarePlus className="h-3 w-3" />
                     {t.tools.structureInsertSkeleton}
+                  </button>
+                ) : null}
+                {onReorder && (item.type ?? "").toLowerCase() === "misplaced" ? (
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-medium text-foreground transition hover:bg-secondary"
+                    onClick={onReorder}
+                  >
+                    <ArrowUpDown className="h-3 w-3" />
+                    {t.tools.structureReorder}
                   </button>
                 ) : null}
                 {onApplyFix ? (
