@@ -39,6 +39,7 @@ export function ReferencesPanel({
   const t = referencesCopy(locale);
   const [style, setStyle] = useState<ReferenceStyle>("ieee");
   const [includeUncited, setIncludeUncited] = useState(false);
+  const [sentenceCase, setSentenceCase] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CitationFormatResponse | null>(null);
@@ -79,7 +80,11 @@ export function ReferencesPanel({
   }, [projectFiles, mainFile]);
   const hasBib = bibContent.trim().length > 0;
 
-  const run = async (nextStyle = style, nextIncludeUncited = includeUncited) => {
+  const run = async (
+    nextStyle = style,
+    nextIncludeUncited = includeUncited,
+    nextSentenceCase = sentenceCase,
+  ) => {
     abortRef.current?.abort();
     const abort = new AbortController();
     abortRef.current = abort;
@@ -92,6 +97,7 @@ export function ReferencesPanel({
         latexContent,
         bibContent,
         includeUncited: nextIncludeUncited,
+        sentenceCase: nextSentenceCase,
         locale,
         signal: abort.signal,
       });
@@ -113,6 +119,11 @@ export function ReferencesPanel({
   const changeIncludeUncited = (next: boolean) => {
     setIncludeUncited(next);
     if (result) void run(style, next);
+  };
+
+  const changeSentenceCase = (next: boolean) => {
+    setSentenceCase(next);
+    if (result) void run(style, includeUncited, next);
   };
 
   const copy = async (target: CopyTarget) => {
@@ -169,7 +180,25 @@ export function ReferencesPanel({
           />
           {t.includeUncited}
         </label>
+        {style === "apa" || style === "vancouver" ? (
+          <label
+            className="flex items-center gap-2 text-[11px] text-muted-foreground"
+            title={t.sentenceCaseHint}
+          >
+            <Switch
+              checked={sentenceCase}
+              onCheckedChange={changeSentenceCase}
+              aria-label={t.sentenceCase}
+            />
+            {t.sentenceCase}
+          </label>
+        ) : null}
       </div>
+      {sentenceCase && (style === "apa" || style === "vancouver") ? (
+        <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
+          {t.sentenceCaseHint}
+        </p>
+      ) : null}
 
       <button
         type="button"
