@@ -140,6 +140,19 @@ def test_compile_missing_engine(monkeypatch):
     assert "not found" in result.error.lower()
 
 
+def test_failed_compile_reports_the_tex_error():
+    """Batchmode puts errors only in the .log: the response must still carry them (TeX Live job).
+
+    No text and no \\end{document}: no page is written, so there is no PDF on any compile path."""
+    if not lc.find_pdflatex():
+        return
+    result = lc.compile_latex(
+        CompileRequest(latex="\\documentclass{article}\\begin{document}\\nosuchmacro", compiler="pdflatex")
+    )
+    assert result.success is False
+    assert "Undefined control sequence" in result.error
+
+
 def test_synctex_inverse_when_available():
     if not lc.find_pdflatex() or not lc.find_synctex():
         return
