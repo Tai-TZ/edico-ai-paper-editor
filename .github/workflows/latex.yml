@@ -50,7 +50,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             texlive-latex-base texlive-latex-recommended texlive-latex-extra \
             texlive-fonts-recommended texlive-bibtex-extra texlive-science \
-            texlive-publishers texlive-xetex latexmk biber latexdiff
+            texlive-publishers texlive-xetex texlive-plain-generic latexmk biber latexdiff
 
       - uses: actions/setup-python@v7
         with:
