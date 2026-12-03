@@ -68,6 +68,7 @@ export const ToolsPanel = memo(function ToolsPanel({
   onAskDicoStructure,
   onApplyStructureFix,
   onInsertStructureSkeleton,
+  onReorderSections,
   onInsertBibliography,
   onAddBibEntry,
   onAddBibEntries,
@@ -130,6 +131,7 @@ export const ToolsPanel = memo(function ToolsPanel({
   onAskDicoStructure: (prefill: string) => void;
   onApplyStructureFix?: (suggestion: StructureSuggestion) => void;
   onInsertStructureSkeleton?: (suggestion: StructureSuggestion) => void;
+  onReorderSections?: () => void;
   onInsertBibliography?: (block: string, styleLabel: string) => boolean;
   onAddBibEntry?: (path: string, entry: string, key: string) => boolean;
   onAddBibEntries?: (path: string, entries: string, count: number) => boolean;
@@ -358,6 +360,7 @@ export const ToolsPanel = memo(function ToolsPanel({
               onAskDico={onAskDicoStructure}
               onApplyFix={onApplyStructureFix}
               onInsertSkeleton={onInsertStructureSkeleton}
+              onReorder={onReorderSections}
               canJump={canJumpToStructureSection}
             />
           </div>
