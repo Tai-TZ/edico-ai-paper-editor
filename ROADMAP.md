@@ -370,7 +370,7 @@ gantt
 4. **Template ACM** — cần font Libertine/newtx (`texlive-fonts-extra` hoặc gói font tối thiểu) trong image  
 5. **Preflight — còn lại**: DOI resolve thật qua network (hiện chỉ kiểm cú pháp; verify citations đã có DataCite); thêm chuẩn báo cáo khác (STROBE, CARE, TRIPOD)  
 6. **Citation** — sentence case cho tiêu đề APA/Vancouver (cần phân biệt danh từ riêng)
-7. **Export arXiv** — kèm file `.bbl` từ lần compile (compile hiện chỉ trả PDF + SyncTeX)
+7. **Export arXiv** — ✅ 02/12/2026: compile trả kèm `.bbl`; Tools → Project Info → Xuất mã nguồn tự kèm `<main>.bbl` của lần compile gần nhất (có thể bỏ chọn; không ghi đè `.bbl` có sẵn trong dự án)
 8. **Research — tiếp theo**: so khớp ngữ nghĩa (embedding) cho mức trùng thay vì chỉ từ vựng; lưu kết quả Research theo paper; cảnh báo bài bị rút ngay trong Preflight (cần network, hiện Preflight thuần offline)
 
 ---

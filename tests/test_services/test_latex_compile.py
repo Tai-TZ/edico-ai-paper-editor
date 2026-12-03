@@ -262,6 +262,27 @@ def test_compile_minimal_document_when_pdflatex_available():
     assert result.compiler == "pdflatex"
 
 
+def test_compile_returns_the_bbl_arxiv_needs():
+    """arXiv does not run BibTeX: the compile hands back the .bbl it wrote for the source upload."""
+    if not lc.find_pdflatex() or not shutil.which("bibtex"):
+        return
+    import base64
+
+    from src.models.schemas import CompileAssetFile
+
+    bib = "@article{he2016, author={He, Kaiming}, title={Deep Residual Learning}, journal={CVPR}, year={2016}}"
+    req = CompileRequest(
+        latex=r"\documentclass{article}\begin{document}See \cite{he2016}.\bibliographystyle{plain}"
+        r"\bibliography{refs}\end{document}",
+        compiler="pdflatex",
+        cache_id=f"bbl-{uuid.uuid4()}",
+        assets=[CompileAssetFile(name="refs.bib", content_base64=base64.b64encode(bib.encode()).decode())],
+    )
+    result = lc.compile_latex(req)
+    assert result.success is True
+    assert "\\bibitem{he2016}" in result.bbl
+
+
 def test_compile_reuses_workspace_with_hash_only_assets():
     if not lc.find_pdflatex():
         return
