@@ -16,6 +16,7 @@ import {
   PREFLIGHT_PAGE_LIMIT_MAX,
   PREFLIGHT_WORD_LIMIT_MAX,
   REPORTING_GUIDELINE_URL,
+  REPORTING_GUIDELINES,
   sanitizePageLimitInput,
   preflightCrossFileCauseFiles,
   preflightCrossFileCauses,
@@ -40,8 +41,6 @@ type PreflightPanelProps = {
   /** Whether a compiled PDF exists right now (the page-limit rule needs one). */
   hasPdf?: boolean;
 };
-
-const REPORTING_GUIDELINES: ReportingGuideline[] = ["consort", "prisma", "arrive"];
 
 const SEVERITY_ORDER: PreflightSeverity[] = ["critical", "warning", "info"];
 

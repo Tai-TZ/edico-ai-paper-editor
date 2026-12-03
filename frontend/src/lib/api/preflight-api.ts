@@ -59,6 +59,17 @@ export type PreflightRuleId =
   | "report.risk_of_bias_missing"
   | "report.eligibility_criteria_missing"
   | "report.animal_details_missing"
+  | "report.study_design_missing"
+  | "report.setting_dates_missing"
+  | "report.confounding_missing"
+  | "report.missing_data_missing"
+  | "report.patient_consent_missing"
+  | "report.timeline_missing"
+  | "report.follow_up_missing"
+  | "report.patient_perspective_missing"
+  | "report.model_validation_missing"
+  | "report.discrimination_missing"
+  | "report.calibration_missing"
   // writing.* (acronym consistency, always runs)
   | "writing.acronym_undefined"
   | "writing.acronym_used_before_definition"
@@ -98,7 +109,7 @@ export type PreflightReport = {
   no_content: boolean;
 };
 
-export type ReportingGuideline = "consort" | "prisma" | "arrive";
+export type ReportingGuideline = "consort" | "prisma" | "arrive" | "strobe" | "care" | "tripod";
 
 export type PreflightProfileInput = {
   doubleBlind: boolean;
