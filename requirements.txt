@@ -19,7 +19,7 @@ cachetools>=7.2.0
 # AI / LangChain
 langchain>=1.5.2
 langchain-openai>=0.3.0
-langchain-anthropic>=0.3.0
+langchain-anthropic>=1.8.0
 langchain-google-genai>=4.4.0
 langgraph>=0.2.0
 
