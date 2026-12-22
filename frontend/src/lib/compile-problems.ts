@@ -65,7 +65,7 @@ const ERROR_RULES: { code: ProblemCode; pattern: RegExp }[] = [
   { code: "missingPackageFile", pattern: /File [`']([^']{1,200})\.(?:sty|cls)' not found/ },
   { code: "missingFile", pattern: /File [`']([^']{1,300})' not found/ },
   { code: "missingFile", pattern: /Unable to load picture or PDF file '([^']{1,300})'/ },
-  { code: "missingMath", pattern: /^Missing \$ inserted|allowed only in math mode/ },
+  { code: "missingMath", pattern: /^(?:Missing \$ inserted|.{0,200}allowed only in math mode)/ },
   {
     code: "unfinishedArgument",
     pattern: /^(?:Runaway argument|Paragraph ended before|File ended)/,

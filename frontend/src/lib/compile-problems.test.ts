@@ -61,6 +61,7 @@ describe("parseCompileProblems", () => {
       "itemize",
     ],
     ["Missing } inserted.", "unbalancedBraces", ""],
+    ["LaTeX Error: \\mathbb allowed only in math mode.", "missingMath", ""],
     ["Paragraph ended before \\textbf  was complete.", "unfinishedArgument", ""],
     ["Misplaced alignment tab character &.", "alignmentTab", ""],
     ["Double subscript.", "doubleScript", ""],
