@@ -50,6 +50,10 @@ _WORKSPACE_MAX = 24
 _PDF_CACHE_TTL_SEC = 30 * 60
 _PDF_CACHE_MAX = 32
 _LATEX_INTERACTION = "batchmode"
+# Errors as "file.tex:12: message" rather than "! message": the editor lists them with a link to the
+# line, and in a multi-file paper the line number alone does not say which file.
+_FILE_LINE_ERROR = "-file-line-error"
+_LOCATED_ERROR_RE = re.compile(r"^(?:\./)?[^\s:][^:]{0,300}\.[A-Za-z]{1,8}:\d{1,7}: \S")
 _COMPILE_ARTIFACT_SUFFIXES = {
     ".log",
     ".aux",
@@ -305,6 +309,8 @@ _TEX_KPATHSEA_HARDENING = {
     "openin_any": "p",  # no absolute paths, `..` or dotfiles for \input/\openin
     "openout_any": "p",  # same for \openout
 }
+# TeX wraps its log at 79 characters by default, cutting file names and citation keys in half.
+_TEX_LOG_SETTINGS = {"max_print_line": "1000"}
 
 
 def _is_allowed_tex_env_name(name: str) -> bool:
@@ -316,6 +322,7 @@ def _tex_subprocess_env(*, allow_package_install: bool = True) -> dict[str, str]
     """Minimal, hardened environment for TeX/BibTeX/latexmk/synctex subprocesses."""
     env = {name: value for name, value in os.environ.items() if _is_allowed_tex_env_name(name)}
     env.update(_TEX_KPATHSEA_HARDENING)
+    env.update(_TEX_LOG_SETTINGS)
     if not _is_miktex():
         return env
     env["MIKTEX_DISABLE_DIAGNOSTICS"] = "1"
@@ -340,7 +347,7 @@ def _latexmk_timeout_sec() -> int:
 
 
 def _build_tex_cmd(engine: str, main_file: str, *, synctex: bool) -> list[str]:
-    cmd = [engine, f"-interaction={_LATEX_INTERACTION}"]
+    cmd = [engine, f"-interaction={_LATEX_INTERACTION}", _FILE_LINE_ERROR]
     if synctex:
         cmd.append("-synctex=1")
     if _is_miktex():
@@ -832,7 +839,7 @@ def _extract_latex_error(log: str) -> str:
     errors: list[str] = []
     for index, line in enumerate(lines):
         stripped = line.strip()
-        if stripped.startswith("! "):
+        if stripped.startswith("! ") or _LOCATED_ERROR_RE.match(stripped):
             errors.append(stripped)
             if index + 1 < len(lines):
                 next_line = lines[index + 1].strip()
@@ -912,6 +919,7 @@ def _run_latexmk(
         "-norc",
         *_latexmk_compiler_flag(compiler),
         f"-interaction={_LATEX_INTERACTION}",
+        _FILE_LINE_ERROR,
     ]
     if synctex:
         cmd.append("-synctex=1")
@@ -984,6 +992,19 @@ def _needs_rerun(log_text: str) -> bool:
         "Citation(s) may have changed",
     )
     return any(m in log_text for m in markers)
+
+
+def _with_tex_log(output: str, work_dir: Path, jobname: str) -> str:
+    """What the tools printed, followed by the last TeX run's own log.
+
+    In batchmode TeX writes its errors and warnings only to <jobname>.log. That matters for a compile
+    that produced a PDF too: TeX carries on after most errors and leaves the broken part out.
+    """
+    try:
+        tex_log = (work_dir / f"{jobname}.log").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return output
+    return output if tex_log in output else f"{output}\n{tex_log}"
 
 
 def _pass_needs_rerun(stdout_log: str, work_dir: Path, jobname: str) -> bool:
@@ -1311,6 +1332,12 @@ def _compile_latex_impl(request: CompileRequest, *, owner_key: str = "") -> Comp
             cached_pdf.warning = "\n".join(warnings)
         return cached_pdf
 
+    # A reused workspace still holds the last compile's PDF. "Is there a PDF?" is how every step below
+    # tells success from failure, so with it in place a paper that no longer compiles looked fine.
+    pdf_path = work_dir / f"{jobname}.pdf"
+    previous_pdf = pdf_path.read_bytes() if pdf_path.is_file() else None
+    pdf_path.unlink(missing_ok=True)
+
     logs.extend(
         _run_compile_attempts(
             compiler,
@@ -1323,7 +1350,6 @@ def _compile_latex_impl(request: CompileRequest, *, owner_key: str = "") -> Comp
         )
     )
 
-    pdf_path = work_dir / f"{jobname}.pdf"
     if not pdf_path.is_file() and not fresh_workspace:
         logs.extend(
             _run_compile_attempts(
@@ -1358,16 +1384,11 @@ def _compile_latex_impl(request: CompileRequest, *, owner_key: str = "") -> Comp
                 )
             )
 
+    merged_log = _with_tex_log("\n".join(logs), work_dir, jobname)
     if not pdf_path.is_file():
-        merged_log = "\n".join(logs)
-        # In batchmode TeX writes its errors ("! Undefined control sequence") only to <jobname>.log;
-        # without it the author sees an empty log and a generic message.
-        try:
-            tex_log = (work_dir / f"{jobname}.log").read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            tex_log = ""
-        if tex_log and tex_log not in merged_log:
-            merged_log = f"{merged_log}\n{tex_log}"
+        if previous_pdf is not None:
+            # The editor keeps showing it, and SyncTeX lookups on it read this file.
+            pdf_path.write_bytes(previous_pdf)
         return CompileResponse(
             success=False,
             log=merged_log[-_LOG_LIMIT:],
@@ -1379,7 +1400,6 @@ def _compile_latex_impl(request: CompileRequest, *, owner_key: str = "") -> Comp
     synctex_b64 = _read_synctex_gz(work_dir, jobname) if synctex else ""
     if fast:
         (work_dir / f"{jobname}.synctex.gz").unlink(missing_ok=True)
-    merged_log = "\n".join(logs)
     bbl_path = work_dir / f"{jobname}.bbl"
     bbl = bbl_path.read_text(encoding="utf-8", errors="replace")[:MAX_BBL_CHARS] if bbl_path.is_file() else ""
     response = CompileResponse(

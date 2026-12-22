@@ -7,12 +7,15 @@ import {
   FileText,
   GraduationCap,
   Redo2,
+  Search,
   Share2,
   Table2,
   Undo2,
   Wrench,
 } from "lucide-react";
 import { tableCopy } from "@/lib/table-i18n";
+import { projectSearchCopy } from "@/lib/project-search-i18n";
+import type { CompletionSource } from "@/lib/latex-completion";
 import { useLocale } from "@/components/locale-context";
 import { ChatOverlay, type ChatMessage } from "@/components/chat-overlay";
 import { PanelErrorBoundary } from "@/components/panel-error-boundary";
@@ -97,6 +100,9 @@ export const CenterPanel = memo(function CenterPanel({
   resolveFileContent,
   onUndo,
   onInsertTable,
+  onOpenSearch,
+  searchPanel,
+  getCompletionSource,
   onRedo,
   canUndo = false,
   canRedo = false,
@@ -176,6 +182,10 @@ export const CenterPanel = memo(function CenterPanel({
   onUndo?: () => void;
   /** Open the paste-a-table dialog (editable text only). */
   onInsertTable?: () => void;
+  onOpenSearch?: () => void;
+  /** Find and replace, docked over the editor. */
+  searchPanel?: React.ReactNode;
+  getCompletionSource?: () => CompletionSource;
   onRedo?: () => void;
   canUndo?: boolean;
   canRedo?: boolean;
@@ -198,7 +208,9 @@ export const CenterPanel = memo(function CenterPanel({
           <div className="flex shrink-0 items-center gap-2">
             <div className="editor-file-tab flex items-center gap-2 rounded-lg border border-border/80 bg-background px-3 py-1.5 text-xs font-medium whitespace-nowrap text-foreground shadow-sm">
               <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-              <span>{activeFile}</span>
+              <span className="max-w-32 truncate" title={activeFile}>
+                {activeFile.split("/").pop()}
+              </span>
               {isDirty && !viewingAsset ? <span className="file-dirty-mark">*</span> : null}
             </div>
             {!viewingAsset ? (
@@ -232,6 +244,17 @@ export const CenterPanel = memo(function CenterPanel({
                     title={tableCopy(locale).buttonTitle}
                   >
                     <Table2 className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
+                {onOpenSearch ? (
+                  <button
+                    type="button"
+                    onClick={onOpenSearch}
+                    className="editor-history-btn"
+                    aria-label={projectSearchCopy(locale).open}
+                    title={projectSearchCopy(locale).open}
+                  >
+                    <Search className="h-3.5 w-3.5" />
                   </button>
                 ) : null}
               </div>
@@ -292,6 +315,7 @@ export const CenterPanel = memo(function CenterPanel({
 
       <div className="editor-workspace flex min-h-0 flex-1 flex-col overflow-hidden w-full">
         <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden w-full min-w-0">
+          {searchPanel}
           {viewingAsset ? (
             activeAsset ? (
               <ProjectAssetPreview path={activeFile} asset={activeAsset} />
@@ -313,6 +337,7 @@ export const CenterPanel = memo(function CenterPanel({
                 inlineSuggestion={inlineSuggestion}
                 readOnly={Boolean(readOnlyRole)}
                 marks={editorMarks}
+                getCompletionSource={getCompletionSource}
               />
               {readOnlyRole ? (
                 <p
