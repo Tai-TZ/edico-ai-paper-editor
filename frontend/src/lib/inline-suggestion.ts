@@ -1,3 +1,5 @@
+import { diffLines } from "@/lib/line-diff";
+
 export type DiffLineKind = "normal" | "del" | "ins";
 
 export type InlineSuggestionInput = {
@@ -118,6 +120,22 @@ export function clampSelectionReplacement(original: string, suggestion: string):
   return sugg;
 }
 
+/** A whole file rewritten: only the lines that differ are marked, each next to its replacement. */
+function documentView(latex: string, suggestion: string): InlineSuggestionView {
+  const lines = diffLines(latex, suggestion).map(({ kind, text }, i): SuggestionViewLine => ({
+    kind: kind === "same" ? "normal" : kind,
+    text,
+    lineNo: i + 1,
+  }));
+  const changed = lines.filter((line) => line.kind !== "normal");
+  return {
+    displayLatex: lines.map((line) => line.text).join("\n"),
+    lines,
+    changeStartLine: changed[0]?.lineNo ?? 1,
+    changeEndLine: changed[changed.length - 1]?.lineNo ?? 1,
+  };
+}
+
 export function buildInlineSuggestionView(
   latex: string,
   input: InlineSuggestionInput,
@@ -135,6 +153,8 @@ export function buildInlineSuggestionView(
 
   const range = findOriginalRange(latex, originalText, input.applyMode, selectionRange);
   if (!range) return null;
+
+  if (!selectionRange && input.applyMode === "document") return documentView(latex, suggestion);
 
   const suggestionScoped = selectionRange
     ? clampSelectionReplacement(range.matched, suggestion)

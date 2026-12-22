@@ -24,6 +24,9 @@ import {
 } from "@/lib/editor-selection-anchor";
 import type { SynctexWordHighlight } from "@/lib/synctex-highlight";
 import { markSegments, type EditorMark } from "@/lib/editor-marks";
+import type { CompletionSource } from "@/lib/latex-completion";
+import { LatexCompletionList } from "@/components/editor/latex-completion-list";
+import { useLatexCompletion } from "@/components/editor/use-latex-completion";
 
 type MarkRect = {
   key: string;
@@ -63,6 +66,8 @@ type LatexCodeEditorProps = {
   inlineSuggestion?: InlineSuggestionInput | null;
   /** Other people's carets and selections, commented passages. */
   marks?: EditorMark[];
+  /** The project's names to complete from (citation keys, labels, files); omit to turn it off. */
+  getCompletionSource?: () => CompletionSource;
 };
 
 /** Line-number column; only re-renders when the line count or a highlighted range changes. */
@@ -155,6 +160,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
       synctexHighlight = null,
       inlineSuggestion = null,
       marks,
+      getCompletionSource,
     },
     ref,
   ) {
@@ -175,6 +181,13 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
     const highlightRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const measureProbeRef = useRef<HTMLSpanElement | null>(null);
+
+    const completion = useLatexCompletion({
+      textareaRef,
+      text: latex,
+      onChange: onLatexChange,
+      getSource: readOnly ? undefined : getCompletionSource,
+    });
 
     const showingSuggestion = Boolean(suggestionView);
     const publishSelection = useCallback(() => {
@@ -405,11 +418,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
                   key={lineKeys[i]}
                   text={line}
                   kind={suggestionView?.lines[i]?.kind}
-                  inChange={Boolean(
-                    suggestionView &&
-                    lineNo >= suggestionView.changeStartLine &&
-                    lineNo <= suggestionView.changeEndLine,
-                  )}
+                  inChange={suggestionView !== null && suggestionView.lines[i]?.kind !== "normal"}
                   highlightStart={highlighted ? synctexHighlight.start : null}
                   highlightEnd={highlighted ? synctexHighlight.end : null}
                 />
@@ -461,11 +470,20 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
             readOnly={readOnly}
             wrap="off"
             onChange={(e) => {
-              if (!readOnly) onLatexChange(e.target.value);
+              if (readOnly) return;
+              onLatexChange(e.target.value);
+              if ((e.nativeEvent as InputEvent).isComposing) completion.close();
+              else completion.refresh();
             }}
             onMouseUp={publishSelection}
             onKeyUp={publishSelection}
+            aria-autocomplete={getCompletionSource && !readOnly ? "list" : undefined}
+            aria-controls={completion.open ? completion.listId : undefined}
+            aria-activedescendant={
+              completion.open ? `${completion.listId}-${completion.open.active}` : undefined
+            }
             onKeyDown={(e) => {
+              if (completion.onKeyDown(e)) return;
               if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "k" || readOnly) return;
               const ta = textareaRef.current;
               if (!ta || !onQuickEditRequest) return;
@@ -474,16 +492,26 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
               e.preventDefault();
               onQuickEditRequest(picked);
             }}
-            onSelect={publishSelection}
+            onSelect={() => {
+              publishSelection();
+              completion.onCaretMove();
+            }}
             onBlur={() => {
+              completion.close();
               window.setTimeout(() => onSelectionContextChange?.(null), 180);
             }}
-            onScroll={syncScroll}
+            onScroll={() => {
+              syncScroll();
+              completion.reposition();
+            }}
             spellCheck={false}
             className={`latex-input latex-input-overlay latex-editor-canvas absolute inset-0 min-h-0 w-full resize-none overflow-auto bg-transparent outline-none ${
               readOnly ? "latex-input-readonly cursor-default" : ""
             }`}
           />
+          {completion.open ? (
+            <LatexCompletionList completion={completion} textarea={textareaRef} />
+          ) : null}
         </div>
       </div>
     );

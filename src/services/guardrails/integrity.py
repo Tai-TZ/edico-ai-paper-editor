@@ -8,7 +8,8 @@ from typing import Literal
 IntegrityStrictness = Literal["relaxed", "standard", "strict"]
 EditScope = Literal["document", "selection"]
 
-NUMBER_RE = re.compile(r"(?<![a-zA-Z])[-+]?\d+(?:\.\d+)?(?:%|pp|bps)?(?![a-zA-Z])")
+# Digit runs are bounded so that a long one cannot be split in many ways.
+NUMBER_RE = re.compile(r"(?<![a-zA-Z])[-+]?\d{1,40}(?:\.\d{1,40})?(?:%|pp|bps)?(?![a-zA-Z])")
 
 # Numbers in layout / package lines cause false positives on full-file LLM edits.
 _LATEX_LAYOUT_RE = re.compile(

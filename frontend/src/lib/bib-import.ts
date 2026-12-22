@@ -36,7 +36,8 @@ export function normalizeDoi(value: string): string {
   return doi.toLowerCase();
 }
 
-function fieldValue(body: string, name: string): string {
+/** One field of a BibTeX entry, whitespace collapsed; "" when absent. */
+export function fieldValue(body: string, name: string): string {
   // `name = {…}` or `name = "…"`; values may hold one level of nested braces.
   const re = new RegExp(
     `(?:^|[,\\s])${name}\\s*=\\s*(?:\\{((?:[^{}]|\\{[^{}]*\\}){0,4000})\\}|"([^"]{0,4000})")`,
@@ -46,12 +47,15 @@ function fieldValue(body: string, name: string): string {
   return (match?.[1] ?? match?.[2] ?? "").replace(/\s+/g, " ").trim();
 }
 
-/** Every entry in pasted BibTeX, with its key, title and DOI (brace-matched, @comment skipped). */
-export function parseBibtex(text: string): ImportedEntry[] {
+/**
+ * Every entry in pasted BibTeX, with its key, title and DOI (brace-matched, @comment skipped).
+ * `limit` caps a paste; pass Infinity to read a bibliography the project already has.
+ */
+export function parseBibtex(text: string, limit = MAX_IMPORT_ENTRIES): ImportedEntry[] {
   const out: ImportedEntry[] = [];
   BIBTEX_START.lastIndex = 0;
   let match: RegExpExecArray | null;
-  while ((match = BIBTEX_START.exec(text)) && out.length < MAX_IMPORT_ENTRIES) {
+  while ((match = BIBTEX_START.exec(text)) && out.length < limit) {
     const type = match[1]!.toLowerCase();
     const open = match.index + match[0].length - 1;
     const close = text[open] === "(" ? ")" : "}";
@@ -240,7 +244,7 @@ export type Planned =
 
 /** Keys and DOIs already in the project's .bib files. */
 export function existingReferences(bib: string): { keys: Set<string>; dois: Map<string, string> } {
-  const entries = parseBibtex(bib);
+  const entries = parseBibtex(bib, Infinity);
   return {
     keys: new Set(entries.map((e) => e.key.toLowerCase())),
     dois: new Map(entries.filter((e) => e.doi).map((e) => [e.doi, e.key])),
