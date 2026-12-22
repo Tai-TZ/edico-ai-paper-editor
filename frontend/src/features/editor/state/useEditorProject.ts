@@ -287,6 +287,17 @@ export function useEditorProject({
       if (currentIsEditable) {
         files = persistActiveFile(latex, projectFiles, activeFile);
         setProjectFiles(files);
+        // Autosave only follows the open file: what was typed here since the last save goes now.
+        if (projectId && canEdit && !collab.live && latex !== savedLatex) {
+          const mainContent = files.find((f) => f.path === mainFile)?.content ?? latex;
+          updatePaper(
+            projectId,
+            { latex: mainContent, files: [{ path: activeFile, content: latex }] },
+            { immediate: true },
+          ).catch((err: unknown) => {
+            if (!isPaperSaveConflict(err)) toast.error(t.errors.saveFailed);
+          });
+        }
       }
 
       setActiveFile(nextPath);
@@ -313,7 +324,20 @@ export function useEditorProject({
       resetHistory(content ?? "");
       setSavedLatex(content ?? "");
     },
-    [activeFile, assets, latex, persistActiveFile, projectFiles, resetHistory],
+    [
+      activeFile,
+      assets,
+      latex,
+      savedLatex,
+      persistActiveFile,
+      projectFiles,
+      resetHistory,
+      projectId,
+      canEdit,
+      collab.live,
+      mainFile,
+      t.errors.saveFailed,
+    ],
   );
 
   const openProjectFile = useCallback(
