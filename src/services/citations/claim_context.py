@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
+from string import ascii_letters
 
 DEFAULT_MAX_CONTEXTS_PER_KEY = 3
 DEFAULT_MAX_SNIPPET_CHARS = 600
@@ -16,7 +17,12 @@ DEFAULT_MAX_SNIPPET_CHARS = 600
 # the previous sentence, which carries the actual claim.
 _SHORT_SENTENCE_WORDS = 4
 
-CITE_COMMAND_RE = re.compile(r"\\([a-zA-Z]*cite[a-zA-Z]*)\*?\s*(?:\[[^\]]*\]\s*){0,2}\{([^{}]*)\}")
+# Names, notes and gaps are bounded, and the name is taken in one piece (the lookahead finds "cite" in
+# it), so text such as ``\\citecitecite…`` or a long run of ``\\cite[`` cannot make a search slow.
+CITE_COMMAND_RE = re.compile(
+    r"\\(?=[a-zA-Z]{0,30}cite)([a-zA-Z]{4,60})(?![a-zA-Z])\*?\s{0,20}"
+    r"(?:\[[^\]]{0,500}\]\s{0,20}){0,2}\{([^{}]*)\}"
+)
 _NON_CLAIM_CITE_COMMANDS = frozenset({"nocite"})
 
 _COMMENT_RE = re.compile(r"(?<!\\)%[^\n]*")
@@ -26,9 +32,9 @@ _BODY_END_RE = re.compile(r"\\begin\{thebibliography\}|\\bibliography\{|\\printb
 # Structural markers that always end a claim (paragraph breaks, headings, environments, list items).
 _HARD_BOUNDARY_RE = re.compile(
     r"\n[ \t]*\n"
-    r"|\\(?:part|chapter|section|subsection|subsubsection|paragraph|subparagraph)\*?(?:\[[^\]]*\])?\{[^{}]*\}"
-    r"|\\(?:begin|end)\{[^}]*\}"
-    r"|\\item\b(?:\s*\[[^\]]*\])?"
+    r"|\\(?:part|chapter|section|subsection|subsubsection|paragraph|subparagraph)\*?(?:\[[^\]]{0,500}\])?\{[^{}]*\}"
+    r"|\\(?:begin|end)\{[^}]{0,200}\}"
+    r"|\\item\b(?:\s{0,20}\[[^\]]{0,500}\])?"
     r"|\\par\b"
     r"|\\\\"
 )
@@ -67,7 +73,6 @@ _ABBREVIATIONS = frozenset(
         "jr",
     }
 )
-_WORD_BEFORE_PERIOD_RE = re.compile(r"([A-Za-z]+(?:\.[A-Za-z]+)*)$")
 
 _FORMAT_COMMAND_RE = re.compile(r"\\(?:emph|textbf|textit|textsc|texttt|underline|textrm|textsf)\{([^{}]*)\}")
 _REF_COMMAND_RE = re.compile(r"\\(?:ref|eqref|autoref|cref|Cref|pageref)\{[^{}]*\}")
@@ -99,6 +104,15 @@ def _manuscript_body(latex: str) -> str:
     return text
 
 
+def _word_before(text: str, index: int) -> str:
+    """The word or dotted abbreviation ("e.g") right before ``index``; "" when there is none."""
+    start = index
+    while start > max(0, index - 24) and (text[start - 1] == "." or text[start - 1] in ascii_letters):
+        start -= 1
+    run = text[start:index]
+    return "" if run.endswith(".") else run.split("..")[-1].lstrip(".")
+
+
 def _is_sentence_end(text: str, index: int) -> bool:
     char = text[index]
     if char not in ".!?":
@@ -108,9 +122,8 @@ def _is_sentence_end(text: str, index: int) -> bool:
         # "e.g.," "3.5" "Fig.~2" "work.\cite{x}" — not a boundary.
         return False
     if char == ".":
-        word = _WORD_BEFORE_PERIOD_RE.search(text[max(0, index - 24) : index])
-        if word:
-            token = word.group(1)
+        token = _word_before(text, index)
+        if token:
             if token.lower() in _ABBREVIATIONS:
                 return False
             if len(token) == 1 and token.isupper():  # author initial: "J. Smith"

@@ -13,6 +13,9 @@ import type { PDFDocumentProxy, PDFPageProxy, PageViewport } from "pdfjs-dist";
 import { fetchCompileStatus, lookupSynctexInverse, type LatexCompiler } from "@/lib/api/academic";
 import { unreachableServerMessage } from "@/lib/api/api-errors";
 import { CompileLogPanel } from "@/components/compile-log-panel";
+import { CompileProblemList } from "@/components/compile-problem-list";
+import type { CompileProblem } from "@/lib/compile-problems";
+import { compileProblemsCopy } from "@/lib/compile-problems-i18n";
 import {
   computeFitScale,
   collectPdfSearchMatches,
@@ -41,12 +44,18 @@ import {
 const ZOOM_PRESETS = [50, 75, 100, 125, 150] as const;
 type ZoomPreset = (typeof ZOOM_PRESETS)[number] | "fit";
 
+const NO_PROBLEMS: CompileProblem[] = [];
+
 type PdfPreviewPanelProps = {
   pdfData: Uint8Array | null;
   isCompiling: boolean;
   compileError: string | null;
   compileWarning?: string | null;
   compileLog?: string | null;
+  /** What the last compile's log reports, placed in the project's files. */
+  compileProblems?: CompileProblem[];
+  onOpenProblem?: (problem: CompileProblem) => void;
+  canOpenProblem?: (problem: CompileProblem) => boolean;
   synctexBase64?: string | null;
   pdfBase64?: string | null;
   mainFile?: string;
@@ -293,6 +302,9 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
   compileError,
   compileWarning = null,
   compileLog = null,
+  compileProblems = NO_PROBLEMS,
+  onOpenProblem,
+  canOpenProblem,
   synctexBase64 = null,
   pdfBase64 = null,
   mainFile = "main.tex",
@@ -312,6 +324,17 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
 }: PdfPreviewPanelProps) {
   const { locale } = useLocale();
   const t = useMemo(() => editorCopy(locale), [locale]);
+  const problemsCopy = compileProblemsCopy(locale);
+  const errorCount = compileProblems.filter((problem) => problem.severity === "error").length;
+  const hasErrors = errorCount > 0;
+  const problemsTitle = problemsCopy.title(errorCount, compileProblems.length - errorCount);
+  const problemList = compileProblems.length ? (
+    <CompileProblemList
+      problems={compileProblems}
+      canOpen={(problem) => canOpenProblem?.(problem) ?? false}
+      onOpen={(problem) => onOpenProblem?.(problem)}
+    />
+  ) : null;
   const viewportRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const scrollToPageRef = useRef<(page: number) => void>(() => {});
@@ -816,9 +839,12 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
                   />
                   {isCompiling ? t.pdf.compiling : t.pdf.compile}
                 </button>
-                <span className="pdf-preview-toolbar-muted whitespace-nowrap font-mono text-[11px]">
-                  {numPages > 0 ? t.pdf.pagesOf(currentPage, numPages) : t.pdf.noPdfYet}
-                </span>
+                {/* With a PDF, the bar under the pages already shows the page number. */}
+                {numPages === 0 && !compileLog ? (
+                  <span className="pdf-preview-toolbar-muted whitespace-nowrap font-mono text-[11px]">
+                    {t.pdf.noPdfYet}
+                  </span>
+                ) : null}
                 {onCompilerChange && (
                   <select
                     value={compiler}
@@ -842,9 +868,19 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
               <button
                 type="button"
                 onClick={() => setLogOpen((v) => !v)}
-                className="pdf-preview-toolbar-btn rounded px-2 py-1 font-mono text-[10px]"
+                aria-expanded={logOpen}
+                aria-label={compileProblems.length ? `${t.pdf.log}: ${problemsTitle}` : t.pdf.log}
+                title={problemsTitle}
+                className="pdf-preview-toolbar-btn flex items-center gap-1 rounded px-2 py-1 font-mono text-[10px]"
               >
                 {t.pdf.log}
+                {compileProblems.length ? (
+                  <span
+                    className={`rounded-full px-1.5 leading-4 ${hasErrors ? "bg-destructive text-destructive-foreground" : "bg-amber-200 text-amber-950"}`}
+                  >
+                    {hasErrors ? errorCount : compileProblems.length}
+                  </span>
+                ) : null}
               </button>
             )}
             {!readOnly && searchOpen ? (
@@ -964,9 +1000,15 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
             )}
             {(compileError || loadError) && (
               <div className="mt-4 flex max-w-full flex-col items-center gap-3">
-                <pre className="max-h-48 w-full max-w-lg overflow-auto rounded border border-red-200 bg-red-50 p-3 text-left text-[10px] text-red-700 whitespace-pre-wrap">
-                  {compileError || loadError}
-                </pre>
+                {compileError && problemList ? (
+                  <div className="soft-scrollbar max-h-80 w-full max-w-lg overflow-auto rounded border border-border bg-card">
+                    {problemList}
+                  </div>
+                ) : (
+                  <pre className="max-h-48 w-full max-w-lg overflow-auto rounded border border-red-200 bg-red-50 p-3 text-left text-[10px] text-red-700 whitespace-pre-wrap">
+                    {compileError || loadError}
+                  </pre>
+                )}
                 {onCompile && compileError && (
                   <button
                     type="button"
@@ -996,6 +1038,22 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
         {isCompiling && !pdf && (
           <div className="pdf-preview-toolbar-muted flex h-full min-h-[24rem] items-center justify-center text-sm">
             Compiling LaTeX…
+          </div>
+        )}
+
+        {pdf && compileError && !isCompiling && !readOnly && (
+          <div
+            role="status"
+            className="mx-auto my-3 flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-1 rounded border border-red-300 bg-red-50 px-3 py-2 text-left text-[11px] text-red-900"
+          >
+            <span>{problemsCopy.stalePdf}</span>
+            <button
+              type="button"
+              className="font-medium underline underline-offset-2"
+              onClick={() => setLogOpen(true)}
+            >
+              {problemsCopy.showProblems}
+            </button>
           </div>
         )}
 
@@ -1055,7 +1113,14 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
         </div>
       </footer>
 
-      <CompileLogPanel log={compileLog ?? ""} open={logOpen} onClose={() => setLogOpen(false)} />
+      <CompileLogPanel
+        title={problemsTitle}
+        log={compileLog ?? compileError ?? ""}
+        open={logOpen}
+        onClose={() => setLogOpen(false)}
+        problems={problemList}
+        note={pdf && !compileError && hasErrors ? problemsCopy.pdfWithErrors : undefined}
+      />
 
       {synctexEnabled && pdf && (
         <div className="pointer-events-none absolute top-12 left-1/2 z-10 -translate-x-1/2 rounded bg-[#333]/80 px-2 py-0.5 text-[10px] text-white/80">

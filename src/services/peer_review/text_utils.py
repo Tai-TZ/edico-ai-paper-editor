@@ -14,7 +14,7 @@ from src.services.peer_review.config import MAX_COMMENTS_CHARS, MAX_MANUSCRIPT_C
 
 AUTHOR_PLACEHOLDER_RE = re.compile(r"\[AUTHOR:[^\]]*\]", re.IGNORECASE)
 
-_LATEX_COMMENT_RE = re.compile(r"(?<!\\)%.*$", re.MULTILINE)
+_LATEX_COMMENT_RE = re.compile(r"(?<!\\)%[^\n]*")
 _BLANK_RUN_RE = re.compile(r"\n{3,}")
 _WS_RE = re.compile(r"\s+")
 

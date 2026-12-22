@@ -13,21 +13,25 @@ from src.models.peer_review_schemas import ReviewCategory
 from src.services.peer_review.config import MAX_ITEMS, MAX_SUMMARY_CHARS
 from src.services.peer_review.schemas import SplitItemPayload
 
+# These run on stripped lines, and every gap is bounded: several unbounded ``\s*`` in a row can split
+# one long run of spaces in many ways, which takes polynomial time on a hostile line.
 _HEADER_RE = re.compile(
-    r"^\s*(?:#+\s*)?(?:\*\*)?\s*(?:comments?\s+(?:from|of|by)\s+)?(?:the\s+)?"
-    r"(?:reviewer|referee|phản\s*biện|người\s*phản\s*biện)\s*#?\s*(\d{1,2})\b"
-    r"\s*(?:\*\*)?\s*(?:'s)?\s*(?:comments?)?\s*[:.\-—]?\s*(?:\*\*)?\s*(.*)$",
+    r"^(?:#{1,6}\s{0,8})?(?:\*\*)?\s{0,8}(?:comments?\s{1,8}(?:from|of|by)\s{1,8})?(?:the\s{1,8})?"
+    r"(?:reviewer|referee|phản\s{0,8}biện|người\s{0,8}phản\s{0,8}biện)\s{0,8}#?\s{0,8}(\d{1,2})\b"
+    r"\s{0,8}(?:\*\*)?\s{0,8}(?:'s)?\s{0,8}(?:comments?)?\s{0,8}[:.\-—]?\s{0,8}(?:\*\*)?(.*)$",
     re.IGNORECASE,
 )
 # Bare "R1" headings need a separator or end of line so "R2 is low in Table 3" stays a comment.
-_SHORT_HEADER_RE = re.compile(r"^\s*(?:\*\*)?R(\d{1,2})(?:\*\*)?\s*(?:$|[:.\-—]\s*(.*)$)")
+_SHORT_HEADER_RE = re.compile(r"^(?:\*\*)?R(\d{1,2})(?:\*\*)?\s{0,8}(?:$|[:.\-—](.*)$)")
 _EDITOR_HEADER_RE = re.compile(
-    r"^\s*(?:#+\s*)?(?:\*\*)?\s*(?:associate\s+|academic\s+)?editor(?:'s)?(?:\s+comments?)?\s*[:.]?\s*(?:\*\*)?\s*$",
+    r"^(?:#{1,6}\s{0,8})?(?:\*\*)?\s{0,8}(?:(?:associate|academic)\s{1,8})?editor(?:'s)?"
+    r"(?:\s{1,8}comments?)?\s{0,8}[:.]?\s{0,8}(?:\*\*)?$",
     re.IGNORECASE,
 )
 _CATEGORY_HEADING_RE = re.compile(
-    r"^\s*(?:#+\s*)?(?:\*\*)?\s*(major|minor|editorial|specific|general)"
-    r"(?:\s+(?:comments?|issues?|points?|concerns?|remarks?|revisions?|suggestions?))?\s*:?\s*(?:\*\*)?\s*$",
+    r"^(?:#{1,6}\s{0,8})?(?:\*\*)?\s{0,8}(major|minor|editorial|specific|general)"
+    r"(?:\s{1,8}(?:comments?|issues?|points?|concerns?|remarks?|revisions?|suggestions?))?"
+    r"\s{0,8}:?\s{0,8}(?:\*\*)?$",
     re.IGNORECASE,
 )
 _ITEM_START_RE = re.compile(r"^\s*(?:\(?\d{1,2}[.)]|[-*•]|\(?[a-h][.)])\s+", re.IGNORECASE)
@@ -151,7 +155,8 @@ def heuristic_split(comments: str, *, max_items: int = MAX_ITEMS) -> list[SplitI
         block = []
 
     for raw_line in (comments or "").replace("\r\n", "\n").split("\n"):
-        header = _HEADER_RE.match(raw_line) or _SHORT_HEADER_RE.match(raw_line)
+        line = raw_line.strip()
+        header = _HEADER_RE.match(line) or _SHORT_HEADER_RE.match(line)
         if header:
             flush()
             reviewer = f"R{int(header.group(1))}"
@@ -160,12 +165,12 @@ def heuristic_split(comments: str, *, max_items: int = MAX_ITEMS) -> list[SplitI
             if len(rest) >= 20:
                 block.append(rest)
             continue
-        if _EDITOR_HEADER_RE.match(raw_line):
+        if _EDITOR_HEADER_RE.match(line):
             flush()
             reviewer = "Editor"
             category_ctx = None
             continue
-        heading = _CATEGORY_HEADING_RE.match(raw_line)
+        heading = _CATEGORY_HEADING_RE.match(line)
         if heading:
             flush()
             word = heading.group(1).lower()

@@ -5,6 +5,7 @@ import type { EditorSelectionContext, SelectionAnchor } from "@/lib/editor-selec
 import type { SynctexWordHighlight } from "@/lib/synctex-highlight";
 import type { InlineSuggestionInput } from "@/lib/inline-suggestion";
 import type { EditorMark } from "@/lib/editor-marks";
+import type { CompletionSource } from "@/lib/latex-completion";
 
 export const LatexEditor = memo(function LatexEditor({
   latex,
@@ -19,6 +20,7 @@ export const LatexEditor = memo(function LatexEditor({
   editorRef,
   readOnly = false,
   marks,
+  getCompletionSource,
 }: {
   latex: string;
   onLatexChange: (v: string) => void;
@@ -39,6 +41,7 @@ export const LatexEditor = memo(function LatexEditor({
   readOnly?: boolean;
   /** Other people's carets and selections, commented passages. */
   marks?: EditorMark[];
+  getCompletionSource?: () => CompletionSource;
 }) {
   return (
     <LatexCodeEditor
@@ -51,6 +54,7 @@ export const LatexEditor = memo(function LatexEditor({
       fullHeight={fullHeight}
       readOnly={readOnly}
       marks={marks}
+      getCompletionSource={getCompletionSource}
       highlightLine={highlightLine}
       synctexHighlight={synctexHighlight}
       inlineSuggestion={

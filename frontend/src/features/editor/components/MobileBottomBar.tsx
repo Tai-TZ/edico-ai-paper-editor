@@ -1,4 +1,6 @@
-import { ChevronUp, FileText, MoreHorizontal } from "lucide-react";
+import { ChevronUp, FileText, MoreHorizontal, Search } from "lucide-react";
+import { useLocale } from "@/components/locale-context";
+import { projectSearchCopy } from "@/lib/project-search-i18n";
 import { dicoAvatar } from "@/lib/dico-avatar";
 
 export function MobileBottomBar({
@@ -6,14 +8,17 @@ export function MobileBottomBar({
   onOpenChat,
   onOpenFiles,
   onOpenTools,
+  onOpenSearch,
   isDirty = false,
 }: {
   activeFile: string;
   onOpenChat: () => void;
   onOpenFiles: () => void;
   onOpenTools: () => void;
+  onOpenSearch: () => void;
   isDirty?: boolean;
 }) {
+  const { locale } = useLocale();
   return (
     <div className="flex md:hidden shrink-0 items-center justify-between border-t border-border/50 bg-card/95 px-3 py-2.5 backdrop-blur-sm safe-area-pb">
       <button
@@ -27,6 +32,14 @@ export function MobileBottomBar({
         <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" />
       </button>
       <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onOpenSearch}
+          aria-label={projectSearchCopy(locale).title}
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-border/50 bg-background text-muted-foreground shadow-sm transition hover:bg-secondary"
+        >
+          <Search className="h-4 w-4" />
+        </button>
         <button
           type="button"
           onClick={onOpenTools}
