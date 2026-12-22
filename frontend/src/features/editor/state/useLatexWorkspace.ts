@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import { compileLatex, type CompileMode } from "@/lib/api/academic";
 import { buildCompileAssetHashes } from "@/lib/compile-asset-hash";
+import { locateProblems, parseCompileProblems, type CompileProblem } from "@/lib/compile-problems";
 import {
   getCompilePayload,
   normalizeAssetName,
@@ -42,6 +43,9 @@ export type UseLatexWorkspaceOptions = {
   compileAfterEditFail: string;
 };
 
+/** Columns [start, end) on one line. */
+type LineRange = { start: number; end: number };
+
 export function useLatexWorkspace({
   projectId,
   projectName,
@@ -61,6 +65,8 @@ export function useLatexWorkspace({
   compileAfterEditFail,
 }: UseLatexWorkspaceOptions) {
   const [compileLog, setCompileLog] = useState<string | null>(null);
+  /** Errors and unresolved references of the last compile, placed in the text it compiled. */
+  const [compileProblems, setCompileProblems] = useState<CompileProblem[]>([]);
   const [synctexBase64, setSynctexBase64] = useState<string | null>(null);
   /** The .bbl of the last successful compile (for the arXiv source zip). */
   const [compiledBbl, setCompiledBbl] = useState<string | null>(null);
@@ -80,6 +86,7 @@ export function useLatexWorkspace({
     context?: string;
     latex?: string;
   } | null>(null);
+  const pendingRevealRef = useRef<{ line: number; range: LineRange | null } | null>(null);
   const lastCompiledFingerprintRef = useRef<string | null>(null);
   const knownCompileAssetHashesRef = useRef<Record<string, string>>({});
   const compileInFlightRef = useRef(false);
@@ -163,6 +170,7 @@ export function useLatexWorkspace({
       setCompileError(null);
       setCompileWarning(null);
       setCompileLog(null);
+      setCompileProblems([]);
       try {
         const result = await compileLatex(payload.latex, payload.assets, {
           mainFile: payload.mainFile,
@@ -172,6 +180,7 @@ export function useLatexWorkspace({
           knownAssetHashes: knownCompileAssetHashesRef.current,
         });
         setCompileLog(result.log || null);
+        setCompileProblems(locateProblems(parseCompileProblems(result.log ?? ""), filesWithActive));
         if (result.success && result.pdf_base64) {
           const binary = atob(result.pdf_base64);
           const bytes = new Uint8Array(binary.length);
@@ -272,12 +281,9 @@ export function useLatexWorkspace({
     [],
   );
 
-  const jumpToSynctex = useCallback(
-    (line: number, word?: string, column?: number, sourceLatex?: string) => {
-      const content = sourceLatex ?? latex;
-      const targetLine = line;
-      const lineText = content.split(/\r?\n/)[targetLine - 1] ?? "";
-      const range = word ? findWordRangeOnLine(lineText, word, column) : null;
+  /** Scroll the open file to a line and highlight it (and the columns of `range`) for a while. */
+  const flashLine = useCallback(
+    (targetLine: number, range: LineRange | null) => {
       const highlight = range ? { line: targetLine, start: range.start, end: range.end } : null;
       const flashToken = ++synctexFlashRef.current;
 
@@ -296,8 +302,36 @@ export function useLatexWorkspace({
         setSynctexHighlight(null);
       }, synctexHighlightMs);
     },
-    [latex, synctexHighlightMs, setMobileTab, latexEditorRef],
+    [synctexHighlightMs, setMobileTab, latexEditorRef],
   );
+
+  const jumpToSynctex = useCallback(
+    (line: number, word?: string, column?: number, sourceLatex?: string) => {
+      const lineText = (sourceLatex ?? latex).split(/\r?\n/)[line - 1] ?? "";
+      flashLine(line, word ? findWordRangeOnLine(lineText, word, column) : null);
+    },
+    [latex, flashLine],
+  );
+
+  /** Open a project file (if another one is open) at a line. */
+  const revealInFile = useCallback(
+    (path: string, line: number, range: LineRange | null = null) => {
+      if (path === activeFile) {
+        flashLine(line, range);
+        return;
+      }
+      pendingRevealRef.current = { line, range };
+      switchActiveFile(path);
+    },
+    [activeFile, flashLine, switchActiveFile],
+  );
+
+  useEffect(() => {
+    const pending = pendingRevealRef.current;
+    if (!pending) return;
+    pendingRevealRef.current = null;
+    flashLine(pending.line, pending.range);
+  }, [activeFile, flashLine]);
 
   const jumpToOutlineLine = useCallback(
     (line: number) => {
@@ -326,13 +360,14 @@ export function useLatexWorkspace({
     (file: string, line: number, word?: string, column?: number, context?: string) => {
       const normalized = normalizeAssetName(file.replace(/\\/g, "/"));
       const basename = normalized.split("/").pop() ?? normalized;
-      const target = projectFiles.find(
-        (f) =>
-          f.path === normalized ||
-          f.path.endsWith(`/${normalized}`) ||
-          f.path.endsWith(`/${basename}`) ||
-          f.path.split("/").pop() === basename,
-      );
+      const target =
+        projectFiles.find((f) => f.path === normalized) ??
+        projectFiles.find(
+          (f) =>
+            f.path.endsWith(`/${normalized}`) ||
+            f.path.endsWith(`/${basename}`) ||
+            f.path.split("/").pop() === basename,
+        );
 
       if (target && target.path !== activeFile) {
         pendingSynctexRef.current = { line, word, column, context, latex: target.content };
@@ -354,6 +389,7 @@ export function useLatexWorkspace({
   return useMemo(
     () => ({
       compileLog,
+      compileProblems,
       compiledBbl,
       synctexBase64,
       pdfBase64,
@@ -372,11 +408,13 @@ export function useLatexWorkspace({
       jumpToSynctex,
       jumpToOutlineLine,
       handleSynctexHit,
+      revealInFile,
       canAskDicoFixCompile,
       compileErrorLine,
     }),
     [
       compileLog,
+      compileProblems,
       compiledBbl,
       synctexBase64,
       pdfBase64,
@@ -394,6 +432,7 @@ export function useLatexWorkspace({
       jumpToSynctex,
       jumpToOutlineLine,
       handleSynctexHit,
+      revealInFile,
       canAskDicoFixCompile,
       compileErrorLine,
     ],

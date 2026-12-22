@@ -24,7 +24,7 @@ function extractLinkableTermsFromLatex(latex: string): string[] {
   const terms = new Set<string>();
   const sectionRe = /\\(?:section|subsection|subsubsection|chapter)\*?\{([^}]+)\}/gi;
   const boldRe = /\\(?:textbf|emph|textit)\{([^}]+)\}/gi;
-  const camelRe = /\b[A-Za-z][A-Za-z0-9]*(?:[A-Z][a-zA-Z0-9]*)+\b/g;
+  const wordRe = /\b[A-Za-z][A-Za-z0-9]*\b/g;
   const techRe =
     /\b(?:EfficientNet(?:V2)?|PubMedBERT|BioBERT|BERT|adapters?|bottleneck|macro[- ]?F1|F1[- ]?score|transformers?|NER|Biomedical)\b/gi;
 
@@ -37,8 +37,9 @@ function extractLinkableTermsFromLatex(latex: string): string[] {
     const c = cleanLatexFragment(m[1]);
     if (c.length >= 3 && c.length <= 60) terms.add(c);
   }
-  while ((m = camelRe.exec(latex)) !== null) {
-    if (m[0].length >= 4) terms.add(m[0]);
+  while ((m = wordRe.exec(latex)) !== null) {
+    // CamelCase and acronyms: a capital after the first letter.
+    if (m[0].length >= 4 && /[A-Z]/.test(m[0].slice(1))) terms.add(m[0]);
   }
   while ((m = techRe.exec(latex)) !== null) {
     terms.add(m[0]);

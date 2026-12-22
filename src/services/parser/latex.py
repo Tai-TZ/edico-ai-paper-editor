@@ -104,14 +104,31 @@ _BODY_TAIL_RE = re.compile(
 )
 
 
+_ABSTRACT_OPEN_RE = re.compile(r"\\begin\{abstract\}", re.IGNORECASE)
+_ABSTRACT_CLOSE_RE = re.compile(r"\\end\{abstract\}", re.IGNORECASE)
+_BIBLIOGRAPHY_OPEN_RE = re.compile(r"\\begin\{thebibliography\}")
+_BIBLIOGRAPHY_CLOSE_RE = re.compile(r"\\end\{thebibliography\}")
+
+
+def _between(open_re: re.Pattern[str], close_re: re.Pattern[str], text: str) -> str | None:
+    """Text of the first environment, or ``None``.
+
+    Two linear searches: a single ``open(.*?)close`` regex rescans the rest of the document from every
+    opening when nothing closes it.
+    """
+    opened = open_re.search(text)
+    closed = close_re.search(text, opened.end()) if opened else None
+    return text[opened.end() : closed.start()] if opened and closed else None
+
+
 def parse_latex_sections(latex: str) -> list[dict]:
     sections: list[dict] = []
-    abstract_match = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", latex, re.DOTALL | re.IGNORECASE)
-    if abstract_match:
+    abstract = _between(_ABSTRACT_OPEN_RE, _ABSTRACT_CLOSE_RE, latex)
+    if abstract is not None:
         sections.append(
             {
                 "name": "Abstract",
-                "content": abstract_match.group(1).strip(),
+                "content": abstract.strip(),
                 "kind": "abstract",
             }
         )
@@ -153,10 +170,7 @@ def extract_cite_keys(latex: str) -> list[str]:
 def extract_bib_content(latex: str, bib_content: str = "") -> str:
     if bib_content.strip():
         return bib_content
-    inline = re.search(r"\\begin\{thebibliography\}(.*?)\\end\{thebibliography\}", latex, re.DOTALL)
-    if inline:
-        return inline.group(1)
-    return ""
+    return _between(_BIBLIOGRAPHY_OPEN_RE, _BIBLIOGRAPHY_CLOSE_RE, latex) or ""
 
 
 def _usable_entry(block: Block, library: bibtexparser.Library) -> Entry | None:
