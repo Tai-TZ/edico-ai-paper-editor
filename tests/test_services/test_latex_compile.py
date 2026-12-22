@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import base64
 import os
+import re
 import shutil
 import subprocess
+import time
 import uuid
 from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 
-from src.models.schemas import CompileRequest
+from src.models.schemas import CompileAssetFile, CompileRequest
 from src.services import latex_compile as lc
 
 
@@ -151,6 +154,70 @@ def test_failed_compile_reports_the_tex_error():
     )
     assert result.success is False
     assert "Undefined control sequence" in result.error
+
+
+def test_errors_name_their_file_and_line_even_when_a_pdf_is_made():
+    """TeX carries on after most errors: the PDF exists, and the log must still say what broke."""
+    if not lc.find_pdflatex():
+        return
+    chapter = "Fine.\n\nBroken \\nosuchmacro here.\n"
+    result = lc.compile_latex(
+        CompileRequest(
+            latex="\\documentclass{article}\n\\begin{document}\nHi.\n\\input{parts/one}\n\\end{document}\n",
+            compiler="pdflatex",
+            assets=[CompileAssetFile(name="parts/one.tex", content_base64=base64.b64encode(chapter.encode()).decode())],
+        )
+    )
+    assert result.success is True
+    assert re.search(r"^(?:\./)?parts/one\.tex:3: Undefined control sequence", result.log, re.MULTILINE)
+
+
+def test_failed_recompile_does_not_return_the_previous_pdf(monkeypatch):
+    """The workspace is reused between compiles; its old PDF must not pass for the new result."""
+    monkeypatch.setattr(lc, "find_tex_engine", lambda _c: "pdflatex")
+
+    def fake_attempts(_compiler, work_dir, main_file, all_tex, **_kwargs):
+        jobname = lc._jobname(main_file)
+        if "BROKEN" in all_tex:
+            (work_dir / f"{jobname}.log").write_text("main.tex:3: Undefined control sequence.", encoding="utf-8")
+        else:
+            assert not (work_dir / f"{jobname}.pdf").exists()
+            (work_dir / f"{jobname}.pdf").write_bytes(b"%PDF-first")
+        return ["output"]
+
+    monkeypatch.setattr(lc, "_run_compile_attempts", fake_attempts)
+
+    def compile_body(body: str):
+        latex = f"\\documentclass{{article}}\n\\begin{{document}}\n{body}\n\\end{{document}}"
+        return lc.compile_latex(CompileRequest(latex=latex, cache_id="paper-recompile", compiler="pdflatex"))
+
+    assert compile_body("fine").success is True
+    broken = compile_body("BROKEN")
+    assert broken.success is False
+    assert not broken.pdf_base64
+    assert "main.tex:3: Undefined control sequence." in broken.log
+    # Still there for SyncTeX on the PDF the editor keeps showing.
+    assert (_cached_workspace_for("paper-recompile").path / "main.pdf").read_bytes() == b"%PDF-first"
+
+
+@pytest.mark.parametrize("prefix", ["! ", "./parts/one.tex:3: "])
+def test_extract_latex_error_reads_both_error_styles(prefix):
+    log = f"(./main.tex\n{prefix}Undefined control sequence.\nl.3 Broken \\nosuchmacro\n here."
+    assert "Undefined control sequence" in lc._extract_latex_error(log)
+
+
+def test_with_tex_log_adds_the_log_once(tmp_path):
+    assert lc._with_tex_log("out", tmp_path, "main") == "out"
+    (tmp_path / "main.log").write_text("main.tex:3: Undefined control sequence.", encoding="utf-8")
+    merged = lc._with_tex_log("out", tmp_path, "main")
+    assert merged == "out\nmain.tex:3: Undefined control sequence."
+    assert lc._with_tex_log(merged, tmp_path, "main") == merged
+
+
+def test_located_error_pattern_is_linear():
+    started = time.perf_counter()
+    lc._extract_latex_error("a.tex:" * 50_000 + "\n" + "x." * 100_000)
+    assert time.perf_counter() - started < 1
 
 
 def test_synctex_inverse_when_available():
@@ -362,6 +429,7 @@ def test_build_tex_cmd_omits_enable_installer_on_posix(monkeypatch):
     monkeypatch.setattr(lc, "_is_miktex", lambda: False)
     cmd = lc._build_tex_cmd("/usr/bin/pdflatex", "main.tex", synctex=True)
     assert "--enable-installer" not in cmd
+    assert "-file-line-error" in cmd
     assert cmd[-1] == "main.tex"
 
 

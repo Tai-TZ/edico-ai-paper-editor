@@ -20,6 +20,8 @@ import { CommentsPanel } from "@/components/editor/comments-panel";
 import { HistoryPanel } from "@/components/editor/history-panel";
 import { saveSnapshot, type SnapshotDetail } from "@/lib/api/snapshots-api";
 import { historyCopy } from "@/lib/history-i18n";
+import type { CompileProblem } from "@/lib/compile-problems";
+import type { CompletionSource } from "@/lib/latex-completion";
 import type { CommentThread } from "@/lib/api/comments-api";
 import { collabCopy } from "@/lib/collab-i18n";
 import type { EditorMark } from "@/lib/editor-marks";
@@ -69,6 +71,8 @@ import { useEditorProject, type EditorProjectBootPayload } from "./state/useEdit
 import { useEditorProviders } from "./state/useEditorProviders";
 import { useEditorTools, type EditorToolsChatBridge } from "./state/useEditorTools";
 import { useLatexWorkspace } from "./state/useLatexWorkspace";
+import { useProjectSearch } from "./state/useProjectSearch";
+import { ProjectSearchPanel } from "./components/ProjectSearchPanel";
 
 /**
  * The LaTeX textarea the user sees. Desktop and phone layouts each mount one and hide the other
@@ -858,6 +862,53 @@ export function EditorWorkspace() {
     [projectFiles, resolveFileContent],
   );
 
+  const { assets: projectAssets } = project;
+  const getCompletionSource = useCallback(
+    (): CompletionSource => ({
+      files: currentProjectText(),
+      activeFile: currentFile,
+      images: projectAssets.map((asset) => asset.name).filter(isImageAssetFile),
+    }),
+    [currentProjectText, currentFile, projectAssets],
+  );
+
+  const { revealInFile } = latexWs;
+  const search = useProjectSearch({
+    locale,
+    activeFile: currentFile,
+    canEdit: project.canEdit,
+    currentFiles: currentProjectText,
+    onReveal: revealInFile,
+    proposeLocalEdits,
+  });
+  const { show: showSearch } = search;
+  const handleOpenSearch = useCallback(() => {
+    const ta = visibleLatexTextarea();
+    showSearch(ta ? ta.value.slice(ta.selectionStart, ta.selectionEnd) : "");
+  }, [showSearch]);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      if (event.key.toLowerCase() !== "f" || isOtherEditableTarget(event.target)) return;
+      event.preventDefault();
+      handleOpenSearch();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleOpenSearch]);
+
+  const canOpenProblem = useCallback(
+    (problem: CompileProblem) =>
+      Boolean(problem.line) && projectFiles.some((file) => file.path === problem.file),
+    [projectFiles],
+  );
+  const handleOpenProblem = useCallback(
+    (problem: CompileProblem) => {
+      if (problem.file && problem.line) revealInFile(problem.file, problem.line);
+    },
+    [revealInFile],
+  );
+
   /**
    * Restore a version: every file whose text differs becomes a whole-file pending edit, reviewed
    * and accepted like any other change. The text now is saved as a version first, so a restore can
@@ -942,6 +993,9 @@ export function EditorWorkspace() {
       compileError: latexWs.compileError,
       compileWarning: latexWs.compileWarning,
       compileLog: latexWs.compileLog,
+      compileProblems: latexWs.compileProblems,
+      canOpenProblem,
+      onOpenProblem: handleOpenProblem,
       synctexBase64: latexWs.synctexBase64,
       pdfBase64: latexWs.pdfBase64,
       mainFile: project.mainFile,
@@ -961,6 +1015,8 @@ export function EditorWorkspace() {
       project.projectName,
       project.mainLatexSource,
       handleAskDicoFixCompile,
+      canOpenProblem,
+      handleOpenProblem,
     ],
   );
 
@@ -1181,6 +1237,9 @@ export function EditorWorkspace() {
                   toolsOpen={tools.toolsOpen}
                   onToggleTools={handleToggleTools}
                   onInsertTable={project.canEdit ? handleOpenTable : undefined}
+                  onOpenSearch={handleOpenSearch}
+                  searchPanel={<ProjectSearchPanel search={search} />}
+                  getCompletionSource={getCompletionSource}
                   onShare={handleOpenShare}
                   onExport={handleOpenExport}
                   onDefense={handleOpenDefense}
@@ -1260,6 +1319,7 @@ export function EditorWorkspace() {
             )}
             {mobileTab === "editor" && (
               <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+                <ProjectSearchPanel search={search} />
                 {project.viewingAsset ? (
                   project.activeAsset ? (
                     <ProjectAssetPreview path={project.activeFile} asset={project.activeAsset} />
@@ -1283,6 +1343,7 @@ export function EditorWorkspace() {
                       synctexHighlight={latexWs.synctexHighlight}
                       inlineSuggestion={inlineSuggestion}
                       marks={editorMarks}
+                      getCompletionSource={getCompletionSource}
                     />
                     {readOnlyRole ? (
                       <p
@@ -1353,6 +1414,10 @@ export function EditorWorkspace() {
             activeFile={project.activeFile}
             onOpenFiles={() => setMobileTab("files")}
             onOpenTools={() => setMobileToolsOpen(true)}
+            onOpenSearch={() => {
+              setMobileTab("editor");
+              handleOpenSearch();
+            }}
             onOpenChat={() => setMobileChatOpen(true)}
             isDirty={project.isDirty}
           />
