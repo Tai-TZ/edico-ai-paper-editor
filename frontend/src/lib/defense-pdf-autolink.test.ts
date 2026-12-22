@@ -77,3 +77,9 @@ describe("prepareDefenseCouncilMarkdown", () => {
     expect(out).toContain("See this part.");
   });
 });
+
+it("stays fast on a long word that almost looks like CamelCase", () => {
+  const started = performance.now();
+  prepareDefenseCouncilMarkdown("PubMedBERT", `${LATEX}\n${"A".repeat(20_000)}_`);
+  expect(performance.now() - started).toBeLessThan(1_000);
+});

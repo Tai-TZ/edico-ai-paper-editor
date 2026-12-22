@@ -165,9 +165,9 @@ def extract_linkable_terms_from_latex(latex: str) -> list[str]:
             if 3 <= len(cleaned) <= 80:
                 terms.add(cleaned)
 
-    for match in re.finditer(r"\b[A-Za-z][A-Za-z0-9]*(?:[A-Z][a-zA-Z0-9]*)+\b", latex):
-        if len(match.group(0)) >= 4:
-            terms.add(match.group(0))
+    for word in re.findall(r"\b[A-Za-z][A-Za-z0-9]*\b", latex):
+        if len(word) >= 4 and any(char.isupper() for char in word[1:]):  # CamelCase, acronyms
+            terms.add(word)
 
     for match in re.finditer(
         r"\b(?:EfficientNet(?:V2)?|PubMedBERT|BioBERT|BERT|adapter(?:s)?|bottleneck|"
