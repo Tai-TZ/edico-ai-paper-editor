@@ -3,7 +3,7 @@ import { parseResearchSnapshot } from "@/lib/research";
 import { getAccessToken, logoutUser } from "@/lib/auth-store";
 import { normalizePreflightProfile } from "@/lib/preflight-panel";
 import { resolveApiBase } from "@/lib/api/base-url";
-import { mapApiHttpError, networkErrorMsg } from "@/lib/api/api-errors";
+import { mapApiHttpError, networkErrorMsg, signInAgainMessage } from "@/lib/api/api-errors";
 import { fetchDedupe, invalidateFetchPrefix } from "@/lib/api/fetch-dedupe";
 import type {
   LatexCompiler,
@@ -147,7 +147,7 @@ class PapersRequestError extends Error {
 async function papersFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getAccessToken();
   if (!token) {
-    throw new Error("Not authenticated.");
+    throw new Error(signInAgainMessage());
   }
 
   let res: Response;
@@ -174,7 +174,7 @@ async function papersFetch<T>(path: string, init?: RequestInit): Promise<T> {
       if (typeof window !== "undefined") {
         window.location.assign("/signin");
       }
-      throw new PapersRequestError("Not authenticated.", res.status);
+      throw new PapersRequestError(signInAgainMessage(), res.status);
     }
     let detail: unknown = res.statusText;
     try {

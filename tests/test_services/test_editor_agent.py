@@ -1,3 +1,5 @@
+import pytest
+
 from src.services.chat_context import (
     build_chat_llm_messages,
     build_chat_manuscript_excerpt,
@@ -12,6 +14,7 @@ from src.services.intent_rules import (
 )
 from src.services.llm_errors import friendly_llm_error
 from src.services.quota_policy import QuotaExceededError, check_rate_limit, reset_rate_limit_state
+from src.services.stream_i18n import state_label
 
 
 def test_chat_query_needs_manuscript_context_for_section_question():
@@ -118,6 +121,15 @@ def test_infer_followup_after_user_edit_message():
     result = infer_followup_intent("hay hơn nữa", history, has_selection=False)
     assert result is not None
     assert result.action in ("edit", "style")
+
+
+@pytest.mark.parametrize("locale", ["vi", "en"])
+@pytest.mark.parametrize("key", ["edit_applied", "style_applied"])
+def test_followup_is_recognised_after_the_completion_message(locale, key):
+    """The router reads our own "edit is ready" text, so both languages must be recognised."""
+    history = [{"role": "assistant", "content": state_label(locale, key)}]
+    assert looks_like_edit_followup("please make it clearer", history)
+    assert not looks_like_edit_followup("please make it clearer", [{"role": "assistant", "content": "Hello"}])
 
 
 def test_greeting_after_edit_is_not_edit_followup():

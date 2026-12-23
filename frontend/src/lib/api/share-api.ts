@@ -1,6 +1,12 @@
 import { getAccessToken, logoutUser } from "@/lib/auth-store";
 import { resolveApiBase } from "@/lib/api/base-url";
-import { mapApiHttpError } from "@/lib/api/api-errors";
+import {
+  mapApiHttpError,
+  signInAgainMessage,
+  unreachableServerMessage,
+} from "@/lib/api/api-errors";
+import { getStoredLocale } from "@/lib/locale-store";
+import { shareViewCopy } from "@/lib/share-view-i18n";
 
 const API_BASE = resolveApiBase();
 
@@ -21,7 +27,7 @@ export type SharedPaperSnapshot = {
 async function shareFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getAccessToken();
   if (!token) {
-    throw new Error("Not authenticated.");
+    throw new Error(signInAgainMessage());
   }
 
   let res: Response;
@@ -35,7 +41,7 @@ async function shareFetch<T>(path: string, init?: RequestInit): Promise<T> {
       },
     });
   } catch {
-    throw new Error("Cannot reach the server. Check that the backend is running.");
+    throw new Error(unreachableServerMessage("check that the backend is running"));
   }
 
   if (res.status === 204) {
@@ -48,7 +54,7 @@ async function shareFetch<T>(path: string, init?: RequestInit): Promise<T> {
       if (typeof window !== "undefined") {
         window.location.assign("/signin");
       }
-      throw new Error("Not authenticated.");
+      throw new Error(signInAgainMessage());
     }
     let detail: unknown = res.statusText;
     try {
@@ -80,7 +86,11 @@ export async function fetchSharedPaper(token: string): Promise<SharedPaperSnapsh
   try {
     res = await fetch(`${API_BASE}/share/${encodeURIComponent(token)}`);
   } catch {
-    throw new Error("Cannot reach the server. Check that the backend is running.");
+    throw new Error(unreachableServerMessage("check that the backend is running"));
+  }
+
+  if (res.status === 404) {
+    throw new Error(shareViewCopy(getStoredLocale()).notFound);
   }
 
   if (!res.ok) {

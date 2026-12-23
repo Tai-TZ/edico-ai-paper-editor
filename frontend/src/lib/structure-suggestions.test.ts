@@ -17,29 +17,39 @@ Hello
     expect(findSectionOutlineLine(latex, "Introduction")).toBe(2);
   });
 
-  it("builds edit prompt for missing section", () => {
-    const prompt = buildStructureAskPrompt({
-      type: "missing",
-      section: "Abstract",
-      message: "Consider adding",
-    });
-    expect(prompt).toContain("/edit");
-    expect(prompt).toContain("Abstract");
+  it("prefills a chat command in the interface language", () => {
+    const missing = { type: "missing", section: "Abstract", message: "Consider adding" };
+    expect(buildStructureAskPrompt(missing, "en")).toBe(
+      "/edit Add the missing Abstract section, following the IMRAD structure",
+    );
+    expect(buildStructureAskPrompt(missing, "vi")).toBe(
+      "/edit Thêm section Abstract theo khung IMRAD",
+    );
+    expect(buildStructureAskPrompt({ message: "Too many headings" }, "en")).toBe(
+      "/structure Too many headings",
+    );
+    expect(buildStructureAskPrompt({ section: "Methods" }, "vi")).toBe(
+      "/structure Cải thiện phần Methods",
+    );
   });
 
-  it("builds direct edit message for structure fix", () => {
-    const msg = buildStructureEditMessage({
-      type: "length",
-      section: "Methods",
-      message: "too short",
-    });
-    expect(msg).toContain("Methods");
-    expect(msg).not.toContain("/edit");
+  it("builds a direct edit message without the slash command", () => {
+    const short = { type: "length", section: "Methods", message: "too short" };
+    expect(buildStructureEditMessage(short, "en")).toBe(
+      "Expand the Methods section so it covers what a paper needs: too short",
+    );
+    expect(buildStructureEditMessage(short, "vi")).toBe(
+      "Mở rộng phần Methods cho đủ nội dung học thuật: too short",
+    );
+    expect(buildStructureEditMessage({ type: "misplaced" }, "en")).toBe("Reorganize the paper");
   });
 
-  it("builds edit redo prompt", () => {
-    const prompt = buildEditRedoPrompt({ section: "Abstract", description: "ngắn hơn" });
-    expect(prompt).toContain("/edit");
-    expect(prompt).toContain("Abstract");
+  it("asks for another try after a rejected edit", () => {
+    expect(
+      buildEditRedoPrompt({ section: "Abstract", description: "shorter", locale: "en" }),
+    ).toMatch(/^\/edit Try again with the Abstract section: shorter\. /);
+    expect(buildEditRedoPrompt({ scope: "văn phong", locale: "vi" })).toMatch(
+      /^\/edit Thử lại gợi ý trước: văn phong\. /,
+    );
   });
 });

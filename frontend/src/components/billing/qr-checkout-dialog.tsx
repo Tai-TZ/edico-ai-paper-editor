@@ -29,6 +29,7 @@ const copy = {
   vi: {
     title: "Nâng cấp Pro",
     subtitle: "Quét mã QR bằng ứng dụng ngân hàng hoặc ví điện tử.",
+    qrAlt: "Mã QR để nâng cấp Pro",
     stepScan: "Bước 1 · Quét mã",
     stepWait: "Bước 2 · Xác nhận",
     devLink: "Đang dùng máy tính? Mở liên kết thanh toán",
@@ -42,6 +43,7 @@ const copy = {
   en: {
     title: "Upgrade to Pro",
     subtitle: "Scan the QR code with your banking or e-wallet app.",
+    qrAlt: "QR code for the Pro upgrade",
     stepScan: "Step 1 · Scan",
     stepWait: "Step 2 · Confirm",
     devLink: "On desktop? Open payment link",
@@ -182,7 +184,7 @@ export function QrCheckoutDialog({
                 <div className="flex justify-center border border-foreground/30 bg-white p-4">
                   <img
                     src={`data:image/png;base64,${qrPngB64}`}
-                    alt="QR code for Pro upgrade"
+                    alt={t.qrAlt}
                     width={192}
                     height={192}
                     className="block h-48 w-48"

@@ -1,49 +1,48 @@
 import { toast } from "sonner";
 
+import { authToastCopy } from "@/lib/auth-toast-i18n";
+import { getStoredLocale } from "@/lib/locale-store";
+
+const copy = () => authToastCopy(getStoredLocale());
+
 export const authToast = {
   signInSuccess(name?: string) {
-    toast.success("Signed in", {
-      description: name ? `Welcome back, ${name}.` : "You are now signed in.",
-    });
+    const t = copy().signedIn;
+    toast.success(t.title, { description: t.body(name) });
   },
   signInError(message: string) {
-    toast.error("Sign in failed", { description: message });
+    toast.error(copy().signInFailed, { description: message });
   },
   signUpSuccess() {
-    toast.success("Account created", {
-      description: "Welcome to Edico. Your workspace is ready.",
-    });
+    const t = copy().accountCreated;
+    toast.success(t.title, { description: t.body });
   },
   signUpError(message: string) {
-    toast.error("Sign up failed", { description: message });
+    toast.error(copy().signUpFailed, { description: message });
   },
   signUpCodeSent() {
-    toast.success("Verification code sent", {
-      description: "Check your inbox and enter the 6-digit code below.",
-    });
+    const t = copy().codeSent;
+    toast.success(t.title, { description: t.body });
   },
   signUpVerifyError(message: string) {
-    toast.error("Verification failed", { description: message });
+    toast.error(copy().verifyFailed, { description: message });
   },
   forgotPasswordSuccess() {
-    toast.success("Reset link sent", {
-      description: "If that email is on file, check your inbox for the next step.",
-    });
+    const t = copy().resetLinkSent;
+    toast.success(t.title, { description: t.body });
   },
   forgotPasswordError(message: string) {
-    toast.error("Request failed", { description: message });
+    toast.error(copy().requestFailed, { description: message });
   },
   resetPasswordSuccess() {
-    toast.success("Password updated", {
-      description: "Redirecting you to sign in…",
-    });
+    const t = copy().passwordUpdated;
+    toast.success(t.title, { description: t.body });
   },
   resetPasswordError(message: string) {
-    toast.error("Reset failed", { description: message });
+    toast.error(copy().resetFailed, { description: message });
   },
   signOutSuccess() {
-    toast("Signed out", {
-      description: "You have been signed out successfully.",
-    });
+    const t = copy().signedOut;
+    toast(t.title, { description: t.body });
   },
 };

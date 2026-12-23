@@ -1,5 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { FolderOpen, Pencil } from "lucide-react";
+import { useLocale } from "@/components/locale-context";
+import { controlsCopy } from "@/lib/controls-i18n";
 
 export type EditableProjectNameHandle = {
   startEditing: () => void;
@@ -30,6 +32,7 @@ export const EditableProjectName = forwardRef<EditableProjectNameHandle, Editabl
     },
     ref,
   ) {
+    const controls = controlsCopy(useLocale().locale);
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState(name);
     const [saving, setSaving] = useState(false);
@@ -109,7 +112,7 @@ export const EditableProjectName = forwardRef<EditableProjectNameHandle, Editabl
             }
           }}
           className={`${inputClass} ${className}`}
-          aria-label="Project name"
+          aria-label={controls.projectName}
         />
       );
     }
@@ -134,8 +137,8 @@ export const EditableProjectName = forwardRef<EditableProjectNameHandle, Editabl
             disabled={disabled}
             onClick={beginEditing}
             className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-sidebar-accent hover:text-foreground"
-            aria-label="Rename project"
-            title="Rename project"
+            aria-label={controls.renameProject}
+            title={controls.renameProject}
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "@/components/locale-context";
 import { fetchTemplate, fetchTemplatePdfBytes, templatePdfUrl } from "@/lib/api/templates-api";
 import { templatesCopy } from "@/lib/templates-i18n";
+import { controlsCopy } from "@/lib/controls-i18n";
 
 type ViewerModule = typeof import("@/components/templates/template-pdf-viewer");
 
@@ -21,7 +22,8 @@ function TemplatePdfPage() {
   const { templateId } = Route.useParams();
   const { locale } = useLocale();
   const t = useMemo(() => templatesCopy(locale), [locale]);
-  const [title, setTitle] = useState("Template");
+  const controls = controlsCopy(locale);
+  const [title, setTitle] = useState(t.defaultTitle);
   const [pdfData, setPdfData] = useState<Uint8Array | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +59,7 @@ function TemplatePdfPage() {
         setNumPages(null);
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "PDF not available.");
+        if (!cancelled) setError(err instanceof Error ? err.message : t.pdfFailed);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -66,7 +68,7 @@ function TemplatePdfPage() {
     return () => {
       cancelled = true;
     };
-  }, [locale, templateId]);
+  }, [locale, templateId, t.pdfFailed]);
 
   useEffect(() => {
     const el = viewportRef.current;
@@ -89,14 +91,14 @@ function TemplatePdfPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load PDF viewer.");
+          setError(err instanceof Error ? err.message : t.pdfFailed);
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t.pdfFailed]);
 
   const TemplatePdfViewer = viewer?.TemplatePdfViewer;
 
@@ -121,6 +123,7 @@ function TemplatePdfPage() {
               onClick={() => setPageNumber((p) => Math.max(1, p - 1))}
               disabled={!numPages || pageNumber <= 1}
               className="rounded px-2 py-0.5 text-white/90 hover:bg-white/10 disabled:opacity-50"
+              aria-label={controls.previousPage}
             >
               ←
             </button>
@@ -132,6 +135,7 @@ function TemplatePdfPage() {
               onClick={() => setPageNumber((p) => (numPages ? Math.min(numPages, p + 1) : p + 1))}
               disabled={!numPages || pageNumber >= numPages}
               className="rounded px-2 py-0.5 text-white/90 hover:bg-white/10 disabled:opacity-50"
+              aria-label={controls.nextPage}
             >
               →
             </button>
@@ -145,7 +149,7 @@ function TemplatePdfPage() {
                 setScale((s) => clamp(Number((s - 0.1).toFixed(2)), 0.5, 2.2));
               }}
               className="rounded px-2 py-0.5 text-white/90 hover:bg-white/10"
-              title="Zoom out"
+              title={controls.zoomOut}
             >
               −
             </button>
@@ -159,7 +163,7 @@ function TemplatePdfPage() {
                 setScale((s) => clamp(Number((s + 0.1).toFixed(2)), 0.5, 2.2));
               }}
               className="rounded px-2 py-0.5 text-white/90 hover:bg-white/10"
-              title="Zoom in"
+              title={controls.zoomIn}
             >
               +
             </button>
@@ -167,9 +171,9 @@ function TemplatePdfPage() {
               type="button"
               onClick={() => setFitWidth((v) => !v)}
               className={`rounded px-2 py-0.5 hover:bg-white/10 ${fitWidth ? "text-white" : "text-white/80"}`}
-              title="Fit to width"
+              title={t.fitToWidth}
             >
-              Fit
+              {t.fit}
             </button>
           </div>
 
@@ -216,7 +220,7 @@ function TemplatePdfPage() {
                 />
               ) : (
                 <div className="flex items-center justify-center gap-2 p-8 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Loading viewer…
+                  <Loader2 className="h-4 w-4 animate-spin" /> {t.pdfLoading}
                 </div>
               )}
             </div>

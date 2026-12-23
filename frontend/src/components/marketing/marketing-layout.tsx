@@ -8,6 +8,7 @@ import { commonCopy } from "@/lib/common-i18n";
 import { getSession, type AuthUser } from "@/lib/auth-store";
 import { EdicoWordmark } from "@/components/edico-wordmark";
 import { editorEntryPath } from "@/lib/require-auth";
+import { controlsCopy } from "@/lib/controls-i18n";
 
 function navLinkClass(active: boolean) {
   return active
@@ -36,8 +37,13 @@ function MarketingTicker() {
 }
 
 function MarketingMobilePrefsDock() {
+  const { locale } = useLocale();
   return (
-    <div className="marketing-mobile-prefs-dock sm:hidden" role="group" aria-label="Preferences">
+    <div
+      className="marketing-mobile-prefs-dock sm:hidden"
+      role="group"
+      aria-label={controlsCopy(locale).preferences}
+    >
       <LanguageToggle compact className="marketing-mobile-prefs-lang masthead-language-toggle" />
       <ThemeToggle compact className="marketing-mobile-prefs-theme masthead-theme-toggle" />
     </div>
@@ -228,7 +234,7 @@ function MarketingColophon() {
               rel="noopener noreferrer"
               className="text-foreground hover:text-[color:var(--editorial-accent)] hover:underline underline-offset-4"
             >
-              Tai Thanh Nguyen
+              {"Tai Thanh Nguyen"}
             </a>
           </span>
           <span>{f.motto}</span>

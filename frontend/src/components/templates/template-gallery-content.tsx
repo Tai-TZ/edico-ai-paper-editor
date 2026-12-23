@@ -50,7 +50,7 @@ export function TemplateGalleryContent() {
         if (!cancelled) setItems(rows);
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load templates.");
+        if (!cancelled) setError(err instanceof Error ? err.message : t.listFailed);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -58,7 +58,7 @@ export function TemplateGalleryContent() {
     return () => {
       cancelled = true;
     };
-  }, [query, activeTag]);
+  }, [query, activeTag, t.listFailed]);
 
   const featured = items.find((item) => item.featured) ?? items[0] ?? null;
   const gridItems = featured ? items.filter((item) => item.id !== featured.id) : items;
@@ -191,7 +191,7 @@ export function TemplateGalleryContent() {
               <EdicoWordmark />
             </span>
             <span className="template-catalog-aside-rule" />
-            <span className="template-catalog-aside-note">Paper IDE · LaTeX starters</span>
+            <span className="template-catalog-aside-note">{t.asideNote}</span>
           </div>
         </div>
       </header>
@@ -230,7 +230,7 @@ function TemplateFeaturedCard({
         {item.has_preview ? (
           <img src={templatePreviewUrl(item.id)} alt="" loading="lazy" />
         ) : (
-          <div className="template-catalog-cover-placeholder">Preview</div>
+          <div className="template-catalog-cover-placeholder">{templatesCopy(locale).preview}</div>
         )}
         <span className="template-catalog-featured-label">{label}</span>
       </div>
@@ -273,7 +273,9 @@ function TemplateCatalogCard({
           {item.has_preview ? (
             <img src={templatePreviewUrl(item.id)} alt="" loading="lazy" />
           ) : (
-            <div className="template-catalog-cover-placeholder">Preview</div>
+            <div className="template-catalog-cover-placeholder">
+              {templatesCopy(locale).preview}
+            </div>
           )}
           {item.is_official ? (
             <span className="template-catalog-card-badge">

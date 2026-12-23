@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 
 import pytest
 
@@ -23,6 +24,7 @@ from src.services.chat_stream import (
 )
 from src.services.intent_rules import IntentResult
 from src.services.quota_policy import QuotaExceededError
+from src.services.stream_i18n import _STATE, _TASK_LABELS
 
 
 @pytest.fixture(autouse=True)
@@ -78,6 +80,7 @@ def test_merge_agent_includes_revision_id():
 def test_localize_agent_response_maps_edit_errors():
     assert "LaTeX" in _localize_agent_response("No LaTeX source available to edit.")
     assert _localize_agent_response("Custom message") == "Custom message"
+    assert _localize_agent_response("No edit instruction provided.", "en") == "No edit instruction provided."
 
 
 def test_scope_detail_for_metadata_title():
@@ -126,6 +129,51 @@ async def test_stream_structure_emits_done(monkeypatch):
     done = next(data for name, data in events if name == "done")
     assert done["task"] == "structure"
     assert any(s.get("section") == "Methods" for s in done.get("structure_suggestions", []))
+
+
+def test_progress_labels_exist_in_both_languages():
+    assert _STATE["en"].keys() == _STATE["vi"].keys()
+    assert _TASK_LABELS["en"].keys() == _TASK_LABELS["vi"].keys()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("task", "node", "result"),
+    [
+        ("structure", "structure_node", {"structure_suggestions": [], "response": "Outline looks fine."}),
+        ("citation", "citation_node", {"citation_results": [{"status": "verified"}], "response": "Checked."}),
+        ("edit", "edit_node", {"error": "Could not resolve edit scope."}),
+        ("edit", "edit_node", {}),
+        ("style", "style_node", {"suggestion": "Better text", "original_text": "Text"}),
+    ],
+)
+async def test_english_progress_has_no_vietnamese(monkeypatch, task, node, result):
+    async def _node(_state, **_kwargs):
+        return result
+
+    async def _slow_monitor(coro, on_tick, **_kwargs):
+        state_evt, act_evt = on_tick(2.0)
+        yield state_evt
+        yield act_evt
+        yield await coro
+
+    monkeypatch.setattr(f"src.services.chat_stream.{node}", _node)
+    monkeypatch.setattr("src.services.chat_stream._monitor_long_task", _slow_monitor)
+    monkeypatch.setattr("src.services.chat_stream.enforce_llm_quota_for_paper", lambda *_a, **_k: None)
+
+    request = ChatRequest(
+        message=f"/{task} shorten the introduction",
+        task=task,
+        latex_content="\\begin{document}\\section{Introduction}Some text \\cite{a}.\\end{document}",
+        locale="en",
+    )
+    events = await _collect_stream(request)
+    names = [name for name, _ in events]
+    assert "error" not in names
+    assert names[-1] == "done"
+    for name, data in events:
+        text = json.dumps(data, ensure_ascii=False)
+        assert not re.search(r"[À-ỹ]", text.replace("·", "")), (name, text)
 
 
 @pytest.mark.asyncio

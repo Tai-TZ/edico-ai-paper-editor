@@ -5,6 +5,24 @@ import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
+// The interface is in English and Vietnamese, so its text lives in `src/lib/*-i18n.ts`, not in JSX.
+// Text is fine where the code already picks a language: under an `en` / `vi` key, or in a ternary
+// on `locale`. Single words are left alone, because most of them are names (Edico, IEEE, PDF).
+const VIETNAMESE = "[\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u1EF9]";
+const SEVERAL_WORDS = "[A-Za-z]{2,}[ ]+[A-Za-z]{2,}";
+const NOT_PAIRED = ':not(Property[key.name=/^(en|vi)$/] *):not([test.left.name="locale"] *)';
+const oneLanguageText = [
+  {
+    selector: `JSXText[value=/${VIETNAMESE}|${SEVERAL_WORDS}/]${NOT_PAIRED}`,
+    message: "Text in one language: move it to a *-i18n.ts module, in English and Vietnamese",
+  },
+  {
+    // Values that read the same in both languages are left out: the assistant's name, URLs, e-mails.
+    selector: `JSXAttribute[name.name=/^(title|aria-label|alt|placeholder)$/] > Literal[value=/^(?!https?:|Dico$)(?!.*@).*[A-Za-z\\u00C0-\\u1EF9]{3}/]${NOT_PAIRED}`,
+    message: "Label in one language: move it to a *-i18n.ts module, in English and Vietnamese",
+  },
+];
+
 export default tseslint.config(
   { ignores: ["dist", ".output", ".vinxi"] },
   {
@@ -45,6 +63,15 @@ export default tseslint.config(
     // eslint-plugin-react-refresh >= 0.5 can't see that and flags every local component.
     files: ["src/routes/**/*.tsx"],
     rules: { "react-refresh/only-export-components": "off" },
+  },
+  {
+    files: ["src/**/*.tsx"],
+    ignores: [
+      // The sample manuscript drawn on the landing page, and example values in the admin form.
+      "src/components/marketing/hero-figure.tsx",
+      "src/components/admin/admin-templates-panel.tsx",
+    ],
+    rules: { "no-restricted-syntax": ["error", ...oneLanguageText] },
   },
   eslintPluginPrettier,
 );

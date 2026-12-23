@@ -80,7 +80,7 @@ export function AdminSidebar({
         )}
       </div>
 
-      <nav className="admin-nav mt-2 px-3" aria-label="Admin navigation">
+      <nav className="admin-nav mt-2 px-3" aria-label={t.consoleEyebrow}>
         {NAV_ITEMS.map(({ id, icon: Icon }) => (
           <button
             key={id}

@@ -40,6 +40,8 @@ import {
   highlightPdfTextLayer,
   highlightPdfTextLayerOccurrence,
 } from "@/lib/pdf-text-highlight";
+import { controlsCopy } from "@/lib/controls-i18n";
+import { getStoredLocale } from "@/lib/locale-store";
 
 const ZOOM_PRESETS = [50, 75, 100, 125, 150] as const;
 type ZoomPreset = (typeof ZOOM_PRESETS)[number] | "fit";
@@ -325,6 +327,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
   const { locale } = useLocale();
   const t = useMemo(() => editorCopy(locale), [locale]);
   const problemsCopy = compileProblemsCopy(locale);
+  const controls = controlsCopy(locale);
   const errorCount = compileProblems.filter((problem) => problem.severity === "error").length;
   const hasErrors = errorCount > 0;
   const problemsTitle = problemsCopy.title(errorCount, compileProblems.length - errorCount);
@@ -432,7 +435,9 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
         if (cancelled) return;
         setPdf(null);
         setNumPages(0);
-        setLoadError(error instanceof Error ? error.message : "Failed to load PDF.");
+        setLoadError(
+          error instanceof Error ? error.message : editorCopy(getStoredLocale()).pdf.loadFailed,
+        );
       });
 
     return () => {
@@ -692,6 +697,12 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
     };
   }, [citationFocus, pdf, latexSource, scrollToPage, onCitationMiss]);
 
+  const showStalePdf = Boolean(pdf && compileError && !isCompiling && !readOnly);
+  const showCompileWarning = Boolean(pdf && compileWarning);
+  // The hint floats over the top of the pages, exactly where those notices are: they come first.
+  const synctexMessage =
+    synctexHint ?? (showStalePdf || showCompileWarning ? null : t.pdf.synctexIdle);
+
   const pageNumbers = useMemo(
     () => (pdf ? Array.from({ length: numPages }, (_, index) => index + 1) : []),
     [pdf, numPages],
@@ -731,7 +742,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
       if (!onSynctexHit) return;
       if (synctexBusyRef.current) return;
       synctexBusyRef.current = true;
-      setSynctexHint("Syncing to source…");
+      setSynctexHint(t.pdf.synctexBusy);
       try {
         const jobname = mainFile.replace(/\.(tex|latex)$/i, "") || "main";
         const hit = await lookupSynctex(page, x, y, word, context, jobname);
@@ -740,15 +751,13 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
           const label = word
             ? `${hit.file || mainFile}:${hit.line} (“${word}”)`
             : `${hit.file || mainFile}:${hit.line}`;
-          flashSynctexHint(`Jumped to ${label}`);
+          flashSynctexHint(t.pdf.synctexJumped(label));
         } else {
-          flashSynctexHint(
-            "No source line here — Compile (full) again, then double-click directly on text.",
-          );
+          flashSynctexHint(t.pdf.synctexNoLine);
         }
       } catch {
         flashSynctexHint(
-          unreachableServerMessage("SyncTeX failed — check the backend and restart npm run dev"),
+          unreachableServerMessage("SyncTeX lookup failed: check that the backend is running"),
         );
       } finally {
         synctexBusyRef.current = false;
@@ -762,12 +771,13 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
       lookupSynctex,
       flashSynctexHint,
       compileCacheId,
+      t.pdf,
     ],
   );
 
   const handlePageNotReady = useCallback(() => {
-    flashSynctexHint("PDF page still loading — wait a moment and try again.");
-  }, [flashSynctexHint]);
+    flashSynctexHint(t.pdf.synctexPageLoading);
+  }, [flashSynctexHint, t.pdf.synctexPageLoading]);
 
   // handleSynctexClick changes with every source edit (latexSource); pages get a stable proxy so
   // the memoized page views are not re-rendered on each keystroke.
@@ -850,7 +860,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
                     value={compiler}
                     onChange={(e) => onCompilerChange(e.target.value as LatexCompiler)}
                     className="pdf-preview-toolbar-select shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] outline-none"
-                    title="LaTeX compiler (Overleaf-style)"
+                    title={t.pdf.compilerTitle}
                   >
                     {availableCompilerOptions.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -983,20 +993,11 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
             </p>
             {engineReady === false && !compileError && (
               <p className="mt-3 max-w-md text-xs text-amber-800">
-                {import.meta.env.DEV ? (
-                  <>
-                    Chưa phát hiện <code className="rounded bg-amber-100 px-1">pdflatex</code>. Cài
-                    MiKTeX:{" "}
-                    <code className="rounded bg-amber-100 px-1">winget install MiKTeX.MiKTeX</code>{" "}
-                    rồi restart backend.
-                  </>
-                ) : (
-                  t.pdf.engineUnavailable
-                )}
+                {import.meta.env.DEV ? t.pdf.engineMissingDev : t.pdf.engineUnavailable}
               </p>
             )}
             {engineReady === null && !compileError && (
-              <p className="mt-3 max-w-md text-xs text-[#888]">Đang kiểm tra engine LaTeX…</p>
+              <p className="mt-3 max-w-md text-xs text-[#888]">{t.pdf.engineChecking}</p>
             )}
             {(compileError || loadError) && (
               <div className="mt-4 flex max-w-full flex-col items-center gap-3">
@@ -1027,7 +1028,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
                     className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90"
                   >
                     <Sparkles className="h-3.5 w-3.5" aria-hidden />
-                    Ask Dico to fix
+                    {t.pdf.askDicoFix}
                   </button>
                 )}
               </div>
@@ -1037,11 +1038,11 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
 
         {isCompiling && !pdf && (
           <div className="pdf-preview-toolbar-muted flex h-full min-h-[24rem] items-center justify-center text-sm">
-            Compiling LaTeX…
+            {t.pdf.compiling}
           </div>
         )}
 
-        {pdf && compileError && !isCompiling && !readOnly && (
+        {showStalePdf && (
           <div
             role="status"
             className="mx-auto my-3 flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-1 rounded border border-red-300 bg-red-50 px-3 py-2 text-left text-[11px] text-red-900"
@@ -1057,7 +1058,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
           </div>
         )}
 
-        {pdf && compileWarning && (
+        {showCompileWarning && (
           <div className="mx-auto mb-3 max-w-2xl rounded border border-amber-300 bg-amber-50 px-3 py-2 text-left text-[11px] text-amber-900">
             {compileWarning}
           </div>
@@ -1084,7 +1085,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
       <footer className="pdf-preview-toolbar-bottom pointer-events-none absolute bottom-3 left-0 right-0 z-10 flex justify-center">
         <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-black/10 bg-[#1C1C1E]/80 px-1.5 py-1 backdrop-blur-md">
           <IconBtn
-            title="Previous page"
+            title={controls.previousPage}
             onClick={handlePrevPage}
             disabled={!pdf || currentPage <= 1}
           >
@@ -1094,20 +1095,20 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
             {numPages > 0 ? `${currentPage} / ${numPages}` : "— / —"}
           </span>
           <IconBtn
-            title="Next page"
+            title={controls.nextPage}
             onClick={handleNextPage}
             disabled={!pdf || currentPage >= numPages}
           >
             <ChevronRight className="h-4 w-4 text-white/90" />
           </IconBtn>
           <div className="mx-1 h-3.5 w-px bg-white/20" />
-          <IconBtn title="Zoom out" onClick={handleZoomOut} disabled={!pdf}>
+          <IconBtn title={controls.zoomOut} onClick={handleZoomOut} disabled={!pdf}>
             <ZoomOut className="h-3.5 w-3.5 text-white/90" />
           </IconBtn>
           <span className="min-w-[2.25rem] text-center font-mono text-[10px] text-white/70">
             {displayZoom}%
           </span>
-          <IconBtn title="Zoom in" onClick={handleZoomIn} disabled={!pdf}>
+          <IconBtn title={controls.zoomIn} onClick={handleZoomIn} disabled={!pdf}>
             <ZoomIn className="h-3.5 w-3.5 text-white/90" />
           </IconBtn>
         </div>
@@ -1122,9 +1123,9 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
         note={pdf && !compileError && hasErrors ? problemsCopy.pdfWithErrors : undefined}
       />
 
-      {synctexEnabled && pdf && (
+      {synctexEnabled && pdf && synctexMessage && (
         <div className="pointer-events-none absolute top-12 left-1/2 z-10 -translate-x-1/2 rounded bg-[#333]/80 px-2 py-0.5 text-[10px] text-white/80">
-          {synctexHint ?? "Double-click PDF to jump to source (SyncTeX)"}
+          {synctexMessage}
         </div>
       )}
     </section>

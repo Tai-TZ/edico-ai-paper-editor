@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
 import { computeFitScale, loadPdfDocument, renderPageToCanvas } from "@/lib/pdf-renderer";
+import { templatesCopy } from "@/lib/templates-i18n";
+import { useLocale } from "@/components/locale-context";
 
 type TemplatePdfViewerProps = {
   pdfData: Uint8Array;
@@ -23,6 +25,7 @@ export function TemplatePdfViewer({
   onNumPages,
   onError,
 }: TemplatePdfViewerProps) {
+  const { pdfFailed, pdfLoading } = templatesCopy(useLocale().locale);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [rendering, setRendering] = useState(true);
@@ -41,7 +44,7 @@ export function TemplatePdfViewer({
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        onError(err instanceof Error ? err.message : "Failed to load PDF.");
+        onError(err instanceof Error ? err.message : pdfFailed);
       });
 
     return () => {
@@ -49,7 +52,7 @@ export function TemplatePdfViewer({
       setPdf(null);
       void doc?.loadingTask.destroy();
     };
-  }, [pdfData, onError, onNumPages]);
+  }, [pdfData, onError, onNumPages, pdfFailed]);
 
   useEffect(() => {
     if (!pdf || !canvasRef.current) return;
@@ -70,7 +73,7 @@ export function TemplatePdfViewer({
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        onError(err instanceof Error ? err.message : "Failed to render PDF page.");
+        onError(err instanceof Error ? err.message : pdfFailed);
       })
       .finally(() => {
         if (!cancelled) setRendering(false);
@@ -79,14 +82,14 @@ export function TemplatePdfViewer({
     return () => {
       cancelled = true;
     };
-  }, [pdf, pageNumber, scale, fitWidth, viewportWidth, onError]);
+  }, [pdf, pageNumber, scale, fitWidth, viewportWidth, onError, pdfFailed]);
 
   return (
     <div className="relative flex min-h-[480px] items-start justify-center p-4">
       {rendering ? (
         <div className="absolute inset-0 z-10 flex items-center justify-center gap-2 bg-white/70 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Rendering…
+          {pdfLoading}
         </div>
       ) : null}
       <canvas ref={canvasRef} className="max-w-full shadow-sm" />

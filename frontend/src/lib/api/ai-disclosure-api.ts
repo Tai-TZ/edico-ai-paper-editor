@@ -1,6 +1,6 @@
 import { getAccessToken } from "@/lib/auth-store";
 import { resolveApiBase } from "@/lib/api/base-url";
-import { mapApiHttpError, networkErrorMsg } from "@/lib/api/api-errors";
+import { mapApiHttpError, networkErrorMsg, signInAgainMessage } from "@/lib/api/api-errors";
 import type { UiLanguage } from "@/lib/researcher-profile";
 
 const API_BASE = resolveApiBase();
@@ -55,7 +55,7 @@ export async function fetchAiDisclosureReport(
   locale?: UiLanguage,
 ): Promise<AiDisclosureReport> {
   const token = getAccessToken();
-  if (!token) throw new Error("Not authenticated.");
+  if (!token) throw new Error(signInAgainMessage());
 
   let res: Response;
   try {

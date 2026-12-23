@@ -1,6 +1,10 @@
 import { getAccessToken } from "@/lib/auth-store";
 import { resolveApiBase } from "@/lib/api/base-url";
-import { mapApiHttpError, unreachableServerMessage } from "@/lib/api/api-errors";
+import {
+  mapApiHttpError,
+  signInAgainMessage,
+  unreachableServerMessage,
+} from "@/lib/api/api-errors";
 import { fetchDedupe, invalidateFetchKey } from "@/lib/api/fetch-dedupe";
 import type { ResearcherProfile, ResearcherProfilePatch } from "@/lib/researcher-profile";
 import { setCachedProfile } from "@/lib/researcher-profile";
@@ -9,7 +13,7 @@ const API_BASE = resolveApiBase();
 
 async function profileFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getAccessToken();
-  if (!token) throw new Error("Not authenticated.");
+  if (!token) throw new Error(signInAgainMessage());
 
   let res: Response;
   try {

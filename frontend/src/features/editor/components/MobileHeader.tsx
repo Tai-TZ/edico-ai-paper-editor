@@ -2,6 +2,8 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { FileOutput, Settings } from "lucide-react";
 import { SHOW_EDITOR_IMPORT } from "@/components/workspace/workspace-layout";
+import { useLocale } from "@/components/locale-context";
+import { editorCopy } from "@/lib/editor-i18n";
 
 export function MobileHeader({
   projectName,
@@ -17,6 +19,7 @@ export function MobileHeader({
   /** Shared paper: live status and who else is here. */
   presence?: ReactNode;
 }) {
+  const t = editorCopy(useLocale().locale);
   return (
     <header className="flex md:hidden shrink-0 items-center justify-between border-b border-border/40 bg-card px-3 py-2.5">
       <Link
@@ -36,8 +39,8 @@ export function MobileHeader({
             onClick={onExport}
             disabled={!exportEnabled}
             className="editor-export-btn-icon md:hidden"
-            aria-label="Export"
-            title={exportEnabled ? "Export" : "Compile trước khi Export"}
+            aria-label={t.toolbar.export}
+            title={exportEnabled ? t.toolbar.exportPdf : t.toolbar.compileBeforeExport}
           >
             <FileOutput className="h-4 w-4" />
           </button>
@@ -47,7 +50,7 @@ export function MobileHeader({
             onClick={onUpload}
             className="rounded-full bg-foreground px-3.5 py-1.5 text-xs font-medium text-background shadow-sm transition hover:opacity-90"
           >
-            Upload
+            {t.sidebar.uploadFiles}
           </button>
         ) : (
           <div className="w-9 shrink-0" aria-hidden />

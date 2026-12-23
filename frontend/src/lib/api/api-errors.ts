@@ -27,6 +27,11 @@ export function unreachableServerMessage(devHint?: string, locale?: UiLanguage):
   return import.meta.env.DEV && devHint ? `${message} (${devHint})` : message;
 }
 
+/** The visitor has no valid session: ask them to sign in again. */
+export function signInAgainMessage(locale?: UiLanguage): string {
+  return msgs(locale).auth;
+}
+
 export function streamInterruptedMessage(locale?: UiLanguage): string {
   return msgs(locale).streamInterrupted;
 }

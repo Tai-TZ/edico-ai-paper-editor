@@ -107,7 +107,7 @@ export function LlmSelector({
             <button
               type="button"
               className="llm-selector-segment llm-selector-segment-provider"
-              aria-label="Chọn nhà cung cấp LLM"
+              aria-label={t.llm.chooseProvider}
             >
               <ProviderAvatar provider={llmProvider} />
               <span className="llm-selector-provider-name">{current?.name ?? llmProvider}</span>
@@ -117,7 +117,7 @@ export function LlmSelector({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="llm-selector-menu w-52">
             <DropdownMenuLabel className="text-xs text-muted-foreground">
-              Provider
+              {t.llm.provider}
             </DropdownMenuLabel>
             <DropdownMenuRadioGroup
               value={llmProvider}
@@ -142,7 +142,7 @@ export function LlmSelector({
             <button
               type="button"
               className="llm-selector-segment llm-selector-segment-model"
-              aria-label="Chọn model LLM"
+              aria-label={t.llm.chooseModel}
             >
               <ModelAvatar modelId={llmModel} provider={llmProvider} />
               <span className="llm-selector-model-name">{modelName}</span>
@@ -161,7 +161,9 @@ export function LlmSelector({
             align="start"
             className="llm-selector-menu w-72 max-h-80 overflow-y-auto"
           >
-            <DropdownMenuLabel className="text-xs text-muted-foreground">Model</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-xs text-muted-foreground">
+              {t.llm.model}
+            </DropdownMenuLabel>
             <DropdownMenuRadioGroup value={llmModel} onValueChange={onModelChange}>
               {models.map((m) => {
                 const parsed = parseModelLabel(m.label);
@@ -213,8 +215,8 @@ export function LlmSelector({
           type="button"
           onClick={onNewChat}
           className="llm-selector-new-chat"
-          aria-label="Chat mới"
-          title="Chat mới"
+          aria-label={t.sidebar.newChat}
+          title={t.sidebar.newChat}
         >
           <MessageSquarePlus className="h-3.5 w-3.5" />
         </button>

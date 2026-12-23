@@ -20,6 +20,9 @@ import {
   type StoredProject,
 } from "@/lib/project-store";
 import { useYjsShareViewer } from "@/lib/use-yjs-share-sync";
+import { editorCopy } from "@/lib/editor-i18n";
+import { getStoredLocale } from "@/lib/locale-store";
+import { shareViewCopy } from "@/lib/share-view-i18n";
 
 export const Route = createFileRoute("/share/$token")({
   ssr: false,
@@ -33,9 +36,10 @@ function ShareViewerPage() {
   const { token } = Route.useParams();
   const { locale } = useLocale();
   const shell = useMemo(() => commonCopy(locale).shell, [locale]);
+  const t = shareViewCopy(locale);
   const [bootState, setBootState] = useState<"loading" | "ready" | "error">("loading");
   const [bootError, setBootError] = useState<string | null>(null);
-  const [projectName, setProjectName] = useState("Shared manuscript");
+  const [projectName, setProjectName] = useState(t.defaultTitle);
   const [projectFiles, setProjectFiles] = useState<ProjectFile[]>([]);
   const [activeFile, setActiveFile] = useState("main.tex");
   const [mainFile, setMainFile] = useState("main.tex");
@@ -91,7 +95,9 @@ function ShareViewerPage() {
         setBootState("ready");
       })
       .catch((error: unknown) => {
-        setBootError(error instanceof Error ? error.message : "Shared link not found.");
+        setBootError(
+          error instanceof Error ? error.message : shareViewCopy(getStoredLocale()).notFound,
+        );
         setBootState("error");
       });
   }, [token]);
@@ -155,10 +161,12 @@ function ShareViewerPage() {
         setCompileWarning(result.warning?.trim() || null);
       } else {
         const detail = [result.error, result.log?.slice(-4000)].filter(Boolean).join("\n\n");
-        setCompileError(detail || "Compilation failed.");
+        setCompileError(detail || editorCopy(getStoredLocale()).pdf.compileFailed);
       }
     } catch (error) {
-      setCompileError(error instanceof Error ? error.message : "Compilation failed.");
+      setCompileError(
+        error instanceof Error ? error.message : editorCopy(getStoredLocale()).pdf.compileFailed,
+      );
     } finally {
       setIsCompiling(false);
     }
@@ -188,10 +196,10 @@ function ShareViewerPage() {
   if (bootState === "error") {
     return (
       <div className="flex h-[100dvh] flex-col items-center justify-center gap-3 bg-background px-6 text-center">
-        <p className="font-serif-display text-2xl font-bold">Link unavailable</p>
+        <p className="font-serif-display text-2xl font-bold">{t.unavailable}</p>
         <p className="max-w-md text-sm text-muted-foreground">{bootError}</p>
         <Link to="/" className="text-sm underline underline-offset-4">
-          Back to Edico
+          {t.backToEdico}
         </Link>
       </div>
     );
@@ -205,9 +213,9 @@ function ShareViewerPage() {
             Edico
           </Link>
           <span className="opacity-40">·</span>
-          <span>Shared view</span>
+          <span>{t.sharedView}</span>
         </div>
-        <span className="text-[color:var(--editorial-accent)]">Read only</span>
+        <span className="text-[color:var(--editorial-accent)]">{t.readOnly}</span>
       </div>
 
       <div className="hidden md:flex flex-1 min-h-0 overflow-hidden">
@@ -215,7 +223,7 @@ function ShareViewerPage() {
           <div className="shrink-0 border-b border-border p-3">
             <p className="truncate font-serif-display text-base font-semibold">{projectName}</p>
             <p className="mt-1 text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
-              View only
+              {t.readOnly}
             </p>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
@@ -237,7 +245,7 @@ function ShareViewerPage() {
                 <span className="truncate">{file.path}</span>
                 {file.path === mainFile ? (
                   <span className="ml-auto rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-mono uppercase text-primary">
-                    main
+                    {editorCopy(locale).sidebar.mainBadge}
                   </span>
                 ) : null}
               </button>
