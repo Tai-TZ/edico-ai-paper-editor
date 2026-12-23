@@ -45,6 +45,18 @@ def share_db(monkeypatch):
             pass
 
 
+@pytest.fixture
+def ws_client(share_db):
+    """One event loop for every socket of a test, as on the server.
+
+    A ``TestClient`` that is not entered runs each ``websocket_connect`` on a loop and thread of its
+    own. The relay then sends from one loop to a socket waiting on another without waking it, and a
+    test that is already waiting for the message hangs forever.
+    """
+    with TestClient(app) as client:
+        yield client
+
+
 def _user(email: str) -> uuid.UUID:
     with get_db() as db:
         user = User(
@@ -94,63 +106,59 @@ def owner_share(share_db):
 # ─── auth ────────────────────────────────────────────────────────────────────
 
 
-def test_ws_rejects_missing_token(owner_share):
+def test_ws_rejects_missing_token(ws_client, owner_share):
     _, token = owner_share
-    client = TestClient(app)
-    assert _reject_code(client, f"/api/v1/ws/share/{token}", None) == share_room.CLOSE_UNAUTHENTICATED
-    assert _reject_code(client, f"/api/v1/ws/share/{token}", [share_room.SHARE_SUBPROTOCOL]) == 4401
+    assert _reject_code(ws_client, f"/api/v1/ws/share/{token}", None) == share_room.CLOSE_UNAUTHENTICATED
+    assert _reject_code(ws_client, f"/api/v1/ws/share/{token}", [share_room.SHARE_SUBPROTOCOL]) == 4401
 
 
-def test_ws_rejects_invalid_token(owner_share):
+def test_ws_rejects_invalid_token(ws_client, owner_share):
     _, token = owner_share
-    client = TestClient(app)
     bad = [share_room.SHARE_SUBPROTOCOL, "bearer.not-a-jwt"]
-    assert _reject_code(client, f"/api/v1/ws/share/{token}", bad) == share_room.CLOSE_UNAUTHENTICATED
+    assert _reject_code(ws_client, f"/api/v1/ws/share/{token}", bad) == share_room.CLOSE_UNAUTHENTICATED
 
 
-def test_ws_requires_share_subprotocol_alongside_bearer(owner_share):
+def test_ws_requires_share_subprotocol_alongside_bearer(ws_client, owner_share):
     owner_id, token = owner_share
     bearer_only = [p for p in _protocols(owner_id) if p.startswith("bearer.")]
-    assert _reject_code(TestClient(app), f"/api/v1/ws/share/{token}", bearer_only) == 4401
+    assert _reject_code(ws_client, f"/api/v1/ws/share/{token}", bearer_only) == 4401
 
 
-def test_ws_rejects_non_owner(owner_share):
+def test_ws_rejects_non_owner(ws_client, owner_share):
     _, token = owner_share
     stranger = _user("stranger@share.test")
-    code = _reject_code(TestClient(app), f"/api/v1/ws/share/{token}", _protocols(stranger))
+    code = _reject_code(ws_client, f"/api/v1/ws/share/{token}", _protocols(stranger))
     assert code == share_room.CLOSE_FORBIDDEN
 
 
-def test_ws_rejects_unknown_or_disabled_share(share_db):
+def test_ws_rejects_unknown_or_disabled_share(ws_client, share_db):
     owner_id = _user("owner2@share.test")
     paper_id, token = _shared_paper(owner_id)
-    client = TestClient(app)
-    assert _reject_code(client, "/api/v1/ws/share/unknown-token", _protocols(owner_id)) == 4403
+    assert _reject_code(ws_client, "/api/v1/ws/share/unknown-token", _protocols(owner_id)) == 4403
     with get_db() as db:
         disable_paper_share(db, owner_id, paper_id)
-    assert _reject_code(client, f"/api/v1/ws/share/{token}", _protocols(owner_id)) == 4403
+    assert _reject_code(ws_client, f"/api/v1/ws/share/{token}", _protocols(owner_id)) == 4403
 
 
-def test_ws_accepts_owner_and_relays_between_owner_tabs(owner_share):
+def test_ws_accepts_owner_and_relays_between_owner_tabs(ws_client, owner_share):
     owner_id, token = owner_share
-    client = TestClient(app)
     path = f"/api/v1/ws/share/{token}"
-    with client.websocket_connect(path, subprotocols=_protocols(owner_id)) as tab_a:
+    with ws_client.websocket_connect(path, subprotocols=_protocols(owner_id)) as tab_a:
         assert tab_a.accepted_subprotocol == share_room.SHARE_SUBPROTOCOL
-        with client.websocket_connect(path, subprotocols=_protocols(owner_id)) as tab_b:
+        with ws_client.websocket_connect(path, subprotocols=_protocols(owner_id)) as tab_b:
             tab_a.send_bytes(b"yjs-update-1")
             assert tab_b.receive_bytes() == b"yjs-update-1"
         # A late joiner is seeded from the room history.
-        with client.websocket_connect(path, subprotocols=_protocols(owner_id)) as tab_c:
+        with ws_client.websocket_connect(path, subprotocols=_protocols(owner_id)) as tab_c:
             assert tab_c.receive_bytes() == b"yjs-update-1"
 
 
 # ─── caps & cleanup ──────────────────────────────────────────────────────────
 
 
-def test_ws_oversized_message_closes_with_1009(owner_share):
+def test_ws_oversized_message_closes_with_1009(ws_client, owner_share):
     owner_id, token = owner_share
-    with TestClient(app).websocket_connect(f"/api/v1/ws/share/{token}", subprotocols=_protocols(owner_id)) as ws:
+    with ws_client.websocket_connect(f"/api/v1/ws/share/{token}", subprotocols=_protocols(owner_id)) as ws:
         ws.send_bytes(b"x" * (share_room.MAX_MESSAGE_BYTES + 1))
         message = ws.receive()
     assert message["type"] == "websocket.close"
@@ -158,12 +166,11 @@ def test_ws_oversized_message_closes_with_1009(owner_share):
     assert token not in share_room._rooms
 
 
-def test_ws_room_is_removed_when_last_client_leaves(owner_share):
+def test_ws_room_is_removed_when_last_client_leaves(ws_client, owner_share):
     owner_id, token = owner_share
-    client = TestClient(app)
     path = f"/api/v1/ws/share/{token}"
-    with client.websocket_connect(path, subprotocols=_protocols(owner_id)) as tab_a:
-        with client.websocket_connect(path, subprotocols=_protocols(owner_id)) as tab_b:
+    with ws_client.websocket_connect(path, subprotocols=_protocols(owner_id)) as tab_a:
+        with ws_client.websocket_connect(path, subprotocols=_protocols(owner_id)) as tab_b:
             tab_a.send_bytes(b"update")
             assert tab_b.receive_bytes() == b"update"
         assert token in share_room._rooms  # one tab still connected
@@ -171,13 +178,12 @@ def test_ws_room_is_removed_when_last_client_leaves(owner_share):
     assert token not in share_room._rooms
 
 
-def test_ws_room_full_rejects_extra_clients(owner_share, monkeypatch):
+def test_ws_room_full_rejects_extra_clients(ws_client, owner_share, monkeypatch):
     owner_id, token = owner_share
     monkeypatch.setattr(share_room, "MAX_CLIENTS_PER_ROOM", 1)
-    client = TestClient(app)
     path = f"/api/v1/ws/share/{token}"
-    with client.websocket_connect(path, subprotocols=_protocols(owner_id)):
-        assert _reject_code(client, path, _protocols(owner_id)) == share_room.CLOSE_ROOM_FULL
+    with ws_client.websocket_connect(path, subprotocols=_protocols(owner_id)):
+        assert _reject_code(ws_client, path, _protocols(owner_id)) == share_room.CLOSE_ROOM_FULL
 
 
 def test_room_history_is_dropped_above_cap(monkeypatch):
