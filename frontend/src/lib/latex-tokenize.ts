@@ -65,7 +65,7 @@ function pushTextTokens(tokens: LatexToken[], text: string, from: number, to: nu
   }
 }
 
-/** Index just past the bracket matching the opener at `start` (or `to` when it never closes). */
+/** Index just past the bracket matching the opener at `start`, or -1 when it never closes. */
 function matchingCloseEnd(
   text: string,
   start: number,
@@ -81,7 +81,7 @@ function matchingCloseEnd(
     if (code === close) depth -= 1;
     j += 1;
   }
-  return j;
+  return depth === 0 ? j : -1;
 }
 
 function tokenizeRange(tokens: LatexToken[], text: string, from: number, to: number): void {
@@ -109,7 +109,8 @@ function tokenizeRange(tokens: LatexToken[], text: string, from: number, to: num
     }
 
     if (code === LBRACKET) {
-      const j = matchingCloseEnd(text, i, to, LBRACKET, RBRACKET);
+      const close = matchingCloseEnd(text, i, to, LBRACKET, RBRACKET);
+      const j = close === -1 ? to : close;
       tokens.push({ type: "opt", text: text.slice(i, j) });
       i = j;
       continue;
@@ -118,8 +119,11 @@ function tokenizeRange(tokens: LatexToken[], text: string, from: number, to: num
     if (code === LBRACE) {
       const j = matchingCloseEnd(text, i, to, LBRACE, RBRACE);
       tokens.push({ type: "brace", text: "{" });
-      // The inner range always drops the character before `j`, even when the brace never closes
-      // on this line; kept as-is so the rendered highlight matches the previous tokenizer exactly.
+      if (j === -1) {
+        // Still being typed, or closed on a later line: there is no closing brace to draw.
+        i += 1;
+        continue;
+      }
       tokenizeRange(tokens, text, i + 1, j - 1);
       tokens.push({ type: "brace", text: "}" });
       i = j;
