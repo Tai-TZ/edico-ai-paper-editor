@@ -8,6 +8,7 @@ import type {
   VenueKind,
 } from "@/lib/first-paper";
 import type { UiLanguage } from "@/lib/locale-store";
+import type { PlanVenue } from "@/lib/submission-plan";
 
 type StepCopy = {
   title: string;
@@ -38,6 +39,7 @@ export type FirstPaperCopy = {
   jump: {
     label: string;
     steps: string;
+    plan: string;
     paper: string;
     venues: string;
     review: string;
@@ -59,6 +61,37 @@ export type FirstPaperCopy = {
   next: string;
   stepDone: string;
   steps: Record<StepId, StepCopy>;
+
+  plan: {
+    title: string;
+    lede: string;
+    deadline: string;
+    quick: string;
+    months: (n: number) => string;
+    venue: string;
+    venues: Record<PlanVenue, string>;
+    example: string;
+    summary: (days: number, spare: number) => string;
+    tight: (needed: number, days: number) => string;
+    passed: string;
+    ready: (days: number) => string;
+    tick: string;
+    done: string;
+    until: (days: number, date: string) => string;
+    today: string;
+    submit: string;
+    afterwards: string;
+    legend: (daily: boolean, spare: boolean) => string;
+    after: Record<
+      PlanVenue,
+      { review: (date: string) => string; publish: (date: string) => string }
+    >;
+    aoe: (time: string) => string;
+    method: string;
+    calendar: string;
+    calendarFinish: (step: string) => string;
+    calendarDeadline: string;
+  };
 
   reading: {
     title: string;
@@ -163,6 +196,7 @@ const EN: FirstPaperCopy = {
   jump: {
     label: "On this page",
     steps: "The eight steps",
+    plan: "Plan from a deadline",
     paper: "Inside a paper",
     venues: "Conference or journal",
     review: "Peer review",
@@ -345,6 +379,50 @@ const EN: FirstPaperCopy = {
       edico:
         "Export the source as a zip ready for arXiv, or rehearse your talk with Defense Rehearsal.",
     },
+  },
+
+  plan: {
+    title: "Plan back from the deadline",
+    lede: "Pick the date you must submit. The days until then are shared out over the steps you have left, and a few are kept free at the end.",
+    deadline: "Submit by",
+    quick: "Or try",
+    months: (n) => (n === 1 ? "1 month from now" : `${n} months from now`),
+    venue: "Submitting to a",
+    venues: { conference: "Conference", journal: "Journal" },
+    example: "This is an example, three months from today. Set your own date to change it.",
+    summary: (days, spare) =>
+      `${days} ${days === 1 ? "day" : "days"} to go${spare > 0 ? `, ${spare} of them kept free` : ""}`,
+    tight: (needed, days) =>
+      `This is tight: Edico plans at least ${needed} days for the steps left, and there are ${days}. Tick what you already have, pick a later date, or send a smaller piece to a workshop first.`,
+    passed: "This date has passed. Pick a new one to see a plan.",
+    ready: (days) =>
+      `Everything before submitting is done${days > 0 ? `, with ${days} ${days === 1 ? "day" : "days"} left` : ""}. You can submit now.`,
+    tick: "Tick the steps you have finished. Their days go to the others.",
+    done: "Done",
+    until: (days, date) =>
+      days === 0 ? `by ${date}` : `${days} ${days === 1 ? "day" : "days"}, until ${date}`,
+    today: "Today",
+    submit: "Submit",
+    afterwards: "After",
+    legend: (daily, spare) =>
+      `Each box is one ${daily ? "day" : "week"}.${spare ? " The striped days are kept free." : ""}`,
+    after: {
+      conference: {
+        review: (date) => `Decision around ${date}, if it takes as long as NeurIPS 2026`,
+        publish: () => "At the conference; the date is in the call for papers",
+      },
+      journal: {
+        review: (date) => `First reply around ${date}, at the PLOS ONE median`,
+        publish: (date) => `If accepted, around ${date}, at the PLOS ONE median`,
+      },
+    },
+    aoe: (time) =>
+      `Many conferences write “AoE”, anywhere on Earth: the date counts until it is over in every time zone. For this deadline that is ${time} where you are. Check the call for the exact time.`,
+    method:
+      "The split is Edico's own starting point, not a rule: the work gets the most days, then writing. It starts again from today each time you open this page.",
+    calendar: "Add to my calendar",
+    calendarFinish: (step) => `Paper: finish “${step}”`,
+    calendarDeadline: "Paper: submission deadline",
   },
 
   reading: {
@@ -681,6 +759,7 @@ const VI: FirstPaperCopy = {
   jump: {
     label: "Trong trang này",
     steps: "Tám bước",
+    plan: "Lịch từ hạn nộp",
     paper: "Bên trong một bài báo",
     venues: "Hội nghị hay tạp chí",
     review: "Bình duyệt",
@@ -863,6 +942,49 @@ const VI: FirstPaperCopy = {
       edico:
         "Xuất mã nguồn thành tệp zip sẵn sàng cho arXiv, hoặc tập trả lời câu hỏi với chế độ Chuẩn bị bảo vệ.",
     },
+  },
+
+  plan: {
+    title: "Tính ngược từ hạn nộp",
+    lede: "Chọn ngày bạn phải nộp bài. Số ngày từ nay đến đó được chia cho các bước còn lại, và chừa vài ngày trống ở cuối.",
+    deadline: "Hạn nộp",
+    quick: "Hoặc thử",
+    months: (n) => `${n} tháng nữa`,
+    venue: "Nơi nộp",
+    venues: { conference: "Hội nghị", journal: "Tạp chí" },
+    example: "Đây là ví dụ với hạn nộp ba tháng nữa. Chọn ngày của bạn để thay đổi.",
+    summary: (days, spare) =>
+      `Còn ${days} ngày${spare > 0 ? `, trong đó chừa trống ${spare} ngày` : ""}`,
+    tight: (needed, days) =>
+      `Lịch này rất gấp: Edico tính ít nhất ${needed} ngày cho các bước còn lại, mà chỉ còn ${days} ngày. Hãy tick những gì bạn đã có, chọn hạn muộn hơn, hoặc gửi trước một phần nhỏ đến workshop.`,
+    passed: "Ngày này đã qua. Chọn ngày mới để xem lịch.",
+    ready: (days) =>
+      `Mọi việc trước khi nộp đã xong${days > 0 ? `, còn dư ${days} ngày` : ""}. Bạn có thể nộp bài ngay.`,
+    tick: "Tick những bước bạn đã xong. Số ngày đó sẽ dồn cho các bước còn lại.",
+    done: "Đã xong",
+    until: (days, date) => (days === 0 ? `trong ngày ${date}` : `${days} ngày, đến ${date}`),
+    today: "Hôm nay",
+    submit: "Nộp bài",
+    afterwards: "Sau đó",
+    legend: (daily, spare) =>
+      `Mỗi ô là một ${daily ? "ngày" : "tuần"}.${spare ? " Phần gạch chéo là những ngày chừa trống." : ""}`,
+    after: {
+      conference: {
+        review: (date) => `Có kết quả khoảng ${date}, nếu lâu như NeurIPS 2026`,
+        publish: () => "Tại hội nghị; ngày cụ thể có trong thư mời nộp bài",
+      },
+      journal: {
+        review: (date) => `Phản hồi đầu tiên khoảng ${date}, theo trung vị của PLOS ONE`,
+        publish: (date) => `Nếu được nhận, khoảng ${date}, theo trung vị của PLOS ONE`,
+      },
+    },
+    aoe: (time) =>
+      `Nhiều hội nghị ghi “AoE” (anywhere on Earth): hạn chỉ hết khi ngày đó đã qua ở mọi múi giờ. Với hạn này, đó là ${time} ở chỗ bạn. Hãy xem giờ chính xác trong thư mời nộp bài.`,
+    method:
+      "Cách chia này là gợi ý ban đầu của Edico, không phải quy định: phần nghiên cứu được nhiều ngày nhất, rồi đến phần viết. Lịch được tính lại từ hôm nay mỗi lần bạn mở trang.",
+    calendar: "Thêm vào lịch của tôi",
+    calendarFinish: (step) => `Bài báo: xong “${step}”`,
+    calendarDeadline: "Bài báo: hạn nộp",
   },
 
   reading: {

@@ -23,6 +23,7 @@ type ProfileCopy = {
   };
   fields: Record<string, string>;
   hints: Record<string, string>;
+  planFromDeadline: string;
   placeholders: Record<
     "position" | "research_field" | "native_language" | "target_venue" | "default_llm_model",
     string
@@ -99,6 +100,7 @@ const EN: ProfileCopy = {
     telemetry: "Helps improve Edico — no manuscript content is sent.",
     mentionEmails: "When a collaborator writes @your name in a comment on a shared paper.",
   },
+  planFromDeadline: "Plan back from this date",
   placeholders: {
     position: "PhD candidate, Assistant Professor…",
     research_field: "Machine learning, Public health…",
@@ -193,6 +195,7 @@ const VI: ProfileCopy = {
     telemetry: "Giúp cải thiện Edico — không gửi nội dung bản thảo.",
     mentionEmails: "Khi người cùng viết gõ @tên bạn trong bình luận của một bài được chia sẻ.",
   },
+  planFromDeadline: "Tính lịch ngược từ ngày này",
   placeholders: {
     position: "Nghiên cứu sinh, Giảng viên…",
     research_field: "Học máy, Y tế công cộng…",
