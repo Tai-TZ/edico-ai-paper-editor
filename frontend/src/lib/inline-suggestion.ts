@@ -144,6 +144,12 @@ export function buildInlineSuggestionView(
   const suggestion = input.suggestion ?? "";
   if (!suggestion.trim()) return null;
 
+  // Nothing replaced, only text put in at the caret position: show the lines it adds or changes.
+  const at = input.selectionStart;
+  if (!originalText && at != null && at === input.selectionEnd && at >= 0 && at <= latex.length) {
+    return documentView(latex, latex.slice(0, at) + suggestion + latex.slice(at));
+  }
+
   const selectionRange =
     input.selectionStart != null &&
     input.selectionEnd != null &&

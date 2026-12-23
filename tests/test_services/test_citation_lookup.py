@@ -150,6 +150,9 @@ async def test_not_found_vs_unavailable(monkeypatch):
     assert (await lookup_reference("10.1000/missing")).reason == "not_found"
     _install(monkeypatch, lambda r: httpx.Response(503))
     assert (await lookup_reference("10.1000/missing")).reason == "unavailable"
+    # DataCite knows nothing of a Crossref DOI, so its 404 does not settle what Crossref refused to say.
+    _install(monkeypatch, lambda r: httpx.Response(429 if r.url.host == "api.crossref.org" else 404))
+    assert (await lookup_reference("10.1000/missing")).reason == "unavailable"
 
 
 @pytest.mark.asyncio

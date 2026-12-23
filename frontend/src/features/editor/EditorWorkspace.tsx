@@ -521,6 +521,12 @@ export function EditorWorkspace() {
   }, [selectionPick, project.latex, project.activeFile, openCite]);
 
   const ask = useAskActions({
+    projectId,
+    llm: {
+      llmProvider: providersState.llmProvider,
+      llmModel: providersState.llmModel,
+      integrityStrictness: project.integrityStrictness,
+    },
     locale,
     canEdit: project.canEdit,
     chatLoading: chat.chatLoading,
@@ -541,6 +547,7 @@ export function EditorWorkspace() {
     },
     citeWork: tools.citeWork,
     addBibEntry: tools.addBibEntry,
+    proposeRelatedWork: tools.proposeRelatedWork,
     onProposed: () => setMobileChatOpen(false),
   });
 

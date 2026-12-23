@@ -23,6 +23,7 @@ _TASK_LABELS: dict[UiLocale, dict[str, str]] = {
         "template": "Dựng khung IMRAD",
         "chat": "Trả lời câu hỏi",
         "ask": "Hỏi tài liệu",
+        "research": "Nghiên cứu sâu",
     },
     "en": {
         "style": "Style edit",
@@ -33,6 +34,7 @@ _TASK_LABELS: dict[UiLocale, dict[str, str]] = {
         "template": "IMRAD template",
         "chat": "Chat reply",
         "ask": "Literature question",
+        "research": "Deep research",
     },
 }
 
@@ -109,6 +111,13 @@ _STATE: dict[UiLocale, dict[str, str]] = {
         "ask_too_many": "Bạn đã hỏi tài liệu 20 lần trong 10 phút. Hãy đợi vài phút rồi hỏi tiếp.",
         "ask_search_busy": "OpenAlex đã hết lượt tìm miễn phí hôm nay. Hãy thử lại sau.",
         "ask_search_down": "Chưa kết nối được OpenAlex để tìm bài báo. Hãy thử lại sau ít phút.",
+        "research_plan": "Chia chủ đề thành câu hỏi con",
+        "research_write": "Đọc tóm tắt và viết báo cáo",
+        "research_too_many": "Bạn đã chạy Nghiên cứu sâu 5 lần trong một giờ. Hãy đợi rồi chạy tiếp, hoặc dùng /ask.",
+        "research_out_of_time": (
+            "Nghiên cứu sâu đã dừng ở giới hạn 3 phút trước khi viết được gì. Hãy thử chủ đề hẹp hơn, hoặc đổi model."
+        ),
+        "research_cut_short": "Báo cáo dừng ở đây vì đã hết giới hạn 3 phút.",
     },
     "en": {
         "intent_analyze": "Analyzing request",
@@ -181,6 +190,14 @@ _STATE: dict[UiLocale, dict[str, str]] = {
         "ask_too_many": "You have asked 20 literature questions in 10 minutes. Wait a few minutes, then ask again.",
         "ask_search_busy": "The free OpenAlex search limit for today is used up. Try again later.",
         "ask_search_down": "OpenAlex could not be reached to find papers. Try again in a few minutes.",
+        "research_plan": "Splitting the topic into questions",
+        "research_write": "Reading abstracts and writing the report",
+        "research_too_many": "You have run deep research 5 times in an hour. Wait before the next run, or use /ask.",
+        "research_out_of_time": (
+            "Deep research stopped at its 3 minute limit before anything was written. "
+            "Try a narrower topic, or another model."
+        ),
+        "research_cut_short": "The report ends here because it reached the 3 minute limit.",
     },
 }
 

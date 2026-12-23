@@ -56,11 +56,11 @@ async def _crossref(http: httpx.AsyncClient, query: str, from_year: int | None, 
 
 
 async def _crossref_in_turn(
-    http: httpx.AsyncClient, queries: list[str], from_year: int | None, mailto: str
+    http: httpx.AsyncClient, queries: list[str], from_year: int | None, mailto: str, budget_sec: float
 ) -> list[list[str]]:
     """One ranking per answered query. Crossref refuses parallel searches from callers without a contact."""
     rankings: list[list[str]] = []
-    deadline = time.monotonic() + CROSSREF_BUDGET_SEC
+    deadline = time.monotonic() + budget_sec
     for query in queries:
         left = deadline - time.monotonic()
         if left <= 0:
@@ -98,6 +98,7 @@ async def search_dois(
     *,
     from_year: int | None = None,
     mailto: str = "",
+    budget_sec: float = CROSSREF_BUDGET_SEC,
     client: httpx.AsyncClient | None = None,
 ) -> list[list[str]] | None:
     """One ranked DOI list per search that answered, or ``None`` when no registry could be reached.
@@ -108,7 +109,7 @@ async def search_dois(
         return []
     async with http_client(client, TIMEOUT_SEC) as http:
         rankings, preprints = await asyncio.gather(
-            _crossref_in_turn(http, queries, from_year, mailto),
+            _crossref_in_turn(http, queries, from_year, mailto, budget_sec),
             _arxiv_or_none(http, queries[0], from_year),
         )
     if preprints is not None:

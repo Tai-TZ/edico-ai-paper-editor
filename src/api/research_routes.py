@@ -1,17 +1,23 @@
 """Tools → Research: related work and overlap, topic landscape, reference health.
 
-Read-only and LLM-free. Every endpoint contacts only ``api.openalex.org``; each run makes a small,
+Read-only and LLM-free, except ``/draft`` (the Related Work draft of a ``/research`` report, metered like
+any other model call). Every other endpoint contacts only ``api.openalex.org``; each run makes a small,
 fixed number of requests, and a per-user sliding window keeps one account from spending the
 server's shared OpenAlex budget (see ``src/services/research/openalex_api.py``).
 """
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
+import logging
 import threading
 import time
+import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
+from src.api.agent_deps import assert_paper_session_access, get_agent_user_id
 from src.api.deps import get_current_user
 from src.db.models import User
 from src.models.research_schemas import (
@@ -21,6 +27,8 @@ from src.models.research_schemas import (
     JournalFinderResponse,
     ReferenceGateRequest,
     ReferenceGateResponse,
+    ResearchDraftRequest,
+    ResearchDraftResponse,
     ResearchLandscapeRequest,
     ResearchLandscapeResponse,
     ResearchManuscript,
@@ -31,7 +39,11 @@ from src.models.research_schemas import (
     ResearchWatchRequest,
     ResearchWatchResponse,
 )
+from src.services.llm_errors import friendly_llm_error
 from src.services.parser.latex import parse_bib_records
+from src.services.quota_policy import QuotaExceededError
+from src.services.research.ask import StoppedError
+from src.services.research.draft import DraftError, write_draft
 from src.services.research.manuscript import extract_manuscript, plain_text
 from src.services.research.openalex_api import ResearchUnavailableError
 from src.services.research.reference_gate import reference_gate
@@ -44,6 +56,8 @@ from src.services.research.service import (
     topic_landscape,
     watch_related,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/research", tags=["research"])
 
@@ -189,3 +203,41 @@ async def research_watch(request: ResearchWatchRequest, user: User = Depends(get
         )
     except ResearchUnavailableError as exc:
         raise _unavailable(exc) from exc
+
+
+_DRAFT_STATUS = {"draft_rate_limited": 429, "draft_timeout": 504}
+
+
+@router.post("/draft", response_model=ResearchDraftResponse)
+async def research_draft(
+    request: ResearchDraftRequest,
+    http_request: Request,
+    user_id: uuid.UUID | None = Depends(get_agent_user_id),
+):
+    """Related Work text and .bib entries for the client to propose as edits; nothing is saved to the paper."""
+    assert_paper_session_access(request.session_id, user_id, minimum="editor")
+    gone = asyncio.Event()
+
+    async def watch_disconnect() -> None:
+        while not await http_request.is_disconnected():
+            await asyncio.sleep(0.5)
+        gone.set()
+
+    watcher = asyncio.create_task(watch_disconnect())
+    try:
+        return await write_draft(request, user_id=user_id, cancelled=gone.is_set)
+    except ResearchUnavailableError as exc:
+        raise _unavailable(exc) from exc
+    except QuotaExceededError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
+    except DraftError as exc:
+        raise HTTPException(status_code=_DRAFT_STATUS.get(exc.code, 422), detail=exc.code) from exc
+    except StoppedError as exc:
+        raise HTTPException(status_code=499, detail="client_closed_request") from exc
+    except Exception as exc:
+        logger.exception("research draft failed")
+        raise HTTPException(status_code=502, detail=friendly_llm_error(exc)) from exc
+    finally:
+        watcher.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await watcher

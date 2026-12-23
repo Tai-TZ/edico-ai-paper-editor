@@ -151,9 +151,11 @@ export type ChatResult = {
   citation_results?: Record<string, unknown>[];
   structure_suggestions?: Record<string, unknown>[];
   logic_audit_report?: LogicAuditReport;
-  /** `/ask` only. */
+  /** `/ask` and `/research`. */
   sources?: AskSource[];
   follow_ups?: string[];
+  /** `/research` only: set when the report is complete enough to draft Related Work from. */
+  research_topic?: string;
 };
 
 export type LogicAuditReport = {
@@ -213,7 +215,16 @@ function buildChatRequestBody(
     selectionStart?: number;
     selectionEnd?: number;
     locale?: "vi" | "en";
-    task?: "style" | "structure" | "logic" | "citation" | "chat" | "edit" | "template" | "ask";
+    task?:
+      | "style"
+      | "structure"
+      | "logic"
+      | "citation"
+      | "chat"
+      | "edit"
+      | "template"
+      | "ask"
+      | "research";
     integrity_strictness?: "relaxed" | "standard" | "strict";
     logic_audit_mode?: "quick" | "deep" | "gate";
     logic_audit_scope?: "selected" | "full";
@@ -740,7 +751,16 @@ export async function streamChat(
     selectionStart?: number;
     selectionEnd?: number;
     locale?: "vi" | "en";
-    task?: "style" | "structure" | "logic" | "citation" | "chat" | "edit" | "template" | "ask";
+    task?:
+      | "style"
+      | "structure"
+      | "logic"
+      | "citation"
+      | "chat"
+      | "edit"
+      | "template"
+      | "ask"
+      | "research";
     integrity_strictness?: "relaxed" | "standard" | "strict";
     logic_audit_mode?: "quick" | "deep" | "gate";
     logic_audit_scope?: "selected" | "full";

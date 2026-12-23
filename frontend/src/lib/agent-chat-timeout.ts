@@ -8,6 +8,7 @@ const TASK_BASE_MS: Record<string, number> = {
   template: 60_000,
   chat: 90_000,
   ask: 150_000,
+  research: 180_000,
 };
 
 const CLIENT_BUFFER_MS = 15_000;

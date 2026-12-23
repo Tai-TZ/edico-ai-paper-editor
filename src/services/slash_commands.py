@@ -16,6 +16,7 @@ _COMMAND_TO_TASK: dict[str, ChatTask] = {
     "edit": "edit",
     "chat": "chat",
     "ask": "ask",
+    "research": "research",
 }
 
 _DEFAULT_MESSAGES: dict[ChatTask, str] = {
@@ -27,6 +28,7 @@ _DEFAULT_MESSAGES: dict[ChatTask, str] = {
     "edit": "Chỉnh sửa bản thảo",
     "chat": "",
     "ask": "Các nghiên cứu gần đây nhất về chủ đề của bài này là gì?",
+    "research": "Tổng quan các nghiên cứu về chủ đề của bài này",
 }
 
 

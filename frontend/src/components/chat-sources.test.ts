@@ -36,4 +36,12 @@ describe("a reply written from papers", () => {
     ]);
     expect(saved[1]?.sources).toEqual([]);
   });
+
+  it("keeps a finished report ready for a draft after a reload", () => {
+    const report: ChatMessage = { role: "assistant", content: "R [1]", researchTopic: "RAG" };
+    expect(
+      stripMessagesForStorage([{ role: "user", content: "/research · RAG" }, report])[1]
+        ?.researchTopic,
+    ).toBe("RAG");
+  });
 });

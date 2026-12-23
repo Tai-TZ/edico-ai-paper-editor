@@ -80,6 +80,11 @@ class LookupResult:
     reason: str = ""  # "invalid_identifier" | "not_found" | "unavailable" when not found
 
 
+def _no_answer(resp: httpx.Response | None) -> bool:
+    """The registry did not say whether it has the record: unreachable, failing or refusing for now."""
+    return resp is None or resp.status_code == 429 or resp.status_code >= 500
+
+
 def parse_identifier(text: str) -> tuple[str, str] | None:
     """``("doi", "10.…")`` or ``("arxiv", "2101.00001")`` from a DOI, arXiv ID or their URLs."""
     value = (text or "").strip().strip("{}<>").strip()
@@ -222,13 +227,14 @@ async def lookup_reference(text: str, *, mailto: str = "", client: httpx.AsyncCl
                 message = (resp.json() or {}).get("message") or {}
                 entry_type, fields, authors = _crossref_fields(message, ident)
                 return LookupResult(True, kind, ident, "crossref", entry_type, fields, authors)
-            unavailable = resp is None or resp.status_code >= 500
+            unavailable = _no_answer(resp)
             resp = await _get(http, f"https://api.datacite.org/dois/{encoded}")
             if resp is not None and resp.status_code == 200:
                 attributes = ((resp.json() or {}).get("data") or {}).get("attributes") or {}
                 entry_type, fields, authors = _datacite_fields(attributes, ident)
                 return LookupResult(True, kind, ident, "datacite", entry_type, fields, authors)
-            unavailable = unavailable and (resp is None or resp.status_code >= 500)
+            # A DOI is in one of the two, so a missing answer from either leaves it open.
+            unavailable = unavailable or _no_answer(resp)
         else:
             resp = await _get(http, "https://export.arxiv.org/api/query", id_list=ident)
             if resp is not None and resp.status_code == 200:
@@ -239,7 +245,7 @@ async def lookup_reference(text: str, *, mailto: str = "", client: httpx.AsyncCl
                 if parsed_entry:
                     entry_type, fields, authors = parsed_entry
                     return LookupResult(True, kind, ident, "arxiv", entry_type, fields, authors)
-            unavailable = resp is None or resp.status_code >= 500
+            unavailable = _no_answer(resp)
     return LookupResult(False, kind, ident, reason="unavailable" if unavailable else "not_found")
 
 
