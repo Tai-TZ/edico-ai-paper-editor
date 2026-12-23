@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { tokenizeLatex, tokenizeLatexLine, type LatexToken } from "./latex-tokenize";
 
-// ── Reference: the previous (quadratic) tokenizer from latex-syntax.tsx, copied verbatim ─────────
+// ── Reference: the previous (quadratic) tokenizer from latex-syntax.tsx. One change: it replaced the
+// last character of a line with "}" when a brace was still open. ─────────────────────────────────
 
 function referencePushTextTokens(tokens: LatexToken[], text: string) {
   let i = 0;
@@ -69,6 +70,10 @@ function referenceParseLatexTokens(text: string): LatexToken[] {
         j += 1;
       }
       tokens.push({ type: "brace", text: "{" });
+      if (depth > 0) {
+        i += 1;
+        continue;
+      }
       tokens.push(...referenceParseLatexTokens(text.slice(i + 1, j - 1)));
       tokens.push({ type: "brace", text: "}" });
       i = j;
@@ -224,19 +229,34 @@ describe("tokenizeLatex", () => {
     }
   });
 
-  it("concatenated token text reproduces balanced lines", () => {
-    const line = "\\usepackage[margin=1in]{geometry} % layout";
-    expect(
-      tokenizeLatex(line)
-        .map((token) => token.text)
-        .join(""),
-    ).toBe(line);
+  it("never changes the text it colours", () => {
+    for (const line of [
+      "\\ref{se",
+      "\\textbf{open until the next line",
+      ...CORPUS,
+      ...fuzzLines(5000, 7),
+    ]) {
+      const drawn = tokenizeLatex(line).map((token) => token.text);
+      expect(drawn.join("")).toBe(line);
+    }
+  });
+
+  it("colours a command inside a brace that is still open", () => {
+    expect(tokenizeLatex("\\title{A \\emph{b")).toEqual([
+      { type: "cmd", text: "\\title" },
+      { type: "brace", text: "{" },
+      { type: "text", text: "A " },
+      { type: "cmd", text: "\\emph" },
+      { type: "brace", text: "{" },
+      { type: "text", text: "b" },
+    ]);
   });
 
   it("stays fast on very long lines", () => {
     const line = `${"word key=value ".repeat(4000)}${"\\cmd{x}".repeat(4000)}`;
     const started = performance.now();
     const tokens = tokenizeLatex(line);
+    tokenizeLatex("{".repeat(5000));
     const elapsed = performance.now() - started;
     expect(tokens.length).toBeGreaterThan(0);
     // The previous implementation sliced the rest of the line per character (quadratic); a linear
