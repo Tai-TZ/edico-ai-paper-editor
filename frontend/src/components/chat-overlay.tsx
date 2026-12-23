@@ -49,7 +49,7 @@ export type ChatMessage = {
   streamElapsedSec?: number | null;
   isStreaming?: boolean;
   isError?: boolean;
-  /** `/ask` replies: the papers behind the numbers, and questions to ask next. */
+  /** `/ask` replies: the papers behind the numbers (empty until they are known), and what to ask next. */
   sources?: AskSource[];
   followUps?: string[];
 };
@@ -474,7 +474,7 @@ const ChatMarkdown = memo(function ChatMarkdown({
   const { locale } = useLocale();
   const math = useMarkdownMath(content, !isStreaming);
   const components = useMemo(
-    () => (sources?.length ? sourceComponents(sources, locale) : undefined),
+    () => (sources ? sourceComponents(sources, locale) : undefined),
     [sources, locale],
   );
   return (
@@ -483,7 +483,7 @@ const ChatMarkdown = memo(function ChatMarkdown({
       rehypePlugins={math?.rehypePlugins}
       components={components}
     >
-      {sources?.length ? linkSourceNumbers(content, sources) : content}
+      {sources ? linkSourceNumbers(content, sources) : content}
     </ReactMarkdown>
   );
 });

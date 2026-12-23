@@ -704,6 +704,8 @@ export function useEditorChat(options: UseEditorChatOptions) {
           streamLabel: t.chatStream.processing,
           streamElapsedSec: null,
           isStreaming: true,
+          // From the first word on, so no link or image from an abstract renders while it streams.
+          ...(task === "ask" ? { sources: [] } : {}),
         },
       ]);
     });

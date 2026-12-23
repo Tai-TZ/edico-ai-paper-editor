@@ -44,7 +44,7 @@ export function stripMessagesForStorage(msgs: ChatMessage[]): StoredChatMessage[
       role: m.role,
       content: m.content,
       ...(m.isError ? { isError: true } : {}),
-      ...(m.sources?.length ? { sources: m.sources } : {}),
+      ...(m.sources ? { sources: m.sources } : {}),
       ...(m.followUps?.length ? { followUps: m.followUps } : {}),
     }));
 }
