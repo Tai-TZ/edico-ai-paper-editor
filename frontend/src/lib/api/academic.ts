@@ -11,6 +11,7 @@ import {
 import { fetchDedupe, invalidateFetchKey } from "./fetch-dedupe";
 import { createSseStreamParser } from "./sse";
 import { contentFingerprint } from "@/lib/pending-edit-utils";
+import { getStoredLocale, type UiLanguage } from "@/lib/locale-store";
 
 const API_BASE = resolveApiBase();
 
@@ -76,7 +77,7 @@ export function filterDisplaySteps(steps: ChatAiStep[]): ChatAiStep[] {
 }
 
 export function isProgressNoiseActivity(text: string): boolean {
-  return text.startsWith("Đang chờ model LLM");
+  return text.startsWith("Đang chờ model LLM") || text.startsWith("Waiting for the LLM");
 }
 
 const FEED_SKIP_STEP_IDS = new Set(["parse", "intent", "llm", "scope"]);
@@ -257,18 +258,29 @@ function compileConnectionMessage(): string {
   );
 }
 
-const TRACE_STAGE_LABELS: Record<string, string> = {
-  request_received: "Nhận yêu cầu",
-  manuscript_parsed: "Đọc bản thảo",
-  intent_classified: "Phân loại ý định",
-  llm_stream_start: "Bắt đầu gọi LLM",
-  llm_first_token: "Token đầu tiên",
-  agent_start: "Chạy agent",
-  response_ready: "Hoàn tất",
+const TRACE_STAGE_LABELS: Record<UiLanguage, Record<string, string>> = {
+  en: {
+    request_received: "Request received",
+    manuscript_parsed: "Manuscript read",
+    intent_classified: "Request understood",
+    llm_stream_start: "Calling the LLM",
+    llm_first_token: "First token",
+    agent_start: "Agent started",
+    response_ready: "Done",
+  },
+  vi: {
+    request_received: "Nhận yêu cầu",
+    manuscript_parsed: "Đọc bản thảo",
+    intent_classified: "Phân loại ý định",
+    llm_stream_start: "Bắt đầu gọi LLM",
+    llm_first_token: "Token đầu tiên",
+    agent_start: "Chạy agent",
+    response_ready: "Hoàn tất",
+  },
 };
 
 function formatTraceActivity(stage: string, payload: Record<string, unknown>): string {
-  const label = TRACE_STAGE_LABELS[stage] ?? stage.replaceAll("_", " ");
+  const label = TRACE_STAGE_LABELS[getStoredLocale()][stage] ?? stage.replaceAll("_", " ");
   const totalMs = typeof payload.total_ms === "number" ? payload.total_ms : 0;
   const seconds = (totalMs / 1000).toFixed(1);
   const intent = typeof payload.intent === "string" ? payload.intent : "";

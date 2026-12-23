@@ -8,13 +8,17 @@ import {
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 import { useTheme } from "@/components/theme-context";
+import { useLocale } from "@/components/locale-context";
+import { controlsCopy } from "@/lib/controls-i18n";
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme } = useTheme();
+  const { locale } = useLocale();
 
   return (
     <Sonner
       theme={theme}
+      containerAriaLabel={controlsCopy(locale).notifications}
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,

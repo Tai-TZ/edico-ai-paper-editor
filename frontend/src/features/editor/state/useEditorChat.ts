@@ -1301,6 +1301,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
       buildEditRedoPrompt({
         section,
         scope: t.chatStream.rejectScopeStyle,
+        locale,
       }),
     );
     setMessages((prev) => [
@@ -1315,6 +1316,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
     pendingSuggestion,
     reportRevisionAction,
     queueChatFollowUp,
+    locale,
     t.chatStream.rejectScopeDocument,
     t.chatStream.rejectScopeStyle,
     t.chatStream.rejectSuggestionHint,
@@ -1372,11 +1374,12 @@ export function useEditorChat(options: UseEditorChatOptions) {
           buildEditRedoPrompt({
             section: edit.section,
             description: edit.description,
+            locale,
           }),
         );
       }
     },
-    [pendingEdits, reportRevisionAction, queueChatFollowUp],
+    [pendingEdits, reportRevisionAction, queueChatFollowUp, locale],
   );
 
   const handleAcceptAllEdits = useCallback(() => {
@@ -1449,9 +1452,16 @@ export function useEditorChat(options: UseEditorChatOptions) {
     queueChatFollowUp(
       buildEditRedoPrompt({
         scope: t.chatStream.rejectScopeAllEdits,
+        locale,
       }),
     );
-  }, [pendingEdits, queueChatFollowUp, reportRevisionAction, t.chatStream.rejectScopeAllEdits]);
+  }, [
+    locale,
+    pendingEdits,
+    queueChatFollowUp,
+    reportRevisionAction,
+    t.chatStream.rejectScopeAllEdits,
+  ]);
 
   const hydrateChatFromProject = useCallback(
     (rawThreads: ChatThread[] | undefined): ChatThread[] => {

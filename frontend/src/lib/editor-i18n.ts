@@ -19,6 +19,9 @@ export type EditorCopy = {
     outline: string;
     mainBadge: string;
     aiDisclaimer: string;
+    label: string;
+    outlineEmpty: string;
+    jumpToLine: (line: number) => string;
     uploadFiles: string;
     uploadFolder: string;
     importZip: string;
@@ -69,6 +72,18 @@ export type EditorCopy = {
     searchPrev: string;
     searchNext: string;
     engineUnavailable: string;
+    engineMissingDev: string;
+    engineChecking: string;
+    compilerTitle: string;
+    compileFailed: string;
+    loadFailed: string;
+    askDicoFix: string;
+    /** SyncTeX: double-clicking the PDF jumps to the source line. */
+    synctexIdle: string;
+    synctexBusy: string;
+    synctexJumped: (place: string) => string;
+    synctexNoLine: string;
+    synctexPageLoading: string;
   };
   tools: {
     projectInfo: string;
@@ -196,6 +211,10 @@ export type EditorCopy = {
     paidBadge: string;
     paidChatPlaceholder: string;
     paidChatHint: string;
+    provider: string;
+    model: string;
+    chooseProvider: string;
+    chooseModel: string;
   };
   scoreGate: {
     eyebrow: string;
@@ -279,6 +298,9 @@ export type EditorCopy = {
     stopProcessing: string;
     copyMessage: string;
     sendMessage: string;
+    slashCommands: string;
+    working: string;
+    progress: (percent: number) => string;
   };
   suggestion: {
     documentMode: string;
@@ -343,6 +365,9 @@ const EN: EditorCopy = {
     outline: "Outline",
     mainBadge: "Main",
     aiDisclaimer: "AI assists with expression — never invents data or results.",
+    label: "Editor sidebar",
+    outlineEmpty: "The main file has no sections yet.",
+    jumpToLine: (line) => `Go to line ${line}`,
     uploadFiles: "Upload files",
     uploadFolder: "Upload folder",
     importZip: "Import Overleaf ZIP",
@@ -394,6 +419,18 @@ const EN: EditorCopy = {
     searchNext: "Next match",
     engineUnavailable:
       "The LaTeX compiler is not available on the server right now. Please try again later.",
+    engineMissingDev:
+      "pdflatex was not found. Install a TeX distribution (TeX Live, MacTeX or MiKTeX), then restart the backend.",
+    engineChecking: "Checking the LaTeX compiler…",
+    compilerTitle: "LaTeX compiler",
+    compileFailed: "Compilation failed.",
+    loadFailed: "Could not open the PDF.",
+    askDicoFix: "Ask Dico to fix",
+    synctexIdle: "Double-click the PDF to jump to its source",
+    synctexBusy: "Finding the source line…",
+    synctexJumped: (place) => `Jumped to ${place}`,
+    synctexNoLine: "No source line here. Compile again, then double-click directly on the text.",
+    synctexPageLoading: "This page is still loading. Wait a moment and try again.",
   },
   tools: {
     projectInfo: "Project Info",
@@ -535,6 +572,10 @@ const EN: EditorCopy = {
     paidBadge: "Paid",
     paidChatPlaceholder: "Select a free model to chat…",
     paidChatHint: "Paid models are not available for chat yet.",
+    provider: "Provider",
+    model: "Model",
+    chooseProvider: "Choose the AI provider",
+    chooseModel: "Choose the AI model",
   },
   scoreGate: {
     eyebrow: "Pre-publication gate",
@@ -635,6 +676,9 @@ const EN: EditorCopy = {
     stopProcessing: "Stop processing",
     copyMessage: "Copy message",
     sendMessage: "Send message",
+    slashCommands: "Chat commands",
+    working: "Checking the paper",
+    progress: (percent) => `Progress: ${percent}%`,
   },
   suggestion: {
     documentMode: "Dico suggests a change — inline in the editor (red = remove, green = add)",
@@ -702,6 +746,9 @@ const VI: EditorCopy = {
     outline: "Dàn ý",
     mainBadge: "Chính",
     aiDisclaimer: "AI hỗ trợ diễn đạt — không bịa dữ liệu hay kết quả.",
+    label: "Thanh bên của trình biên tập",
+    outlineEmpty: "Chưa có phần nào trong file chính.",
+    jumpToLine: (line) => `Tới dòng ${line}`,
     uploadFiles: "Tải tệp lên",
     uploadFolder: "Tải thư mục lên",
     importZip: "Nhập ZIP Overleaf",
@@ -753,6 +800,18 @@ const VI: EditorCopy = {
     searchNext: "Kết quả sau",
     engineUnavailable:
       "Trình biên dịch LaTeX trên server hiện chưa sẵn sàng. Vui lòng thử lại sau.",
+    engineMissingDev:
+      "Chưa tìm thấy pdflatex. Cài một bản TeX (TeX Live, MacTeX hoặc MiKTeX) rồi khởi động lại backend.",
+    engineChecking: "Đang kiểm tra trình biên dịch LaTeX…",
+    compilerTitle: "Trình biên dịch LaTeX",
+    compileFailed: "Biên dịch thất bại.",
+    loadFailed: "Không mở được PDF.",
+    askDicoFix: "Nhờ Dico sửa",
+    synctexIdle: "Nhấp đúp vào PDF để tới dòng mã nguồn",
+    synctexBusy: "Đang tìm dòng mã nguồn…",
+    synctexJumped: (place) => `Đã tới ${place}`,
+    synctexNoLine: "Chỗ này không có dòng mã nguồn. Biên dịch lại rồi nhấp đúp ngay trên chữ.",
+    synctexPageLoading: "Trang này đang tải. Đợi một chút rồi thử lại.",
   },
   tools: {
     projectInfo: "Thông tin dự án",
@@ -893,6 +952,10 @@ const VI: EditorCopy = {
     paidBadge: "Trả phí",
     paidChatPlaceholder: "Chọn model miễn phí để chat…",
     paidChatHint: "Model trả phí chưa hỗ trợ chat.",
+    provider: "Nhà cung cấp",
+    model: "Model",
+    chooseProvider: "Chọn nhà cung cấp AI",
+    chooseModel: "Chọn model AI",
   },
   scoreGate: {
     eyebrow: "Pre-publication gate",
@@ -991,6 +1054,9 @@ const VI: EditorCopy = {
     stopProcessing: "Dừng xử lý",
     copyMessage: "Sao chép tin nhắn",
     sendMessage: "Gửi tin nhắn",
+    slashCommands: "Lệnh chat",
+    working: "Đang kiểm tra bài viết",
+    progress: (percent) => `Tiến trình: ${percent}%`,
   },
   suggestion: {
     documentMode: "Dico đề xuất thay đổi — inline trong editor (đỏ = xóa, xanh = thêm)",

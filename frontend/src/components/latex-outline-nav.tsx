@@ -1,6 +1,8 @@
 import { useDeferredValue, useMemo } from "react";
 
 import { parseLatexOutline } from "@/lib/latex-outline";
+import { editorCopy } from "@/lib/editor-i18n";
+import { useLocale } from "@/components/locale-context";
 
 type LatexOutlineNavProps = {
   latex: string;
@@ -15,6 +17,7 @@ export function LatexOutlineNav({
   onJumpToLine,
   compact = false,
 }: LatexOutlineNavProps) {
+  const t = editorCopy(useLocale().locale).sidebar;
   // Re-parse at background priority so typing in the editor is never blocked by the outline.
   const deferredLatex = useDeferredValue(latex);
   const items = useMemo(() => parseLatexOutline(deferredLatex), [deferredLatex]);
@@ -22,7 +25,7 @@ export function LatexOutlineNav({
   if (!items.length) {
     return (
       <p className={`text-muted-foreground ${compact ? "text-[10px]" : "text-xs"}`}>
-        Chưa có phần nào trong file chính.
+        {t.outlineEmpty}
       </p>
     );
   }
@@ -43,7 +46,7 @@ export function LatexOutlineNav({
                 ? "bg-sidebar-accent font-medium text-foreground"
                 : "text-foreground/80 hover:bg-sidebar-accent/50"
             }`}
-            title={`Jump to line ${item.line}`}
+            title={t.jumpToLine(item.line)}
           >
             <span
               className={`font-mono text-muted-foreground ${

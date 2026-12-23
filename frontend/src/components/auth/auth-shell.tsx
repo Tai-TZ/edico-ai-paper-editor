@@ -7,6 +7,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { authPagesCopy } from "@/lib/auth-pages-i18n";
 import { EdicoWordmark } from "@/components/edico-wordmark";
 import { commonCopy } from "@/lib/common-i18n";
+import { controlsCopy } from "@/lib/controls-i18n";
 
 export function AuthShell({
   eyebrow,
@@ -115,6 +116,7 @@ export function AuthField({
   error?: string;
   showToggle?: boolean;
 }) {
+  const controls = controlsCopy(useLocale().locale);
   const [visible, setVisible] = useState(false);
   const inputType = showToggle ? (visible ? "text" : "password") : type;
 
@@ -148,7 +150,7 @@ export function AuthField({
             type="button"
             onClick={() => setVisible((v) => !v)}
             className="px-3 text-foreground/50 hover:text-foreground transition"
-            aria-label={visible ? "Hide password" : "Show password"}
+            aria-label={visible ? controls.hidePassword : controls.showPassword}
           >
             {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>

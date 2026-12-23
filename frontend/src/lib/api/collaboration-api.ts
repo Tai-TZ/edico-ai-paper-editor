@@ -1,5 +1,5 @@
 import { resolveApiBase } from "./base-url";
-import { mapApiHttpError } from "./api-errors";
+import { mapApiHttpError, signInAgainMessage } from "./api-errors";
 import { getAccessToken, logoutUser } from "@/lib/auth-store";
 import type { PaperRole } from "@/lib/project-store";
 
@@ -78,7 +78,7 @@ export class CollabError extends Error {
 
 export async function collabFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getAccessToken();
-  if (!token) throw new Error("Not authenticated.");
+  if (!token) throw new Error(signInAgainMessage());
   let res: Response;
   try {
     res = await fetch(`${API_BASE}${path}`, {

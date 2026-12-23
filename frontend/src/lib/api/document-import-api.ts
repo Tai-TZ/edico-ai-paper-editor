@@ -1,6 +1,6 @@
 import { getAccessToken, logoutUser } from "@/lib/auth-store";
 import { resolveApiBase } from "@/lib/api/base-url";
-import { networkErrorMsg } from "@/lib/api/api-errors";
+import { networkErrorMsg, signInAgainMessage } from "@/lib/api/api-errors";
 import {
   documentImportErrorMessage,
   parseDocumentImportResponse,
@@ -24,7 +24,7 @@ export async function importDocumentFile(
   if (invalid) throw new Error(invalid);
 
   const token = getAccessToken();
-  if (!token) throw new Error("Not authenticated.");
+  if (!token) throw new Error(signInAgainMessage());
 
   const form = new FormData();
   form.append("file", file, file.name);
@@ -46,7 +46,7 @@ export async function importDocumentFile(
     if (typeof window !== "undefined") {
       window.location.assign("/signin");
     }
-    throw new Error("Not authenticated.");
+    throw new Error(signInAgainMessage());
   }
 
   let body: unknown = null;

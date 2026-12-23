@@ -171,7 +171,7 @@ function SlashDemo({ d }: { d: GuideDemoLabels }) {
             <span className="guide-demo-slash-desc">{d.slashMenuLogic}</span>
           </div>
           <div className="guide-demo-slash-item guide-demo-slash-item-2">
-            <span className="guide-demo-slash-cmd">/logic full</span>
+            <span className="guide-demo-slash-cmd">{"/logic full"}</span>
             <span className="guide-demo-slash-desc">{d.slashMenuLogicFull}</span>
           </div>
           <div className="guide-demo-slash-item guide-demo-slash-item-3">

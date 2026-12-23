@@ -116,7 +116,7 @@ export function StructureSuggestionsPanel({
                 <button
                   type="button"
                   className="inline-flex items-center gap-1 rounded-md bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground transition hover:bg-primary/90"
-                  onClick={() => onAskDico(buildStructureAskPrompt(item))}
+                  onClick={() => onAskDico(buildStructureAskPrompt(item, locale))}
                 >
                   <Sparkles className="h-3 w-3" />
                   {t.tools.structureAskDico}

@@ -71,11 +71,11 @@ function TemplateDetailPage() {
       const { paper_id } = await openTemplateAsProject(templateId);
       navigate({ to: "/editor", search: { projectId: paper_id } });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not open template.");
+      toast.error(err instanceof Error ? err.message : t.openFailed);
     } finally {
       setOpening(false);
     }
-  }, [navigate, templateId]);
+  }, [navigate, templateId, t.openFailed]);
 
   const onOpen = useCallback(() => {
     if (!getSession()) {
@@ -94,7 +94,7 @@ function TemplateDetailPage() {
         if (!cancelled) setItem(row);
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Template not found.");
+        if (!cancelled) setError(err instanceof Error ? err.message : t.notFound);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -102,7 +102,7 @@ function TemplateDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [templateId]);
+  }, [templateId, t.notFound]);
 
   if (loading) {
     return (
@@ -119,9 +119,7 @@ function TemplateDetailPage() {
     return (
       <TemplateDetailFrame>
         <TemplateBackLink to="/templates" label={t.backToGallery} />
-        <p className="template-gallery-state template-gallery-state-error">
-          {error ?? "Not found"}
-        </p>
+        <p className="template-gallery-state template-gallery-state-error">{error ?? t.notFound}</p>
       </TemplateDetailFrame>
     );
   }
@@ -200,7 +198,7 @@ function TemplateDetailPage() {
               <img src={templatePreviewUrl(item.id)} alt="" />
             ) : (
               <div className="template-catalog-cover-placeholder template-detail-preview-empty">
-                Preview
+                {t.preview}
               </div>
             )}
           </aside>

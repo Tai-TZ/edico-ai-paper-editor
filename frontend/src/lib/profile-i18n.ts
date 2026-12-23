@@ -1,4 +1,4 @@
-import type { UiLanguage } from "@/lib/researcher-profile";
+import type { ResearcherProfile, UiLanguage } from "@/lib/researcher-profile";
 
 type ProfileCopy = {
   pageTitle: string;
@@ -23,6 +23,17 @@ type ProfileCopy = {
   };
   fields: Record<string, string>;
   hints: Record<string, string>;
+  placeholders: Record<
+    "position" | "research_field" | "native_language" | "target_venue" | "default_llm_model",
+    string
+  >;
+  options: {
+    paper_type: Record<ResearcherProfile["paper_type"], string>;
+    default_template: Record<ResearcherProfile["default_template"], string>;
+    writing_locale: Record<ResearcherProfile["writing_locale"], string>;
+    rewrite_intensity: Record<ResearcherProfile["rewrite_intensity"], string>;
+    integrity_strictness: Record<ResearcherProfile["integrity_strictness"], string>;
+  };
   footer: {
     signedInAs: (email: string) => string;
     lastUpdated: string;
@@ -88,6 +99,35 @@ const EN: ProfileCopy = {
     telemetry: "Helps improve Edico — no manuscript content is sent.",
     mentionEmails: "When a collaborator writes @your name in a comment on a shared paper.",
   },
+  placeholders: {
+    position: "PhD candidate, Assistant Professor…",
+    research_field: "Machine learning, Public health…",
+    native_language: "Vietnamese, English…",
+    target_venue: "Nature, IEEE TVT, CHI…",
+    default_llm_model: "e.g. openai/gpt-4o-mini",
+  },
+  options: {
+    paper_type: {
+      journal: "Journal article",
+      conference: "Conference paper",
+      thesis: "Thesis / dissertation",
+      report: "Technical report",
+    },
+    default_template: {
+      imrad: "IMRaD (article)",
+      ieee: "IEEE conference",
+      acm: "ACM",
+      springer: "Springer LNCS",
+      blank: "Blank",
+    },
+    writing_locale: { "en-US": "English (US)", "en-GB": "English (UK)" },
+    rewrite_intensity: {
+      light: "Light: polish phrasing",
+      moderate: "Moderate: restructure sentences",
+      strong: "Strong: deeper rewrites",
+    },
+    integrity_strictness: { relaxed: "Relaxed", standard: "Standard", strict: "Strict" },
+  },
   footer: {
     signedInAs: (email) => `Signed in as ${email}`,
     lastUpdated: "Last updated",
@@ -152,6 +192,35 @@ const VI: ProfileCopy = {
     integrity: "Mức cao hơn = kiểm tra chặt hơn với gợi ý AI.",
     telemetry: "Giúp cải thiện Edico — không gửi nội dung bản thảo.",
     mentionEmails: "Khi người cùng viết gõ @tên bạn trong bình luận của một bài được chia sẻ.",
+  },
+  placeholders: {
+    position: "Nghiên cứu sinh, Giảng viên…",
+    research_field: "Học máy, Y tế công cộng…",
+    native_language: "Tiếng Việt, Tiếng Anh…",
+    target_venue: "Nature, IEEE TVT, CHI…",
+    default_llm_model: "ví dụ openai/gpt-4o-mini",
+  },
+  options: {
+    paper_type: {
+      journal: "Bài tạp chí",
+      conference: "Bài hội nghị",
+      thesis: "Luận văn / luận án",
+      report: "Báo cáo kỹ thuật",
+    },
+    default_template: {
+      imrad: "IMRaD (bài báo)",
+      ieee: "Hội nghị IEEE",
+      acm: "ACM",
+      springer: "Springer LNCS",
+      blank: "Trống",
+    },
+    writing_locale: { "en-US": "Tiếng Anh (Mỹ)", "en-GB": "Tiếng Anh (Anh)" },
+    rewrite_intensity: {
+      light: "Nhẹ: trau chuốt câu chữ",
+      moderate: "Vừa: sắp xếp lại câu",
+      strong: "Mạnh: viết lại sâu hơn",
+    },
+    integrity_strictness: { relaxed: "Nới lỏng", standard: "Tiêu chuẩn", strict: "Nghiêm ngặt" },
   },
   footer: {
     signedInAs: (email) => `Đã đăng nhập với ${email}`,

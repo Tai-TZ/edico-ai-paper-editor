@@ -46,6 +46,17 @@ export const Route = createFileRoute("/_workspace/profile")({
 
 type SectionId = "identity" | "research" | "writing" | "ai" | "workflow" | "privacy";
 
+// Names that read the same in both interface languages.
+const UI_LANGUAGES = { en: "English", vi: "Tiếng Việt" };
+const TIMEZONES = {
+  "Asia/Bangkok": "Asia/Bangkok (ICT)",
+  "Asia/Ho_Chi_Minh": "Asia/Ho Chi Minh",
+  "Asia/Tokyo": "Asia/Tokyo",
+  "Europe/London": "Europe/London",
+  "America/New_York": "America/New York",
+  UTC: "UTC",
+};
+
 function ProfilePage() {
   const sessionUser = getSession();
   const [loading, setLoading] = useState(true);
@@ -241,7 +252,7 @@ function ProfilePage() {
                   className="profile-input"
                   value={form.position ?? ""}
                   onChange={(e) => patch("position", e.target.value || null)}
-                  placeholder="PhD candidate, Assistant Professor…"
+                  placeholder={t.placeholders.position}
                 />
               </Field>
               <Field label={t.fields.avatar_url}>
@@ -260,7 +271,7 @@ function ProfilePage() {
                   className="profile-input"
                   value={form.research_field ?? ""}
                   onChange={(e) => patch("research_field", e.target.value || null)}
-                  placeholder="Machine learning, Public health…"
+                  placeholder={t.placeholders.research_field}
                 />
               </Field>
               <Field label={t.fields.native_language}>
@@ -268,7 +279,7 @@ function ProfilePage() {
                   className="profile-input"
                   value={form.native_language ?? ""}
                   onChange={(e) => patch("native_language", e.target.value || null)}
-                  placeholder="Vietnamese, English…"
+                  placeholder={t.placeholders.native_language}
                 />
               </Field>
               <Field label={t.fields.orcid} hint={t.hints.orcid}>
@@ -295,10 +306,7 @@ function ProfilePage() {
                     patch("paper_type", e.target.value as ResearcherProfile["paper_type"])
                   }
                 >
-                  <option value="journal">Journal article</option>
-                  <option value="conference">Conference paper</option>
-                  <option value="thesis">Thesis / dissertation</option>
-                  <option value="report">Technical report</option>
+                  <SelectOptions labels={t.options.paper_type} />
                 </select>
               </Field>
               <Field label={t.fields.target_venue}>
@@ -306,7 +314,7 @@ function ProfilePage() {
                   className="profile-input"
                   value={form.target_venue ?? ""}
                   onChange={(e) => patch("target_venue", e.target.value || null)}
-                  placeholder="Nature, IEEE TVT, CHI…"
+                  placeholder={t.placeholders.target_venue}
                 />
               </Field>
               <Field label={t.fields.target_deadline}>
@@ -331,11 +339,7 @@ function ProfilePage() {
                     )
                   }
                 >
-                  <option value="imrad">IMRaD (article)</option>
-                  <option value="ieee">IEEE conference</option>
-                  <option value="acm">ACM</option>
-                  <option value="springer">Springer LNCS</option>
-                  <option value="blank">Blank</option>
+                  <SelectOptions labels={t.options.default_template} />
                 </select>
               </Field>
               <Field label={t.fields.citation_style}>
@@ -361,8 +365,7 @@ function ProfilePage() {
                     patch("writing_locale", e.target.value as ResearcherProfile["writing_locale"])
                   }
                 >
-                  <option value="en-US">English (US)</option>
-                  <option value="en-GB">English (UK)</option>
+                  <SelectOptions labels={t.options.writing_locale} />
                 </select>
               </Field>
               <Field label={t.fields.ui_language}>
@@ -375,8 +378,7 @@ function ProfilePage() {
                     setLocale(lang);
                   }}
                 >
-                  <option value="en">English</option>
-                  <option value="vi">Tiếng Việt</option>
+                  <SelectOptions labels={UI_LANGUAGES} />
                 </select>
               </Field>
               <Field label={t.fields.timezone}>
@@ -385,12 +387,7 @@ function ProfilePage() {
                   value={form.timezone}
                   onChange={(e) => patch("timezone", e.target.value)}
                 >
-                  <option value="Asia/Bangkok">Asia/Bangkok (ICT)</option>
-                  <option value="Asia/Ho_Chi_Minh">Asia/Ho Chi Minh</option>
-                  <option value="Asia/Tokyo">Asia/Tokyo</option>
-                  <option value="Europe/London">Europe/London</option>
-                  <option value="America/New_York">America/New York</option>
-                  <option value="UTC">UTC</option>
+                  <SelectOptions labels={TIMEZONES} />
                 </select>
               </Field>
             </ProfileSection>
@@ -419,7 +416,7 @@ function ProfilePage() {
                   className="profile-input"
                   value={form.default_llm_model ?? ""}
                   onChange={(e) => patch("default_llm_model", e.target.value || null)}
-                  placeholder="e.g. openai/gpt-4o-mini"
+                  placeholder={t.placeholders.default_llm_model}
                 />
               </Field>
               <Field label={t.fields.rewrite_intensity}>
@@ -433,9 +430,7 @@ function ProfilePage() {
                     )
                   }
                 >
-                  <option value="light">Light — polish phrasing</option>
-                  <option value="moderate">Moderate — restructure sentences</option>
-                  <option value="strong">Strong — deeper rewrites</option>
+                  <SelectOptions labels={t.options.rewrite_intensity} />
                 </select>
               </Field>
               <Field label={t.fields.integrity_strictness} hint={t.hints.integrity}>
@@ -449,9 +444,7 @@ function ProfilePage() {
                     )
                   }
                 >
-                  <option value="relaxed">Relaxed</option>
-                  <option value="standard">Standard</option>
-                  <option value="strict">Strict</option>
+                  <SelectOptions labels={t.options.integrity_strictness} />
                 </select>
               </Field>
             </ProfileSection>
@@ -560,6 +553,14 @@ function Field({
       {hint && <span className="profile-field-hint">{hint}</span>}
     </label>
   );
+}
+
+function SelectOptions({ labels }: { labels: Record<string, string> }) {
+  return Object.entries(labels).map(([value, label]) => (
+    <option key={value} value={value}>
+      {label}
+    </option>
+  ));
 }
 
 function ToggleField({

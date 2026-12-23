@@ -49,7 +49,7 @@ Core invariant: AI output never applies itself — every edit goes through the I
 - Effects that must call a fresh callback without re-running use `useLatestRef` (`frontend/src/lib/use-latest-ref.ts`); don't silence `exhaustive-deps`.
 - `.tsx` component files export only components (Fast Refresh); contexts/hooks live in sibling `.ts` files (e.g. `locale-context.ts`).
 - `frontend/vite.config.ts` uses `@lovable.dev/vite-tanstack-config`, which already registers TanStack Start, React, Tailwind and path aliases — do not add those plugins again.
-- UI copy is bilingual (EN/VI) via `frontend/src/lib/*-i18n.ts`; update both locales.
+- UI copy is bilingual (EN/VI) via `frontend/src/lib/*-i18n.ts`; update both locales. ESLint (`no-restricted-syntax` in `eslint.config.js`) fails on one-language text or labels in `.tsx`; it cannot see strings built in `.ts` files. Labels shared by many pages are in `controls-i18n.ts`; chat progress labels from the backend are in `src/services/stream_i18n.py`.
 - Docs are Vietnamese with English technical terms. Commits follow Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`).
 - Never commit `.env` (copy from `.env.example`).
 

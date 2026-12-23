@@ -250,7 +250,7 @@ export function useEditorTools({
       }
     } catch (error) {
       if (abort.signal.aborted) return;
-      const message = error instanceof Error ? error.message : "Không thể chạy phản biện AI.";
+      const message = error instanceof Error ? error.message : "";
       setGateAuditReport(null);
       setScoreAuditError(formatPaperScoreGateError(message, locale));
     } finally {
@@ -555,7 +555,7 @@ export function useEditorTools({
     (suggestion: StructureSuggestion) => {
       const bridge = chatBridgeRef.current;
       const section = (suggestion.section ?? "").trim();
-      const message = buildStructureEditMessage(suggestion);
+      const message = buildStructureEditMessage(suggestion, locale);
       const display = section
         ? locale === "vi"
           ? `/edit · Sửa ngay: ${section}`

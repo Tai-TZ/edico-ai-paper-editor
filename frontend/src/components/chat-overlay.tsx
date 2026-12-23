@@ -753,7 +753,7 @@ export const ChatInput = forwardRef<
         className="chat-slash-menu chat-slash-menu--portaled soft-scrollbar"
         style={slashMenuStyle}
         role="listbox"
-        aria-label="Lệnh chat"
+        aria-label={t.chatDock.slashCommands}
       >
         {filteredCommands.map((cmd, index) => (
           <button

@@ -3,6 +3,9 @@ import { Menu, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { AdminSidebar, type AdminNavTab } from "@/components/admin/admin-sidebar";
 import type { AuthUser } from "@/lib/auth-store";
+import { controlsCopy } from "@/lib/controls-i18n";
+import { adminCopy } from "@/lib/admin-i18n";
+import { useLocale } from "@/components/locale-context";
 
 type AdminLayoutProps = {
   activeTab: AdminNavTab;
@@ -20,6 +23,7 @@ export function AdminLayout({
   children,
 }: AdminLayoutProps) {
   const [navOpen, setNavOpen] = useState(false);
+  const { locale } = useLocale();
 
   useEffect(() => {
     setNavOpen(false);
@@ -40,7 +44,7 @@ export function AdminLayout({
         <button
           type="button"
           className="admin-drawer-scrim md:hidden"
-          aria-label="Close menu"
+          aria-label={controlsCopy(locale).closeMenu}
           onClick={() => setNavOpen(false)}
         />
       )}
@@ -70,7 +74,7 @@ export function AdminLayout({
             )}
           </button>
           <Link to="/admin" className="admin-mobile-brand">
-            Admin Console
+            {adminCopy(locale).consoleEyebrow}
           </Link>
         </div>
 

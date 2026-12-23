@@ -67,6 +67,28 @@ _STATE: dict[UiLocale, dict[str, str]] = {
         "full_main": "Toàn bộ main.tex",
         "section_prefix": "Phần",
         "request_guard_blocked": "Yêu cầu không được hỗ trợ",
+        "processing": "Đang xử lý",
+        "suggestions_word": "gợi ý",
+        "logic_waiting": "Đang chờ model LLM",
+        "logic_done": "Hoàn tất logic audit",
+        "logic_issues": "vấn đề (comment-only)",
+        "logic_busy": (
+            "Một logic audit khác đang chạy trên dự án này (panel hoặc chấm điểm). Hủy hoặc đợi xong rồi thử lại."
+        ),
+        "citation_scan": "Quét trích dẫn",
+        "citation_active": "Đang kiểm tra trích dẫn",
+        "citation_lookup": "Tra cứu metadata",
+        "citation_done": "Hoàn tất kiểm tra trích dẫn",
+        "citation_verified": "xác minh",
+        "finalize": "Hoàn tất",
+        "edit_applied": "Đã cập nhật main.tex. Xem diff rồi chọn Accept hoặc Reject.",
+        "style_applied": "Đã biên tập xong. Xem diff rồi chọn Accept hoặc Reject.",
+        "no_change": "Không có thay đổi.",
+        "activity_edit": "Sửa trực tiếp main.tex",
+        "activity_style": "Biên tập main.tex",
+        "activity_style_selection": "Biên tập đoạn đã chọn",
+        "whole_manuscript": "toàn bản thảo",
+        "words_word": "từ",
     },
     "en": {
         "intent_analyze": "Analyzing request",
@@ -100,6 +122,28 @@ _STATE: dict[UiLocale, dict[str, str]] = {
         "full_main": "Entire main.tex",
         "section_prefix": "Section",
         "request_guard_blocked": "Request not supported",
+        "processing": "Processing",
+        "suggestions_word": "suggestions",
+        "logic_waiting": "Waiting for the LLM",
+        "logic_done": "Logic audit complete",
+        "logic_issues": "issues (comment-only)",
+        "logic_busy": (
+            "Another logic audit is running on this project (panel or scoring). Cancel it or wait, then try again."
+        ),
+        "citation_scan": "Scanning citations",
+        "citation_active": "Checking citations",
+        "citation_lookup": "Looking up metadata",
+        "citation_done": "Citation check complete",
+        "citation_verified": "verified",
+        "finalize": "Done",
+        "edit_applied": "Updated. Review the diff, then Accept or Reject it.",
+        "style_applied": "Style edit ready. Review the diff, then Accept or Reject it.",
+        "no_change": "No changes.",
+        "activity_edit": "Editing main.tex",
+        "activity_style": "Style edit of main.tex",
+        "activity_style_selection": "Style edit of the selection",
+        "whole_manuscript": "whole manuscript",
+        "words_word": "words",
     },
 }
 
@@ -129,6 +173,25 @@ def metadata_label(locale: UiLocale, section_key: str) -> str | None:
     return _METADATA_LABELS[locale].get(section_key.lower())
 
 
+# The edit planner writes its scope labels in Vietnamese; plans keep them, the screen may not.
+_SCOPE_LABELS_EN = {
+    _METADATA_LABELS["vi"]["title"]: _METADATA_LABELS["en"]["title"],
+    _METADATA_LABELS["vi"]["author"]: _METADATA_LABELS["en"]["author"],
+    _STATE["vi"]["selected_span"]: _STATE["en"]["selected_span"],
+    _STATE["vi"]["full_main"]: _STATE["en"]["full_main"],
+    "Phạm vi chỉnh sửa": "Edit scope",
+}
+
+
+def localize_scope_label(locale: UiLocale, label: str) -> str:
+    if locale == "vi":
+        return label
+    section_prefix = f"{_STATE['vi']['section_prefix']} "
+    if label.startswith(section_prefix):
+        return f"{_STATE[locale]['section_prefix']} {label.removeprefix(section_prefix)}"
+    return _SCOPE_LABELS_EN.get(label, label)
+
+
 def scope_detail(
     locale: UiLocale,
     prepared: dict,
@@ -139,7 +202,7 @@ def scope_detail(
     section = str(prepared.get("section") or "").strip()
     scope_label = str(prepared.get("scope_label") or "").strip()
     if scope_label:
-        return section, scope_label
+        return section, localize_scope_label(locale, scope_label)
 
     section_key = section.lower()
     meta = metadata_label(locale, section_key)
@@ -152,12 +215,12 @@ def scope_detail(
     s = _STATE[locale]
     wc = f"{word_count:,}".replace(",", ".")
     if section:
-        return section, f"{s['section_prefix']} {section} · ~{wc} words"
+        return section, f"{s['section_prefix']} {section} · ~{wc} {s['words_word']}"
     if apply_mode == "document":
         fname = active_file if active_file != main_file else main_file
         label = s["full_main"] if fname == main_file else fname
-        return "", f"{label} · ~{wc} words"
-    return "", f"{s['selected_span']} · ~{wc} words"
+        return "", f"{label} · ~{wc} {s['words_word']}"
+    return "", f"{s['selected_span']} · ~{wc} {s['words_word']}"
 
 
 def parse_detail(locale: UiLocale, sections: int, citations: int, chars: int) -> str:

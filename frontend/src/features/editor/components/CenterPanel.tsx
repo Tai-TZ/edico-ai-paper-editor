@@ -30,6 +30,7 @@ import type { EditorSelectionContext, SelectionAnchor } from "@/lib/editor-selec
 import type { ProjectAsset } from "@/lib/project-store";
 import type { SynctexWordHighlight } from "@/lib/synctex-highlight";
 import type { EditorMark } from "@/lib/editor-marks";
+import { controlsCopy } from "@/lib/controls-i18n";
 import type { PendingEdit, PendingSuggestion } from "../types";
 import { toInlineSuggestion } from "../lib/editor-inline-suggestion";
 import { LatexEditor } from "./LatexEditor";
@@ -195,6 +196,7 @@ export const CenterPanel = memo(function CenterPanel({
 }) {
   const { locale } = useLocale();
   const t = editorCopy(locale);
+  const controls = controlsCopy(locale);
   // Stable reference so the memoized LatexEditor skips re-rendering when only chat state changes.
   const inlineSuggestion = useMemo(
     () => toInlineSuggestion(pendingEdits, activeEditId, pendingSuggestion, activeFile),
@@ -220,8 +222,8 @@ export const CenterPanel = memo(function CenterPanel({
                   onClick={onUndo}
                   disabled={!canUndo}
                   className="editor-history-btn"
-                  aria-label="Undo (Ctrl+Z)"
-                  title="Undo (Ctrl+Z)"
+                  aria-label={controls.undo}
+                  title={controls.undo}
                 >
                   <Undo2 className="h-3.5 w-3.5" />
                 </button>
@@ -230,8 +232,8 @@ export const CenterPanel = memo(function CenterPanel({
                   onClick={onRedo}
                   disabled={!canRedo}
                   className="editor-history-btn"
-                  aria-label="Redo (Ctrl+Shift+Z)"
-                  title="Redo (Ctrl+Shift+Z)"
+                  aria-label={controls.redo}
+                  title={controls.redo}
                 >
                   <Redo2 className="h-3.5 w-3.5" />
                 </button>

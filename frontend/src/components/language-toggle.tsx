@@ -1,5 +1,6 @@
 import { useLocale } from "@/components/locale-context";
 import type { UiLanguage } from "@/lib/locale-store";
+import { controlsCopy } from "@/lib/controls-i18n";
 
 const OPTIONS: { id: UiLanguage; label: string }[] = [
   { id: "en", label: "ENG" },
@@ -19,7 +20,7 @@ export function LanguageToggle({
     <div
       className={`language-toggle inline-flex items-stretch border border-foreground/40 bg-background text-foreground ${compact ? "language-toggle-compact" : ""} ${className}`}
       role="group"
-      aria-label="Interface language"
+      aria-label={controlsCopy(locale).interfaceLanguage}
     >
       {OPTIONS.map(({ id, label }) => {
         const active = locale === id;

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { strToU8, zipSync } from "fflate";
 import { importOverleafZip } from "@/lib/overleaf-import";
 
@@ -10,6 +10,8 @@ function makeZip(entries: Record<string, string | Uint8Array>): File {
   const bytes = zipSync(payload);
   return new File([bytes], "overleaf-export.zip", { type: "application/zip" });
 }
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("importOverleafZip", () => {
   it("imports flat Overleaf zip with main tex and bib", async () => {
@@ -61,5 +63,21 @@ describe("importOverleafZip", () => {
     expect(result.files).toHaveLength(2);
     expect(result.assets.filter((a) => /\.(png|jpg)$/i.test(a.name))).toHaveLength(5);
     expect(result.files.some((f) => f.path === "references.bib")).toBe(true);
+  });
+
+  it("says why a ZIP cannot be imported, in the interface language", async () => {
+    const pdfOnly = makeZip({ "paper.pdf": new Uint8Array([37, 80, 68, 70]) });
+    const noTex = makeZip({ "notes.txt": "hello", "paper.pdf": new Uint8Array([37, 80]) });
+    const broken = new File([new Uint8Array([1, 2, 3])], "broken.zip");
+
+    await expect(importOverleafZip(pdfOnly)).rejects.toThrow(
+      /only the compiled PDF.*Files found: paper\.pdf\./,
+    );
+    await expect(importOverleafZip(noTex)).rejects.toThrow(/There is no \.tex file/);
+    await expect(importOverleafZip(broken)).rejects.toThrow(/Could not read the ZIP/);
+
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("localStorage", { getItem: () => "vi" });
+    await expect(importOverleafZip(noTex)).rejects.toThrow(/Không thấy file \.tex/);
   });
 });

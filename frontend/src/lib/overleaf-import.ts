@@ -20,6 +20,8 @@ import {
   type ProjectAsset,
   type ProjectFile,
 } from "@/lib/project-store";
+import { importErrorsCopy } from "@/lib/import-errors-i18n";
+import { getStoredLocale } from "@/lib/locale-store";
 
 export type OverleafImportResult = LatexImportResult;
 
@@ -116,7 +118,10 @@ function ensureTexPath(path: string): string {
 async function loadZipEntries(file: File): Promise<Map<string, Uint8Array>> {
   if (file.size > MAX_OVERLEAF_ZIP_BYTES) {
     throw new Error(
-      `ZIP quá lớn (${Math.round(file.size / (1024 * 1024))} MB). Giới hạn ${Math.round(MAX_OVERLEAF_ZIP_BYTES / (1024 * 1024))} MB.`,
+      importErrorsCopy(getStoredLocale()).zipTooLarge(
+        Math.round(file.size / (1024 * 1024)),
+        Math.round(MAX_OVERLEAF_ZIP_BYTES / (1024 * 1024)),
+      ),
     );
   }
 
@@ -126,9 +131,7 @@ async function loadZipEntries(file: File): Promise<Map<string, Uint8Array>> {
   const entries = await new Promise<Map<string, Uint8Array>>((resolve, reject) => {
     unzip(raw, (error, data) => {
       if (error) {
-        reject(
-          new Error("Không đọc được ZIP. Hãy export từ Overleaf: Menu → Download → Source (ZIP)."),
-        );
+        reject(new Error(importErrorsCopy(getStoredLocale()).zipUnreadable));
         return;
       }
 
@@ -209,7 +212,7 @@ function decodeTex(bytes: Uint8Array): string {
 export async function importOverleafZip(file: File): Promise<OverleafImportResult> {
   const rawEntries = await loadZipEntries(file);
   if (!rawEntries.size) {
-    throw new Error("ZIP trống hoặc không có file hợp lệ.");
+    throw new Error(importErrorsCopy(getStoredLocale()).zipEmpty);
   }
 
   const pathMap = stripCommonRootPrefix([...rawEntries.keys()]);
@@ -270,20 +273,14 @@ export async function importOverleafZip(file: File): Promise<OverleafImportResul
   }
 
   if (!files.length) {
+    const t = importErrorsCopy(getStoredLocale());
     const discovered = [...pathMap.values()].filter(Boolean).slice(0, 12);
-    const preview = discovered.length
-      ? ` File tìm thấy: ${discovered.join(", ")}${rawEntries.size > discovered.length ? ", …" : ""}.`
-      : "";
     const onlyPdf = discovered.length > 0 && discovered.every((name) => /\.pdf$/i.test(name));
-
-    if (onlyPdf) {
-      throw new Error(
-        `${preview} Đây là ZIP PDF (compiled), không có source .tex. Trên Overleaf: Menu (☰) → Download → Source (ZIP).`,
-      );
-    }
-
+    const names = discovered.join(", ") + (rawEntries.size > discovered.length ? ", …" : "");
     throw new Error(
-      `${preview} Không thấy file .tex. Hãy export Source (ZIP) từ Overleaf — không phải PDF/ZIP compiled.`,
+      [onlyPdf ? t.zipOnlyPdf : t.zipNoTex, discovered.length ? t.filesFound(names) : ""]
+        .filter(Boolean)
+        .join(" "),
     );
   }
 

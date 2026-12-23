@@ -2,6 +2,7 @@ import { resolveApiBase } from "./base-url";
 import {
   mapApiHttpError,
   networkErrorMsg,
+  signInAgainMessage,
   streamErrorMessage,
   streamInterruptedMessage,
   toUserFacingMessage,
@@ -235,7 +236,7 @@ async function streamDefenseWithFetch(
 
 export async function fetchDefenseQuota(): Promise<DefenseQuota> {
   const authToken = getAccessToken();
-  if (!authToken) throw new Error("Not authenticated.");
+  if (!authToken) throw new Error(signInAgainMessage());
 
   let res: Response;
   try {

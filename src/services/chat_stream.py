@@ -52,12 +52,14 @@ from src.services.slash_commands import parse_slash_command
 from src.services.sse import KEEPALIVE_SSE, chunk_text, sse_event
 from src.services.sse import flush_sse_stream as flush_sse_stream  # re-exported for src/api/routes.py
 from src.services.stream_i18n import (
-    parse_detail as format_parse_detail,
-)
-from src.services.stream_i18n import (
+    UiLocale,
+    localize_scope_label,
     resolve_locale,
     state_label,
     task_label,
+)
+from src.services.stream_i18n import (
+    parse_detail as format_parse_detail,
 )
 from src.services.stream_i18n import (
     scope_detail as i18n_scope_detail,
@@ -68,8 +70,6 @@ logger = logging.getLogger(__name__)
 
 AGENT_NAME = "Dico"
 CONTENT_RESYNC_CODE = "content_resync_required"
-EDIT_DONE_MSG = "Đã cập nhật main.tex — xem diff và Accept/Reject."
-STYLE_DONE_MSG = "Đã biên tập — xem diff và Accept/Reject."
 
 
 class ContentResyncRequiredError(Exception):
@@ -85,26 +85,6 @@ _AGENT_RESPONSE_VI: dict[str, str] = {
     "No LaTeX source available to edit.": "Chưa có nội dung LaTeX để chỉnh sửa.",
     "No edit instruction provided.": "Chưa có hướng dẫn chỉnh sửa.",
     "Could not resolve edit scope.": "Không xác định được phạm vi chỉnh sửa trong bản thảo.",
-}
-
-_TASK_LABELS_EN: dict[str, str] = {
-    "style": "Style edit",
-    "edit": "LaTeX edit",
-    "structure": "Structure analysis",
-    "logic": "Logic check",
-    "citation": "Citation check",
-    "template": "IMRAD template",
-    "chat": "Chat reply",
-}
-
-_TASK_LABELS: dict[str, str] = {
-    "style": "Biên tập văn phong",
-    "edit": "Chỉnh sửa LaTeX",
-    "structure": "Phân tích cấu trúc",
-    "logic": "Kiểm tra logic",
-    "citation": "Kiểm tra trích dẫn",
-    "template": "Dựng khung IMRAD",
-    "chat": "Trả lời câu hỏi",
 }
 
 T = TypeVar("T")
@@ -135,8 +115,8 @@ class AgentTaskTimeoutError(Exception):
 
 
 def _agent_timeout_message(task: str, timeout_sec: float) -> str:
-    label = _TASK_LABELS.get(task, task)
-    label_en = _TASK_LABELS_EN.get(task, task)
+    label = task_label("vi", task)
+    label_en = task_label("en", task)
     sec = int(timeout_sec)
     return (
         f"{label} quá thời gian ({sec}s). "
@@ -203,9 +183,10 @@ def _emit_state(
     return _sse("state", payload), _sse("activity", {"text": activity})
 
 
-def _localize_agent_response(msg: str) -> str:
+def _localize_agent_response(msg: str, locale: str = "vi") -> str:
+    """Agents report these few errors in English; show them in the UI language."""
     stripped = (msg or "").strip()
-    if not stripped:
+    if locale == "en":
         return stripped
     return _AGENT_RESPONSE_VI.get(stripped, stripped)
 
@@ -311,26 +292,29 @@ def _activity_for_task(
     sections: list[dict],
     cite_keys: list[str],
     selection: str,
+    locale: UiLocale = "vi",
 ) -> str:
+    def text(key: str) -> str:
+        return state_label(locale, key)
+
+    parts = f"{len(sections)} {text('parts_word')}"
     if task == "template":
-        return "Dựng khung IMRAD trong main.tex"
+        return f"{task_label(locale, task)} · main.tex"
     if task == "edit":
-        return "Sửa trực tiếp main.tex"
+        return text("activity_edit")
     if task == "structure" and sections:
         names = ", ".join(s["name"] for s in sections[:4])
-        suffix = f" (+{len(sections) - 4} nữa)" if len(sections) > 4 else ""
-        return f"Phân tích cấu trúc — {len(sections)} phần: {names}{suffix}"
+        suffix = f" (+{len(sections) - 4})" if len(sections) > 4 else ""
+        return f"{task_label(locale, task)} — {parts}: {names}{suffix}"
     if task == "logic":
-        n = len(sections)
-        return f"Logic audit — {n} phần" if n else "Logic audit — toàn bản thảo"
+        return f"Logic audit — {parts if sections else text('whole_manuscript')}"
     if task == "style":
-        if selection.strip():
-            return f"Biên tập đoạn đã chọn ({len(selection.split())} từ)"
-        return "Biên tập main.tex"
+        words = len(selection.split())
+        return f"{text('activity_style_selection')} ({words} {text('words_word')})" if words else text("activity_style")
     if task == "citation":
         n = len(cite_keys)
-        return f"Tra cứu {n} trích dẫn" if n else "Quét trích dẫn trong bản thảo"
-    return "Trả lời câu hỏi"
+        return f"{text('citation_lookup')} · {n} {text('citations_word')}" if n else text("citation_scan")
+    return task_label(locale, task)
 
 
 async def _stream_chat_tokens_from_chunk(
@@ -617,7 +601,7 @@ async def stream_chat(
                 preview_latex,
                 request.selection or "",
             )
-            intent_detail = f"{task_label(ui_locale, task)} · {scope_preview}"
+            intent_detail = f"{task_label(ui_locale, task)} · {localize_scope_label(ui_locale, scope_preview)}"
         else:
             scope_word = state_label(ui_locale, "scope_suffix")
             intent_detail = f"{task_label(ui_locale, task)} · {scope_word} {intent.scope}"
@@ -660,7 +644,9 @@ async def stream_chat(
             yield act_evt
 
         if not request_blocked:
-            yield _sse("activity", {"text": _activity_for_task(task, sections, cite_keys, request.selection)})
+            yield _sse(
+                "activity", {"text": _activity_for_task(task, sections, cite_keys, request.selection, ui_locale)}
+            )
 
         settings = get_settings()
         strictness = request.integrity_strictness or settings.integrity_strictness
@@ -749,7 +735,7 @@ async def stream_chat(
             yield _sse("trace", trace)
             state_evt, act_evt = _emit_state(
                 "llm",
-                "Hoàn tất trả lời",
+                state_label(ui_locale, "llm_chat_done"),
                 status="done",
                 task=task,
             )
@@ -772,9 +758,9 @@ async def stream_chat(
                 chat_sections = parse_latex_sections(raw_latex) if raw_latex else []
             state_evt, act_evt = _emit_state(
                 "llm",
-                "Đang trả lời",
+                state_label(ui_locale, "llm_chat_active"),
                 status="active",
-                detail="Khởi động LLM…",
+                detail=state_label(ui_locale, "llm_boot"),
                 task=task,
             )
             yield state_evt
@@ -834,7 +820,7 @@ async def stream_chat(
             done_payload["_provider_tokens"] = provider_tokens
             state_evt, act_evt = _emit_state(
                 "llm",
-                "Hoàn tất trả lời",
+                state_label(ui_locale, "llm_chat_done"),
                 status="done",
                 task=task,
             )
@@ -846,7 +832,7 @@ async def stream_chat(
             yield _sse("trace", trace)
             template_result = await generate_template(state)
             _merge_agent_into_done(done_payload, template_result)
-            respond = template_result.get("response") or EDIT_DONE_MSG
+            respond = template_result.get("response") or state_label(ui_locale, "edit_applied")
             yield _sse("token", {"delta": respond})
             done_payload["response"] = respond
 
@@ -860,9 +846,13 @@ async def stream_chat(
                 active_file=active_file,
                 main_file=main_file,
             )
-            scope_label = str(prepared.get("scope_label") or scope_detail or "").strip()
+            scope_label = scope_detail.strip()
             original_text = str(prepared.get("original_text") or "")
-            char_hint = f"~{len(original_text):,} ký tự".replace(",", ".") if original_text else ""
+            char_hint = (
+                f"~{len(original_text):,} {state_label(ui_locale, 'chars_word')}".replace(",", ".")
+                if original_text
+                else ""
+            )
             scope_preview_detail = (
                 f"{scope_label} · {char_hint}" if scope_label and char_hint else scope_label or char_hint
             )
@@ -929,12 +919,12 @@ async def stream_chat(
             yield state_evt
             yield act_evt
             _merge_agent_into_done(done_payload, edit_result)
-            edit_done = "Updated — review the diff and Accept/Reject." if ui_locale == "en" else EDIT_DONE_MSG
             if edit_result.get("suggestion"):
-                respond = edit_done
+                respond = state_label(ui_locale, "edit_applied")
             else:
                 respond = _localize_agent_response(
-                    edit_result.get("error") or edit_result.get("response") or "Không có thay đổi."
+                    edit_result.get("error") or edit_result.get("response") or state_label(ui_locale, "no_change"),
+                    ui_locale,
                 )
             for piece in _chunk_text(respond):
                 yield _sse("token", {"delta": piece})
@@ -1050,10 +1040,11 @@ async def stream_chat(
             yield act_evt
             _merge_agent_into_done(done_payload, style_result)
             if style_result.get("suggestion"):
-                respond = STYLE_DONE_MSG
+                respond = state_label(ui_locale, "style_applied")
             else:
                 respond = _localize_agent_response(
-                    style_result.get("error") or style_result.get("response") or "Không có thay đổi."
+                    style_result.get("error") or style_result.get("response") or state_label(ui_locale, "no_change"),
+                    ui_locale,
                 )
             for piece in _chunk_text(respond):
                 yield _sse("token", {"delta": piece})
@@ -1067,9 +1058,9 @@ async def stream_chat(
                 names += f" (+{len(sections) - 5})"
             state_evt, act_evt = _emit_state(
                 "scope",
-                "Quét cấu trúc IMRAD",
+                state_label(ui_locale, "structure_scan"),
                 status="active",
-                detail=names or "Không có section",
+                detail=names or state_label(ui_locale, "no_sections"),
                 task=task,
             )
             yield state_evt
@@ -1079,9 +1070,9 @@ async def stream_chat(
             def _structure_tick(elapsed: float) -> tuple[str, str]:
                 return _emit_state(
                     "scope",
-                    "Đang phân tích cấu trúc IMRAD",
+                    state_label(ui_locale, "structure_active"),
                     status="active",
-                    detail=f"Đang xử lý · {elapsed:.0f}s",
+                    detail=f"{state_label(ui_locale, 'processing')} · {elapsed:.0f}s",
                     task=task,
                 )
 
@@ -1106,9 +1097,12 @@ async def stream_chat(
             structure_result = structure_result or {}
             state_evt, act_evt = _emit_state(
                 "scope",
-                "Hoàn tất phân tích cấu trúc",
+                state_label(ui_locale, "structure_done"),
                 status="done",
-                detail=f"{len(structure_result.get('structure_suggestions') or [])} gợi ý",
+                detail=(
+                    f"{len(structure_result.get('structure_suggestions') or [])} "
+                    f"{state_label(ui_locale, 'suggestions_word')}"
+                ),
                 task=task,
             )
             yield state_evt
@@ -1122,10 +1116,7 @@ async def stream_chat(
         elif task == "logic":
             session_key = (request.session_id or "").strip()
             if session_key and not await _acquire_logic_audit_slot(session_key):
-                busy_msg = (
-                    "Một logic audit khác đang chạy trên dự án này "
-                    "(panel hoặc chấm điểm). Hủy hoặc đợi xong rồi thử lại."
-                )
+                busy_msg = state_label(ui_locale, "logic_busy")
                 await tracker.fail(busy_msg)
                 yield _sse("error", {"message": busy_msg})
                 return
@@ -1323,7 +1314,7 @@ async def stream_chat(
                         elapsed = round(time.perf_counter() - logic_started, 0)
                         state_evt, _ = _emit_state(
                             "logic-heartbeat",
-                            "Đang chờ model LLM",
+                            state_label(ui_locale, "logic_waiting"),
                             status="active",
                             detail=f"{elapsed:.0f}s",
                             task=task,
@@ -1342,9 +1333,9 @@ async def stream_chat(
                 )
                 state_evt, act_evt = _emit_state(
                     "scope",
-                    "Hoàn tất logic audit",
+                    state_label(ui_locale, "logic_done"),
                     status="done",
-                    detail=f"{conflict_count} vấn đề (comment-only)",
+                    detail=f"{conflict_count} {state_label(ui_locale, 'logic_issues')}",
                     task=task,
                 )
                 yield state_evt
@@ -1366,7 +1357,7 @@ async def stream_chat(
             keys = cite_keys
             state_evt, act_evt = _emit_state(
                 "scope",
-                "Quét trích dẫn",
+                state_label(ui_locale, "citation_scan"),
                 status="done",
                 detail=f"{len(keys)} cite key",
                 task=task,
@@ -1377,9 +1368,9 @@ async def stream_chat(
             def _citation_tick(elapsed: float) -> tuple[str, str]:
                 return _emit_state(
                     "llm",
-                    "Đang kiểm tra trích dẫn",
+                    state_label(ui_locale, "citation_active"),
                     status="active",
-                    detail=f"Tra cứu metadata · {elapsed:.0f}s",
+                    detail=f"{state_label(ui_locale, 'citation_lookup')} · {elapsed:.0f}s",
                     task=task,
                     elapsed_sec=elapsed,
                 )
@@ -1407,9 +1398,9 @@ async def stream_chat(
             verified = sum(1 for r in (citation_result.get("citation_results") or []) if r.get("status") == "verified")
             state_evt, act_evt = _emit_state(
                 "scope",
-                "Hoàn tất kiểm tra trích dẫn",
+                state_label(ui_locale, "citation_done"),
                 status="done",
-                detail=f"{verified}/{len(keys)} xác minh",
+                detail=f"{verified}/{len(keys)} {state_label(ui_locale, 'citation_verified')}",
                 task=task,
             )
             yield state_evt
@@ -1422,7 +1413,7 @@ async def stream_chat(
 
         state_evt, act_evt = _emit_state(
             "finalize",
-            "Hoàn tất",
+            state_label(ui_locale, "finalize"),
             status="done",
             task=task,
         )

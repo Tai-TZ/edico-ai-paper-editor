@@ -73,7 +73,7 @@ export const LeftSidebar = memo(function LeftSidebar({
 
   return (
     <div className="editor-left-sidebar">
-      <nav className="editor-sidebar-rail" aria-label="Editor sidebar">
+      <nav className="editor-sidebar-rail" aria-label={t.sidebar.label}>
         <button
           type="button"
           className={`editor-sidebar-rail-btn${tab === "files" ? " is-active" : ""}`}

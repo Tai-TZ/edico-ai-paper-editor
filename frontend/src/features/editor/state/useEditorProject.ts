@@ -41,6 +41,8 @@ import {
 } from "@/lib/project-store";
 import type { LogicAuditReport } from "@/lib/api/academic";
 import { logicAuditFingerprint } from "@/lib/paper-score-audit";
+import { editorShellCopy } from "@/lib/editor-shell-i18n";
+import { getStoredLocale } from "@/lib/locale-store";
 
 export type EditorProjectBootPayload = {
   chatThreads: ChatThread[];
@@ -202,7 +204,10 @@ export function useEditorProject({
       .catch((error: unknown) => {
         if (cancelled) return;
         invalidateFetchKey(`papers:${projectId}`);
-        const message = error instanceof Error ? error.message : "Failed to load this project.";
+        const message =
+          error instanceof Error
+            ? error.message
+            : editorShellCopy(getStoredLocale()).bootError.title;
         setBootError(message);
         setBootState("error");
       });
@@ -438,7 +443,11 @@ export function useEditorProject({
     fetchPaper(projectId)
       .then(applyBootProject)
       .catch((error: unknown) => {
-        setBootError(error instanceof Error ? error.message : "Failed to load this project.");
+        setBootError(
+          error instanceof Error
+            ? error.message
+            : editorShellCopy(getStoredLocale()).bootError.title,
+        );
         setBootState("error");
       });
   }, [projectId, applyBootProject]);

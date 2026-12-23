@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef } from "react";
 
 import type { ChatAiStep } from "@/lib/api/academic";
 import { filterDisplaySteps } from "@/lib/api/academic";
+import { editorCopy } from "@/lib/editor-i18n";
+import { useLocale } from "@/components/locale-context";
 
 const LINE_HEIGHT_PX = 28;
 const VISIBLE_LINES = 3;
@@ -27,7 +29,11 @@ function computeProgress(steps: ChatAiStep[]): number {
   return Math.min(100, Math.max(12, Math.round(ratio * 100)));
 }
 
-function resolveStatus(steps: ChatAiStep[], activity: string | null | undefined): string {
+function resolveStatus(
+  steps: ChatAiStep[],
+  activity: string | null | undefined,
+  fallback: string,
+): string {
   const display = filterDisplaySteps(steps);
   const active = display.find((s) => s.status === "active");
   if (active) return active.label;
@@ -40,7 +46,7 @@ function resolveStatus(steps: ChatAiStep[], activity: string | null | undefined)
   const lastDone = [...display].reverse().find((s) => s.status === "done");
   if (lastDone) return lastDone.label;
 
-  return "Đang kiểm tra bài viết";
+  return fallback;
 }
 
 const RING_RADIUS = 15;
@@ -51,13 +57,11 @@ function LoadingAnimation({ progress }: { progress: number }) {
   return (
     <div className="ai-loading-spinner" aria-hidden>
       <svg
-        aria-label={`Tiến trình: ${Math.round(progress)}%`}
         className="ai-loading-spinner-svg"
         fill="none"
         viewBox="0 0 36 36"
         xmlns="http://www.w3.org/2000/svg"
       >
-        <title>Tiến trình xử lý</title>
         <circle className="ai-loading-track" cx="18" cy="18" r={RING_RADIUS} />
         <circle
           className="ai-loading-arc"
@@ -78,6 +82,7 @@ export function AiLoadingState({
   waitElapsedSec = null,
   compact = false,
 }: AiLoadingStateProps) {
+  const t = editorCopy(useLocale().locale).chatDock;
   const feedRef = useRef<HTMLDivElement>(null);
   const displaySteps = useMemo(() => filterDisplaySteps(steps), [steps]);
   const feedLines = useMemo(() => {
@@ -87,7 +92,7 @@ export function AiLoadingState({
       .map((step) => (step.detail ? `✓ ${step.label} — ${step.detail}` : `✓ ${step.label}`));
   }, [activities, displaySteps]);
   const progress = useMemo(() => computeProgress(steps), [steps]);
-  const status = resolveStatus(displaySteps, activity);
+  const status = resolveStatus(displaySteps, activity, t.working);
   const statusWithElapsed =
     typeof waitElapsedSec === "number" && waitElapsedSec > 0
       ? `${status} · ${Math.round(waitElapsedSec)}s`

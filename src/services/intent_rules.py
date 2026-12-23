@@ -217,6 +217,7 @@ def looks_like_edit_followup(query: str, history: list | None) -> bool:
         for hint in (
             "accept/reject",
             "xem diff",
+            "review the diff",
             "đã cập nhật",
             "gợi ý",
             "proposed",

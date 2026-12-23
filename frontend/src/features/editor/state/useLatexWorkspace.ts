@@ -13,6 +13,8 @@ import {
 } from "@/lib/project-store";
 import type { LatexCodeEditorHandle } from "@/components/latex-code-editor";
 import { findWordRangeOnLine, type SynctexWordHighlight } from "@/lib/synctex-highlight";
+import { editorCopy } from "@/lib/editor-i18n";
+import { getStoredLocale } from "@/lib/locale-store";
 import {
   COMPILE_DEBOUNCE_MS,
   computeCompileFingerprint,
@@ -197,11 +199,13 @@ export function useLatexWorkspace({
           compileOk = true;
         } else {
           const detail = [result.error, result.log?.slice(-4000)].filter(Boolean).join("\n\n");
-          setCompileError(detail || "Compilation failed.");
+          setCompileError(detail || editorCopy(getStoredLocale()).pdf.compileFailed);
           compileOk = false;
         }
       } catch (error) {
-        setCompileError(error instanceof Error ? error.message : "Compilation failed.");
+        setCompileError(
+          error instanceof Error ? error.message : editorCopy(getStoredLocale()).pdf.compileFailed,
+        );
         compileOk = false;
       } finally {
         compileInFlightRef.current = false;

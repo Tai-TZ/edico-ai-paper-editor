@@ -12,6 +12,8 @@ import {
   type ProjectAsset,
   type ProjectFile,
 } from "@/lib/project-store";
+import { importErrorsCopy } from "@/lib/import-errors-i18n";
+import { getStoredLocale } from "@/lib/locale-store";
 
 export type LatexImportResult = {
   name: string;
@@ -97,7 +99,7 @@ export async function importLatexFileList(
   }
 
   if (!texFiles.length) {
-    throw new Error("Không tìm thấy file .tex. Hãy chọn ít nhất một file LaTeX chính.");
+    throw new Error(importErrorsCopy(getStoredLocale()).noTexSelected);
   }
 
   const mainFile = findMainTexFile(texFiles);

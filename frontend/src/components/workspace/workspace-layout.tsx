@@ -5,6 +5,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { WorkspaceSidebar, type WorkspaceNav } from "@/components/workspace/workspace-sidebar";
 import type { AuthUser } from "@/lib/auth-store";
 import type { ResearcherProfile } from "@/lib/researcher-profile";
+import { controlsCopy } from "@/lib/controls-i18n";
+import { useLocale } from "@/components/locale-context";
 
 /** Set false to hide import options inside the + New menu. */
 export const SHOW_PROJECTS_IMPORT = true;
@@ -34,6 +36,7 @@ export function WorkspaceLayout({
   children,
 }: WorkspaceLayoutProps) {
   const [navOpen, setNavOpen] = useState(false);
+  const controls = controlsCopy(useLocale().locale);
 
   useEffect(() => {
     setNavOpen(false);
@@ -54,7 +57,7 @@ export function WorkspaceLayout({
         <button
           type="button"
           className="workspace-drawer-scrim md:hidden"
-          aria-label="Close menu"
+          aria-label={controls.closeMenu}
           onClick={() => setNavOpen(false)}
         />
       )}
@@ -74,7 +77,7 @@ export function WorkspaceLayout({
           <button
             type="button"
             className="workspace-mobile-menu-btn"
-            aria-label={navOpen ? "Close menu" : "Open menu"}
+            aria-label={navOpen ? controls.closeMenu : controls.openMenu}
             aria-expanded={navOpen}
             onClick={() => setNavOpen((v) => !v)}
           >
