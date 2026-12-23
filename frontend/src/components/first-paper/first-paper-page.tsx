@@ -6,6 +6,7 @@ import { ROLES, SOURCES } from "@/lib/first-paper";
 import { firstPaperCopy } from "@/lib/first-paper-i18n";
 import { AnatomySection } from "./anatomy-section";
 import { ChoiceGroup } from "./choice-group";
+import { PlanSection } from "./plan-section";
 import { ReviewSection } from "./review-section";
 import { GuideChapter } from "./section";
 import { SourceLink } from "./source-link";
@@ -14,7 +15,7 @@ import { TrustSection } from "./trust-section";
 import { useGuideProgress } from "./use-guide-progress";
 import { VenuesSection } from "./venues-section";
 
-const CHAPTERS = ["steps", "paper", "venues", "review", "trust", "words"] as const;
+const CHAPTERS = ["steps", "plan", "paper", "venues", "review", "trust", "words"] as const;
 
 export function FirstPaperPage() {
   const { locale } = useLocale();
@@ -58,6 +59,7 @@ export function FirstPaperPage() {
         </header>
 
         <StepsSection role={role} done={done} loaded={loaded} onToggle={toggleStep} />
+        <PlanSection done={done} onToggle={toggleStep} />
         <AnatomySection />
         <VenuesSection />
         <ReviewSection />

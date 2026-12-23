@@ -26,6 +26,7 @@ import { formatDateTime } from "@/lib/date-i18n";
 import { useLocale } from "@/components/locale-context";
 import { getStoredLocale } from "@/lib/locale-store";
 import { buildProfilePatch, validateProfileBeforeSave } from "@/lib/profile-patch";
+import { planFromProfile, savePlan } from "@/lib/submission-plan";
 import { Switch } from "@/components/ui/switch";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
@@ -73,6 +74,7 @@ function ProfilePage() {
     return Object.keys(buildProfilePatch(form, baseline)).length > 0;
   }, [form, baseline]);
   const completeness = form ? profileCompleteness(form) : 0;
+  const deadlinePlan = planFromProfile(form);
 
   useEffect(() => {
     let cancelled = false;
@@ -317,14 +319,26 @@ function ProfilePage() {
                   placeholder={t.placeholders.target_venue}
                 />
               </Field>
-              <Field label={t.fields.target_deadline}>
-                <input
-                  type="date"
-                  className="profile-input"
-                  value={form.target_deadline ?? ""}
-                  onChange={(e) => patch("target_deadline", e.target.value || null)}
-                />
-              </Field>
+              <div>
+                <Field label={t.fields.target_deadline}>
+                  <input
+                    type="date"
+                    className="profile-input"
+                    value={form.target_deadline ?? ""}
+                    onChange={(e) => patch("target_deadline", e.target.value || null)}
+                  />
+                </Field>
+                {deadlinePlan ? (
+                  <Link
+                    to="/first-paper"
+                    hash="plan"
+                    onClick={() => savePlan(deadlinePlan)}
+                    className="mt-1 inline-block font-sans-ui text-sm underline underline-offset-4 hover:text-[color:var(--editorial-accent)]"
+                  >
+                    {t.planFromDeadline}
+                  </Link>
+                ) : null}
+              </div>
             </ProfileSection>
 
             <ProfileSection id="writing" title={t.sections.writing} icon={Globe}>
