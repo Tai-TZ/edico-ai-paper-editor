@@ -78,8 +78,14 @@ function MarketingMasthead() {
     { label: t.nav.features, to: "/features" },
     { label: t.nav.workflow, to: "/workflow" },
     { label: t.nav.templates, to: "/templates" },
+    { label: t.nav.firstPaper, to: "/first-paper" },
     { label: t.nav.pricing, to: "/pricing" },
   ] as const;
+  const links = navLinks.map(({ label, to }) => (
+    <Link key={to} to={to} className={navLinkClass(pathname === to)}>
+      {label}
+    </Link>
+  ));
 
   return (
     <header className="marketing-masthead border-b-4 border-foreground bg-background sticky top-0 z-40">
@@ -118,12 +124,8 @@ function MarketingMasthead() {
           >
             <EdicoWordmark />
           </Link>
-          <nav className="hidden md:flex items-center gap-8 font-sans-ui uppercase text-xs tracking-widest">
-            {navLinks.map(({ label, to }) => (
-              <Link key={to} to={to} className={navLinkClass(pathname === to)}>
-                {label}
-              </Link>
-            ))}
+          <nav className="hidden items-center gap-4 whitespace-nowrap font-sans-ui text-xs uppercase tracking-widest lg:flex xl:gap-8">
+            {links}
           </nav>
           <div className="marketing-masthead-actions flex shrink-0 items-center gap-2 sm:gap-3">
             <div className="marketing-masthead-prefs-desktop hidden sm:flex items-center gap-2">
@@ -140,6 +142,10 @@ function MarketingMasthead() {
             </Link>
           </div>
         </div>
+        {/* Tablets: the links do not fit beside the logo and the buttons. */}
+        <nav className="hidden justify-between border-t border-foreground/30 py-3 font-sans-ui text-xs uppercase tracking-widest md:flex lg:hidden">
+          {links}
+        </nav>
       </div>
     </header>
   );
@@ -165,6 +171,7 @@ function MarketingColophon() {
       links: [
         { label: f.links.openEditor, to: "/projects" },
         { label: f.links.templates, to: "/templates" },
+        { label: t.nav.firstPaper, to: "/first-paper" },
         { label: f.links.latexGuide, to: "/latex-guide" },
       ],
     },

@@ -19,6 +19,7 @@ import { MarketingLayout } from "@/components/marketing/marketing-layout";
 import { HeroPeerReviewFigure } from "@/components/marketing/hero-figure";
 import { useLocale } from "@/components/locale-context";
 import { editorEntryPath } from "@/lib/require-auth";
+import { commonCopy } from "@/lib/common-i18n";
 import { marketingCopy } from "@/lib/marketing-i18n";
 
 export const Route = createFileRoute("/")({
@@ -110,6 +111,12 @@ function Hero() {
               {h.seeWorkflow}
             </Link>
           </div>
+          <Link
+            to="/first-paper"
+            className="mt-4 inline-flex min-h-11 items-center font-body text-base underline underline-offset-4 hover:text-[color:var(--editorial-accent)]"
+          >
+            {commonCopy(locale).nav.firstPaperInvite}
+          </Link>
         </div>
         <aside className="hero-split-demo p-4 sm:p-6 lg:p-6 xl:p-8 flex flex-col gap-4 sm:gap-5 lg:gap-6">
           <div className="hero-figure-frame border border-foreground p-4 lg:p-6 min-w-0 flex-1">

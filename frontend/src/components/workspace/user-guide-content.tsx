@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { useMemo } from "react";
 import { useLocale } from "@/components/locale-context";
 import { GuideStepDemo } from "@/components/workspace/guide-step-demos";
+import { commonCopy } from "@/lib/common-i18n";
 import { guideCopy, type GuideSection, type GuideStep } from "@/lib/guide-i18n";
 
 function GuideStepItem({
@@ -73,6 +74,12 @@ export function UserGuideContent() {
         <p className="font-body text-sm leading-relaxed text-muted-foreground md:text-base">
           {g.lede}
         </p>
+        <Link
+          to="/first-paper"
+          className="mt-3 inline-flex min-h-11 items-center font-body text-base underline underline-offset-4 hover:text-[color:var(--editorial-accent)]"
+        >
+          {commonCopy(locale).nav.firstPaperInvite}
+        </Link>
 
         <GuideSectionBlock section={g.intro} labels={g.demo} />
         <GuideSectionBlock section={g.editor} labels={g.demo} />

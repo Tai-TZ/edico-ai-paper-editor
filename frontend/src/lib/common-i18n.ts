@@ -14,6 +14,9 @@ type CommonCopy = {
     workflow: string;
     guide: string;
     templates: string;
+    firstPaper: string;
+    /** The same page, as an invitation for people who have never written a paper. */
+    firstPaperInvite: string;
     pricing: string;
   };
   footer: {
@@ -103,6 +106,8 @@ const EN: CommonCopy = {
     workflow: "Workflow",
     guide: "User Guide",
     templates: "Templates",
+    firstPaper: "First paper",
+    firstPaperInvite: "Never written a paper? See the eight steps",
     pricing: "Pricing",
   },
   footer: {
@@ -193,6 +198,8 @@ const VI: CommonCopy = {
     workflow: "Quy trình",
     guide: "Hướng dẫn",
     templates: "Mẫu bài",
+    firstPaper: "Bài đầu tiên",
+    firstPaperInvite: "Chưa viết bài báo bao giờ? Xem tám bước",
     pricing: "Bảng giá",
   },
   footer: {

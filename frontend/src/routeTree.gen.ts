@@ -19,6 +19,7 @@ import { Route as DefenseRouteImport } from './routes/defense'
 import { Route as EditorRouteImport } from './routes/editor'
 import { Route as EthicsRouteImport } from './routes/ethics'
 import { Route as FeaturesRouteImport } from './routes/features'
+import { Route as FirstPaperRouteImport } from './routes/first-paper'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as IntegrityRouteImport } from './routes/integrity'
 import { Route as LatexGuideRouteImport } from './routes/latex-guide'
@@ -91,6 +92,11 @@ const EthicsRoute = EthicsRouteImport.update({
 const FeaturesRoute = FeaturesRouteImport.update({
   id: '/features',
   path: '/features',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FirstPaperRoute = FirstPaperRouteImport.update({
+  id: '/first-paper',
+  path: '/first-paper',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -227,6 +233,7 @@ export interface FileRoutesByFullPath {
   '/editor': typeof EditorRoute
   '/ethics': typeof EthicsRoute
   '/features': typeof FeaturesRoute
+  '/first-paper': typeof FirstPaperRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/integrity': typeof IntegrityRoute
   '/latex-guide': typeof LatexGuideRoute
@@ -261,6 +268,7 @@ export interface FileRoutesByTo {
   '/editor': typeof EditorRoute
   '/ethics': typeof EthicsRoute
   '/features': typeof FeaturesRoute
+  '/first-paper': typeof FirstPaperRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/integrity': typeof IntegrityRoute
   '/latex-guide': typeof LatexGuideRoute
@@ -298,6 +306,7 @@ export interface FileRoutesById {
   '/editor': typeof EditorRoute
   '/ethics': typeof EthicsRoute
   '/features': typeof FeaturesRoute
+  '/first-paper': typeof FirstPaperRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/integrity': typeof IntegrityRoute
   '/latex-guide': typeof LatexGuideRoute
@@ -335,6 +344,7 @@ export interface FileRouteTypes {
     | '/editor'
     | '/ethics'
     | '/features'
+    | '/first-paper'
     | '/forgot-password'
     | '/integrity'
     | '/latex-guide'
@@ -369,6 +379,7 @@ export interface FileRouteTypes {
     | '/editor'
     | '/ethics'
     | '/features'
+    | '/first-paper'
     | '/forgot-password'
     | '/integrity'
     | '/latex-guide'
@@ -405,6 +416,7 @@ export interface FileRouteTypes {
     | '/editor'
     | '/ethics'
     | '/features'
+    | '/first-paper'
     | '/forgot-password'
     | '/integrity'
     | '/latex-guide'
@@ -442,6 +454,7 @@ export interface RootRouteChildren {
   EditorRoute: typeof EditorRoute
   EthicsRoute: typeof EthicsRoute
   FeaturesRoute: typeof FeaturesRoute
+  FirstPaperRoute: typeof FirstPaperRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   IntegrityRoute: typeof IntegrityRoute
   LatexGuideRoute: typeof LatexGuideRoute
@@ -530,6 +543,13 @@ declare module '@tanstack/react-router' {
       path: '/features'
       fullPath: '/features'
       preLoaderRoute: typeof FeaturesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/first-paper': {
+      id: '/first-paper'
+      path: '/first-paper'
+      fullPath: '/first-paper'
+      preLoaderRoute: typeof FirstPaperRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -749,6 +769,7 @@ const rootRouteChildren: RootRouteChildren = {
   EditorRoute: EditorRoute,
   EthicsRoute: EthicsRoute,
   FeaturesRoute: FeaturesRoute,
+  FirstPaperRoute: FirstPaperRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   IntegrityRoute: IntegrityRoute,
   LatexGuideRoute: LatexGuideRoute,
