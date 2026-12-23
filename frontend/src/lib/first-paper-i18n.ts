@@ -31,7 +31,6 @@ type VenueCopy = {
 };
 
 export type FirstPaperCopy = {
-  pageTitle: string;
   title: string;
   lede: string;
   roleLabel: string;
@@ -157,7 +156,6 @@ export type FirstPaperCopy = {
 };
 
 const EN: FirstPaperCopy = {
-  pageTitle: "Your first research paper",
   title: "Your first paper, one step at a time",
   lede: "Never written one? Start here. This page explains what a paper is, the eight steps from a question to a published page, and how conferences and journals work.",
   roleLabel: "I am a",
@@ -676,7 +674,6 @@ const EN: FirstPaperCopy = {
 };
 
 const VI: FirstPaperCopy = {
-  pageTitle: "Viết bài báo khoa học đầu tiên",
   title: "Bài báo đầu tiên của bạn, từng bước một",
   lede: "Chưa viết bao giờ? Bắt đầu từ đây. Trang này giải thích bài báo khoa học là gì, tám bước từ một câu hỏi đến khi được đăng, và cách hội nghị, tạp chí hoạt động.",
   roleLabel: "Tôi là",
