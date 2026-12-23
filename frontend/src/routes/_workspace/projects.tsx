@@ -586,6 +586,7 @@ function EmptyProjects({
   onSample: () => void;
   disabled?: boolean;
 }) {
+  const { locale } = useLocale();
   if (hasSearch) {
     return (
       <div className="projects-empty-editorial">
@@ -614,6 +615,13 @@ function EmptyProjects({
           <p>{t.emptySampleHint}</p>
         </button>
       </div>
+
+      <Link
+        to="/first-paper"
+        className="mt-4 inline-flex min-h-11 items-center font-body underline underline-offset-4 hover:text-[color:var(--editorial-accent)]"
+      >
+        {commonCopy(locale).nav.firstPaperInvite}
+      </Link>
     </div>
   );
 }
