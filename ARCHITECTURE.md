@@ -275,7 +275,7 @@ Prisma schema (`prisma/schema.prisma`) là source of truth cho migrations; SQLAl
 | SMTP | Email verification, password reset | ✅ (production) |
 | Google OAuth | SSO | ✅ |
 | Inngest | Chat pipeline observability | Optional |
-| OpenAlex | Verify fallback + abstract cho L4 relevance (`citations/openalex.py`); tab Research (`services/research/`, `POST /research/{related,landscape,references}`, cache 6h, `OPENALEX_API_KEY` tùy chọn) | ✅ |
+| OpenAlex | Verify fallback + abstract cho L4 relevance (`citations/openalex.py`); tab Research (`services/research/`, `POST /research/{related,landscape,references}`, cache 6h, `OPENALEX_API_KEY` tùy chọn); `/ask` trong chat trả lời từ abstract kèm số nguồn (`services/research/ask.py`), dự phòng Crossref + arXiv khi tìm kiếm không key bị từ chối | ✅ |
 | LangSmith | Tracing | Optional (`.env`) |
 
 Citation verifier: arXiv → CrossRef → Semantic Scholar → OpenAlex (fallback) (`src/services/citations/verifier.py`); so tiêu đề bằng rapidfuzz sau khi chuẩn hoá LaTeX (`title_match.py`); 6 entry chạy song song trên một HTTP client, cache 6h cho kết quả tìm thấy, quá 120s trả `unverified`.

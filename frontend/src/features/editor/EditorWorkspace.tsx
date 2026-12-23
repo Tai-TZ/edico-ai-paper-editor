@@ -4,6 +4,7 @@ import { citeTargetFromSelection } from "@/lib/cite-insert";
 import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type InputHTMLAttributes } from "react";
 
+import { AskContext } from "@/components/ask-context";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EditorSelectionToolbar } from "@/components/editor-selection-toolbar";
 import { EditorOnboardingDialog } from "@/components/editor/editor-onboarding-dialog";
@@ -65,6 +66,7 @@ import { PendingEditsPanel } from "./components/PendingEditsPanel";
 import { StatusBar } from "./components/StatusBar";
 import { ToolsPanel } from "./components/ToolsPanel";
 import type { MobileTab, PendingEdit } from "./types";
+import { useAskActions } from "./state/useAskActions";
 import { useEditorChat, type AcceptedEditState } from "./state/useEditorChat";
 import { useEditorPreflight } from "./state/useEditorPreflight";
 import { useEditorProject, type EditorProjectBootPayload } from "./state/useEditorProject";
@@ -517,6 +519,30 @@ export function EditorWorkspace() {
     if (target) openCite(target);
     setSelectionPick(null);
   }, [selectionPick, project.latex, project.activeFile, openCite]);
+
+  const ask = useAskActions({
+    locale,
+    canEdit: project.canEdit,
+    chatLoading: chat.chatLoading,
+    projectFiles: project.projectFiles,
+    mainFile: project.mainFile,
+    askOptions: chat.askOptions,
+    setAskOptions: chat.setAskOptions,
+    askQuestion: chat.askQuestion,
+    selectedSentence: () => {
+      const ta = visibleLatexTextarea();
+      if (!ta || !/\.(tex|latex)$/i.test(project.activeFile)) return null;
+      return citeTargetFromSelection(
+        project.latex,
+        project.activeFile,
+        ta.selectionStart,
+        ta.selectionEnd,
+      );
+    },
+    citeWork: tools.citeWork,
+    addBibEntry: tools.addBibEntry,
+    onProposed: () => setMobileChatOpen(false),
+  });
 
   const handleQuickEditSelection = useCallback(() => {
     if (!selectionPick) return;
@@ -1209,53 +1235,55 @@ export function EditorWorkspace() {
             />
             <EditorDesktopPanels
               center={
-                <CenterPanel
-                  latex={project.latex}
-                  activeFile={project.activeFile}
-                  activeAsset={project.activeAsset}
-                  viewingAsset={project.viewingAsset}
-                  highlightLine={latexWs.highlightLine}
-                  synctexHighlight={latexWs.synctexHighlight}
-                  editorRef={latexEditorRef}
-                  onLatexChange={project.setLatex}
-                  onSelectionChange={setSelection}
-                  onSelectionContextChange={handleSelectionContextChange}
-                  selectionPick={selectionPick}
-                  onAddSelectionToChat={handleAddSelectionToChat}
-                  onQuickEditSelection={handleQuickEditSelection}
-                  onCiteSelection={project.canEdit ? handleCiteSelection : undefined}
-                  onCommentSelection={canCommentSelection ? handleCommentSelection : undefined}
-                  commentLabel={collabText.comments.toolbar}
-                  commentTitle={collabText.comments.toolbarTitle}
-                  editorMarks={editorMarks}
-                  collabStatus={project.collabStatus}
-                  collabPeers={project.collabPeers}
-                  readOnlyRole={readOnlyRole}
-                  onDismissSelectionToolbar={handleDismissSelectionToolbar}
-                  onQuickEditRequest={openQuickEditFromPick}
-                  chatOpen={chatOpen}
-                  toolsOpen={tools.toolsOpen}
-                  onToggleTools={handleToggleTools}
-                  onInsertTable={project.canEdit ? handleOpenTable : undefined}
-                  onOpenSearch={handleOpenSearch}
-                  searchPanel={<ProjectSearchPanel search={search} />}
-                  getCompletionSource={getCompletionSource}
-                  onShare={handleOpenShare}
-                  onExport={handleOpenExport}
-                  onDefense={handleOpenDefense}
-                  exportEnabled={Boolean(latexWs.pdfData)}
-                  shareEnabled={Boolean(project.shareStatus?.enabled)}
-                  pendingEdits={pendingEdits}
-                  activeEditId={activeEditId}
-                  onSelectEdit={setActiveEditId}
-                  onAcceptEdit={handleAcceptEdit}
-                  onRejectEdit={handleRejectEdit}
-                  onAcceptAllEdits={handleAcceptAllEdits}
-                  onRejectAllEdits={handleRejectAllEdits}
-                  mainFile={project.mainFile}
-                  resolveFileContent={resolveFileContent}
-                  {...chatProps}
-                />
+                <AskContext.Provider value={ask}>
+                  <CenterPanel
+                    latex={project.latex}
+                    activeFile={project.activeFile}
+                    activeAsset={project.activeAsset}
+                    viewingAsset={project.viewingAsset}
+                    highlightLine={latexWs.highlightLine}
+                    synctexHighlight={latexWs.synctexHighlight}
+                    editorRef={latexEditorRef}
+                    onLatexChange={project.setLatex}
+                    onSelectionChange={setSelection}
+                    onSelectionContextChange={handleSelectionContextChange}
+                    selectionPick={selectionPick}
+                    onAddSelectionToChat={handleAddSelectionToChat}
+                    onQuickEditSelection={handleQuickEditSelection}
+                    onCiteSelection={project.canEdit ? handleCiteSelection : undefined}
+                    onCommentSelection={canCommentSelection ? handleCommentSelection : undefined}
+                    commentLabel={collabText.comments.toolbar}
+                    commentTitle={collabText.comments.toolbarTitle}
+                    editorMarks={editorMarks}
+                    collabStatus={project.collabStatus}
+                    collabPeers={project.collabPeers}
+                    readOnlyRole={readOnlyRole}
+                    onDismissSelectionToolbar={handleDismissSelectionToolbar}
+                    onQuickEditRequest={openQuickEditFromPick}
+                    chatOpen={chatOpen}
+                    toolsOpen={tools.toolsOpen}
+                    onToggleTools={handleToggleTools}
+                    onInsertTable={project.canEdit ? handleOpenTable : undefined}
+                    onOpenSearch={handleOpenSearch}
+                    searchPanel={<ProjectSearchPanel search={search} />}
+                    getCompletionSource={getCompletionSource}
+                    onShare={handleOpenShare}
+                    onExport={handleOpenExport}
+                    onDefense={handleOpenDefense}
+                    exportEnabled={Boolean(latexWs.pdfData)}
+                    shareEnabled={Boolean(project.shareStatus?.enabled)}
+                    pendingEdits={pendingEdits}
+                    activeEditId={activeEditId}
+                    onSelectEdit={setActiveEditId}
+                    onAcceptEdit={handleAcceptEdit}
+                    onRejectEdit={handleRejectEdit}
+                    onAcceptAllEdits={handleAcceptAllEdits}
+                    onRejectAllEdits={handleRejectAllEdits}
+                    mainFile={project.mainFile}
+                    resolveFileContent={resolveFileContent}
+                    {...chatProps}
+                  />
+                </AskContext.Provider>
               }
               right={
                 tools.toolsOpen ? (
@@ -1422,7 +1450,9 @@ export function EditorWorkspace() {
             isDirty={project.isDirty}
           />
           {mobileChatOpen && (
-            <MobileChatSheet onClose={() => setMobileChatOpen(false)} {...chatProps} />
+            <AskContext.Provider value={ask}>
+              <MobileChatSheet onClose={() => setMobileChatOpen(false)} {...chatProps} />
+            </AskContext.Provider>
           )}
           {mobileToolsOpen && projectId && (
             <MobileToolsSheet

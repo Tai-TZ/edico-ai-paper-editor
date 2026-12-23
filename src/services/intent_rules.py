@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
-Action = Literal["edit", "style", "structure", "logic", "citation", "template", "chat"]
+Action = Literal["edit", "style", "structure", "logic", "citation", "template", "chat", "ask"]
 Scope = Literal["document", "selection"]
 
 _STYLE_RE = re.compile(

@@ -15,6 +15,7 @@ _COMMAND_TO_TASK: dict[str, ChatTask] = {
     "template": "template",
     "edit": "edit",
     "chat": "chat",
+    "ask": "ask",
 }
 
 _DEFAULT_MESSAGES: dict[ChatTask, str] = {
@@ -25,6 +26,7 @@ _DEFAULT_MESSAGES: dict[ChatTask, str] = {
     "template": "Tạo khung IMRAD",
     "edit": "Chỉnh sửa bản thảo",
     "chat": "",
+    "ask": "Các nghiên cứu gần đây nhất về chủ đề của bài này là gì?",
 }
 
 

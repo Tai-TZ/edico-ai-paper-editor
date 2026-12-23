@@ -1,3 +1,4 @@
+import type { AskSource } from "@/lib/ask";
 import type { TargetVenue } from "@/lib/api/research-api";
 import type { ResearchSnapshot } from "@/lib/research";
 
@@ -29,6 +30,9 @@ export type StoredChatMessage = {
   role: "user" | "assistant";
   content: string;
   isError?: boolean;
+  /** `/ask` replies: the numbers in `content` mean nothing without their papers. */
+  sources?: AskSource[];
+  followUps?: string[];
 };
 
 export type StoredPendingEdit = {

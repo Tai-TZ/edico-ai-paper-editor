@@ -20,7 +20,7 @@ from src.agents.nodes.academic_nodes import (
 )
 from src.agents.state import AgentState
 from src.config import get_settings, normalize_llm_provider
-from src.models.schemas import ChatRequest
+from src.models.schemas import AskOptions, ChatRequest
 from src.services.agent_latex import resolve_latex_sources
 from src.services.agent_timeouts import compute_agent_task_timeout_sec
 from src.services.chat_context import (
@@ -32,13 +32,14 @@ from src.services.chat_context import (
 from src.services.chat_telemetry import ChatRunTracker
 from src.services.edit_executor import preview_edit_scope as resolve_preview_edit_scope
 from src.services.guardrails.prompt_injection import (
+    evaluate_prompt_injection,
     injection_refusal,
     looks_like_system_prompt_leak,
 )
 from src.services.guardrails.request_guard import evaluate_user_request
 from src.services.intent_router import classify_intent
 from src.services.intent_rules import IntentResult
-from src.services.llm import REASONING_MODEL_TEMPERATURE, get_llm, is_reasoning_model
+from src.services.llm import REASONING_MODEL_TEMPERATURE, get_llm, is_reasoning_model, usage_from_message
 from src.services.llm_errors import friendly_llm_error, looks_like_provider_error
 from src.services.llm_policy import resolve_llm_temperature
 from src.services.parser.latex import (
@@ -47,6 +48,7 @@ from src.services.parser.latex import (
 )
 from src.services.prompts import build_system_prompt
 from src.services.quota_policy import QuotaExceededError, enforce_llm_quota_for_paper
+from src.services.research.ask import AskError, AskStep, AskText, answer_question
 from src.services.sessions import session_store
 from src.services.slash_commands import parse_slash_command
 from src.services.sse import KEEPALIVE_SSE, chunk_text, sse_event
@@ -338,26 +340,6 @@ async def _stream_chat_tokens_from_chunk(
                     yield "token", text
 
 
-def _usage_from_chunk(chunk: AIMessageChunk) -> int | None:
-    usage = getattr(chunk, "usage_metadata", None) or {}
-    if isinstance(usage, dict):
-        total = usage.get("total_tokens")
-        if total:
-            return int(total)
-        input_tok = usage.get("input_tokens")
-        output_tok = usage.get("output_tokens")
-        if input_tok is not None and output_tok is not None:
-            return int(input_tok) + int(output_tok)
-    response_meta = getattr(chunk, "response_metadata", None) or {}
-    if isinstance(response_meta, dict):
-        token_usage = response_meta.get("token_usage") or response_meta.get("usage")
-        if isinstance(token_usage, dict):
-            total = token_usage.get("total_tokens")
-            if total:
-                return int(total)
-    return None
-
-
 def _resolve_raw_latex(latex: str, session_id: str) -> str:
     if session_id:
         session = session_store.get_or_create(session_id, latex_content=latex or None)
@@ -555,7 +537,9 @@ async def stream_chat(
         slash_task, effective_message = parse_slash_command(request.message)
         explicit_task = request.task or slash_task
 
-        guard_allowed, guard_refusal = evaluate_user_request(
+        # A literature question may be about code or teaching; its answer can only come from papers.
+        guard = evaluate_prompt_injection if explicit_task == "ask" else evaluate_user_request
+        guard_allowed, guard_refusal = guard(
             effective_message,
             locale=request.locale,
             history=request.conversation_history,
@@ -728,6 +712,8 @@ async def stream_chat(
             "citation_results": [],
             "structure_suggestions": [],
             "logic_audit_report": {},
+            "sources": [],
+            "follow_ups": [],
         }
 
         if request_blocked:
@@ -787,7 +773,7 @@ async def stream_chat(
                     if _cancelled():
                         return
                     if isinstance(chunk, AIMessageChunk):
-                        reported = _usage_from_chunk(chunk)
+                        reported = usage_from_message(chunk)
                         if reported:
                             provider_tokens = reported
                     async for kind, delta in _stream_chat_tokens_from_chunk(chunk):
@@ -826,6 +812,44 @@ async def stream_chat(
             )
             yield state_evt
             yield act_evt
+
+        elif task == "ask":
+            options = request.ask_options or AskOptions()
+            try:
+                async for event in answer_question(
+                    effective_message,
+                    latex=raw_latex,
+                    bib=options.bib_content,
+                    library_only=options.scope == "library",
+                    from_year=options.from_year,
+                    history=request.conversation_history,
+                    locale=ui_locale,
+                    provider=provider,
+                    model=model,
+                    temperature=chat_temperature,
+                    limit_key=str(user_id or session_id or "anonymous"),
+                    cancelled=_cancelled,
+                ):
+                    if isinstance(event, AskStep):
+                        status = "done" if event.done else "active"
+                        for sse in _emit_state(
+                            event.step_id, event.label, status=status, detail=event.detail, task=task
+                        ):
+                            yield sse
+                    elif isinstance(event, AskText):
+                        yield _sse("reasoning" if event.reasoning else "token", {"delta": event.delta})
+                    else:
+                        done_payload["response"] = event.response
+                        done_payload["sources"] = event.sources
+                        done_payload["follow_ups"] = event.follow_ups
+                        done_payload["_provider_tokens"] = event.tokens
+            except AskError as exc:
+                message = str(exc)
+                await tracker.fail(message)
+                yield _sse("error", {"message": message})
+                return
+            if _cancelled():
+                return
 
         elif task == "template":
             trace = await tracker.stage("agent_start", task=task)

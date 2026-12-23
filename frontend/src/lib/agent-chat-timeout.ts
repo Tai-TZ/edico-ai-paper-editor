@@ -7,6 +7,7 @@ const TASK_BASE_MS: Record<string, number> = {
   citation: 90_000,
   template: 60_000,
   chat: 90_000,
+  ask: 150_000,
 };
 
 const CLIENT_BUFFER_MS = 15_000;

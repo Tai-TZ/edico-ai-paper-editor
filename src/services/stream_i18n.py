@@ -22,6 +22,7 @@ _TASK_LABELS: dict[UiLocale, dict[str, str]] = {
         "citation": "Kiểm tra trích dẫn",
         "template": "Dựng khung IMRAD",
         "chat": "Trả lời câu hỏi",
+        "ask": "Hỏi tài liệu",
     },
     "en": {
         "style": "Style edit",
@@ -31,6 +32,7 @@ _TASK_LABELS: dict[UiLocale, dict[str, str]] = {
         "citation": "Citation check",
         "template": "IMRAD template",
         "chat": "Chat reply",
+        "ask": "Literature question",
     },
 }
 
@@ -89,6 +91,24 @@ _STATE: dict[UiLocale, dict[str, str]] = {
         "activity_style_selection": "Biên tập đoạn đã chọn",
         "whole_manuscript": "toàn bản thảo",
         "words_word": "từ",
+        "ask_plan": "Chọn từ khóa tìm kiếm",
+        "ask_search": "Tìm bài báo",
+        "ask_papers": "bài dùng được",
+        "ask_answer": "Đọc tóm tắt và trả lời",
+        "ask_no_sources": (
+            "Không tìm thấy bài báo nào phù hợp nên tôi không trả lời theo trí nhớ. "
+            "Hãy thử hỏi rộng hơn, hoặc bỏ bộ lọc năm."
+        ),
+        "ask_no_sources_library": (
+            "Không có tài liệu nào trong .bib của dự án nói về câu hỏi này. Hãy thử tìm trong tất cả bài báo."
+        ),
+        "ask_empty_library": (
+            "File .bib của dự án chưa có tài liệu nào kèm DOI hoặc mã arXiv, nên tôi không có gì để đọc. "
+            "Hãy thêm DOI, hoặc tìm trong tất cả bài báo."
+        ),
+        "ask_too_many": "Bạn đã hỏi tài liệu 20 lần trong 10 phút. Hãy đợi vài phút rồi hỏi tiếp.",
+        "ask_search_busy": "OpenAlex đã hết lượt tìm miễn phí hôm nay. Hãy thử lại sau.",
+        "ask_search_down": "Chưa kết nối được OpenAlex để tìm bài báo. Hãy thử lại sau ít phút.",
     },
     "en": {
         "intent_analyze": "Analyzing request",
@@ -144,6 +164,23 @@ _STATE: dict[UiLocale, dict[str, str]] = {
         "activity_style_selection": "Style edit of the selection",
         "whole_manuscript": "whole manuscript",
         "words_word": "words",
+        "ask_plan": "Choosing search terms",
+        "ask_search": "Finding papers",
+        "ask_papers": "usable papers",
+        "ask_answer": "Reading abstracts and answering",
+        "ask_no_sources": (
+            "No paper matched, so I will not answer from memory. Try a broader question, or remove the year filter."
+        ),
+        "ask_no_sources_library": (
+            "No reference in the project's .bib covers this question. Try searching all papers instead."
+        ),
+        "ask_empty_library": (
+            "No entry in the project's .bib has a DOI or arXiv ID, so there is nothing for me to read. "
+            "Add DOIs, or search all papers."
+        ),
+        "ask_too_many": "You have asked 20 literature questions in 10 minutes. Wait a few minutes, then ask again.",
+        "ask_search_busy": "The free OpenAlex search limit for today is used up. Try again later.",
+        "ask_search_down": "OpenAlex could not be reached to find papers. Try again in a few minutes.",
     },
 }
 

@@ -11,7 +11,20 @@ const SECONDARY_BTN =
   "inline-flex items-center gap-1 rounded border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-50";
 
 type ResearchWorkCardProps = {
-  work: ResearchWork;
+  work: Pick<
+    ResearchWork,
+    | "title"
+    | "url"
+    | "authors"
+    | "author_count"
+    | "venue"
+    | "year"
+    | "cited_by_count"
+    | "is_retracted"
+    | "oa_url"
+    | "doi"
+    | "arxiv_id"
+  >;
   /** Cite key when the work is already in the project's .bib. */
   inBibKey?: string;
   badge?: ReactNode;

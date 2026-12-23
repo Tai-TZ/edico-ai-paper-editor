@@ -743,6 +743,8 @@ export function useEditorTools({
     exportDialogProps,
     openCite,
     tryStartScoreGateAudit,
+    addBibEntry,
+    citeWork,
     retryScoreGateAudit,
   };
 }

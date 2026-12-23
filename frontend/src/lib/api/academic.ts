@@ -1,3 +1,4 @@
+import type { AskOptions, AskSource } from "@/lib/ask";
 import { resolveApiBase } from "./base-url";
 import { getAccessToken, logoutUser } from "@/lib/auth-store";
 import { buildCompileAssetHashes } from "@/lib/compile-asset-hash";
@@ -150,6 +151,9 @@ export type ChatResult = {
   citation_results?: Record<string, unknown>[];
   structure_suggestions?: Record<string, unknown>[];
   logic_audit_report?: LogicAuditReport;
+  /** `/ask` only. */
+  sources?: AskSource[];
+  follow_ups?: string[];
 };
 
 export type LogicAuditReport = {
@@ -209,7 +213,7 @@ function buildChatRequestBody(
     selectionStart?: number;
     selectionEnd?: number;
     locale?: "vi" | "en";
-    task?: "style" | "structure" | "logic" | "citation" | "chat" | "edit" | "template";
+    task?: "style" | "structure" | "logic" | "citation" | "chat" | "edit" | "template" | "ask";
     integrity_strictness?: "relaxed" | "standard" | "strict";
     logic_audit_mode?: "quick" | "deep" | "gate";
     logic_audit_scope?: "selected" | "full";
@@ -217,6 +221,7 @@ function buildChatRequestBody(
     conversationHistory?: ChatHistoryTurn[];
     activeFile?: string;
     mainFile?: string;
+    askOptions?: AskOptions & { bibContent: string };
   } & LlmOptions,
 ): Record<string, unknown> {
   const body: Record<string, unknown> = {
@@ -249,6 +254,13 @@ function buildChatRequestBody(
   if (opts.selectionStart != null) body.selection_start = opts.selectionStart;
   if (opts.selectionEnd != null) body.selection_end = opts.selectionEnd;
   if (opts.locale) body.locale = opts.locale;
+  if (opts.askOptions) {
+    body.ask_options = {
+      scope: opts.askOptions.scope,
+      from_year: opts.askOptions.fromYear,
+      bib_content: opts.askOptions.bibContent,
+    };
+  }
   return body;
 }
 
@@ -728,7 +740,7 @@ export async function streamChat(
     selectionStart?: number;
     selectionEnd?: number;
     locale?: "vi" | "en";
-    task?: "style" | "structure" | "logic" | "citation" | "chat" | "edit" | "template";
+    task?: "style" | "structure" | "logic" | "citation" | "chat" | "edit" | "template" | "ask";
     integrity_strictness?: "relaxed" | "standard" | "strict";
     logic_audit_mode?: "quick" | "deep" | "gate";
     logic_audit_scope?: "selected" | "full";
@@ -736,6 +748,7 @@ export async function streamChat(
     conversationHistory?: ChatHistoryTurn[];
     activeFile?: string;
     mainFile?: string;
+    askOptions?: AskOptions & { bibContent: string };
   } & LlmOptions,
   callbacks: StreamChatCallbacks,
   signal?: AbortSignal,

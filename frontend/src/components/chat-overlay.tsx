@@ -9,12 +9,13 @@ import {
   useMemo,
 } from "react";
 import { createPortal } from "react-dom";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ArrowUp, ChevronDown, ChevronUp, Maximize2, PencilLine, Square, X } from "lucide-react";
 
 import { dicoAvatar } from "@/lib/dico-avatar";
 import { LlmSelector } from "@/components/llm-selector";
+import { AskOptionsBar, ChatFollowUps, ChatSources } from "@/components/chat-sources";
 import { useLocale } from "@/components/locale-context";
 import type { EditorSelectionContext } from "@/lib/editor-selection-anchor";
 import {
@@ -27,6 +28,9 @@ import { getChatSlashHints } from "@/lib/chat-commands-i18n";
 import { useChatStreamProgress, type ChatStreamProgressSnapshot } from "@/lib/chat-stream-progress";
 import type { ChatAiStep, LLMProvider, ProviderInfo } from "@/lib/api/academic";
 import { filterDisplaySteps } from "@/lib/api/academic";
+import { isAskInput, linkSourceNumbers, sourceOfHref, type AskSource } from "@/lib/ask";
+import { askCopy } from "@/lib/ask-i18n";
+import type { UiLanguage } from "@/lib/locale-store";
 import { editorCopy } from "@/lib/editor-i18n";
 import { useMarkdownMath } from "@/lib/markdown-math";
 import { AiLoadingState } from "@/components/ai-loading-state";
@@ -45,6 +49,9 @@ export type ChatMessage = {
   streamElapsedSec?: number | null;
   isStreaming?: boolean;
   isError?: boolean;
+  /** `/ask` replies: the papers behind the numbers, and questions to ask next. */
+  sources?: AskSource[];
+  followUps?: string[];
 };
 
 function hasChatHistory(messages: ChatMessage[]): boolean {
@@ -426,23 +433,57 @@ function ChatAiStatePanel(props: {
 const REMARK_PLUGINS = [remarkGfm];
 
 /**
+ * In an answer written from papers, the only links are its source numbers: a URL or an image in the
+ * text was made up by the model or planted in an abstract.
+ */
+function sourceComponents(sources: AskSource[], locale: UiLanguage): Components {
+  return {
+    a: ({ href, children }) => {
+      const source = sourceOfHref(href, sources);
+      if (!source) return <>{children}</>;
+      return (
+        <a
+          href={source.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={source.title}
+          aria-label={askCopy(locale).openSource(source.n, source.title)}
+          className="text-[0.85em] font-medium text-primary no-underline hover:underline"
+        >
+          {children}
+        </a>
+      );
+    },
+    img: () => null,
+  };
+}
+
+/**
  * Markdown is the costly part of a message; re-parse only when its text changes (or when the reply
  * finishes streaming). Math (`$…$`, KaTeX) renders only on finished replies — see useMarkdownMath.
  */
 const ChatMarkdown = memo(function ChatMarkdown({
   content,
   isStreaming,
+  sources,
 }: {
   content: string;
   isStreaming: boolean;
+  sources?: AskSource[];
 }) {
+  const { locale } = useLocale();
   const math = useMarkdownMath(content, !isStreaming);
+  const components = useMemo(
+    () => (sources?.length ? sourceComponents(sources, locale) : undefined),
+    [sources, locale],
+  );
   return (
     <ReactMarkdown
       remarkPlugins={math?.remarkPlugins ?? REMARK_PLUGINS}
       rehypePlugins={math?.rehypePlugins}
+      components={components}
     >
-      {content}
+      {sources?.length ? linkSourceNumbers(content, sources) : content}
     </ReactMarkdown>
   );
 });
@@ -453,6 +494,7 @@ const ChatMarkdown = memo(function ChatMarkdown({
  */
 const ChatMessageRow = memo(function ChatMessageRow({
   message: m,
+  isLast,
   isStreamingAssistant,
   liveActivity,
   chatLoading,
@@ -460,6 +502,7 @@ const ChatMessageRow = memo(function ChatMessageRow({
   reasoningTitle,
 }: {
   message: ChatMessage;
+  isLast: boolean;
   isStreamingAssistant: boolean;
   liveActivity: string | null;
   chatLoading: boolean;
@@ -513,9 +556,15 @@ const ChatMessageRow = memo(function ChatMessageRow({
         )}
         {m.content && (
           <div className={cn("chat-assistant-text", m.isError && "chat-assistant-text-error")}>
-            <ChatMarkdown content={m.content} isStreaming={Boolean(m.isStreaming)} />
+            <ChatMarkdown
+              content={m.content}
+              isStreaming={Boolean(m.isStreaming)}
+              sources={m.sources}
+            />
           </div>
         )}
+        {m.sources?.length ? <ChatSources sources={m.sources} /> : null}
+        {isLast && m.followUps?.length ? <ChatFollowUps questions={m.followUps} /> : null}
         {m.isStreaming && m.content && <span className="chat-stream-cursor" aria-hidden />}
       </div>
     </div>
@@ -608,6 +657,7 @@ export function ChatMessages({
           <ChatMessageRow
             key={m.id ?? `index-${i}`}
             message={m}
+            isLast={i === visibleMessages.length - 1}
             isStreamingAssistant={isStreamingAssistant}
             liveActivity={isStreamingAssistant ? liveActivity : null}
             chatLoading={isStreamingAssistant ? Boolean(chatLoading) : false}
@@ -792,6 +842,7 @@ export const ChatInput = forwardRef<
   return (
     <div className={cn("chat-input-wrap", disabled && "chat-input-wrap--disabled")}>
       {slashMenu}
+      {isAskInput(chatInput) && !disabled ? <AskOptionsBar /> : null}
 
       <div className="chat-input-shell">
         <textarea
