@@ -218,6 +218,27 @@ def extract_llm_stream_deltas(chunk: object) -> tuple[str, str]:
     return content_delta, reasoning_delta
 
 
+def usage_from_message(message: object) -> int | None:
+    """Total tokens the provider reported on a reply or a streaming chunk, if it did."""
+    usage = getattr(message, "usage_metadata", None) or {}
+    if isinstance(usage, dict):
+        total = usage.get("total_tokens")
+        if total:
+            return int(total)
+        input_tok = usage.get("input_tokens")
+        output_tok = usage.get("output_tokens")
+        if input_tok is not None and output_tok is not None:
+            return int(input_tok) + int(output_tok)
+    response_meta = getattr(message, "response_metadata", None) or {}
+    if isinstance(response_meta, dict):
+        token_usage = response_meta.get("token_usage") or response_meta.get("usage")
+        if isinstance(token_usage, dict):
+            total = token_usage.get("total_tokens")
+            if total:
+                return int(total)
+    return None
+
+
 def get_llm(
     provider: LLMProvider | None = None,
     model: str | None = None,

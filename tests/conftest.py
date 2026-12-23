@@ -34,6 +34,9 @@ def _fresh_rate_windows():
     from src.api.snapshot_routes import reset_changes_limits
 
     reset_changes_limits()
+    from src.services.research.ask import reset_ask_limits
+
+    reset_ask_limits()
     yield
 
 

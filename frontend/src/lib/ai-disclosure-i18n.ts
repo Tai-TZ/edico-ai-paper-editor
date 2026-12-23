@@ -45,6 +45,7 @@ const EN = {
     template: "LaTeX template",
     citation: "Citation check",
     logic: "Logic audit",
+    ask: "Literature questions",
     chat: "Q&A chat",
   } as Record<string, string>,
   unattributed: (n: number) =>
@@ -97,6 +98,7 @@ const VI: AiDisclosureCopy = {
     template: "Khung mẫu LaTeX",
     citation: "Kiểm tra trích dẫn",
     logic: "Rà soát logic",
+    ask: "Hỏi tài liệu",
     chat: "Hỏi đáp",
   },
   unattributed: (n: number) => `${n} đề xuất không xác định được tác vụ.`,

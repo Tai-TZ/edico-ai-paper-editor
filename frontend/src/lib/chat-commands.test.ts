@@ -31,4 +31,10 @@ describe("parseChatSlashCommand", () => {
     expect(parsed.task).toBe("edit");
     expect(parsed.message).toBe("Bạn muốn sửa phần nào? (abstract, introduction, tiêu đề, …)");
   });
+
+  it("parses /ask with its question", () => {
+    const parsed = parseChatSlashCommand("/ask does RAG reduce hallucination?", "en");
+    expect(parsed.task).toBe("ask");
+    expect(parsed.message).toBe("does RAG reduce hallucination?");
+  });
 });

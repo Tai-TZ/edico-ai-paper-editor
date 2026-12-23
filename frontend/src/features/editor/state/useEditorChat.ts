@@ -26,6 +26,7 @@ import {
   isCasualChatMessage,
   parseChatSlashCommand,
 } from "@/lib/chat-commands";
+import { DEFAULT_ASK_OPTIONS, type AskOptions } from "@/lib/ask";
 import { buildConversationHistory } from "@/lib/chat-history";
 import {
   finishChatStreamProgress,
@@ -42,6 +43,7 @@ import { canApplyPendingEdit, contentFingerprint } from "@/lib/pending-edit-util
 import { hasBlockingIntegrityFlags } from "@/lib/integrity-flags";
 import { agentChatStreamTimeoutMs } from "@/lib/agent-chat-timeout";
 import { parseLatexOutline } from "@/lib/latex-outline";
+import { bibSource } from "@/lib/research";
 import { buildEditRedoPrompt, type StructureSuggestion } from "@/lib/structure-suggestions";
 import { logicAuditFingerprint } from "@/lib/paper-score-audit";
 import type { ChatThread, ProjectFile, StoredChatMessage } from "@/lib/project-store";
@@ -288,6 +290,10 @@ export function useEditorChat(options: UseEditorChatOptions) {
     setActiveEditId(thread?.activeEditId ?? null);
   }, []);
 
+  const [askOptions, setAskOptions] = useState<AskOptions>(DEFAULT_ASK_OPTIONS);
+  /** A follow-up question sent by its button instead of the composer. */
+  const askLaunchRef = useRef<string | null>(null);
+
   const sendCtxRef = useRef({
     chatInput: "",
     chatLoading: false,
@@ -303,6 +309,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
     llmModel: "",
     providers: [] as ProviderInfo[],
     integrityStrictness: "strict" as ResearcherProfile["integrity_strictness"],
+    askOptions: DEFAULT_ASK_OPTIONS,
   });
 
   sendCtxRef.current = {
@@ -320,6 +327,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
     llmModel,
     providers,
     integrityStrictness,
+    askOptions,
   };
 
   const onChatPersistError = useCallback(() => {
@@ -357,6 +365,8 @@ export function useEditorChat(options: UseEditorChatOptions) {
           role: m.role,
           content: m.content,
           ...(m.isError ? { isError: true } : {}),
+          ...(m.sources ? { sources: m.sources } : {}),
+          ...(m.followUps ? { followUps: m.followUps } : {}),
         })),
       ];
     },
@@ -590,15 +600,19 @@ export function useEditorChat(options: UseEditorChatOptions) {
     if (logicLaunch) logicAuditLaunchRef.current = null;
     const editLaunch = agentEditLaunchRef.current;
     if (editLaunch) agentEditLaunchRef.current = null;
+    const askLaunch = askLaunchRef.current;
+    askLaunchRef.current = null;
 
-    const raw = logicLaunch?.message ?? editLaunch?.message ?? ctx.chatInput.trim();
+    const raw = logicLaunch?.message ?? editLaunch?.message ?? askLaunch ?? ctx.chatInput.trim();
     if (!raw || ctx.chatLoading || !projectId) return;
 
     const parsedPreview = logicLaunch
       ? { task: "logic" as const, message: logicLaunch.message, command: "logic" as const }
       : editLaunch
         ? { task: "edit" as const, message: editLaunch.message, command: "edit" as const }
-        : parseChatSlashCommand(raw, locale);
+        : askLaunch
+          ? { task: "ask" as const, message: askLaunch, command: "ask" as const }
+          : parseChatSlashCommand(raw, locale);
     const isLogicAuditTask = Boolean(logicLaunch) || parsedPreview.task === "logic";
 
     const tCopy = editorCopy(locale);
@@ -616,7 +630,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
     const sentSelection = ctx.chatSelectionContext;
     const casualChat = isCasualChatMessage(text);
     const task =
-      ctx.chatComposerMode === "quick-edit" && !casualChat
+      ctx.chatComposerMode === "quick-edit" && !casualChat && parsed.task !== "ask"
         ? ("edit" as const)
         : (parsed.task ?? inferManuscriptEditTask(text) ?? undefined);
     const userDisplay =
@@ -690,10 +704,13 @@ export function useEditorChat(options: UseEditorChatOptions) {
           streamLabel: t.chatStream.processing,
           streamElapsedSec: null,
           isStreaming: true,
+          // From the first word on, so no link or image from an abstract renders while it streams.
+          ...(task === "ask" ? { sources: [] } : {}),
         },
       ]);
     });
-    setChatInput("");
+    // A follow-up question is sent by its button: keep whatever is being typed.
+    if (!askLaunch) setChatInput("");
     setChatComposerMode("normal");
     // Selection was already snapshotted into the request — drop the chip so the next turn starts clean.
     setChatSelectionContext(null);
@@ -846,6 +863,8 @@ export function useEditorChat(options: UseEditorChatOptions) {
             ? filterDisplaySteps(msg.aiSteps ?? [])
             : finalSteps,
           activities: msg.activities?.length ? msg.activities : progress.activities,
+          ...(result.sources?.length ? { sources: result.sources } : {}),
+          ...(result.follow_ups?.length ? { followUps: result.follow_ups } : {}),
         }));
         const edits = (result.edits ?? []).filter((e) => e?.replacement_text && e?.original_text);
         const selectionAnchor =
@@ -1009,6 +1028,9 @@ export function useEditorChat(options: UseEditorChatOptions) {
               ? { logic_audit_sections: logicAuditSections }
               : {}),
             conversationHistory,
+            ...(task === "ask"
+              ? { askOptions: { ...ctx.askOptions, bibContent: bibSource(ctx.projectFiles) } }
+              : {}),
           },
           streamCallbacks(resyncRef),
           abort.signal,
@@ -1184,6 +1206,14 @@ export function useEditorChat(options: UseEditorChatOptions) {
       void handleSend();
     },
     [chatLoading, auditInProgress, projectId, locale, openChatPanel, handleSend],
+  );
+
+  const askQuestion = useCallback(
+    (question: string) => {
+      askLaunchRef.current = question;
+      void handleSend();
+    },
+    [handleSend],
   );
 
   const composerHint = useMemo(() => {
@@ -1636,6 +1666,9 @@ export function useEditorChat(options: UseEditorChatOptions) {
     handleRejectAllEdits,
     runLogicAuditFromPanel,
     runAgentEdit,
+    askOptions,
+    setAskOptions,
+    askQuestion,
     hydrateChatFromProject,
     persistActiveThreadNow,
     chatProps,

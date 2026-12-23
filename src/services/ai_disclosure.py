@@ -40,7 +40,7 @@ from src.models.ai_disclosure_schemas import (
 )
 
 # Canonical order used for the breakdown and for the task list in the statement.
-TASK_ORDER: tuple[str, ...] = ("style", "edit", "structure", "template", "citation", "logic", "chat")
+TASK_ORDER: tuple[str, ...] = ("style", "edit", "structure", "template", "citation", "logic", "ask", "chat")
 
 # Legacy rows (no ``metadata.task``) that may have produced a diff suggestion: style, and edit stored as CHAT.
 _LEGACY_SUGGESTION_TASKS = frozenset({"style", "chat"})
@@ -66,6 +66,7 @@ _TASK_PHRASES: dict[str, dict[str, str]] = {
         "template": "generate a LaTeX manuscript template",
         "citation": "check and verify bibliographic references",
         "logic": "audit the logical consistency of the argumentation",
+        "ask": "search the literature and answer questions from paper abstracts",
         "chat": "answer questions about the manuscript",
     },
     "vi": {
@@ -75,6 +76,7 @@ _TASK_PHRASES: dict[str, dict[str, str]] = {
         "template": "tạo khung mẫu LaTeX cho bản thảo",
         "citation": "kiểm tra và xác minh tài liệu tham khảo",
         "logic": "rà soát tính nhất quán logic của lập luận",
+        "ask": "tìm tài liệu và trả lời câu hỏi dựa trên tóm tắt của các bài báo",
         "chat": "trả lời các câu hỏi về bản thảo",
     },
 }

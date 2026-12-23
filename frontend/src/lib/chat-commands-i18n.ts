@@ -15,8 +15,15 @@ const EN: SlashCopy = {
     citation: "Verify citations",
     template: "Generate IMRAD template",
     edit: "What to edit? (abstract, introduction, title, …)",
+    ask: "What does the latest research say about the topic of my paper?",
   },
   commands: [
+    {
+      command: "ask",
+      task: "ask",
+      description: "Ask the literature: an answer with numbered sources",
+      detail: "Finds papers, reads their abstracts, cites each statement",
+    },
     {
       command: "logic",
       task: "logic",
@@ -54,7 +61,7 @@ const EN: SlashCopy = {
       detail: "LaTeX help, ideas, peer review — no overwrite",
     },
   ],
-  hints: ["/logic", "/logic full", "/structure", "/citation"],
+  hints: ["/ask", "/logic", "/logic full", "/structure", "/citation"],
 };
 
 const VI: SlashCopy = {
@@ -65,8 +72,15 @@ const VI: SlashCopy = {
     citation: "Kiểm tra trích dẫn",
     template: "Tạo khung IMRAD",
     edit: "Bạn muốn sửa phần nào? (abstract, introduction, tiêu đề, …)",
+    ask: "Các nghiên cứu gần đây nói gì về chủ đề bài viết của tôi?",
   },
   commands: [
+    {
+      command: "ask",
+      task: "ask",
+      description: "Hỏi tài liệu: câu trả lời kèm số nguồn",
+      detail: "Tìm bài báo, đọc phần tóm tắt, dẫn nguồn cho từng ý",
+    },
     {
       command: "logic",
       task: "logic",
@@ -104,7 +118,7 @@ const VI: SlashCopy = {
       detail: "Giải thích LaTeX, ý tưởng, phản biện — không ghi đè bản thảo",
     },
   ],
-  hints: ["/logic", "/logic full", "/structure", "/citation"],
+  hints: ["/ask", "/logic", "/logic full", "/structure", "/citation"],
 };
 
 function slashCopy(locale: UiLanguage): SlashCopy {

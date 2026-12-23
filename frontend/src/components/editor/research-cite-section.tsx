@@ -2,7 +2,6 @@ import { Loader2, Quote, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useLocale } from "@/components/locale-context";
-import { lookupReference } from "@/lib/api/citation-format-api";
 import { toUserFacingMessage } from "@/lib/api/api-errors";
 import {
   ResearchError,
@@ -11,10 +10,11 @@ import {
   type CiteSuggestionsResponse,
 } from "@/lib/api/research-api";
 import { preferredCiteCommand, type CiteCommand, type CiteTarget } from "@/lib/cite-insert";
-import { isBibFile, type ProjectFile } from "@/lib/project-store";
-import { bibSource, manuscriptSource, workIdentifier } from "@/lib/research";
+import type { ProjectFile } from "@/lib/project-store";
+import { bibSource, manuscriptSource } from "@/lib/research";
 import { researchCopy } from "@/lib/research-i18n";
 import { useLatestRef } from "@/lib/use-latest-ref";
+import { workBibEntry } from "@/lib/work-bib-entry";
 import { YearFilter } from "./research-controls";
 import { ResearchWorkCard } from "./research-work-card";
 
@@ -100,24 +100,10 @@ export function ResearchCiteSection({
           : { status: "done", message: t.proposed },
       );
     if (work.in_bib_key) return propose(work.in_bib_key, null);
-    const identifier = workIdentifier(work);
-    if (!identifier) return set({ status: "error", message: copy.work.noIdentifier });
     set({ status: "loading" });
-    try {
-      const found = await lookupReference({
-        identifier,
-        bibContent: bibSource(projectFiles),
-        locale,
-      });
-      if (!found.found) return set({ status: "error", message: copy.work.lookupFailed });
-      if (found.is_retracted) return set({ status: "error", message: copy.work.retractedWarning });
-      if (found.duplicate_key) return propose(found.duplicate_key, null);
-      const bibPath = projectFiles.find((f) => isBibFile(f.path))?.path;
-      if (!bibPath) return set({ status: "error", message: copy.work.noBibFile });
-      propose(found.key, { path: bibPath, entry: found.bibtex });
-    } catch (err: unknown) {
-      set({ status: "error", message: toUserFacingMessage(err, locale) });
-    }
+    const found = await workBibEntry(work, projectFiles, locale);
+    if ("error" in found) return set({ status: "error", message: found.error });
+    propose(found.key, found.bib);
   };
 
   return (

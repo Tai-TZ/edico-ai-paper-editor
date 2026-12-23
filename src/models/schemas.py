@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from src.config import LLMProvider, normalize_llm_provider
 from src.services.model_allowlist import ClientModel
 
-ChatTask = Literal["style", "structure", "logic", "citation", "chat", "edit", "template"]
+ChatTask = Literal["style", "structure", "logic", "citation", "chat", "edit", "template", "ask"]
 LogicAuditMode = Literal["quick", "deep", "gate"]
 LogicAuditScope = Literal["selected", "full"]
 
@@ -17,6 +17,14 @@ LogicAuditScope = Literal["selected", "full"]
 class ChatHistoryTurn(BaseModel):
     role: Literal["user", "assistant"]
     content: str = Field(..., min_length=1, max_length=8000)
+
+
+class AskOptions(BaseModel):
+    """Where ``/ask`` looks: OpenAlex, or only the works in the project's .bib."""
+
+    scope: Literal["all", "library"] = "all"
+    from_year: int | None = Field(default=None, ge=1900, le=2100)
+    bib_content: str = Field(default="", max_length=2_000_000)
 
 
 class ChatRequest(BaseModel):
@@ -40,6 +48,7 @@ class ChatRequest(BaseModel):
     selection_start: int | None = Field(default=None, ge=0)
     selection_end: int | None = Field(default=None, ge=0)
     locale: Literal["vi", "en"] | None = None
+    ask_options: AskOptions | None = None
 
     @field_validator("conversation_history", mode="before")
     @classmethod

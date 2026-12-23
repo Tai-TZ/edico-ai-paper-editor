@@ -40,7 +40,13 @@ export function stripMessagesForStorage(msgs: ChatMessage[]): StoredChatMessage[
   return msgs
     .slice(userIdx)
     .filter((m) => !m.isStreaming)
-    .map((m) => ({ role: m.role, content: m.content, ...(m.isError ? { isError: true } : {}) }));
+    .map((m) => ({
+      role: m.role,
+      content: m.content,
+      ...(m.isError ? { isError: true } : {}),
+      ...(m.sources ? { sources: m.sources } : {}),
+      ...(m.followUps?.length ? { followUps: m.followUps } : {}),
+    }));
 }
 
 export function snapshotActiveThread(
