@@ -4,7 +4,7 @@ import re
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from src.config import LLMProvider, normalize_llm_provider
 from src.services.model_allowlist import ClientModel
@@ -413,11 +413,19 @@ class PaperCreate(BaseModel):
     metadata: dict = Field(default_factory=dict)
 
 
+class PaperAssetUpload(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    name: str = Field(..., min_length=1, max_length=512)
+    mime_type: str | None = Field(default=None, alias="mimeType")
+    data_url: str = Field(..., min_length=1, alias="dataUrl")
+
+
 class PaperUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=512)
     latex: str | None = Field(default=None, max_length=500_000)
     metadata: dict | None = None
-    assets: list[dict] = Field(default_factory=list)
+    assets: list[PaperAssetUpload] = Field(default_factory=list)
     # The version the client's content is based on; a stale one gets 409 instead of overwriting.
     expected_version: int | None = Field(default=None, ge=0)
 

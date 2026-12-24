@@ -349,6 +349,20 @@ async def test_no_way_of_saving_loses_an_image(client, papers_db, stored_by):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "upload",
+    [{"name": "n" * 513, "dataUrl": "data:,x"}, {"name": "empty.png", "dataUrl": ""}, {"dataUrl": "data:,x"}],
+    ids=["name too long", "no data", "no name"],
+)
+async def test_an_image_that_cannot_be_stored_is_refused(client, papers_db, upload):
+    """Left out without a word, it would be gone at the next reload."""
+    headers = {"Authorization": f"Bearer {await _register(client, 'refused@uni.edu')}"}
+    paper_id = (await client.post("/api/v1/papers", headers=headers, json={})).json()["id"]
+    res = await client.patch(f"/api/v1/papers/{paper_id}", headers=headers, json={"assets": [upload]})
+    assert res.status_code == 422
+
+
+@pytest.mark.asyncio
 async def test_every_writer_of_the_metadata_locks_the_paper_first(client, papers_db):
     """Of two saves at once, the second must start from what the first wrote. SQLite has no row locks,
     so this checks the SQL Postgres gets."""

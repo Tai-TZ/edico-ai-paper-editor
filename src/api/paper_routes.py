@@ -165,7 +165,7 @@ def update_user_paper(
             name=body.name,
             latex=body.latex,
             metadata=metadata if (metadata or body.metadata is not None) else None,
-            assets=body.assets or None,
+            assets=[asset.model_dump(by_alias=True) for asset in body.assets] or None,
             expected_version=body.expected_version,
         )
     except PaperVersionConflictError as e:
