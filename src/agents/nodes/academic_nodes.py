@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import uuid
@@ -157,9 +158,9 @@ async def parse_node(state: AgentState) -> dict:
     session_id = state.get("session_id", "")
 
     if session_id:
-        session = session_store.get_or_create(session_id, latex_content=latex)
+        session = await asyncio.to_thread(session_store.get_or_create, session_id, latex_content=latex)
         if latex:
-            session_store.update(session_id, latex_content=latex)
+            await asyncio.to_thread(session_store.update, session_id, latex_content=latex)
         latex = session.latex_content or latex
 
     sections = parse_latex_sections(latex) if latex else []
@@ -414,7 +415,8 @@ async def edit_node(state: AgentState) -> dict:
             "analysis": "No edit applied.",
         }
 
-    return _finalize_edit_result(
+    return await asyncio.to_thread(
+        _finalize_edit_result,
         prepared,
         resolved,
         replacement,
@@ -512,7 +514,8 @@ async def style_node(state: AgentState) -> dict:
 
     session_id = prepared.get("session_id", "")
     if session_id and suggestion and not has_blocking_flags(flags):
-        record = session_store.add_revision(
+        record = await asyncio.to_thread(
+            session_store.add_revision,
             session_id,
             prepared.get("section", ""),
             original,
@@ -613,7 +616,7 @@ async def citation_node(state: AgentState) -> dict:
 
     session_id = state.get("session_id", "")
     if session_id:
-        session_store.set_citation_registry(session_id, results)
+        await asyncio.to_thread(session_store.set_citation_registry, session_id, results)
 
     return {
         "citation_results": results,
@@ -690,7 +693,7 @@ async def logic_node(state: AgentState) -> dict:
     session_id = state.get("session_id", "")
     report = result.get("logic_audit_report")
     if session_id and isinstance(report, dict) and report:
-        session_store.set_logic_audit_report(session_id, report)
+        await asyncio.to_thread(session_store.set_logic_audit_report, session_id, report)
     return result
 
 

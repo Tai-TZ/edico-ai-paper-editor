@@ -218,10 +218,10 @@ async def run_citation_relevance(
 
     Raises ``QuotaExceededError`` (quota) or ``ValueError`` (no LLM provider key configured).
     """
-    session = session_store.get_or_create(request.session_id)
+    session = await asyncio.to_thread(session_store.get_or_create, request.session_id)
     latex = request.latex_content or session.latex_content or ""
     entries = parse_bib_entries(extract_bib_content(latex, request.bib_content))
-    checked = session_store.get_citation_registry(request.session_id) or []
+    checked = await asyncio.to_thread(session_store.get_citation_registry, request.session_id) or []
     registry = {str(item.get("key")): item for item in checked if isinstance(item, dict)}
 
     requested = request.keys or extract_cite_keys(latex)

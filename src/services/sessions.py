@@ -183,7 +183,10 @@ def get_session_store():
 class SessionStoreProxy:
     """The active store. Requests whose actor may not write paper content (a commenter or viewer
     chatting with Dico; see ``paper_access.session_writes_allowed``) read through it but never
-    write latex, name or metadata: the database store would otherwise save them on the paper."""
+    write latex, name or metadata: the database store would otherwise save them on the paper.
+
+    A save can wait up to 40 s for a lock on the paper (``retry_on_lock_timeout``), so async code
+    calls it through ``asyncio.to_thread``: on the event loop every other request would wait too."""
 
     def __getattr__(self, name: str):
         return getattr(get_session_store(), name)

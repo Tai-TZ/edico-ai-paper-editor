@@ -345,11 +345,10 @@ async def chat(
     await _enforce_llm_quota(request.session_id, user_id)
     try:
         if request.session_id and request.latex_content:
-            session_store.get_or_create(
-                request.session_id,
-                latex_content=request.latex_content,
+            await asyncio.to_thread(
+                session_store.get_or_create, request.session_id, latex_content=request.latex_content
             )
-            session_store.update(request.session_id, latex_content=request.latex_content)
+            await asyncio.to_thread(session_store.update, request.session_id, latex_content=request.latex_content)
 
         result = await agent.ainvoke(
             _agent_input(
@@ -388,8 +387,8 @@ async def edit_style(
     assert_paper_session_access(request.session_id, user_id, minimum="editor")
     await _enforce_llm_quota(request.session_id, user_id)
     try:
-        session = session_store.get_or_create(request.session_id)
-        session_store.update(request.session_id, latex_content=session.latex_content)
+        session = await asyncio.to_thread(session_store.get_or_create, request.session_id)
+        await asyncio.to_thread(session_store.update, request.session_id, latex_content=session.latex_content)
 
         result = await agent.ainvoke(
             _agent_input(
@@ -449,7 +448,7 @@ async def verify_session_citations(
 ):
     assert_paper_session_access(request.session_id, user_id, minimum="commenter")
     _limit_outbound(_CITATION_VERIFY_LIMIT, user_id)
-    session = session_store.get_or_create(request.session_id)
+    session = await asyncio.to_thread(session_store.get_or_create, request.session_id)
     latex = session.latex_content
     bib = extract_bib_content(latex, request.bib_content)
     cite_keys = extract_cite_keys(latex)
@@ -473,7 +472,7 @@ async def verify_session_citations(
         semantic_scholar_api_key=settings.semantic_scholar_api_key,
         openalex_mailto=settings.openalex_mailto,
     )
-    session_store.set_citation_registry(request.session_id, results)
+    await asyncio.to_thread(session_store.set_citation_registry, request.session_id, results)
     verified = sum(1 for r in results if r.get("status") == "verified")
     return CitationVerifyResponse(
         results=results,
