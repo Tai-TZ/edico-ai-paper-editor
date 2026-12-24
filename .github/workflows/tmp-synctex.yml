@@ -1,0 +1,26 @@
+name: tmp synctex samples
+on:
+  push:
+    branches: ["tmp/synctex-samples"]
+permissions:
+  contents: read
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended texlive-publishers texlive-xetex texlive-luatex texlive-plain-generic
+      - run: python3 .tmp/make_samples.py out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: synctex-samples
+          path: |
+            out/**/main.synctex.gz
+            out/**/main.pdf
+            out/**/main.log
+            out/**/view.json
+            out/**/*.tex
+          retention-days: 3
