@@ -535,7 +535,8 @@ async def test_small_requests_leave_the_long_columns_alone(client, papers_db):
         assert versions and not [sql for sql in versions if "paper_snapshots.files" in sql]  # it is recent enough
 
         run.clear()
-        assert (await client.delete(paper, headers=headers)).is_success
+        deleted = await client.delete(paper, headers=headers)
+        assert deleted.is_success
         assert not [sql for sql in run if "papers.raw_latex" in sql]
     finally:
         event.remove(engine, "before_cursor_execute", record)
