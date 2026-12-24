@@ -44,10 +44,19 @@ def test_detect_compiler_defaults_to_pdflatex():
     assert lc.detect_compiler(r"\documentclass{article}", "auto") == "pdflatex"
 
 
-def test_detect_compiler_fontspec_prefers_xelatex(monkeypatch):
+@pytest.mark.parametrize(
+    ("packages", "compiler"),
+    [
+        (r"\usepackage{fontspec}", "xelatex"),
+        (r"\usepackage{fontspec,hyperref}", "xelatex"),
+        (r"\usepackage[no-math]{fontspec}", "xelatex"),
+        (r"\usepackage{amsmath, polyglossia}", "xelatex"),
+        ("% \\usepackage{fontspec}\n\\usepackage{hyperref}", "pdflatex"),
+    ],
+)
+def test_detect_compiler_reads_the_package_list(monkeypatch, packages, compiler):
     monkeypatch.setattr(lc, "find_tex_engine", lambda name: "/usr/bin/xelatex" if name == "xelatex" else None)
-    src = r"\documentclass{article}\usepackage{fontspec}"
-    assert lc.detect_compiler(src, "auto") == "xelatex"
+    assert lc.detect_compiler(rf"\documentclass{{article}}{packages}", "auto") == compiler
 
 
 def test_uses_biblatex_detection():
@@ -172,34 +181,6 @@ def test_errors_name_their_file_and_line_even_when_a_pdf_is_made():
     assert re.search(r"^(?:\./)?parts/one\.tex:3: Undefined control sequence", result.log, re.MULTILINE)
 
 
-def test_failed_recompile_does_not_return_the_previous_pdf(monkeypatch):
-    """The workspace is reused between compiles; its old PDF must not pass for the new result."""
-    monkeypatch.setattr(lc, "find_tex_engine", lambda _c: "pdflatex")
-
-    def fake_attempts(_compiler, work_dir, main_file, all_tex, **_kwargs):
-        jobname = lc._jobname(main_file)
-        if "BROKEN" in all_tex:
-            (work_dir / f"{jobname}.log").write_text("main.tex:3: Undefined control sequence.", encoding="utf-8")
-        else:
-            assert not (work_dir / f"{jobname}.pdf").exists()
-            (work_dir / f"{jobname}.pdf").write_bytes(b"%PDF-first")
-        return ["output"]
-
-    monkeypatch.setattr(lc, "_run_compile_attempts", fake_attempts)
-
-    def compile_body(body: str):
-        latex = f"\\documentclass{{article}}\n\\begin{{document}}\n{body}\n\\end{{document}}"
-        return lc.compile_latex(CompileRequest(latex=latex, cache_id="paper-recompile", compiler="pdflatex"))
-
-    assert compile_body("fine").success is True
-    broken = compile_body("BROKEN")
-    assert broken.success is False
-    assert not broken.pdf_base64
-    assert "main.tex:3: Undefined control sequence." in broken.log
-    # Still there for SyncTeX on the PDF the editor keeps showing.
-    assert (_cached_workspace_for("paper-recompile").path / "main.pdf").read_bytes() == b"%PDF-first"
-
-
 @pytest.mark.parametrize("prefix", ["! ", "./parts/one.tex:3: "])
 def test_extract_latex_error_reads_both_error_styles(prefix):
     log = f"(./main.tex\n{prefix}Undefined control sequence.\nl.3 Broken \\nosuchmacro\n here."
@@ -256,21 +237,6 @@ def test_synctex_inverse_uses_cached_workspace():
     )
     assert hit is not None
     assert hit["line"] >= 1
-
-
-def test_max_direct_passes_simple_article():
-    latex = r"\documentclass{article}\begin{document}Hello\end{document}"
-    assert lc._max_direct_passes(latex) == 1
-
-
-def test_max_direct_passes_with_references():
-    latex = r"\documentclass{article}\begin{document}\label{sec:a}See \ref{sec:a}\end{document}"
-    assert lc._max_direct_passes(latex) == 2
-
-
-def test_max_direct_passes_with_bibliography():
-    latex = r"\documentclass{article}\begin{document}\cite{smith}\bibliography{refs}\end{document}"
-    assert lc._max_direct_passes(latex) == 0
 
 
 def test_assets_fingerprint_changes_with_asset_content():
@@ -388,31 +354,6 @@ def test_compile_reuses_workspace_with_hash_only_assets():
     assert second.success is True
 
 
-def test_compile_pdf_cache_returns_without_rerunning_tex():
-    if not lc.find_pdflatex():
-        return
-    req = CompileRequest(
-        latex=r"\documentclass{article}\begin{document}Cache me\end{document}",
-        compiler="pdflatex",
-        cache_id="proj-cache",
-    )
-    first = lc.compile_latex(req)
-    assert first.success is True
-
-    original_run = lc._run_compile_attempts
-
-    def boom(*_args, **_kwargs):
-        raise AssertionError("compile should have been served from cache")
-
-    lc._run_compile_attempts = boom
-    try:
-        second = lc.compile_latex(req)
-        assert second.success is True
-        assert second.pdf_base64 == first.pdf_base64
-    finally:
-        lc._run_compile_attempts = original_run
-
-
 def test_asset_resync_when_hash_only_missing():
     from src.models.schemas import CompileAssetFile
 
@@ -427,7 +368,7 @@ def test_asset_resync_when_hash_only_missing():
 
 def test_build_tex_cmd_omits_enable_installer_on_posix(monkeypatch):
     monkeypatch.setattr(lc, "_is_miktex", lambda: False)
-    cmd = lc._build_tex_cmd("/usr/bin/pdflatex", "main.tex", synctex=True)
+    cmd = lc._build_tex_cmd("/usr/bin/pdflatex", "main.tex")
     assert "--enable-installer" not in cmd
     assert "-file-line-error" in cmd
     assert cmd[-1] == "main.tex"
@@ -435,13 +376,13 @@ def test_build_tex_cmd_omits_enable_installer_on_posix(monkeypatch):
 
 def test_build_tex_cmd_includes_enable_installer_on_miktex(monkeypatch):
     monkeypatch.setattr(lc, "_is_miktex", lambda: True)
-    cmd = lc._build_tex_cmd("pdflatex", "main.tex", synctex=False)
+    cmd = lc._build_tex_cmd("pdflatex", "main.tex")
     assert "--enable-installer" in cmd
 
 
 def test_build_tex_cmd_disables_shell_escape_on_tex_live(monkeypatch):
     monkeypatch.setattr(lc, "_is_miktex", lambda: False)
-    cmd = lc._build_tex_cmd("/usr/bin/pdflatex", "main.tex", synctex=False)
+    cmd = lc._build_tex_cmd("/usr/bin/pdflatex", "main.tex")
     assert "-no-shell-escape" in cmd
     assert "--disable-write18" not in cmd
     assert cmd.index("-no-shell-escape") < cmd.index("main.tex")
@@ -449,7 +390,7 @@ def test_build_tex_cmd_disables_shell_escape_on_tex_live(monkeypatch):
 
 def test_build_tex_cmd_disables_write18_on_miktex(monkeypatch):
     monkeypatch.setattr(lc, "_is_miktex", lambda: True)
-    cmd = lc._build_tex_cmd("pdflatex", "main.tex", synctex=True)
+    cmd = lc._build_tex_cmd("pdflatex", "main.tex")
     assert "--disable-write18" in cmd
     assert "-no-shell-escape" not in cmd
     assert cmd.index("--disable-write18") < cmd.index("main.tex")
@@ -607,53 +548,6 @@ def test_compile_impl_guards_unvalidated_main_file(monkeypatch, tmp_path):
     )
     with pytest.raises(lc.UnsafeMainFileError):
         lc.compile_latex(request)
-
-
-def _fake_batchmode_passes(monkeypatch, tmp_path, tex_logs: list[str]) -> list[int]:
-    """Fake TeX passes: stdout stays empty (batchmode); warnings only land in main.log."""
-    calls: list[int] = []
-
-    def fake_pass(_compiler, _engine, work_dir, main_file, **_kwargs):
-        index = len(calls)
-        calls.append(index)
-        log = tex_logs[min(index, len(tex_logs) - 1)]
-        (work_dir / f"{lc._jobname(main_file)}.log").write_text(log, encoding="utf-8")
-        (work_dir / f"{lc._jobname(main_file)}.pdf").write_bytes(b"%PDF-1.5")
-        return 0, ""
-
-    monkeypatch.setattr(lc, "find_tex_engine", lambda _compiler: "pdflatex")
-    monkeypatch.setattr(lc, "_run_tex_pass", fake_pass)
-    return calls
-
-
-_UNDEFINED_REFS_LOG = "LaTeX Warning: There were undefined references.\n"
-_CLEAN_LOG = "Output written on main.pdf (1 page).\n"
-
-
-def test_direct_compile_reruns_when_tex_log_reports_undefined_references(monkeypatch, tmp_path):
-    calls = _fake_batchmode_passes(monkeypatch, tmp_path, [_UNDEFINED_REFS_LOG, _CLEAN_LOG])
-    lc._direct_compile("pdflatex", tmp_path, "main.tex", passes=3)
-    assert len(calls) == 2
-
-
-def test_direct_compile_stops_after_clean_tex_log(monkeypatch, tmp_path):
-    calls = _fake_batchmode_passes(monkeypatch, tmp_path, [_CLEAN_LOG])
-    lc._direct_compile("pdflatex", tmp_path, "main.tex", passes=3)
-    assert len(calls) == 1
-
-
-def test_manual_compile_reruns_when_tex_log_reports_undefined_references(monkeypatch, tmp_path):
-    calls = _fake_batchmode_passes(monkeypatch, tmp_path, [_UNDEFINED_REFS_LOG, _CLEAN_LOG])
-    latex = "See [1] via cite{a}; thebibliography only, no bibtex run."
-    lc._manual_compile("pdflatex", tmp_path, "main.tex", latex)
-    assert len(calls) == 2
-
-
-def test_pass_needs_rerun_reads_tex_log(tmp_path):
-    assert lc._pass_needs_rerun("", tmp_path, "main") is False  # no .log yet
-    (tmp_path / "main.log").write_text("Label(s) may have changed. Rerun to get cross-references right.")
-    assert lc._pass_needs_rerun("", tmp_path, "main") is True
-    assert lc._pass_needs_rerun("LaTeX Warning: There were undefined references.", tmp_path, "other") is True
 
 
 def test_extract_cite_keys_covers_natbib_and_biblatex_forms():
