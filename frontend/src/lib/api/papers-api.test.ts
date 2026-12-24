@@ -234,6 +234,19 @@ describe("shared papers", () => {
     stop();
   });
 
+  it("keep naming the version their text comes from after a save without text", async () => {
+    const id = nextId();
+    const save = async (patch: Parameters<typeof updatePaper>[1], version: number) => {
+      fetchMock.mockImplementationOnce(async () => savedResponse(id, { version, shared: true }));
+      settle(updatePaper(id, patch, { immediate: true }));
+      await vi.runAllTimersAsync();
+    };
+    await save({ latex: "x" }, 4);
+    await save({ chatThreads: [] }, 5); // a co-author saved new text in between
+    await save({ latex: "y" }, 6);
+    expect(sentBodies(fetchMock)[2].expected_version).toBe(4);
+  });
+
   it("does not log out on a 403 (a role, not an expired session)", async () => {
     const id = nextId();
     const { logoutUser } = await import("@/lib/auth-store");
