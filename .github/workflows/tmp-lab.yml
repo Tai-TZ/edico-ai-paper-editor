@@ -1,0 +1,22 @@
+name: tmp compile diag
+on:
+  push:
+    branches: ["tmp/compile-diag"]
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended texlive-bibtex-extra texlive-science texlive-publishers texlive-xetex texlive-plain-generic latexmk biber latexdiff
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -q -r requirements-dev.txt
+      - run: python .tmp/diag.py
