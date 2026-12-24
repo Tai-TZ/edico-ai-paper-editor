@@ -369,14 +369,12 @@ def _cache_active_file_content(
     session = session_store.get(session_id)
     if not session:
         return
-    meta = dict(session.metadata or {})
-    active_files = dict(meta.get("active_files") or {})
+    active_files = dict((session.metadata or {}).get("active_files") or {})
     active_files[active_file] = {
         "content": content,
         "hash": content_hash or _content_hash(content),
     }
-    meta["active_files"] = active_files
-    session_store.update(session_id, metadata=meta)
+    session_store.update(session_id, metadata={"active_files": active_files})
 
 
 def _validate_main_latex_cache(request: ChatRequest, resolved_main: str) -> None:
@@ -469,20 +467,14 @@ async def stream_chat(
         await tracker.stage("request_received")
 
         if request.session_id and request.latex_content:
-            session_store.get_or_create(
-                request.session_id,
-                latex_content=request.latex_content,
+            await asyncio.to_thread(
+                session_store.get_or_create, request.session_id, latex_content=request.latex_content
             )
-            meta_patch: dict | None = None
-            if request.latex_content_hash:
-                session = session_store.get(request.session_id)
-                if session:
-                    meta_patch = dict(session.metadata or {})
-                    meta_patch["latex_content_hash"] = request.latex_content_hash
-            session_store.update(
+            await asyncio.to_thread(
+                session_store.update,
                 request.session_id,
                 latex_content=request.latex_content,
-                metadata=meta_patch,
+                metadata={"latex_content_hash": request.latex_content_hash} if request.latex_content_hash else None,
             )
 
         try:
@@ -501,9 +493,9 @@ async def stream_chat(
         session_id = request.session_id or ""
         ui_locale = resolve_locale(request.locale)
         try:
-            raw_latex = _resolve_raw_latex(request.latex_content, session_id)
+            raw_latex = await asyncio.to_thread(_resolve_raw_latex, request.latex_content, session_id)
             _validate_main_latex_cache(request, raw_latex)
-            resolved_active = _resolve_active_file_content(request, session_id, raw_latex)
+            resolved_active = await asyncio.to_thread(_resolve_active_file_content, request, session_id, raw_latex)
         except ContentResyncRequiredError as exc:
             await tracker.fail(exc.message)
             yield _sse(
@@ -517,7 +509,8 @@ async def stream_chat(
             return
         if request.session_id and (request.active_file_content or "").strip():
             active_path = (request.active_file or request.main_file or "main.tex").strip() or "main.tex"
-            _cache_active_file_content(
+            await asyncio.to_thread(
+                _cache_active_file_content,
                 request.session_id,
                 active_path,
                 request.active_file_content,
@@ -609,7 +602,7 @@ async def stream_chat(
                 sections = parse_latex_sections(work_latex) if work_latex else []
                 cite_keys = extract_cite_keys(main_latex) if main_latex else []
             else:
-                latex, sections, cite_keys = _parse_manuscript(main_latex, session_id)
+                latex, sections, cite_keys = await asyncio.to_thread(_parse_manuscript, main_latex, session_id)
             trace = await tracker.stage(
                 "manuscript_parsed",
                 sections=len(sections),
