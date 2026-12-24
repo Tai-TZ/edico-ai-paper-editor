@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { onPaperSaveConflict, updatePaper } from "@/lib/api/papers-api";
+import { createPaperFromImport, onPaperSaveConflict, updatePaper } from "@/lib/api/papers-api";
 
 // Hoisted above the imports by vitest.
 vi.mock("@/lib/auth-store", () => ({
@@ -10,26 +10,32 @@ vi.mock("@/lib/auth-store", () => ({
 /** Debounce (400 ms) plus the three retry back-offs (400 + 800 + 1600 ms) of a failing save. */
 const FAILED_SAVE_MS = 400 + 400 + 800 + 1600 + 100;
 
-function paperResponse(id: string, body: Record<string, unknown>): Response {
-  return new Response(
-    JSON.stringify({
-      id,
-      name: typeof body.name === "string" ? body.name : "Paper",
-      latex: typeof body.latex === "string" ? body.latex : "",
-      metadata: {},
-      created_at: "2026-01-01T00:00:00Z",
-      updated_at: "2026-01-01T00:00:00Z",
-    }),
-    { status: 200, headers: { "Content-Type": "application/json" } },
-  );
-}
-
-function errorResponse(status: number): Response {
-  return new Response(JSON.stringify({ detail: "boom" }), {
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json" },
   });
 }
+
+const SAVED = { version: 1, shared: false, updated_at: "2026-01-01T00:00:00Z" };
+
+/** The short answer our saves ask for. */
+const savedResponse = (id: string, changes: Partial<typeof SAVED> = {}) =>
+  jsonResponse({ id, ...SAVED, ...changes });
+
+/** The whole paper: the answer to a new paper, and to a save on a server that knows no short one. */
+const paperResponse = (id: string, changes: Partial<typeof SAVED> = {}) =>
+  jsonResponse({
+    id,
+    name: "Paper",
+    latex: "",
+    metadata: { assets: [] },
+    created_at: "2026-01-01T00:00:00Z",
+    ...SAVED,
+    ...changes,
+  });
+
+const errorResponse = (status: number) => jsonResponse({ detail: "boom" }, status);
 
 function sentBodies(fetchMock: ReturnType<typeof vi.fn>): Record<string, unknown>[] {
   return fetchMock.mock.calls.map(([, init]) => JSON.parse(String((init as RequestInit).body)));
@@ -76,9 +82,7 @@ describe("updatePaper save queue", () => {
 
   it("debounces consecutive updates into one PATCH and resolves every caller", async () => {
     const id = nextId();
-    fetchMock.mockImplementation(async (_url: string, init: RequestInit) =>
-      paperResponse(id, JSON.parse(String(init.body))),
-    );
+    fetchMock.mockImplementation(async () => savedResponse(id));
 
     const first = settle(updatePaper(id, { name: "Draft" }));
     const second = settle(updatePaper(id, { latex: "\\section{A}" }));
@@ -86,9 +90,8 @@ describe("updatePaper save queue", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(sentBodies(fetchMock)[0]).toEqual({ name: "Draft", latex: "\\section{A}" });
-    expect(first.status).toBe("fulfilled");
-    expect(second.status).toBe("fulfilled");
-    expect(second.value?.latex).toBe("\\section{A}");
+    expect(first.value).toEqual({ updatedAt: Date.parse(SAVED.updated_at) });
+    expect(second.value).toEqual(first.value);
   });
 
   it("does not settle callers queued while a request is in flight with that request's result", async () => {
@@ -101,20 +104,18 @@ describe("updatePaper save queue", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     const second = settle(updatePaper(id, { latex: "v2" }, { immediate: true }));
-    release[0](paperResponse(id, { latex: "v1" }));
+    release[0](savedResponse(id, { updated_at: "2026-01-01T00:00:01Z" }));
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(first.status).toBe("fulfilled");
-    expect(first.value?.latex).toBe("v1");
+    expect(first.value?.updatedAt).toBe(Date.parse("2026-01-01T00:00:01Z"));
     // v2 was not part of the first request, so its caller waits for the follow-up request.
     expect(second.status).toBe("pending");
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(sentBodies(fetchMock)[1]).toEqual({ latex: "v2" });
 
-    release[1](paperResponse(id, { latex: "v2" }));
+    release[1](savedResponse(id, { updated_at: "2026-01-01T00:00:02Z" }));
     await vi.advanceTimersByTimeAsync(0);
-    expect(second.status).toBe("fulfilled");
-    expect(second.value?.latex).toBe("v2");
+    expect(second.value?.updatedAt).toBe(Date.parse("2026-01-01T00:00:02Z"));
   });
 
   it("rejects only the callers of a failed follow-up, without unhandled rejections", async () => {
@@ -128,7 +129,7 @@ describe("updatePaper save queue", () => {
     await vi.advanceTimersByTimeAsync(0);
     const second = settle(updatePaper(id, { latex: "v2" }, { immediate: true }));
 
-    releaseFirst(paperResponse(id, { latex: "v1" }));
+    releaseFirst(savedResponse(id));
     await vi.advanceTimersByTimeAsync(FAILED_SAVE_MS);
 
     expect(first.status).toBe("fulfilled");
@@ -149,9 +150,7 @@ describe("updatePaper save queue", () => {
     expect(failed.status).toBe("rejected");
     const attempts = fetchMock.mock.calls.length;
 
-    fetchMock.mockImplementation(async (_url: string, init: RequestInit) =>
-      paperResponse(id, JSON.parse(String(init.body))),
-    );
+    fetchMock.mockImplementation(async () => savedResponse(id));
     const next = settle(updatePaper(id, { latex: "v2" }));
     await vi.advanceTimersByTimeAsync(450);
 
@@ -170,9 +169,7 @@ describe("updatePaper save queue", () => {
     expect(failed.status).toBe("rejected");
     const attempts = fetchMock.mock.calls.length;
 
-    fetchMock.mockImplementation(async (_url: string, init: RequestInit) =>
-      paperResponse(id, JSON.parse(String(init.body))),
-    );
+    fetchMock.mockImplementation(async () => savedResponse(id));
     const next = settle(updatePaper(id, { latex: "v2" }));
     await vi.advanceTimersByTimeAsync(450);
 
@@ -182,9 +179,7 @@ describe("updatePaper save queue", () => {
 
   it("sends raw metadata and typed metadata fields together", async () => {
     const id = nextId();
-    fetchMock.mockImplementation(async (_url: string, init: RequestInit) =>
-      paperResponse(id, JSON.parse(String(init.body))),
-    );
+    fetchMock.mockImplementation(async () => savedResponse(id));
 
     const a = settle(updatePaper(id, { metadata: { defense_session: null } }));
     const b = settle(updatePaper(id, { compiler: "xelatex" }));
@@ -210,34 +205,21 @@ describe("shared papers", () => {
     vi.unstubAllGlobals();
   });
 
-  const sharedResponse = (id: string, version: number) =>
-    new Response(
-      JSON.stringify({
-        id,
-        name: "Paper",
-        latex: "",
-        metadata: {},
-        created_at: "2026-01-01T00:00:00Z",
-        updated_at: "2026-01-01T00:00:00Z",
-        role: "editor",
-        version,
-        shared: true,
-      }),
-      { status: 200, headers: { "Content-Type": "application/json" } },
-    );
-
-  it("names the version a content save starts from, and reports a 409 without retrying", async () => {
+  it.each([
+    ["the short answer", savedResponse],
+    ["the whole paper from an older server", paperResponse],
+  ])("take the version from %s, name it in the next save, report a 409 once", async (_, answer) => {
     const id = nextId();
     const conflicts: string[] = [];
     const stop = onPaperSaveConflict((paperId) => conflicts.push(paperId));
-    fetchMock.mockImplementationOnce(async () => sharedResponse(id, 4));
+    fetchMock.mockImplementationOnce(async () => answer(id, { version: 4, shared: true }));
     const first = settle(updatePaper(id, { metadata: { note: 1 } }, { immediate: true }));
     await vi.runAllTimersAsync();
     expect(first.status).toBe("fulfilled");
-    expect(first.value?.role).toBe("editor");
+    expect(new Headers(fetchMock.mock.calls[0][1].headers).get("Prefer")).toBe("return=minimal");
     expect(sentBodies(fetchMock)[0].expected_version).toBeUndefined(); // metadata only
 
-    fetchMock.mockImplementationOnce(async () => sharedResponse(id, 5));
+    fetchMock.mockImplementationOnce(async () => answer(id, { version: 5, shared: true }));
     settle(updatePaper(id, { latex: "x" }, { immediate: true }));
     await vi.runAllTimersAsync();
     expect(sentBodies(fetchMock)[1].expected_version).toBe(4);
@@ -260,5 +242,43 @@ describe("shared papers", () => {
     await vi.runAllTimersAsync();
     expect(result.status).toBe("rejected");
     expect(logoutUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("createPaperFromImport", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("uploads the images in batches and returns the paper with all of them", async () => {
+    const id = nextId();
+    const assets = Array.from({ length: 9 }, (_, i) => ({
+      name: `fig${i}.png`,
+      mimeType: "image/png",
+      dataUrl: "data:image/png;base64,AA==",
+    }));
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) =>
+      init.method === "POST" ? paperResponse(id) : savedResponse(id),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    vi.useFakeTimers();
+
+    const created = settle(
+      createPaperFromImport({
+        name: "Import",
+        files: [{ path: "main.tex", content: "x" }],
+        mainFile: "main.tex",
+        compiler: "pdflatex",
+        assets,
+      }),
+    );
+    await vi.runAllTimersAsync();
+
+    expect(sentBodies(fetchMock).slice(1)).toEqual([
+      { assets: assets.slice(0, 8) },
+      { assets: assets.slice(8) },
+    ]);
+    expect(created.value).toMatchObject({ id, assets });
   });
 });

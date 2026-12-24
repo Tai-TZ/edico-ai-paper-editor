@@ -278,8 +278,8 @@ function ProjectsPage() {
 
   const handleRename = async (id: string, name: string) => {
     try {
-      const updated = await updatePaper(id, { name });
-      setProjects((prev) => prev.map((p) => (p.id === id ? updated : p)));
+      const { updatedAt } = await updatePaper(id, { name });
+      setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, name, updatedAt } : p)));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t.errorRename);
       throw error;

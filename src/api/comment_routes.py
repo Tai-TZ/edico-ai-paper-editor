@@ -7,7 +7,7 @@ import uuid
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
-from src.api.deps import get_current_user, get_db_session
+from src.api.deps import DB_SESSION, get_current_user
 from src.db.models import User
 from src.models.comment_schemas import Comment, CommentCreate, CommentsResponse, CommentUpdate
 from src.services import comment_service as comments
@@ -37,7 +37,7 @@ def _fail(e: comments.CommentError) -> HTTPException:
 
 
 @router.get("/papers/{paper_id}/comments", response_model=CommentsResponse)
-def read_comments(paper_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db_session)):
+def read_comments(paper_id: str, user: User = Depends(get_current_user), db: Session = DB_SESSION):
     access = _access(db, user, paper_id, "viewer")
     return CommentsResponse(
         comments=comments.list_comments(db, access, user.id), can_comment=access.at_least("commenter")
@@ -50,7 +50,7 @@ async def add_comment(
     body: CommentCreate,
     background: BackgroundTasks,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     access = _access(db, user, paper_id, "commenter")
     parent = _uuid(body.parent_id, "comment") if body.parent_id else None
@@ -84,7 +84,7 @@ async def change_comment(
     comment_id: str,
     body: CommentUpdate,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     access = _access(db, user, paper_id, "commenter")
     try:
@@ -109,7 +109,7 @@ async def remove_comment(
     paper_id: str,
     comment_id: str,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     access = _access(db, user, paper_id, "commenter")
     try:

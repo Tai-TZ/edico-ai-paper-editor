@@ -467,9 +467,6 @@ export function useEditorProject({
       const mergedFiles = replaceProject
         ? imported.files
         : mergeProjectFiles(filesWithActive, imported.files);
-      const mergedAssets = replaceProject
-        ? imported.assets
-        : mergeProjectAssets(assets, imported.assets);
       const nextMain = replaceProject || isLikelyBlank ? imported.mainFile : mainFile;
       const openPath = imported.mainFile;
       const openContent =
@@ -489,7 +486,7 @@ export function useEditorProject({
       setSavedLatex(openContent);
       if (replaceProject) setProjectName(imported.name);
 
-      let updated = await updatePaper(projectId, {
+      await updatePaper(projectId, {
         name: nextName,
         latex: mainContent,
         files: mergedFiles,
@@ -497,13 +494,13 @@ export function useEditorProject({
         compiler: nextCompiler,
       });
 
-      const assetsToUpload = replaceProject ? mergedAssets : imported.assets;
       const batchSize = 8;
-      for (let i = 0; i < assetsToUpload.length; i += batchSize) {
-        updated = await addPaperAssets(projectId, assetsToUpload.slice(i, i + batchSize));
+      for (let i = 0; i < imported.assets.length; i += batchSize) {
+        await addPaperAssets(projectId, imported.assets.slice(i, i + batchSize));
       }
 
-      setAssets(updated.assets ?? mergedAssets);
+      // As on the server: uploads replace images of the same name and never remove another one.
+      setAssets((current) => mergeProjectAssets(current, imported.assets));
       onImportComplete?.();
     },
     [
@@ -512,7 +509,6 @@ export function useEditorProject({
       projectFiles,
       activeFile,
       mainFile,
-      assets,
       projectName,
       compiler,
       persistActiveFile,
@@ -592,8 +588,8 @@ export function useEditorProject({
       setUploadStatus(locale === "vi" ? "Đang upload…" : "Uploading…");
       try {
         const uploaded = await Promise.all(assetFiles.map(readFileAsDataUrl));
-        const updated = await addPaperAssets(projectId, uploaded);
-        if (updated.assets) setAssets(updated.assets);
+        await addPaperAssets(projectId, uploaded);
+        setAssets((current) => mergeProjectAssets(current, uploaded));
         toast.success(
           locale === "vi"
             ? `Đã tải ${assetFiles.length} tài nguyên.`
