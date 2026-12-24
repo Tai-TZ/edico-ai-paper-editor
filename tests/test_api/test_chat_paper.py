@@ -81,6 +81,14 @@ async def writer(client, paper_db):
     return {"Authorization": f"Bearer {account['access_token']}"}
 
 
+async def _create(client, headers, files: dict[str, str]) -> str:
+    """A saved paper with these files, the first one being the main file."""
+    main = next(iter(files))
+    stored = [{"path": path, "content": text} for path, text in files.items()]
+    paper = {"name": "P", "latex": files[main], "metadata": {"files": stored, "mainFile": main}}
+    return (await client.post("/api/v1/papers", headers=headers, json=paper)).json()["id"]
+
+
 async def _ask(client, headers, **message) -> dict:
     """The ``done`` payload of the reply."""
     answer = await client.post("/api/v1/chat/stream", headers=headers, json={"task": "chat", **message})
@@ -114,19 +122,14 @@ THESIS = {
 
 @pytest.mark.asyncio
 async def test_the_answer_points_at_places_in_every_file_of_the_paper(client, writer, model):
-    files = [{"path": path, "content": text} for path, text in THESIS.items()]
-    created = await client.post(
-        "/api/v1/papers",
-        headers=writer,
-        json={"name": "P", "latex": THESIS["main.tex"], "metadata": {"files": files, "mainFile": "main.tex"}},
-    )
+    paper_id = await _create(client, writer, THESIS)
     model.answer = ["Nine ", "[", "2], in a pond [1][7]", ". See x[0, 1] too."]
 
     done = await _ask(
         client,
         writer,
         message="How many frogs were in the pond?",
-        session_id=created.json()["id"],
+        session_id=paper_id,
         latex_content=THESIS["main.tex"],
         active_file="ch/frogs.tex",
         active_file_content="\n\\section{Frogs}\nWe heard ten frogs.",
@@ -141,6 +144,15 @@ async def test_the_answer_points_at_places_in_every_file_of_the_paper(client, wr
         {"n": 1, "file": "ch/pond.tex", "line": 2, "section": "Pond", "start": pond, "quote": pond},
         {"n": 2, "file": "ch/frogs.tex", "line": 3, "section": "Frogs", "start": frogs, "quote": frogs},
     ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("command", ["\\subfile{ch/pond}", "\\import{ch/}{pond}", "\\input{ch/pond}"])
+async def test_a_chapter_is_read_whatever_command_adds_it(client, writer, model, command):
+    main = f"\\documentclass{{book}}\\begin{{document}}\n{command}\n\\end{{document}}"
+    paper_id = await _create(client, writer, {"main.tex": main, "ch/pond.tex": THESIS["ch/pond.tex"]})
+    await _ask(client, writer, message="How deep is the pond?", session_id=paper_id, latex_content=main)
+    assert "The pond is two metres deep." in model.shown[-1]
 
 
 @pytest.mark.asyncio

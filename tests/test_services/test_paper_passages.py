@@ -164,5 +164,5 @@ def test_hostile_text_is_read_quickly(text):
     start = time.perf_counter()
     passages = cut_passages({"main.tex": text})
     outline({"main.tex": text}, max_chars=600)
-    find_passages("why was this model chosen? " + text[:2000], passages, max_chars=6000)
+    find_passages("why was this model chosen? " + text, passages, max_chars=6000)
     assert time.perf_counter() - start < 2

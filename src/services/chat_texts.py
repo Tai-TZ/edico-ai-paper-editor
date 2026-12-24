@@ -7,6 +7,7 @@ message never has to write to the paper.
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections import OrderedDict
 from typing import NamedTuple
@@ -21,6 +22,7 @@ CONTENT_RESYNC_CODE = "content_resync_required"
 _MAX_KEPT_CHARS = 8_000_000
 # What the editor's `contentFingerprint` gives for an empty file, which it sends as no text and this hash.
 _EMPTY_TEXT_HASH = "1505"
+_ADDS_A_FILE_RE = re.compile(r"\\(input|include|subfile|import|subimport|InputIfFileExists)\*?\{")
 
 _Key = tuple[str, str, str]  # user, paper, path
 
@@ -119,9 +121,12 @@ def read_paper_files(texts: ChatTexts, paper: str | None) -> dict[str, str]:
     """
     files = {texts.open_file: texts.open_text, texts.main_file: texts.main_text}
     order = [texts.main_file]
-    if r"\input{" in texts.main_text or r"\include{" in texts.main_text:
+    if commands := set(_ADDS_A_FILE_RE.findall(texts.main_text)):
         if paper and db_is_ready():
             with get_db() as db:
                 files = {**saved_files(db, uuid.UUID(paper)), **files}
-        order = [file.path for file in build_source(texts.main_file, files).files]
+        source = build_source(texts.main_file, files)
+        order = [file.path for file in source.files]
+        if commands - {"input", "include"}:  # the only two that build_source follows
+            order += source.unexamined_files
     return {path: files[path] for path in dict.fromkeys([*order, texts.open_file]) if path.endswith((".tex", ".latex"))}

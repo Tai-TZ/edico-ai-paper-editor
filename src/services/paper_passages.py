@@ -28,6 +28,7 @@ MAX_PASSAGES = 16
 MAX_PASSAGE_CHARS = 1200
 _SHORT_PASSAGE_CHARS = 160
 _QUOTE_CHARS = 160
+_MAX_QUESTION_WORDS = 300  # of a longer message, only its beginning is searched for
 _KEEP_ABOVE = 0.12  # of the best passage's score
 _BM25_K1 = 1.2
 _BM25_B = 0.6
@@ -312,7 +313,7 @@ def find_passages(question: str, passages: list[Passage], *, max_chars: int, ear
     weights = {
         term: weight
         for text, weight in ((earlier, 0.5), (question, 1.0))
-        for term in _terms(_without_typos(_words(text, folded), known, folded), folded)
+        for term in _terms(_without_typos(_words(text, folded)[:_MAX_QUESTION_WORDS], known, folded), folded)
     }
     if not weights or not passages:
         return []
