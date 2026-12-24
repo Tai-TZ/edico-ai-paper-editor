@@ -11,8 +11,10 @@ import uuid
 from collections import OrderedDict
 from typing import NamedTuple
 
-from src.db.engine import db_is_ready
+from src.db.engine import db_is_ready, get_db
 from src.models.schemas import ChatRequest
+from src.services.paper_service import saved_files
+from src.services.preflight.source import build_source
 from src.services.sessions import session_store
 
 CONTENT_RESYNC_CODE = "content_resync_required"
@@ -108,3 +110,18 @@ def read_chat_texts(request: ChatRequest, user_id: uuid.UUID | None) -> ChatText
     if open_file != main_file:
         open_text = _file_text((user, paper, open_file), request.active_file_content, request.active_file_content_hash)
     return ChatTexts(main_file, main_text, open_file, open_text)
+
+
+def read_paper_files(texts: ChatTexts, paper: str | None) -> dict[str, str]:
+    """Every .tex file of the paper in reading order: the two of the message, the others as last saved.
+
+    The editor saves a file when it leaves it, so only the open one can be newer than the saved paper.
+    """
+    files = {texts.open_file: texts.open_text, texts.main_file: texts.main_text}
+    order = [texts.main_file]
+    if r"\input{" in texts.main_text or r"\include{" in texts.main_text:
+        if paper and db_is_ready():
+            with get_db() as db:
+                files = {**saved_files(db, uuid.UUID(paper)), **files}
+        order = [file.path for file in build_source(texts.main_file, files).files]
+    return {path: files[path] for path in dict.fromkeys([*order, texts.open_file]) if path.endswith((".tex", ".latex"))}

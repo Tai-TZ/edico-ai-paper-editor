@@ -1,0 +1,60 @@
+\chapter{Evaluation}
+\label{ch:eval}
+
+\section{Protocol}
+All results use leave-one-site-out cross-validation: the model is trained on the rig data and eleven field
+sites and tested on the remaining one. We report sensitivity, the share of leak nights detected, and
+specificity, the share of leak-free nights correctly passed. Confidence intervals come from bootstrap
+resampling over nights.
+
+\section{Detection performance}
+Table~\ref{tab:detect} compares the three detectors. The network is clearly ahead of the level threshold,
+which raises many false alarms near pressure reducing valves because these hiss continuously.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Night-level detection results on the field sites under leave-one-site-out testing.}
+  \label{tab:detect}
+  \begin{tabular}{lccc}
+    \toprule
+    Detector & Sensitivity (\%) & Specificity (\%) & Flash (kB) \\
+    \midrule
+    Level threshold  & 72.5 & 68.1 & 2 \\
+    Random forest    & 83.9 & 86.7 & 54 \\
+    Quantised CNN    & 91.3 & 94.0 & 31 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Effect of pipe material and leak size}
+Performance was weaker on plastic than on metal. Sensitivity was 95.2\% on ductile iron and 84.6\% on
+PVC. On the rig, the 1 mm leak in PVC at 2 bar was essentially undetectable beyond \SI{8}{\metre} from the
+sensor, as Figure~\ref{fig:range} shows. This suggests that loggers on plastic mains need to be spaced
+about twice as densely as on metal mains.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\linewidth]{figures/range.pdf}
+  \caption{Detection rate against distance from the leak for iron and PVC pipe on the test rig. PVC falls off much faster.}
+  \label{fig:range}
+\end{figure}
+
+\section{Battery life}
+The measured average current is \SI{62}{\micro\ampere}. With the derating factor this corresponds to 4.6 years, which meets requirement R1 with little margin. Adding a second daily message would reduce the estimate to about 3.9 years.
+
+\section{Cost}
+At 500 units the bill of materials is 33.40 US dollars per node, of which the radio module and the battery
+account for more than half. This satisfies requirement R2. Assembly labour and the LoRaWAN gateways are
+not included in this figure.
+
+\section{Field trial}
+Eight nodes were left in place for fourteen weeks in a residential district. They raised five alarms, of which four led to confirmed leaks; the fifth was traced to a garden irrigation system on a night timer. One node stopped reporting after its chamber was paved over during road works.
+
+\section{Limitations}
+The evaluation has clear limits. Twelve field sites from a single utility cannot represent the range of
+soils, pipe ages and pressures found elsewhere. The battery life is extrapolated from bench measurements
+and fourteen weeks in the field, not observed over years. The classifier was never tested on pipes larger
+than \SI{300}{\milli\metre} in diameter, and it cannot say where along the pipe the leak is.
+
+The chambers in the field trial were flooded only occasionally, so requirement R4 is supported by a
+48 hour immersion test at one metre depth and not by long-term exposure.

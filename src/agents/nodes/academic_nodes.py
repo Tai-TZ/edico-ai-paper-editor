@@ -8,7 +8,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from src.agents.state import AgentState
 from src.config import get_settings
-from src.services.chat_context import build_chat_user_content, prepend_conversation_history
+from src.services.chat_context import build_chat_prompt, prepend_conversation_history
 from src.services.citations.verifier import verify_citations
 from src.services.edit_executor import (
     build_edit_payload,
@@ -701,7 +701,6 @@ async def logic_node(state: AgentState) -> dict:
 async def chat_node(state: AgentState) -> dict:
     query = state.get("query", "")
     selection = state.get("selection", "")
-    latex = state.get("latex", "")
 
     allowed, refusal = evaluate_user_request(query)
     if not allowed:
@@ -712,12 +711,7 @@ async def chat_node(state: AgentState) -> dict:
 
     system = build_system_prompt("chat")
 
-    user_content = build_chat_user_content(
-        query,
-        selection=selection,
-        latex=latex,
-        include_manuscript=False,
-    )
+    user_content = build_chat_prompt(query, selection=selection).content
 
     llm = get_llm(provider=_provider(state), model=_model(state))
     response = await llm.ainvoke(

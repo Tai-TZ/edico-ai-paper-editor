@@ -8,8 +8,6 @@ import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Any, TypeVar
 
-from langchain_core.messages import AIMessageChunk
-
 from src.agents.nodes.academic_nodes import (
     citation_node,
     edit_node,
@@ -23,13 +21,19 @@ from src.config import get_settings, normalize_llm_provider
 from src.models.schemas import AskOptions, ChatRequest
 from src.services.agent_timeouts import compute_agent_task_timeout_sec
 from src.services.chat_context import (
+    ChatPrompt,
     build_chat_llm_messages,
-    build_chat_user_content,
-    chat_query_needs_manuscript_context,
+    build_chat_prompt,
     task_needs_manuscript,
 )
 from src.services.chat_telemetry import ChatRunTracker
-from src.services.chat_texts import CONTENT_RESYNC_CODE, ContentResyncRequiredError, read_chat_texts
+from src.services.chat_texts import (
+    CONTENT_RESYNC_CODE,
+    ChatTexts,
+    ContentResyncRequiredError,
+    read_chat_texts,
+    read_paper_files,
+)
 from src.services.edit_executor import preview_edit_scope as resolve_preview_edit_scope
 from src.services.guardrails.prompt_injection import (
     evaluate_prompt_injection,
@@ -39,8 +43,8 @@ from src.services.guardrails.prompt_injection import (
 from src.services.guardrails.request_guard import evaluate_user_request
 from src.services.intent_router import classify_intent
 from src.services.intent_rules import IntentResult
-from src.services.llm import REASONING_MODEL_TEMPERATURE, get_llm, is_reasoning_model, usage_from_message
-from src.services.llm_errors import friendly_llm_error, looks_like_provider_error
+from src.services.llm import REASONING_MODEL_TEMPERATURE, get_llm, is_reasoning_model
+from src.services.llm_errors import friendly_llm_error
 from src.services.llm_policy import resolve_llm_temperature
 from src.services.parser.latex import (
     extract_cite_keys,
@@ -48,7 +52,15 @@ from src.services.parser.latex import (
 )
 from src.services.prompts import build_system_prompt
 from src.services.quota_policy import QuotaExceededError, enforce_llm_quota_for_paper
-from src.services.research.ask import AskError, AskStep, AskText, answer_question
+from src.services.research.ask import (
+    AskError,
+    AskStep,
+    AskText,
+    StoppedError,
+    Written,
+    answer_question,
+    write_from_sources,
+)
 from src.services.research.deep import research_topic
 from src.services.sessions import session_store
 from src.services.slash_commands import parse_slash_command
@@ -121,11 +133,6 @@ def _agent_timeout_message(task: str, timeout_sec: float) -> str:
 
 _KEEPALIVE_SSE = KEEPALIVE_SSE
 _sse = sse_event
-
-# Raw provider failures (``Error code: 404 …``, JSON error bodies) arrive at the very start of a stream.
-# Only this many leading characters are checked, so a long answer that merely mentions an error code
-# is never aborted and the check stays O(1) per token instead of re-joining the whole buffer.
-_PROVIDER_ERROR_SCAN_CHARS = 400
 
 
 def _state_payload(
@@ -299,25 +306,28 @@ def _activity_for_task(
     return task_label(locale, task)
 
 
-async def _stream_chat_tokens_from_chunk(
-    chunk: AIMessageChunk,
-) -> AsyncIterator[tuple[str, str]]:
-    if not isinstance(chunk, AIMessageChunk):
-        return
-    reasoning = chunk.additional_kwargs.get("reasoning_content")
-    if isinstance(reasoning, str) and reasoning:
-        yield "reasoning", reasoning
-    content = chunk.content
-    if isinstance(content, str) and content:
-        yield "token", content
-    elif isinstance(content, list):
-        for part in content:
-            if isinstance(part, str) and part:
-                yield "token", part
-            elif isinstance(part, dict) and part.get("type") == "text":
-                text = part.get("text", "")
-                if text:
-                    yield "token", text
+def _chat_prompt(request: ChatRequest, question: str, texts: ChatTexts) -> ChatPrompt:
+    return build_chat_prompt(
+        question,
+        selection=request.selection or "",
+        files=read_paper_files(texts, request.session_id),
+        history=request.conversation_history,
+    )
+
+
+def _cited_passages(prompt: ChatPrompt, cited: set[int]) -> list[dict[str, Any]]:
+    """Where the passages the answer names stand; ``start`` finds one again after the file has changed."""
+    return [
+        {
+            "n": n,
+            "file": passage.file,
+            "line": passage.line,
+            "section": passage.section,
+            "start": passage.text.split("\n", 1)[0][:120],
+        }
+        for n, passage in enumerate(prompt.passages, start=1)
+        if n in cited
+    ]
 
 
 async def stream_chat(
@@ -545,6 +555,7 @@ async def stream_chat(
             "structure_suggestions": [],
             "logic_audit_report": {},
             "sources": [],
+            "passages": [],
             "follow_ups": [],
         }
 
@@ -563,15 +574,13 @@ async def stream_chat(
             done_payload["response"] = guard_refusal
 
         elif task == "chat":
-            chat_system = build_system_prompt("chat")
-            full_response: list[str] = []
             chat_llm = get_llm(
                 provider=provider,
                 model=model,
                 thinking=False if provider == "zai" else None,
                 temperature=chat_temperature,
             )
-            chat_sections = parse_latex_sections(main_latex)
+            prompt = await asyncio.to_thread(_chat_prompt, request, effective_message, texts)
             state_evt, act_evt = _emit_state(
                 "llm",
                 state_label(ui_locale, "llm_chat_active"),
@@ -583,57 +592,33 @@ async def stream_chat(
             yield act_evt
             trace = await tracker.stage("llm_stream_start", task=task)
             yield _sse("trace", trace)
-            first_token = True
-            response_chars = 0
-            provider_tokens: int | None = None
-            user_content = build_chat_user_content(
-                request.message,
-                selection=request.selection or "",
-                latex=latex,
-                sections=chat_sections,
-                include_manuscript=chat_query_needs_manuscript_context(effective_message),
-            )
             messages = build_chat_llm_messages(
-                system=chat_system,
+                system=build_system_prompt("chat"),
                 history=request.conversation_history,
-                user_content=user_content,
+                user_content=prompt.content,
             )
+            written = Written(len(prompt.passages))
+            first_token = True
             try:
-                async for chunk in chat_llm.astream(messages):
-                    if _cancelled():
-                        return
-                    if isinstance(chunk, AIMessageChunk):
-                        reported = usage_from_message(chunk)
-                        if reported:
-                            provider_tokens = reported
-                    async for kind, delta in _stream_chat_tokens_from_chunk(chunk):
-                        if first_token and kind == "token":
-                            trace = await tracker.stage("llm_first_token", task=task)
-                            yield _sse("trace", trace)
-                            first_token = False
-                        if kind == "reasoning":
-                            yield _sse("reasoning", {"delta": delta})
-                        else:
-                            full_response.append(delta)
-                            if response_chars < _PROVIDER_ERROR_SCAN_CHARS:
-                                response_chars += len(delta)
-                                head = "".join(full_response)[:_PROVIDER_ERROR_SCAN_CHARS]
-                                if looks_like_provider_error(head):
-                                    message = friendly_llm_error(Exception(head))
-                                    await tracker.fail(message)
-                                    yield _sse("error", {"message": message})
-                                    return
-                            yield _sse("token", {"delta": delta})
+                async for piece in write_from_sources(chat_llm, messages, written, _cancelled):
+                    if first_token and not piece.reasoning:
+                        trace = await tracker.stage("llm_first_token", task=task)
+                        yield _sse("trace", trace)
+                        first_token = False
+                    yield _sse("reasoning" if piece.reasoning else "token", {"delta": piece.delta})
+            except StoppedError:
+                return
             except Exception as exc:
                 message = friendly_llm_error(exc)
                 await tracker.fail(message)
                 yield _sse("error", {"message": message})
                 return
-            response_text = "".join(full_response).strip()
-            if looks_like_system_prompt_leak(response_text):
-                response_text = injection_refusal(request.locale)
-            done_payload["response"] = response_text
-            done_payload["_provider_tokens"] = provider_tokens
+            if looks_like_system_prompt_leak(written.answer):
+                done_payload["response"] = injection_refusal(request.locale)
+            else:
+                done_payload["response"] = written.answer
+                done_payload["passages"] = _cited_passages(prompt, written.checked.cited)
+            done_payload["_provider_tokens"] = written.tokens(messages)
             state_evt, act_evt = _emit_state(
                 "llm",
                 state_label(ui_locale, "llm_chat_done"),
