@@ -29,7 +29,8 @@ export function remarkSourceNumbers(sources: { n: number }[]) {
   return (tree: MdNode, file: { value: unknown }) => {
     const source = String(file.value);
     const visit = (node: MdNode) => {
-      node.children = node.children?.flatMap((child) => {
+      if (!node.children) return;
+      node.children = node.children.flatMap((child) => {
         if (child.type === "text") return linked(child.value ?? "");
         // A line "[2]: address" in the answer would send the number somewhere else.
         if (child.type === "linkReference") {
