@@ -83,7 +83,6 @@ export type EditorCopy = {
     synctexBusy: string;
     synctexJumped: (place: string) => string;
     synctexNoLine: string;
-    synctexPageLoading: string;
   };
   tools: {
     projectInfo: string;
@@ -430,7 +429,6 @@ const EN: EditorCopy = {
     synctexBusy: "Finding the source line…",
     synctexJumped: (place) => `Jumped to ${place}`,
     synctexNoLine: "No source line here. Compile again, then double-click directly on the text.",
-    synctexPageLoading: "This page is still loading. Wait a moment and try again.",
   },
   tools: {
     projectInfo: "Project Info",
@@ -811,7 +809,6 @@ const VI: EditorCopy = {
     synctexBusy: "Đang tìm dòng mã nguồn…",
     synctexJumped: (place) => `Đã tới ${place}`,
     synctexNoLine: "Chỗ này không có dòng mã nguồn. Biên dịch lại rồi nhấp đúp ngay trên chữ.",
-    synctexPageLoading: "Trang này đang tải. Đợi một chút rồi thử lại.",
   },
   tools: {
     projectInfo: "Thông tin dự án",

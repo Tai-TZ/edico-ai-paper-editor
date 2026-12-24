@@ -22,7 +22,7 @@ import { PanelErrorBoundary } from "@/components/panel-error-boundary";
 import { EditorSelectionToolbar } from "@/components/editor-selection-toolbar";
 import { ProjectAssetPreview } from "@/components/editor/project-asset-preview";
 import { SuggestionPanel } from "@/components/suggestion-panel";
-import type { LatexCodeEditorHandle } from "@/components/latex-code-editor";
+import type { EditorPlace, LatexCodeEditorHandle } from "@/components/latex-code-editor";
 import type { LLMProvider, ProviderInfo } from "@/lib/api/academic";
 import type { ChatStreamProgressSnapshot } from "@/lib/chat-stream-progress";
 import { editorCopy } from "@/lib/editor-i18n";
@@ -47,6 +47,7 @@ export const CenterPanel = memo(function CenterPanel({
   highlightLine = null,
   synctexHighlight = null,
   editorRef,
+  editorPlaceRef,
   onLatexChange,
   onSelectionChange,
   onSelectionContextChange,
@@ -119,6 +120,7 @@ export const CenterPanel = memo(function CenterPanel({
   highlightLine?: number | null;
   synctexHighlight?: SynctexWordHighlight | null;
   editorRef?: React.Ref<LatexCodeEditorHandle>;
+  editorPlaceRef?: React.RefObject<EditorPlace | null>;
   onLatexChange: (v: string) => void;
   onSelectionChange?: (v: string) => void;
   onSelectionContextChange?: (
@@ -328,6 +330,7 @@ export const CenterPanel = memo(function CenterPanel({
             <>
               <LatexEditor
                 editorRef={editorRef}
+                placeRef={editorPlaceRef}
                 latex={latex}
                 onLatexChange={onLatexChange}
                 onSelectionChange={onSelectionChange}

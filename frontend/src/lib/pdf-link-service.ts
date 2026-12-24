@@ -7,31 +7,14 @@ export class PdfLinkService {
   externalLinkEnabled = true;
   rotation = 0;
 
-  private currentPage = 1;
-
-  constructor(private readonly onScrollToPage: (page: number) => void) {}
+  constructor(private readonly onGoToPage: (page: number) => void) {}
 
   setDocument(pdf: PDFDocumentProxy | null) {
     this.pdfDocument = pdf;
-    this.currentPage = 1;
-  }
-
-  setCurrentPage(page: number) {
-    this.currentPage = page;
   }
 
   get pagesCount() {
     return this.pdfDocument?.numPages ?? 0;
-  }
-
-  get page() {
-    return this.currentPage;
-  }
-
-  set page(value: number) {
-    const clamped = Math.max(1, Math.min(value, this.pagesCount || value));
-    this.currentPage = clamped;
-    this.onScrollToPage(clamped);
   }
 
   get isInPresentationMode() {
@@ -67,8 +50,7 @@ export class PdfLinkService {
       pageNumber = (destRef as number) + 1;
     }
 
-    if (!pageNumber || pageNumber < 1 || pageNumber > this.pagesCount) return;
-    this.page = pageNumber;
+    if (pageNumber) this.goToPage(pageNumber);
   }
 
   /** Part of IPDFLinkService; the annotation layer never calls it, so page-level navigation is enough. */
@@ -79,7 +61,7 @@ export class PdfLinkService {
   goToPage(val: number | string) {
     const pageNumber = typeof val === "string" ? Number.parseInt(val, 10) : val;
     if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > this.pagesCount) return;
-    this.page = pageNumber;
+    this.onGoToPage(pageNumber);
   }
 
   addLinkAttributes(link: HTMLAnchorElement, url: string, newWindow = false) {
