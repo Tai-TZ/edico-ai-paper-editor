@@ -6,7 +6,7 @@ from src.services.guardrails.prompt_injection import wrap_untrusted_user_text
 from src.services.intent_rules import is_casual_chat
 from src.services.parser.latex import find_section_for_query
 from src.services.prompts import render_user_prompt
-from src.services.research.manuscript import extract_manuscript
+from src.services.research.manuscript import manuscript_title
 
 _MANUSCRIPT_TASKS = frozenset({"edit", "style", "structure", "logic", "citation", "template"})
 
@@ -86,7 +86,7 @@ def build_chat_manuscript_excerpt(
     if not latex.strip():
         return ""
 
-    title = extract_manuscript(latex).title
+    title = manuscript_title(latex)
     parts = [f"Title: {title}"] if title else []
 
     matched = find_section_for_query(query, sections)
