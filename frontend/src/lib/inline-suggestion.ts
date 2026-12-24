@@ -8,6 +8,8 @@ export type InlineSuggestionInput = {
   applyMode?: string;
   selectionStart?: number;
   selectionEnd?: number;
+  /** Accepting replaces exactly the range, which may be empty, so the diff is never shortened. */
+  exact?: boolean;
 };
 
 export type SuggestionViewLine = { kind: DiffLineKind; text: string; lineNo: number };
@@ -143,6 +145,11 @@ export function buildInlineSuggestionView(
   const originalText = input.originalText ?? "";
   const suggestion = input.suggestion ?? "";
   if (!suggestion.trim()) return null;
+
+  const { selectionStart: start, selectionEnd: end } = input;
+  if (input.exact && start != null && end != null && start <= end && end <= latex.length) {
+    return documentView(latex, latex.slice(0, start) + suggestion + latex.slice(end));
+  }
 
   const selectionRange =
     input.selectionStart != null &&

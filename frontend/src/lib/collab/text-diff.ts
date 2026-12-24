@@ -47,6 +47,13 @@ function isLowSurrogate(code: number): boolean {
 /** A Y.Text delta (what a remote transaction did to a file). */
 export type TextDelta = { retain?: number; insert?: string | object; delete?: number }[];
 
+/** The delta of turning `prev` into `next` with one replace, for a change no Y.Text reported. */
+export function deltaBetween(prev: string, next: string): TextDelta {
+  const edit = minimalEdit(prev, next);
+  if (!edit) return [];
+  return [{ retain: edit.index }, { delete: edit.deleteCount }, { insert: edit.insert }];
+}
+
 /**
  * Where `position` is after `delta`. An insert exactly at the position pushes it right, so a
  * collaborator typing at your caret does not pull your caret into their text.

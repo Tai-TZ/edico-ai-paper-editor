@@ -36,4 +36,19 @@ describe("pending-edit-utils", () => {
     const touched = "Alpha beta GAMMA";
     expect(isPendingEditStale(edit, touched)).toBe(false);
   });
+
+  it("does not trust the position of an insertion once the file changed", () => {
+    const edit = {
+      file: "main.tex",
+      applyMode: "selection" as const,
+      exact: true,
+      originalText: "",
+      replacementText: " new",
+      selectionStart: 5,
+      selectionEnd: 5,
+      sourceFingerprint: contentFingerprint("Alpha beta"),
+    };
+    expect(isPendingEditStale(edit, "Alpha beta")).toBe(false);
+    expect(isPendingEditStale(edit, "An Alpha beta")).toBe(true);
+  });
 });

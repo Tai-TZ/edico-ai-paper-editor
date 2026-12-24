@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  applyEditsInTurn,
   applyEditToProjectFiles,
   applySingleEdit,
   suggestionToPendingEdit,
@@ -65,6 +66,68 @@ describe("editor-edit-apply", () => {
     });
     expect(nextActiveLatex).toBe("new body");
     expect(applySingleEdit("old body", { ...baseEdit, file: "main.tex" })).toBe("new body");
+  });
+});
+
+describe("LaTeX put in as it was shown", () => {
+  it.each(["$0.5$&$0.7$", "$$E = mc^2$$", "$x$'s value", "$`$"])("keeps %s", (math) => {
+    const edit = {
+      id: "e",
+      file: "main.tex",
+      applyMode: "selection" as const,
+      originalText: "OLD",
+      replacementText: math,
+      flags: [],
+    };
+    expect(applySingleEdit("a OLD b", edit)).toBe(`a ${math} b`);
+  });
+});
+
+describe("applyEditsInTurn", () => {
+  const text = "One is good. Two is good.\n\nThe end.";
+  const replace = (id: string, target: string, replacementText: string): PendingEdit => ({
+    id,
+    file: "main.tex",
+    applyMode: "selection",
+    originalText: target,
+    replacementText,
+    flags: [],
+    selectionStart: text.indexOf(target),
+    selectionEnd: text.indexOf(target) + target.length,
+    sourceFingerprint: contentFingerprint(text),
+  });
+  const insertAt = (id: string, at: number, replacementText: string): PendingEdit => ({
+    ...replace(id, "", replacementText),
+    exact: true,
+    selectionStart: at,
+    selectionEnd: at,
+  });
+  const run = (edits: PendingEdit[]) => {
+    const { contents, applied } = applyEditsInTurn(edits, () => text);
+    return [contents.get("main.tex"), applied.map((e) => e.id)];
+  };
+
+  it("puts every edit where it was shown, whatever the ones before it added", () => {
+    expect(
+      run([
+        replace("a", "One is good.", "One is good~\\cite{a}."),
+        replace("b", "Two is good.", "Two is good~\\cite{b}."),
+        insertAt("c", text.indexOf("\n\nThe end"), "\n\nNew."),
+      ]),
+    ).toEqual([
+      "One is good~\\cite{a}. Two is good~\\cite{b}.\n\nNew.\n\nThe end.",
+      ["a", "b", "c"],
+    ]);
+  });
+
+  it("leaves out an edit whose passage an earlier one changed, or that was stale already", () => {
+    expect(
+      run([
+        replace("a", "One is good.", "One is fine."),
+        replace("b", "is good. Two", "was good. Two"),
+        { ...insertAt("c", 3, " more"), sourceFingerprint: contentFingerprint("older text") },
+      ]),
+    ).toEqual(["One is fine. Two is good.\n\nThe end.", ["a"]]);
   });
 });
 

@@ -1,4 +1,7 @@
+import { rebaseEdits } from "@/lib/collab/rebase-edits";
+import { deltaBetween } from "@/lib/collab/text-diff";
 import { clampSelectionReplacement } from "@/lib/inline-suggestion";
+import { canApplyPendingEdit } from "@/lib/pending-edit-utils";
 import type { ProjectFile } from "@/lib/project-store";
 import type { PendingEdit, PendingSuggestion } from "../types";
 
@@ -26,9 +29,35 @@ export function applySingleEdit(base: string, edit: PendingEdit): string {
     return base.slice(0, edit.selectionStart) + replacement + base.slice(edit.selectionEnd);
   }
   if (base.includes(edit.originalText)) {
-    return base.replace(edit.originalText, edit.replacementText);
+    // A function, because `$&` or `$$` in a replacement string is a pattern, and LaTeX is full of them.
+    return base.replace(edit.originalText, () => edit.replacementText);
   }
   return base;
+}
+
+/**
+ * Accepts `edits` one after another, each moved along with what the ones before it changed. An edit
+ * that is stale, or whose passage an earlier one rewrote, is not in `applied`.
+ */
+export function applyEditsInTurn(
+  edits: PendingEdit[],
+  contentOf: (path: string) => string,
+): { contents: Map<string, string>; applied: PendingEdit[] } {
+  const contents = new Map<string, string>();
+  const applied: PendingEdit[] = [];
+  const current = (path: string) => contents.get(path) ?? contentOf(path);
+  let waiting = edits.filter((edit) => canApplyPendingEdit(edit, current(edit.file)));
+  while (waiting.length) {
+    const [edit, ...rest] = waiting;
+    const before = current(edit.file);
+    waiting = rest;
+    if (!canApplyPendingEdit(edit, before)) continue;
+    const after = applySingleEdit(before, edit);
+    contents.set(edit.file, after);
+    applied.push(edit);
+    waiting = rebaseEdits(rest, edit.file, before, after, deltaBetween(before, after));
+  }
+  return { contents, applied };
 }
 
 export function suggestionToPendingEdit(

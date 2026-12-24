@@ -40,6 +40,15 @@ def _fresh_rate_windows():
     yield
 
 
+@pytest.fixture(autouse=True)
+def _session_store_follows_the_db():
+    """A test that starts the app with a database leaves its store behind; the next one has no database."""
+    yield
+    from src.services.sessions import refresh_session_store
+
+    refresh_session_store()
+
+
 @pytest_asyncio.fixture
 async def client():
     """Async HTTP client for testing API endpoints."""
