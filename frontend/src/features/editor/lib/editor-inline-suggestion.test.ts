@@ -29,6 +29,11 @@ describe("toInlineSuggestion", () => {
     expect(toInlineSuggestion([edit], "e1", null, "intro.tex", "main.tex")).toBeNull();
   });
 
+  it("says when an edit replaces exactly its range", () => {
+    const edit = { ...bibEdit, applyMode: "selection" as const, exact: true };
+    expect(toInlineSuggestion([edit], "e1", null)?.exact).toBe(true);
+  });
+
   it("keeps the old behaviour when no active file is given", () => {
     expect(toInlineSuggestion([bibEdit], "e1", null)).not.toBeNull();
   });
