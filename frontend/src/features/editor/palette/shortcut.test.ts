@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+
+import { formatKeys, isPaletteShortcut } from "./shortcut";
+
+const press = (key: string, held: Partial<Record<"altKey" | "ctrlKey" | "metaKey", boolean>>) => ({
+  key,
+  altKey: false,
+  ctrlKey: false,
+  metaKey: false,
+  ...held,
+});
+
+describe("isPaletteShortcut", () => {
+  it("is Alt and slash, also as a Mac types it", () => {
+    expect(isPaletteShortcut(press("/", { altKey: true }))).toBe(true);
+    expect(isPaletteShortcut(press("÷", { altKey: true }))).toBe(true);
+  });
+
+  it("leaves typing and other shortcuts alone", () => {
+    expect(isPaletteShortcut(press("/", {}))).toBe(false);
+    expect(isPaletteShortcut(press("÷", {}))).toBe(false);
+    expect(isPaletteShortcut(press("/", { ctrlKey: true }))).toBe(false);
+    expect(isPaletteShortcut(press("a", { altKey: true }))).toBe(false);
+    // AltGr arrives as Ctrl+Alt on Windows and types a character.
+    expect(isPaletteShortcut(press("/", { altKey: true, ctrlKey: true }))).toBe(false);
+  });
+});
+
+describe("formatKeys", () => {
+  it("writes them as each system does", () => {
+    expect(formatKeys("mod+shift+Z", false)).toBe("Ctrl+Shift+Z");
+    expect(formatKeys("mod+shift+Z", true)).toBe("⇧⌘Z");
+    expect(formatKeys("mod+K", false)).toBe("Ctrl+K");
+    expect(formatKeys("mod+K", true)).toBe("⌘K");
+    expect(formatKeys("alt+/", false)).toBe("Alt+/");
+    expect(formatKeys("alt+/", true)).toBe("⌥/");
+  });
+});

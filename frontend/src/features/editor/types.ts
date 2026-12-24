@@ -37,13 +37,15 @@ export type PendingEdit = {
   exact?: boolean;
 };
 
-export type ToolsTab =
-  | "info"
-  | "versions"
-  | "citations"
-  | "research"
-  | "logic"
-  | "structure"
-  | "peerReview"
-  | "preflight"
-  | "comments";
+export const TOOLS_TABS = [
+  "info",
+  "versions",
+  "citations",
+  "research",
+  "logic",
+  "structure",
+  "peerReview",
+  "preflight",
+  "comments",
+] as const;
+export type ToolsTab = (typeof TOOLS_TABS)[number];
