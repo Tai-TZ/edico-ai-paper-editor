@@ -131,6 +131,34 @@ def test_repair_latex_syntax_fixes_textbfface_and_stray_backslash():
     assert warnings
 
 
+@pytest.mark.parametrize(
+    "repaired",
+    [
+        "\\documentclass[\n  conference,\n  final\n]{RevDigMatEduInt}",
+        "\\usepackage{algorithm}\n\\usepackage{algorithm2e}\n\n\\usepackage{booktabs}",
+        "\\usepackage[final]{\n  flushend,\n  microtype\n}",
+        "\\usepackage[final, % for the journal\n  babel]{flushend, microtype}",
+        "\\usepackage{\n  balance\n}",
+        "\\section{A long % reworded\n  title}\n\\\\\nText",
+        "\\section{Method}\n\\\\\nText",
+        "\\textbf{Introduction}In this paper",
+        "\\textbf{Introduction}\n\nIn this paper",
+    ],
+)
+def test_repairs_leave_every_line_where_it_was(tmp_path, repaired):
+    """TeX errors and SyncTeX name lines of the repaired text; people look for them in their own file."""
+    patched, _ = lc._force_apply_known_fallbacks(f"{repaired}\nlast line")
+    prepared, _ = lc._prepare_latex_source(patched, tmp_path, set())
+    prepared, _ = lc._resolve_document_class(prepared, tmp_path)
+
+    assert repaired not in prepared
+    assert prepared.split("\n").index("last line") == repaired.count("\n") + 1
+
+
+def test_dropping_a_package_keeps_the_options_of_the_others():
+    assert lc._strip_droppable_packages(r"\usepackage[final]{flushend,microtype}") == r"\usepackage[final]{microtype}"
+
+
 def test_repair_latex_syntax_simplifies_section_textbf():
     src = r"\section{\textbf{Conclusion}}"
     fixed, warnings = lc._repair_latex_syntax(src)

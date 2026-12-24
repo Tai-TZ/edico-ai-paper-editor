@@ -184,6 +184,12 @@ def compile_status() -> CompileStatusResponse:
     )
 
 
+def _on_same_lines(match: re.Match[str], replacement: str) -> str:
+    """`replacement`, on as many lines as the text it replaces. TeX errors and SyncTeX name lines of the
+    text TeX reads, and people look for them in their own file."""
+    return replacement + "\n" * (match.group(0).count("\n") - replacement.count("\n"))
+
+
 def _loaded_packages(latex: str) -> set[str]:
     lists = _USEPACKAGE_RE.findall(_strip_latex_comments(latex))
     return {name.strip() for names in lists for name in names.split(",")}
@@ -293,7 +299,7 @@ def _resolve_document_class(latex: str, work_dir: Path) -> tuple[str, list[str]]
     if fallback:
         substituted = re.sub(
             r"\\documentclass\s*(?:\[[^\]]{0,2000}\]\s*)?\{[^}]{1,500}\}",
-            lambda _match: fallback,
+            lambda match: _on_same_lines(match, fallback),
             latex,
             count=1,
         )
@@ -725,7 +731,9 @@ def _resolve_algorithm_package_conflict(latex: str) -> tuple[str, list[str]]:
     has_algo2e = bool(re.search(r"\\usepackage(?:\[[^\]]{0,2000}\])?\{algorithm2e\}", latex))
     has_algorithms = bool(re.search(r"\\usepackage(?:\[[^\]]{0,2000}\])?\{[^}]{0,2000}\balgorithms?\b", latex))
     if has_algo2e and has_algorithms:
-        latex = re.sub(r"\\usepackage(?:\[[^\]]{0,2000}\])?\{algorithm2e\}\s*\n?", "", latex)
+        latex = re.sub(
+            r"\\usepackage(?:\[[^\]]{0,2000}\])?\{algorithm2e\}", lambda match: _on_same_lines(match, ""), latex
+        )
         warnings.append("Removed `algorithm2e` (conflicts with `algorithm` / `algorithms`).")
     return latex, warnings
 
@@ -743,7 +751,7 @@ def _repair_latex_syntax(latex: str) -> tuple[str, list[str]]:
     ):
         latex = re.sub(
             r"\{?\s*\\textbf\s*\{Introduction\}\s*(?=In\s)",
-            r"\\section{Introduction}\n",
+            lambda match: _on_same_lines(match, r"\section{Introduction} "),
             latex,
             count=1,
             flags=re.I,
@@ -752,7 +760,7 @@ def _repair_latex_syntax(latex: str) -> tuple[str, list[str]]:
 
     latex, n = re.subn(
         r"(\\(?:sub)*section\*?(?:\[[^\]]*\])?\{(?:[^{}]|\{[^{}]*\})*\})\s*\\+(?=\s*(?:\n|\\[a-zA-Z]|$))",
-        r"\1",
+        lambda match: _on_same_lines(match, match.group(1)),
         latex,
     )
     if n:
@@ -766,15 +774,13 @@ def _repair_latex_syntax(latex: str) -> tuple[str, list[str]]:
 def _strip_droppable_packages(latex: str, extra: set[str] | None = None) -> str:
     droppable = _DROPPABLE_PACKAGES | (extra or set())
 
-    def _replace(m: re.Match) -> str:
-        names_str = m.group(1)
-        names = [n.strip() for n in names_str.split(",")]
-        kept = [n for n in names if n not in droppable]
-        if not kept:
-            return ""
+    def _replace(match: re.Match[str]) -> str:
+        names = [name.strip() for name in match.group(1).split(",")]
+        kept = [name for name in names if name not in droppable]
         if len(kept) == len(names):
-            return m.group(0)
-        return r"\usepackage{" + ",".join(kept) + "}"
+            return match.group(0)
+        command = match.group(0).removesuffix(match.group(1) + "}")
+        return _on_same_lines(match, command + ",".join(kept) + "}" if kept else "")
 
     return _USEPACKAGE_RE.sub(_replace, latex)
 
@@ -1194,7 +1200,7 @@ def _force_apply_known_fallbacks(latex: str) -> tuple[str, list[str]]:
             re.IGNORECASE,
         )
         if pattern.search(latex):
-            latex = pattern.sub(lambda _m: fallback_decl, latex, count=1)
+            latex = pattern.sub(lambda match: _on_same_lines(match, fallback_decl), latex, count=1)
             applied.append(f"Missing {cls_name}.cls - auto-switched to IEEEtran conference layout for preview.")
     return latex, applied
 
