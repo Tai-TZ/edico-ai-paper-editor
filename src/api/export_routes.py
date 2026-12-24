@@ -12,7 +12,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
-from src.api.deps import get_current_user, get_db_session
+from src.api.deps import DB_SESSION, get_current_user
 from src.db.models import User
 from src.services.docx_export import build_docx, images_from_assets
 from src.services.paper_access import PaperAccessError, require_paper
@@ -52,7 +52,7 @@ async def export_docx(
     paper_id: str,
     style: Literal["ieee", "apa", "vancouver"] = Query(default="ieee"),
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     """The saved paper as a Word review copy (anyone who can read the paper)."""
     title, contents, main, images = await asyncio.to_thread(_read_paper, db, user, paper_id)

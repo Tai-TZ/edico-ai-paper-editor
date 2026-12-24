@@ -5,7 +5,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
-from src.api.deps import get_current_user, get_db_session
+from src.api.deps import DB_SESSION, get_current_user
 from src.api.prefer import MINIMAL_HEADERS, prefers_minimal
 from src.db.models import Paper, User
 from src.models.schemas import PaperCreate, PaperResponse, PaperSaved, PaperSummary, PaperUpdate
@@ -28,8 +28,6 @@ from src.services.paper_service import (
     list_papers,
 )
 
-# Routes that write commit before they return: FastAPI runs the commit of ``get_db_session`` only after
-# the answer is sent, so a client could act on a save that is not stored yet, or never will be.
 router = APIRouter(prefix="/papers", tags=["papers"])
 
 # Metadata a collaborator below editor may still save: their own Dico chat (design D3, §7.3).
@@ -93,7 +91,7 @@ def _to_response(db: Session, paper: Paper, role: Role, user_id: uuid.UUID) -> P
 @router.get("", response_model=list[PaperSummary])
 def list_user_papers(
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     owned = [_to_summary(paper) for paper in list_papers(db, user.id)]
     shared = []
@@ -107,19 +105,17 @@ def list_user_papers(
 def create_user_paper(
     body: PaperCreate,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     paper = create_paper(db, user.id, name=body.name, latex=body.latex, metadata=body.metadata)
-    answer = _to_response(db, paper, "owner", user.id)
-    db.commit()
-    return answer
+    return _to_response(db, paper, "owner", user.id)
 
 
 @router.get("/{paper_id}", response_model=PaperResponse)
 def get_user_paper(
     paper_id: str,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     access = _require(db, user, paper_id, "viewer")
     return _to_response(db, access.paper, access.role, user.id)
@@ -132,7 +128,7 @@ def update_user_paper(
     response: Response,
     minimal: bool = Depends(prefers_minimal),
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     access = _require(db, user, paper_id, "viewer", for_update=True)
     role = access.role
@@ -177,29 +173,25 @@ def update_user_paper(
             status_code=409,
             detail={"code": "paper_version_conflict", "current_version": e.current},
         ) from e
-    if minimal:
-        response.headers.update(MINIMAL_HEADERS)
-        answer = PaperSaved(
-            id=str(paper.id),
-            version=paper.version or 0,
-            shared=has_collaborators(db, paper.id),
-            updated_at=paper.updated_at,
-        )
-    else:
-        answer = _to_response(db, paper, role, user.id)
-    db.commit()
-    return answer
+    if not minimal:
+        return _to_response(db, paper, role, user.id)
+    response.headers.update(MINIMAL_HEADERS)
+    return PaperSaved(
+        id=str(paper.id),
+        version=paper.version or 0,
+        shared=has_collaborators(db, paper.id),
+        updated_at=paper.updated_at,
+    )
 
 
 @router.delete("/{paper_id}", status_code=204)
 def delete_user_paper(
     paper_id: str,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     access = _require(db, user, paper_id, "viewer", light=True)
     if access.role != "owner":
         raise HTTPException(status_code=403, detail="Only the owner can delete the paper.")
     if not delete_paper(db, user.id, access.paper.id):
         raise HTTPException(status_code=404, detail="Paper not found.")
-    db.commit()

@@ -419,9 +419,19 @@ async def test_other_clients_still_get_the_whole_paper(client, papers_db, prefer
 
 
 @pytest.mark.asyncio
+async def test_a_paper_is_compressed_unless_it_carries_images(client, papers_db):
+    headers = {"Authorization": f"Bearer {await _register(client, 'gzip@uni.edu')}"}
+    created = await client.post("/api/v1/papers", headers=headers, json={"latex": FIGURE_TEX * 20})
+    paper = f"/api/v1/papers/{created.json()['id']}"
+    assert (await client.get(paper, headers=headers)).headers["content-encoding"] == "gzip"
+    await client.patch(paper, headers=headers, json={"assets": [FIGURE]})
+    assert "content-encoding" not in (await client.get(paper, headers=headers)).headers
+
+
+@pytest.mark.asyncio
 async def test_a_write_is_stored_before_it_is_answered(papers_db):
-    """FastAPI ends a request's dependencies after the answer is sent. Were the commit left to them, the
-    client could send its next save before this one is stored and get a 409 for its own version."""
+    """The client may send its next save at once: were this one not stored yet, that would get a 409 for the
+    client's own version."""
     seen = []
 
     async def watched(scope, receive, send):

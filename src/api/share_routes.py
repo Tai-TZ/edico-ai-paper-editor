@@ -6,7 +6,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, WebSocket
 from sqlalchemy.orm import Session
 
-from src.api.deps import get_current_user, get_db_session
+from src.api.deps import DB_SESSION, get_current_user
 from src.db.engine import db_is_ready, get_db
 from src.db.models import User
 from src.models.schemas import PaperSharePublicResponse, PaperShareStatusResponse
@@ -32,7 +32,7 @@ router = APIRouter(tags=["share"])
 def read_paper_share_status(
     paper_id: str,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     try:
         pid = uuid.UUID(paper_id)
@@ -50,7 +50,7 @@ def read_paper_share_status(
 def create_paper_share_link(
     paper_id: str,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     try:
         pid = uuid.UUID(paper_id)
@@ -62,7 +62,6 @@ def create_paper_share_link(
         status = get_share_status(db, user.id, pid)
     except LookupError as e:
         raise HTTPException(status_code=404, detail="Paper not found.") from e
-    db.commit()  # before the answer, as in paper_routes
     return PaperShareStatusResponse(**status)
 
 
@@ -70,7 +69,7 @@ def create_paper_share_link(
 def revoke_paper_share_link(
     paper_id: str,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     try:
         pid = uuid.UUID(paper_id)
@@ -81,7 +80,6 @@ def revoke_paper_share_link(
         disable_paper_share(db, user.id, pid)
     except LookupError as e:
         raise HTTPException(status_code=404, detail="Paper not found.") from e
-    db.commit()
 
 
 PUBLIC_SHARE_KEYS = ("files", "mainFile", "compiler", "assets")
@@ -90,7 +88,7 @@ PUBLIC_SHARE_KEYS = ("files", "mainFile", "compiler", "assets")
 @router.get("/share/{token}", response_model=PaperSharePublicResponse)
 def read_shared_paper(
     token: str,
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     paper = get_shared_paper(db, token)
     if not paper:

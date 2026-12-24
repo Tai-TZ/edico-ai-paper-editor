@@ -16,7 +16,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
-from src.api.deps import get_current_user, get_db_session
+from src.api.deps import DB_SESSION, get_current_user
 from src.db.models import Paper, User
 from src.models.snapshot_schemas import (
     SnapshotCreate,
@@ -58,7 +58,7 @@ def _fail(e: history.SnapshotError) -> HTTPException:
 
 
 @router.get("/papers/{paper_id}/snapshots", response_model=SnapshotsResponse)
-def read_snapshots(paper_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db_session)):
+def read_snapshots(paper_id: str, user: User = Depends(get_current_user), db: Session = DB_SESSION):
     """Every saved version, newest first (no file contents)."""
     access = _access(db, user, paper_id, "viewer")
     return SnapshotsResponse(
@@ -73,7 +73,7 @@ def save_snapshot(
     paper_id: str,
     body: SnapshotCreate,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     access = _access(db, user, paper_id, "editor")
     try:
@@ -83,9 +83,7 @@ def save_snapshot(
 
 
 @router.get("/papers/{paper_id}/snapshots/{snapshot_id}", response_model=SnapshotDetail)
-def read_snapshot(
-    paper_id: str, snapshot_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db_session)
-):
+def read_snapshot(paper_id: str, snapshot_id: str, user: User = Depends(get_current_user), db: Session = DB_SESSION):
     access = _access(db, user, paper_id, "viewer")
     try:
         return history.get_snapshot(db, access, _uuid(snapshot_id, "version"))
@@ -99,7 +97,7 @@ def name_snapshot(
     snapshot_id: str,
     body: SnapshotUpdate,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     access = _access(db, user, paper_id, "editor")
     try:
@@ -109,9 +107,7 @@ def name_snapshot(
 
 
 @router.delete("/papers/{paper_id}/snapshots/{snapshot_id}", status_code=204)
-def remove_snapshot(
-    paper_id: str, snapshot_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db_session)
-):
+def remove_snapshot(paper_id: str, snapshot_id: str, user: User = Depends(get_current_user), db: Session = DB_SESSION):
     """Deleting history is the owner's call."""
     access = _access(db, user, paper_id, "owner")
     try:
@@ -142,7 +138,7 @@ async def export_changes(
     snapshot_id: str,
     format: Literal["pdf", "tex"] = Query(default="pdf"),
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     """The saved paper marked up against a version (latexdiff), as a PDF or its ``.tex`` source:
     the "changes highlighted" copy journals ask for with a revision."""

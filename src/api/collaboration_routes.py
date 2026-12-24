@@ -8,7 +8,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, WebSocket
 from sqlalchemy.orm import Session
 
-from src.api.deps import get_current_user, get_db_session
+from src.api.deps import DB_SESSION, get_current_user
 from src.db.engine import db_is_ready, get_db
 from src.db.models import CollaboratorRole, User
 from src.models.collaboration_schemas import (
@@ -57,7 +57,7 @@ def _fail(e: collab.CollaborationError) -> HTTPException:
 
 
 @router.get("/papers/{paper_id}/collaborators", response_model=CollaboratorsResponse)
-def read_collaborators(paper_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db_session)):
+def read_collaborators(paper_id: str, user: User = Depends(get_current_user), db: Session = DB_SESSION):
     access = _access(db, user, paper_id, "viewer")
     data = collab.list_collaborators(db, access.paper, include_private=access.role == "owner")
     return CollaboratorsResponse(**data, your_role=access.role)
@@ -68,7 +68,7 @@ def create_invite(
     paper_id: str,
     body: InviteRequest,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     access = _access(db, user, paper_id, "owner")
     try:
@@ -79,9 +79,7 @@ def create_invite(
 
 
 @router.delete("/papers/{paper_id}/collaborators/invites/{invite_id}", status_code=204)
-def delete_invite(
-    paper_id: str, invite_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db_session)
-):
+def delete_invite(paper_id: str, invite_id: str, user: User = Depends(get_current_user), db: Session = DB_SESSION):
     access = _access(db, user, paper_id, "owner")
     try:
         collab.revoke_invite(db, access.paper, _uuid(invite_id, "invite"))
@@ -95,7 +93,7 @@ async def update_collaborator(
     user_id: str,
     body: RoleChangeRequest,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     access = _access(db, user, paper_id, "owner")
     target = _uuid(user_id, "user")
@@ -110,7 +108,7 @@ async def update_collaborator(
 
 @router.delete("/papers/{paper_id}/collaborators/{user_id}", status_code=204)
 async def delete_collaborator(
-    paper_id: str, user_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db_session)
+    paper_id: str, user_id: str, user: User = Depends(get_current_user), db: Session = DB_SESSION
 ):
     """The owner removes a collaborator; a collaborator removes themselves to leave."""
     access = _access(db, user, paper_id, "viewer")
@@ -124,7 +122,7 @@ async def delete_collaborator(
 
 
 @router.get("/invites/{token}", response_model=InviteDetails)
-def read_invite(token: str, user: User = Depends(get_current_user), db: Session = Depends(get_db_session)):
+def read_invite(token: str, user: User = Depends(get_current_user), db: Session = DB_SESSION):
     try:
         return InviteDetails(**collab.invite_details(db, user, token))
     except collab.CollaborationError as e:
@@ -132,7 +130,7 @@ def read_invite(token: str, user: User = Depends(get_current_user), db: Session 
 
 
 @router.post("/invites/{token}/accept", response_model=InviteAccepted)
-def accept(token: str, user: User = Depends(get_current_user), db: Session = Depends(get_db_session)):
+def accept(token: str, user: User = Depends(get_current_user), db: Session = DB_SESSION):
     try:
         return InviteAccepted(paper_id=str(collab.accept_invite(db, user, token)))
     except collab.CollaborationError as e:
