@@ -40,6 +40,7 @@ _IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".pdf", "
 _COPIED_SUFFIXES = _LATEX_SUPPORT_SUFFIXES | set(_IMAGE_EXTENSIONS)
 _COMPILER_NAMES = ("pdflatex", "xelatex", "lualatex", "latex")
 LatexCompiler = Literal["auto", "pdflatex", "xelatex", "lualatex", "latex"]
+_USEPACKAGE_RE = re.compile(r"\\usepackage(?:\[[^\]]{0,2000}\])?\{([^}]{1,2000})\}")
 
 # Custom Overleaf/journal classes → IEEE conference fallback when .cls is missing.
 _DOCUMENTCLASS_FALLBACKS: dict[str, str] = {
@@ -92,11 +93,10 @@ _NOT_READ_BACK_SUFFIXES = (
     ".otf",
     _BIBLIOGRAPHY_KEY_FILE,
 )
-# Lines of an .aux file that change nothing for the next TeX run: these three are for BibTeX, the run
-# that wrote \@writefile lines also copied them to the .toc, .lof, ... (compared themselves), and the
-# page total is only kept for the kernel (packages that print it write a label).
+# Lines of an .aux file that change nothing for the next TeX run: these three are for BibTeX, and the
+# run that wrote \@writefile lines also copied them to the .toc, .lof, ... (compared themselves).
 _BIBTEX_AUX_LINES = (b"\\citation{", b"\\bibdata{", b"\\bibstyle{")
-_AUX_LINES_NOT_READ_BACK = (*_BIBTEX_AUX_LINES, b"\\@writefile{", b"\\relax", b"\\gdef \\@abspage@last{")
+_AUX_LINES_NOT_READ_BACK = (*_BIBTEX_AUX_LINES, b"\\@writefile{", b"\\relax")
 
 
 class AssetResyncRequiredError(Exception):
@@ -184,18 +184,23 @@ def compile_status() -> CompileStatusResponse:
     )
 
 
+def _loaded_packages(latex: str) -> set[str]:
+    lists = _USEPACKAGE_RE.findall(_strip_latex_comments(latex))
+    return {name.strip() for names in lists for name in names.split(",")}
+
+
 def detect_compiler(latex: str, requested: LatexCompiler) -> str:
     if requested != "auto":
         return requested
-    lowered = latex.lower()
-    if any(token in lowered for token in ("\\usepackage{fontspec}", "\\setmainfont", "\\setmainlanguage")):
+    packages = _loaded_packages(latex)
+    if "fontspec" in packages or "\\setmainfont" in latex or "\\setmainlanguage" in latex:
         if find_tex_engine("xelatex"):
             return "xelatex"
         if find_tex_engine("lualatex"):
             return "lualatex"
-    if "\\usepackage{polyglossia}" in lowered and find_tex_engine("xelatex"):
+    if "polyglossia" in packages and find_tex_engine("xelatex"):
         return "xelatex"
-    if "\\usepackage{unicode-math}" in lowered and find_tex_engine("lualatex"):
+    if "unicode-math" in packages and find_tex_engine("lualatex"):
         return "lualatex"
     return "pdflatex"
 
@@ -662,17 +667,7 @@ def _extract_cite_keys(latex: str) -> set[str]:
 
 
 def _strip_latex_comments(latex: str) -> str:
-    lines: list[str] = []
-    for line in latex.splitlines():
-        out: list[str] = []
-        i = 0
-        while i < len(line):
-            if line[i] == "%" and (i == 0 or line[i - 1] != "\\"):
-                break
-            out.append(line[i])
-            i += 1
-        lines.append("".join(out))
-    return "\n".join(lines)
+    return re.sub(r"(?<!\\)%.*", "", latex)
 
 
 def _normalize_bib_base(name: str) -> str | None:
@@ -781,11 +776,7 @@ def _strip_droppable_packages(latex: str, extra: set[str] | None = None) -> str:
             return m.group(0)
         return r"\usepackage{" + ",".join(kept) + "}"
 
-    return re.sub(
-        r"\\usepackage(?:\[[^\]]{0,2000}\])?\{([^}]{1,2000})\}",
-        _replace,
-        latex,
-    )
+    return _USEPACKAGE_RE.sub(_replace, latex)
 
 
 def _figure_available(fig_path: str, work_dir: Path) -> bool:
