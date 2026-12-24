@@ -8,11 +8,12 @@ checked while the answer streams, so a number that names no source never reaches
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import re
-from collections.abc import AsyncIterator, Callable, Iterable
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, TypeVar
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
@@ -31,7 +32,7 @@ from src.services.llm_json import extract_llm_json
 from src.services.parser.latex import parse_bib_records
 from src.services.prompts import get_prompt, render_user_prompt
 from src.services.rate_window import RateLimitedError, SlidingWindow
-from src.services.research.doi_search import search_dois
+from src.services.research.doi_search import CROSSREF_BUDGET_SEC, search_dois
 from src.services.research.manuscript import Manuscript, extract_manuscript
 from src.services.research.openalex_api import (
     MAX_FILTER_VALUES,
@@ -47,6 +48,8 @@ from src.services.stream_i18n import UiLocale, state_label
 from src.services.usage_tracking import estimate_tokens
 
 logger = logging.getLogger(__name__)
+
+T = TypeVar("T")
 
 MAX_QUERIES = 3  # one OpenAlex search each
 MAX_SOURCES = 8
@@ -69,6 +72,26 @@ def reset_ask_limits() -> None:
 
 class AskError(Exception):
     """The question could not be answered; the message is already in the reader's language."""
+
+
+class StoppedError(Exception):
+    """The reader left or pressed stop (or the run used up its time) before the work was done."""
+
+
+async def until_stopped(work: Awaitable[T], stopped: Callable[[], bool], poll_sec: float = 0.2) -> T:
+    """``work``'s result, or :class:`StoppedError`: a search or model call nobody waits for is cancelled."""
+    task = asyncio.ensure_future(work)
+    try:
+        while not task.done():
+            if stopped():
+                raise StoppedError
+            await asyncio.wait({task}, timeout=poll_sec)
+        return task.result()
+    finally:
+        if not task.done():
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await task
 
 
 # --- events the chat stream turns into SSE -------------------------------------------------------
@@ -94,6 +117,7 @@ class AskResult:
     sources: list[dict[str, Any]] = field(default_factory=list)
     follow_ups: list[str] = field(default_factory=list)
     tokens: int = 0
+    topic: str = ""  # a finished ``/research`` report: what a Related Work draft can be written from
 
 
 AskEvent = AskStep | AskText | AskResult
@@ -193,19 +217,35 @@ class AskPlan:
     tokens: int = 0
 
 
-def _clean_queries(values: Iterable[Any]) -> list[str]:
+def clean_queries(values: Iterable[Any], limit: int = MAX_QUERIES) -> list[str]:
     out: dict[str, str] = {}
     for value in values:
         # OpenAlex reads "?" as a wildcard.
         query = plain_query(value.replace("?", " ")) if isinstance(value, str) else ""
         if query:
             out.setdefault(query.casefold(), query)
-    return list(out.values())[:MAX_QUERIES]
+    return list(out.values())[:limit]
+
+
+async def small_model_json(system: str, user: str) -> tuple[dict[str, Any], int]:
+    """The small model's JSON object and what it cost; an empty one when it is no help."""
+    provider, model = resolve_editor_aux_llm()
+    try:
+        llm = get_llm(provider=provider, model=model, temperature=0.0, json_output=True)
+        reply = await asyncio.wait_for(
+            llm.ainvoke([SystemMessage(content=system), HumanMessage(content=user)]), timeout=PLAN_TIMEOUT_SEC
+        )
+    except Exception as exc:  # provider error or timeout: the caller searches for what was asked
+        logger.warning("ask: planning failed: %s", type(exc).__name__)
+        return {}, 0
+    raw = extract_llm_text(reply)
+    tokens = usage_from_message(reply) or estimate_tokens(system + user + raw)
+    return extract_llm_json(raw, expect=dict) or {}, tokens
 
 
 async def plan_search(question: str, manuscript: Manuscript, history: list) -> AskPlan:
     """English search queries for ``question``; the question itself when the model is no help."""
-    fallback = AskPlan(question=question, queries=_clean_queries([question]))
+    fallback = AskPlan(question=question, queries=clean_queries([question]))
     system = get_prompt("ask_plan", "system")
     user = render_user_prompt(
         "ask_plan",
@@ -214,20 +254,9 @@ async def plan_search(question: str, manuscript: Manuscript, history: list) -> A
         abstract=manuscript.abstract[:800] or "(none)",
         question=wrap_untrusted_user_text(question, label="question"),
     )
-    provider, model = resolve_editor_aux_llm()
-    try:
-        llm = get_llm(provider=provider, model=model, temperature=0.0, json_output=True)
-        reply = await asyncio.wait_for(
-            llm.ainvoke([SystemMessage(content=system), HumanMessage(content=user)]), timeout=PLAN_TIMEOUT_SEC
-        )
-    except Exception as exc:  # provider error or timeout: search for the question as asked
-        logger.warning("ask: planning failed: %s", type(exc).__name__)
-        return fallback
-    raw = extract_llm_text(reply)
-    tokens = usage_from_message(reply) or estimate_tokens(system + user + raw)
-    data = extract_llm_json(raw, expect=dict) or {}
+    data, tokens = await small_model_json(system, user)
     queries = data.get("queries")
-    cleaned = _clean_queries(queries if isinstance(queries, list) else [])
+    cleaned = clean_queries(queries if isinstance(queries, list) else [])
     standalone = data.get("question")
     return AskPlan(
         question=" ".join(standalone.split())[:1000]
@@ -247,7 +276,7 @@ def _readable(items: Iterable[Any]) -> list[dict[str, Any]]:
     return [w for w in works if w and w["abstract"] and not w["is_retracted"]]
 
 
-def _fuse(rankings: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
+def _fuse(rankings: list[list[dict[str, Any]]], limit: int) -> list[dict[str, Any]]:
     """Merge rankings by reciprocal rank; a preprint and its published version count as one work."""
     scores: dict[str, float] = {}
     works: dict[str, dict[str, Any]] = {}
@@ -261,7 +290,7 @@ def _fuse(rankings: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
             works.setdefault(key, work)
             scores[key] = scores.get(key, 0.0) + 1.0 / (_RRF_K + rank)
     best = sorted(scores, key=lambda key: (-scores[key], -works[key]["cited_by_count"]))
-    return [works[key] for key in best[:MAX_SOURCES]]
+    return [works[key] for key in best[:limit]]
 
 
 async def _search_openalex(
@@ -305,6 +334,17 @@ async def _works_by_doi(dois: list[str]) -> list[dict[str, Any]]:
     return _readable(item for page in pages for item in page.results)
 
 
+async def works_by_id(ids: list[str]) -> list[dict[str, Any]]:
+    """Readable works for OpenAlex ids, in the order asked for."""
+    if not ids:
+        return []
+    page = await query_works(
+        {"filter": "openalex:" + "|".join(ids), "per-page": str(MAX_FILTER_VALUES), "select": WORK_FIELDS}
+    )
+    found = {work["id"]: work for work in _readable(page.results)}
+    return [found[i] for i in ids if i in found]
+
+
 def _mostly_covers(work: dict[str, Any], features: set[str]) -> bool:
     """Whether the work's title and abstract contain at least two thirds of the single words asked for."""
     words = {f for f in features if " " not in f}
@@ -312,10 +352,12 @@ def _mostly_covers(work: dict[str, Any], features: set[str]) -> bool:
     return sum(w in found for w in words) * 3 >= len(words) * 2
 
 
-async def _search_registries(queries: list[str], from_year: int | None) -> list[list[dict[str, Any]]] | None:
+async def _search_registries(
+    queries: list[str], from_year: int | None, budget_sec: float
+) -> list[list[dict[str, Any]]] | None:
     """The same search through Crossref and arXiv; ``None`` when neither answered."""
     contact = (get_settings().openalex_mailto or "").strip()
-    rankings = await search_dois(queries, from_year=from_year, mailto=contact)
+    rankings = await search_dois(queries, from_year=from_year, mailto=contact, budget_sec=budget_sec)
     if rankings is None:
         return None
     # Interleaved, so the cut to one DOI batch keeps the top of every ranking.
@@ -332,7 +374,13 @@ async def _search_registries(queries: list[str], from_year: int | None) -> list[
     return [[on_topic[d] for d in ranking if d in on_topic] for ranking in rankings]
 
 
-async def find_sources(queries: list[str], from_year: int | None = None) -> list[dict[str, Any]]:
+async def find_sources(
+    queries: list[str],
+    from_year: int | None = None,
+    *,
+    limit: int = MAX_SOURCES,
+    registry_budget_sec: float = CROSSREF_BUDGET_SEC,
+) -> list[dict[str, Any]]:
     """The best works over all ``queries``.
 
     Without a key, OpenAlex refuses some searches when it is busy. Those queries go through Crossref
@@ -342,13 +390,13 @@ async def find_sources(queries: list[str], from_year: int | None = None) -> list
     if failure:
         logger.info("ask: OpenAlex refused %d of %d searches (%s)", len(refused), len(queries), failure.reason)
         try:
-            found = await _search_registries(refused, from_year)
+            found = await _search_registries(refused, from_year, registry_budget_sec)
         except ResearchUnavailableError:
             found = None
         if found is None and not rankings:
             raise failure
         rankings.extend(found or [])
-    return _fuse(rankings)
+    return _fuse(rankings, limit)
 
 
 def library_dois(records: list[dict[str, Any]]) -> list[str]:
@@ -356,14 +404,16 @@ def library_dois(records: list[dict[str, Any]]) -> list[str]:
     return [e.lookup_doi for e in BibIndex.build(records).entries if e.lookup_doi][:LIBRARY_MAX_ENTRIES]
 
 
-async def search_library(question: str, queries: list[str], records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+async def search_library(
+    question: str, queries: list[str], records: list[dict[str, Any]], limit: int = MAX_SOURCES
+) -> list[dict[str, Any]]:
     """The .bib entries closest to the question, by the words of their title and abstract."""
     works = await _works_by_doi(library_dois(records))
     asked = profile(" . ".join([question, *queries]))
     candidates = [profile(w["abstract"], into=profile(w["title"], weight=2)) for w in works]
     scored = zip(works, compare(asked, candidates) if works else [], strict=True)
     ranked = sorted(((s.score, w) for w, s in scored if s.score > 0), key=lambda pair: -pair[0])
-    return [work for _score, work in ranked[:MAX_SOURCES]]
+    return [work for _score, work in ranked[:limit]]
 
 
 def _source_card(number: int, work: dict[str, Any], bib: BibIndex, cited: bool) -> dict[str, Any]:
@@ -397,20 +447,118 @@ def _source_card(number: int, work: dict[str, Any], bib: BibIndex, cited: bool) 
 # --- 3. the answer -------------------------------------------------------------------------------
 
 
-def _answer_messages(asked: str, plan: AskPlan, works: list[dict[str, Any]]) -> list:
+def numbered_sources(works: list[dict[str, Any]]) -> str:
+    """The abstracts a prompt may rest on, each wrapped as data under its source number."""
     blocks = []
     for number, work in enumerate(works, start=1):
         text = f"Title: {work['title']}\nYear: {work['year'] or 'unknown'}\n"
         text += f"Abstract: {work['abstract'][:SOURCE_ABSTRACT_CHARS]}"
         blocks.append(f"[{number}]\n" + wrap_untrusted_user_text(text, label=f"source_{number}"))
+    return "\n\n".join(blocks)
+
+
+def _answer_messages(asked: str, plan: AskPlan, works: list[dict[str, Any]]) -> list:
     user = render_user_prompt(
         "ask_answer",
         question=wrap_untrusted_user_text(asked, label="question"),
         standalone=plan.question,
         count=len(works),
-        sources="\n\n".join(blocks),
+        sources=numbered_sources(works),
     )
     return [SystemMessage(content=get_prompt("ask_answer", "system")), HumanMessage(content=user)]
+
+
+class Written:
+    """What the model has written so far, with only real source numbers left in."""
+
+    def __init__(self, source_count: int) -> None:
+        self.checked = AnswerFilter(source_count)
+        self.raw = ""
+        self._shown: list[str] = []
+        self._reported: int | None = None
+
+    @property
+    def answer(self) -> str:
+        return "".join(self._shown).strip()
+
+    def tokens(self, messages: list) -> int:
+        return self._reported or estimate_tokens("".join(str(m.content) for m in messages) + self.raw)
+
+    def show(self, piece: str) -> str:
+        if piece:
+            self._shown.append(piece)
+        return piece
+
+    def report(self, usage: int | None) -> None:
+        self._reported = usage or self._reported
+
+
+async def _chunks(stream: AsyncIterator[Any], stopped: Callable[[], bool]) -> AsyncIterator[Any]:
+    """``stream``, given up as soon as ``stopped`` says so, even while the model is silent."""
+    queue: asyncio.Queue[Any] = asyncio.Queue()
+    end = object()
+
+    async def pump() -> None:  # one task for the whole stream: clients tie their state to it
+        try:
+            async for chunk in stream:
+                queue.put_nowait(chunk)
+        finally:
+            queue.put_nowait(end)
+
+    task = asyncio.create_task(pump())
+    try:
+        while (chunk := await until_stopped(queue.get(), stopped)) is not end:
+            yield chunk
+        await task  # raises what the provider raised
+    finally:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await task
+
+
+def chat_llm(provider: LLMProvider, model: str | None, temperature: float) -> Any:
+    """The model the reader chose, set up to write from sources."""
+    return get_llm(
+        provider=provider, model=model, thinking=False if provider == "zai" else None, temperature=temperature
+    )
+
+
+async def write_from_sources(
+    llm: Any, messages: list, written: Written, stopped: Callable[[], bool]
+) -> AsyncIterator[AskText]:
+    """Streams the reply into ``written``. Raises :class:`StoppedError`; ``written`` keeps what came before."""
+    async with contextlib.aclosing(_chunks(llm.astream(messages), stopped)) as chunks:
+        async for chunk in chunks:
+            written.report(usage_from_message(chunk))
+            content, reasoning = extract_llm_stream_deltas(chunk)
+            if reasoning:
+                yield AskText(reasoning, reasoning=True)
+            if not content:
+                continue
+            scan = len(written.raw) < _PROVIDER_ERROR_SCAN_CHARS
+            written.raw += content
+            if scan and looks_like_provider_error(written.raw[:_PROVIDER_ERROR_SCAN_CHARS]):
+                raise ValueError(written.raw[:_PROVIDER_ERROR_SCAN_CHARS])
+            if piece := written.show(written.checked.feed(content)):
+                yield AskText(piece)
+    if piece := written.show(written.checked.flush()):
+        yield AskText(piece)
+
+
+def sourced_result(
+    written: Written, works: list[dict[str, Any]], records: list[dict[str, Any]], *, locale: UiLocale, tokens: int
+) -> AskResult:
+    """The finished reply with its source cards."""
+    if looks_like_system_prompt_leak(written.answer):
+        return AskResult(injection_refusal(locale), tokens=tokens)
+    index = BibIndex.build(records)
+    cited = written.checked.cited
+    return AskResult(
+        response=written.answer,
+        sources=[_source_card(n, w, index, n in cited) for n, w in enumerate(works, start=1)],
+        follow_ups=written.checked.follow_ups,
+        tokens=tokens,
+    )
 
 
 async def answer_question(
@@ -466,43 +614,12 @@ async def answer_question(
 
     yield AskStep("ask-answer", text("ask_answer"))
     messages = _answer_messages(question, plan, works)
-    checked = AnswerFilter(len(works))
-    shown: list[str] = []
-    raw = ""
-    reported: int | None = None
-    llm = get_llm(
-        provider=provider, model=model, thinking=False if provider == "zai" else None, temperature=temperature
-    )
-    async for chunk in llm.astream(messages):
-        if cancelled():
-            return
-        reported = usage_from_message(chunk) or reported
-        content, reasoning = extract_llm_stream_deltas(chunk)
-        if reasoning:
-            yield AskText(reasoning, reasoning=True)
-        if not content:
-            continue
-        scan = len(raw) < _PROVIDER_ERROR_SCAN_CHARS
-        raw += content
-        if scan and looks_like_provider_error(raw[:_PROVIDER_ERROR_SCAN_CHARS]):
-            raise ValueError(raw[:_PROVIDER_ERROR_SCAN_CHARS])
-        if piece := checked.feed(content):
-            shown.append(piece)
-            yield AskText(piece)
-    if piece := checked.flush():
-        shown.append(piece)
-        yield AskText(piece)
-
-    tokens = plan.tokens + (reported or estimate_tokens("".join(str(m.content) for m in messages) + raw))
-    answer = "".join(shown).strip()
-    yield AskStep("ask-answer", text("ask_answer"), done=True)
-    if looks_like_system_prompt_leak(answer):
-        yield AskResult(injection_refusal(locale), tokens=tokens)
+    written = Written(len(works))
+    llm = chat_llm(provider, model, temperature)
+    try:
+        async for piece in write_from_sources(llm, messages, written, cancelled):
+            yield piece
+    except StoppedError:
         return
-    index = BibIndex.build(records)
-    yield AskResult(
-        response=answer,
-        sources=[_source_card(n, w, index, n in checked.cited) for n, w in enumerate(works, start=1)],
-        follow_ups=checked.follow_ups,
-        tokens=tokens,
-    )
+    yield AskStep("ask-answer", text("ask_answer"), done=True)
+    yield sourced_result(written, works, records, locale=locale, tokens=plan.tokens + written.tokens(messages))

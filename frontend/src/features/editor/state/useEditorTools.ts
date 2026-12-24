@@ -30,6 +30,9 @@ import { planBibliographyEdit } from "@/lib/bibliography-insert";
 import { planBibAppend } from "@/lib/api/citation-format-api";
 import { planBibReplace } from "@/lib/research";
 import { planCiteInsertion, type CiteCommand, type CiteTarget } from "@/lib/cite-insert";
+import { askCopy } from "@/lib/ask-i18n";
+import type { ResearchDraft } from "@/lib/api/research-api";
+import { planRelatedWork } from "@/lib/related-work-insert";
 import { researchCopy } from "@/lib/research-i18n";
 import { referencesCopy } from "@/lib/references-i18n";
 import { contentFingerprint } from "@/lib/pending-edit-utils";
@@ -457,6 +460,59 @@ export function useEditorTools({
     [locale, setMobileToolsOpen, chatBridgeRef],
   );
 
+  /**
+   * Propose a Related Work draft: its text at the end of that section (or a new one), and the .bib
+   * entries it needs. False when the paper has no place for it.
+   */
+  const proposeRelatedWork = useCallback(
+    (draft: ResearchDraft, files: string[], bibPath: string): boolean => {
+      const bridge = chatBridgeRef.current;
+      const texFiles = files.map((path) => ({ path, content: bridge.resolveFileContent(path) }));
+      const plan = planRelatedWork(texFiles, mainFile, draft.text);
+      if (!plan) return false;
+      const copy = askCopy(locale).draft;
+      const edits: PendingEdit[] = [
+        {
+          id: "research-draft-section",
+          file: plan.file,
+          section: copy.section,
+          applyMode: "selection",
+          exact: true,
+          selectionStart: plan.position,
+          selectionEnd: plan.position,
+          originalText: "",
+          replacementText: plan.text,
+          description: copy.description(draft.papers),
+          flags: draft.flags.map((f) => ({ ...f, message: copy.newNumbers(f.message) })),
+          revisionId: draft.revision_id || undefined,
+          accepted: false,
+          sourceFingerprint: contentFingerprint(bridge.resolveFileContent(plan.file)),
+        },
+      ];
+      if (draft.bib_entries) {
+        const bibContent = bridge.resolveFileContent(bibPath);
+        const bibPlan = planBibAppend(bibContent, draft.bib_entries);
+        edits.push({
+          id: "research-draft-bib",
+          file: bibPath,
+          section: referencesCopy(locale).bulk.title,
+          applyMode: bibPlan.applyMode,
+          originalText: bibPlan.originalText,
+          replacementText: bibPlan.replacementText,
+          description: referencesCopy(locale).bulk.editDescription(draft.new_keys.length),
+          flags: [],
+          accepted: false,
+          sourceFingerprint: contentFingerprint(bibContent),
+        });
+      }
+      bridge.proposeLocalEdits(edits);
+      bridge.openFile(plan.file);
+      setMobileToolsOpen(false);
+      return true;
+    },
+    [locale, mainFile, setMobileToolsOpen, chatBridgeRef],
+  );
+
   const replaceBibEntry = useCallback(
     (path: string, key: string, entry: string): boolean => {
       const bridge = chatBridgeRef.current;
@@ -745,6 +801,7 @@ export function useEditorTools({
     tryStartScoreGateAudit,
     addBibEntry,
     citeWork,
+    proposeRelatedWork,
     retryScoreGateAudit,
   };
 }

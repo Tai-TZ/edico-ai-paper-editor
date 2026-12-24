@@ -1,4 +1,4 @@
-"""Schemas for Tools → Research (related work, topic landscape, reference health). OpenAlex only, no LLM."""
+"""Schemas for Tools → Research (OpenAlex only, no LLM) and the Related Work draft of ``/research``."""
 
 from __future__ import annotations
 
@@ -7,6 +7,9 @@ from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
+
+from src.config import LLMProvider
+from src.services.model_allowlist import ClientModel
 
 _WORK_ID_RE = re.compile(r"W\d{1,15}")
 
@@ -288,3 +291,39 @@ class ResearchWatchResponse(BaseModel):
     since: str
     total: int
     works: list[RelatedWork]
+
+
+class DraftSource(BaseModel):
+    """A paper the report cites: its number there and its OpenAlex id. Its text is loaded again here."""
+
+    n: int = Field(ge=1, le=99)
+    id: str = Field(pattern=r"^W\d{1,15}$")
+
+
+class ResearchDraftRequest(BaseModel):
+    session_id: str = Field(min_length=1, max_length=100)
+    topic: str = Field(min_length=1, max_length=1000)
+    report: str = Field(default="", max_length=30_000)
+    sources: list[DraftSource] = Field(min_length=1, max_length=15)
+    latex_content: str = Field(default="", max_length=500_000)
+    bib_content: str = Field(default="", max_length=2_000_000)
+    cite_command: Literal["cite", "citep", "parencite", "autocite", "footcite"] = "cite"
+    integrity_strictness: Literal["relaxed", "standard", "strict"] = "standard"
+    llm_provider: LLMProvider | None = None
+    llm_model: ClientModel = None
+
+
+class IntegrityFlag(BaseModel):
+    code: str
+    message: str
+    severity: str
+
+
+class ResearchDraftResponse(BaseModel):
+    text: str  # LaTeX paragraphs, without a heading
+    bib_entries: str  # new entries only, "" when the .bib already has every cited paper
+    new_keys: list[str]
+    papers: int  # cited in the text
+    skipped: list[str]  # titles left out: no usable registry record
+    flags: list[IntegrityFlag]
+    revision_id: str = ""

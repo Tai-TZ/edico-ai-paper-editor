@@ -196,6 +196,11 @@ const EN: ResearchCopy = {
       "OpenAlex's free daily budget for this server is used up. Try again tomorrow, or ask the admin to set OPENALEX_API_KEY.",
     research_rate_limited: "Too many research searches in a short time. Wait a few minutes.",
     sentence_too_short: "Select a whole sentence (at least four words) to find citations for it.",
+    draft_no_sources:
+      "No DOI or arXiv record could be retrieved for the cited papers, so nothing was drafted. Try again in a minute.",
+    draft_uncited: "The model cited none of the papers, so its text was not used. Try again.",
+    draft_rate_limited: "You have made 10 drafts in an hour. Wait before the next one.",
+    draft_timeout: "The draft took too long and was stopped. Try again, or choose another model.",
   },
   journals: {
     title: "Where to submit",
@@ -425,6 +430,11 @@ const VI: ResearchCopy = {
       "Máy chủ đã dùng hết hạn mức miễn phí trong ngày của OpenAlex. Hãy thử lại vào ngày mai, hoặc nhờ quản trị viên đặt OPENALEX_API_KEY.",
     research_rate_limited: "Bạn đã tìm quá nhiều lần trong thời gian ngắn. Vui lòng đợi vài phút.",
     sentence_too_short: "Hãy chọn trọn một câu (ít nhất bốn từ) để tìm tài liệu trích dẫn.",
+    draft_no_sources:
+      "Không lấy được bản ghi DOI hoặc arXiv của các bài đã dẫn nên chưa viết nháp. Hãy thử lại sau một phút.",
+    draft_uncited: "Model không dẫn bài nào nên nội dung không được dùng. Hãy thử lại.",
+    draft_rate_limited: "Bạn đã viết nháp 10 lần trong một giờ. Hãy đợi rồi thử tiếp.",
+    draft_timeout: "Viết nháp quá lâu nên đã dừng. Hãy thử lại hoặc chọn model khác.",
   },
   journals: {
     title: "Nơi nộp bài",

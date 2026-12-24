@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal, TypedDict
 
-TaskType = Literal["style", "edit", "structure", "logic", "citation", "template", "chat", "ask"]
+TaskType = Literal["style", "edit", "structure", "logic", "citation", "template", "chat", "ask", "research"]
 
 
 class AgentState(TypedDict, total=False):

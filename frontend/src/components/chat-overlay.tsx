@@ -15,7 +15,12 @@ import { ArrowUp, ChevronDown, ChevronUp, Maximize2, PencilLine, Square, X } fro
 
 import { dicoAvatar } from "@/lib/dico-avatar";
 import { LlmSelector } from "@/components/llm-selector";
-import { AskOptionsBar, ChatFollowUps, ChatSources } from "@/components/chat-sources";
+import {
+  AskOptionsBar,
+  ChatFollowUps,
+  ChatResearchDraft,
+  ChatSources,
+} from "@/components/chat-sources";
 import { useLocale } from "@/components/locale-context";
 import type { EditorSelectionContext } from "@/lib/editor-selection-anchor";
 import {
@@ -52,6 +57,8 @@ export type ChatMessage = {
   /** `/ask` replies: the papers behind the numbers (empty until they are known), and what to ask next. */
   sources?: AskSource[];
   followUps?: string[];
+  /** A finished `/research` report: what a Related Work draft can be written from. */
+  researchTopic?: string;
 };
 
 function hasChatHistory(messages: ChatMessage[]): boolean {
@@ -564,6 +571,9 @@ const ChatMessageRow = memo(function ChatMessageRow({
           </div>
         )}
         {m.sources?.length ? <ChatSources sources={m.sources} /> : null}
+        {m.sources?.length && m.researchTopic ? (
+          <ChatResearchDraft topic={m.researchTopic} report={m.content} sources={m.sources} />
+        ) : null}
         {isLast && m.followUps?.length ? <ChatFollowUps questions={m.followUps} /> : null}
         {m.isStreaming && m.content && <span className="chat-stream-cursor" aria-hidden />}
       </div>

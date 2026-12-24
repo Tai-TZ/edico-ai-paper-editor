@@ -37,6 +37,12 @@ def _fresh_rate_windows():
     from src.services.research.ask import reset_ask_limits
 
     reset_ask_limits()
+    from src.services.research.deep import reset_research_limits
+
+    reset_research_limits()
+    from src.services.research.draft import reset_draft_limits
+
+    reset_draft_limits()
     yield
 
 

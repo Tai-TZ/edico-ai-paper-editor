@@ -239,3 +239,80 @@ async def test_watch_endpoint_validates_and_filters_seen_ids(client, research_db
         "/api/v1/research/watch", headers=headers, json={"query": "graph networks", "since": "2026-11-01"}
     )
     assert [w["id"] for w in fresh.json()["works"]] == ["W1"]
+
+
+# --- the Related Work draft ----------------------------------------------------------------------
+
+
+async def _paper(client, headers) -> str:
+    body = {"name": "Draft Paper", "latex": "\\documentclass{article}"}
+    res = await client.post("/api/v1/papers", headers=headers, json=body)
+    assert res.status_code == 201, res.text
+    return res.json()["id"]
+
+
+def _draft_body(paper_id: str, **extra) -> dict:
+    return {"session_id": paper_id, "topic": "RAG", "sources": [{"n": 1, "id": "W1"}], **extra}
+
+
+@pytest.fixture
+def draft_world(monkeypatch):
+    """One readable paper with a registry record, and a model that cites it."""
+    from src.services.citations.lookup import LookupResult
+    from src.services.research import ask, draft
+    from tests.test_services.ask_fakes import FakeLlm, fake_papers, work
+
+    paper = work("W1", "Dense methods", doi="https://doi.org/10.1/a")
+    fake_papers(monkeypatch)(FakeLlm(answer=["It works [1]."]), WorksPage(1, [paper]))
+
+    async def record(identifier, **_kw):
+        return LookupResult(True, "doi", identifier, "crossref", "article", {"title": "Dense methods"}, [("Lee", "A")])
+
+    monkeypatch.setattr(draft, "lookup_reference", record)
+    return ask
+
+
+@pytest.mark.asyncio
+async def test_draft_is_recorded_as_a_pending_ai_suggestion(client, research_db, draft_world):
+    headers = await _headers(client)
+    paper_id = await _paper(client, headers)
+    res = await client.post("/api/v1/research/draft", headers=headers, json=_draft_body(paper_id))
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["text"] == "It works~\\cite{leedense}."
+    assert body["bib_entries"].startswith("@article{leedense,")
+    done = await client.post(
+        f"/api/v1/revisions/{paper_id}/{body['revision_id']}", headers=headers, json={"action": "accepted"}
+    )
+    assert done.status_code == 200
+    report = (await client.get(f"/api/v1/papers/{paper_id}/ai-disclosure", headers=headers)).json()
+    row = next(r for r in report["by_task"] if r["task"] == "research")
+    assert (row["interactions"], row["accepted"]) == (1, 1)
+
+
+@pytest.mark.asyncio
+async def test_draft_needs_an_editor_and_valid_sources(client, research_db, draft_world):
+    headers = await _headers(client)
+    paper_id = await _paper(client, headers)
+    other = await register_user_via_verification(
+        client, name="Someone Else", email="research-other@example.com", password="SecurePass1"
+    )
+    stranger = {"Authorization": f"Bearer {other['access_token']}"}
+    url = "/api/v1/research/draft"
+    assert (await client.post(url, json=_draft_body(paper_id))).status_code == 401
+    assert (await client.post(url, headers=stranger, json=_draft_body(paper_id))).status_code == 404
+    for sources in ([], [{"n": 1, "id": "W1|W2"}], [{"n": 0, "id": "W1"}]):
+        res = await client.post(url, headers=headers, json=_draft_body(paper_id, sources=sources))
+        assert res.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_draft_outage_is_an_error_code(client, research_db, draft_world, monkeypatch):
+    async def down(*_a, **_k):
+        raise ResearchUnavailableError()
+
+    headers = await _headers(client)
+    paper_id = await _paper(client, headers)
+    monkeypatch.setattr(draft_world, "query_works", down)
+    res = await client.post("/api/v1/research/draft", headers=headers, json=_draft_body(paper_id))
+    assert (res.status_code, res.json()["detail"]) == (503, "openalex_unavailable")

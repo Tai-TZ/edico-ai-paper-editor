@@ -27,7 +27,7 @@ from src.services.prompts import (
     render_user_prompt,
 )
 
-Action = Literal["edit", "style", "structure", "logic", "citation", "template", "chat", "ask"]
+Action = Literal["edit", "style", "structure", "logic", "citation", "template", "chat", "ask", "research"]
 Scope = Literal["document", "selection"]
 
 _VALID_ACTIONS: frozenset[str] = frozenset({"edit", "style", "structure", "logic", "citation", "template", "chat"})

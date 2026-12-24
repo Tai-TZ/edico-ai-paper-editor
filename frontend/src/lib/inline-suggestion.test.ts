@@ -21,6 +21,29 @@ describe("buildInlineSuggestionView", () => {
     expect(result.displayLatex.split("\n")).toHaveLength(result.lines.length);
   });
 
+  it("shows text inserted at a position, which replaces nothing", () => {
+    const insert = (latex: string, at: number, suggestion: string) =>
+      buildInlineSuggestionView(latex, {
+        originalText: "",
+        suggestion,
+        applyMode: "selection",
+        selectionStart: at,
+        selectionEnd: at,
+        exact: true,
+      })!.lines.map((line) => [line.kind, line.text]);
+    expect(insert("a\n\nb", 1, "\n\nnew")).toEqual([
+      ["normal", "a"],
+      ["normal", ""],
+      ["ins", "new"],
+      ["ins", ""],
+      ["normal", "b"],
+    ]);
+    expect(insert("See this.", 8, "~\\cite{k}")).toEqual([
+      ["del", "See this."],
+      ["ins", "See this~\\cite{k}."],
+    ]);
+  });
+
   it("still shows a passage edit as removed then added", () => {
     const result = view("a\nold\nb", "new", "selection", "old");
     expect(result.lines.map((line) => line.kind)).toEqual(["normal", "del", "ins", "normal"]);

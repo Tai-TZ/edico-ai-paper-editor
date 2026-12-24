@@ -1,4 +1,4 @@
-import { CornerDownRight, Loader2, Plus, Quote } from "lucide-react";
+import { CornerDownRight, FilePen, Loader2, Plus, Quote, Square } from "lucide-react";
 import { useId, useState } from "react";
 
 import { useAsk, type AskOutcome } from "@/components/ask-context";
@@ -120,6 +120,60 @@ export function ChatSources({ sources }: { sources: AskSource[] }) {
           </ul>
         </details>
       ) : null}
+    </section>
+  );
+}
+
+/** Turns a finished `/research` report into a Related Work draft, proposed as pending edits. */
+export function ChatResearchDraft({
+  topic,
+  report,
+  sources,
+}: {
+  topic: string;
+  report: string;
+  sources: AskSource[];
+}) {
+  const { locale } = useLocale();
+  const t = askCopy(locale).draft;
+  const ask = useAsk();
+  if (!ask?.draftRelatedWork) return null;
+  const { draftRelatedWork, stopDraft, draft } = ask;
+  const mine = draft?.report === report ? draft : null;
+  const working = mine?.status === "loading";
+  return (
+    <section className="mt-3" aria-label={t.start}>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={draft?.status === "loading"}
+          onClick={() => draftRelatedWork({ topic, report, sources })}
+          className="inline-flex items-center gap-1.5 rounded border border-primary bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
+        >
+          {working ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+          ) : (
+            <FilePen className="h-3.5 w-3.5" aria-hidden />
+          )}
+          {t.start}
+        </button>
+        {working ? (
+          <button
+            type="button"
+            onClick={stopDraft}
+            className="inline-flex items-center gap-1 rounded border border-border px-2.5 py-1 text-xs font-medium text-foreground transition hover:bg-secondary"
+          >
+            <Square className="h-3 w-3" aria-hidden />
+            {t.stop}
+          </button>
+        ) : null}
+      </div>
+      <p
+        role="status"
+        className={`mt-1 text-[11px] ${mine?.status === "error" ? "text-destructive" : "text-muted-foreground"}`}
+      >
+        {mine?.message ?? t.hint}
+      </p>
     </section>
   );
 }

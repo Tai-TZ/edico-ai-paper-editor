@@ -147,6 +147,10 @@ export const RESEARCH_ERROR_CODES = [
   "openalex_unavailable",
   "openalex_rate_limited",
   "research_rate_limited",
+  "draft_no_sources",
+  "draft_uncited",
+  "draft_rate_limited",
+  "draft_timeout",
 ] as const;
 
 export type ResearchErrorCode = (typeof RESEARCH_ERROR_CODES)[number];
@@ -170,7 +174,8 @@ async function postResearch<T>(
     | "reference-gate"
     | "cite-suggestions"
     | "journals"
-    | "watch",
+    | "watch"
+    | "draft",
   body: Record<string, unknown>,
   locale: UiLanguage | undefined,
   signal: AbortSignal | undefined,
@@ -427,6 +432,56 @@ export function watchRelated({
       query,
       since,
       seen_ids: seenIds,
+    },
+    locale,
+    signal,
+  );
+}
+
+export type ResearchDraft = {
+  /** LaTeX paragraphs without a heading. */
+  text: string;
+  /** Entries the .bib does not have yet, "" when it has them all. */
+  bib_entries: string;
+  new_keys: string[];
+  /** How many papers the draft cites. */
+  papers: number;
+  /** Titles left out because no registry record could be retrieved. */
+  skipped: string[];
+  /** Figures no abstract contains; `message` is the figures alone. */
+  flags: { code: string; message: string; severity: string }[];
+  revision_id: string;
+};
+
+/** A Related Work draft from the papers a `/research` report cites; the caller proposes it as edits. */
+export function draftRelatedWork(
+  request: {
+    sessionId: string;
+    topic: string;
+    report: string;
+    sources: { n: number; id: string }[];
+    latexContent: string;
+    bibContent: string;
+    citeCommand: string;
+    integrityStrictness?: string;
+    llmProvider?: string;
+    llmModel?: string;
+  },
+  { locale, signal }: Common = {},
+): Promise<ResearchDraft> {
+  return postResearch(
+    "draft",
+    {
+      session_id: request.sessionId,
+      topic: request.topic,
+      report: request.report,
+      sources: request.sources,
+      latex_content: request.latexContent,
+      bib_content: request.bibContent,
+      cite_command: request.citeCommand,
+      integrity_strictness: request.integrityStrictness ?? "standard",
+      llm_provider: request.llmProvider || undefined,
+      llm_model: request.llmModel || undefined,
     },
     locale,
     signal,

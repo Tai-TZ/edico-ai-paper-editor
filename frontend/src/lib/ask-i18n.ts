@@ -11,6 +11,18 @@ export type AskCopy = {
   followUps: string;
   openSource: (n: number, title: string) => string;
   selectSentence: string;
+  draft: {
+    start: string;
+    hint: string;
+    working: string;
+    stop: string;
+    stopped: string;
+    proposed: (skipped: number) => string;
+    noPlace: string;
+    section: string;
+    description: (papers: number) => string;
+    newNumbers: (numbers: string) => string;
+  };
 };
 
 const EN: AskCopy = {
@@ -25,6 +37,25 @@ const EN: AskCopy = {
   followUps: "Ask next",
   openSource: (n, title) => `Open source ${n}: ${title}`,
   selectSentence: "Select the sentence to cite in a .tex file, then press Cite again.",
+  draft: {
+    start: "Draft Related Work",
+    hint: "Written from the cited papers. You accept or reject every change.",
+    working: "Checking references and writing the draft",
+    stop: "Stop",
+    stopped: "Stopped. Nothing was proposed.",
+    proposed: (skipped) =>
+      `The draft was sent to the editor as pending changes. Check it against the papers, then accept or reject.${
+        skipped
+          ? ` ${skipped === 1 ? "1 paper was" : `${skipped} papers were`} left out: no DOI or arXiv record could be retrieved.`
+          : ""
+      }`,
+    noPlace:
+      "No place for the section was found in the main file. Add an Introduction or a bibliography, then try again.",
+    section: "Related Work",
+    description: (papers) =>
+      papers === 1 ? "Related Work draft from 1 paper" : `Related Work draft from ${papers} papers`,
+    newNumbers: (numbers) => `Not in any of the abstracts: ${numbers}. Check before accepting.`,
+  },
 };
 
 const VI: AskCopy = {
@@ -38,6 +69,23 @@ const VI: AskCopy = {
   followUps: "Hỏi tiếp",
   openSource: (n, title) => `Mở nguồn ${n}: ${title}`,
   selectSentence: "Hãy bôi đen câu cần trích dẫn trong file .tex, rồi bấm Trích dẫn lại.",
+  draft: {
+    start: "Viết nháp Related Work",
+    hint: "Viết từ các bài đã dẫn. Bạn chấp nhận hoặc từ chối từng thay đổi.",
+    working: "Đang kiểm tra tài liệu và viết nháp",
+    stop: "Dừng",
+    stopped: "Đã dừng. Chưa có gì được đề xuất.",
+    proposed: (skipped) =>
+      `Đã đưa bản nháp vào trình soạn thảo để bạn duyệt. Hãy đối chiếu với các bài báo rồi Accept hoặc Reject.${
+        skipped ? ` Đã bỏ ${skipped} bài vì không lấy được bản ghi DOI hoặc arXiv.` : ""
+      }`,
+    noPlace:
+      "Không tìm thấy chỗ đặt mục này trong file chính. Hãy thêm phần Introduction hoặc danh mục tài liệu rồi thử lại.",
+    section: "Related Work",
+    description: (papers) => `Bản nháp Related Work từ ${papers} bài báo`,
+    newNumbers: (numbers) =>
+      `Không có trong phần tóm tắt của bài nào: ${numbers}. Hãy kiểm tra trước khi Accept.`,
+  },
 };
 
 export function askCopy(locale: UiLanguage): AskCopy {

@@ -49,6 +49,7 @@ from src.services.parser.latex import (
 from src.services.prompts import build_system_prompt
 from src.services.quota_policy import QuotaExceededError, enforce_llm_quota_for_paper
 from src.services.research.ask import AskError, AskStep, AskText, answer_question
+from src.services.research.deep import research_topic
 from src.services.sessions import session_store
 from src.services.slash_commands import parse_slash_command
 from src.services.sse import KEEPALIVE_SSE, chunk_text, sse_event
@@ -538,7 +539,7 @@ async def stream_chat(
         explicit_task = request.task or slash_task
 
         # A literature question may be about code or teaching; its answer can only come from papers.
-        guard = evaluate_prompt_injection if explicit_task == "ask" else evaluate_user_request
+        guard = evaluate_prompt_injection if explicit_task in ("ask", "research") else evaluate_user_request
         guard_allowed, guard_refusal = guard(
             effective_message,
             locale=request.locale,
@@ -813,10 +814,11 @@ async def stream_chat(
             yield state_evt
             yield act_evt
 
-        elif task == "ask":
+        elif task in ("ask", "research"):
             options = request.ask_options or AskOptions()
+            reply_from_papers = answer_question if task == "ask" else research_topic
             try:
-                async for event in answer_question(
+                async for event in reply_from_papers(
                     effective_message,
                     latex=raw_latex,
                     bib=options.bib_content,
@@ -842,6 +844,7 @@ async def stream_chat(
                         done_payload["response"] = event.response
                         done_payload["sources"] = event.sources
                         done_payload["follow_ups"] = event.follow_ups
+                        done_payload["research_topic"] = event.topic
                         done_payload["_provider_tokens"] = event.tokens
             except AskError as exc:
                 message = str(exc)

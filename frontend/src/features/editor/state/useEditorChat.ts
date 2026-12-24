@@ -26,7 +26,7 @@ import {
   isCasualChatMessage,
   parseChatSlashCommand,
 } from "@/lib/chat-commands";
-import { DEFAULT_ASK_OPTIONS, type AskOptions } from "@/lib/ask";
+import { answersFromPapers, DEFAULT_ASK_OPTIONS, type AskOptions } from "@/lib/ask";
 import { buildConversationHistory } from "@/lib/chat-history";
 import {
   finishChatStreamProgress,
@@ -364,6 +364,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
           ...(m.isError ? { isError: true } : {}),
           ...(m.sources ? { sources: m.sources } : {}),
           ...(m.followUps ? { followUps: m.followUps } : {}),
+          ...(m.researchTopic ? { researchTopic: m.researchTopic } : {}),
         })),
       ];
     },
@@ -628,7 +629,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
     const sentSelection = ctx.chatSelectionContext;
     const casualChat = isCasualChatMessage(text);
     const task =
-      ctx.chatComposerMode === "quick-edit" && !casualChat && parsed.task !== "ask"
+      ctx.chatComposerMode === "quick-edit" && !casualChat && !answersFromPapers(parsed.task)
         ? ("edit" as const)
         : (parsed.task ?? inferManuscriptEditTask(text) ?? undefined);
     const userDisplay =
@@ -703,7 +704,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
           streamElapsedSec: null,
           isStreaming: true,
           // From the first word on, so no link or image from an abstract renders while it streams.
-          ...(task === "ask" ? { sources: [] } : {}),
+          ...(answersFromPapers(task) ? { sources: [] } : {}),
         },
       ]);
     });
@@ -863,6 +864,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
           activities: msg.activities?.length ? msg.activities : progress.activities,
           ...(result.sources?.length ? { sources: result.sources } : {}),
           ...(result.follow_ups?.length ? { followUps: result.follow_ups } : {}),
+          ...(result.research_topic ? { researchTopic: result.research_topic } : {}),
         }));
         const edits = (result.edits ?? []).filter((e) => e?.replacement_text && e?.original_text);
         const selectionAnchor =
@@ -1026,7 +1028,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
               ? { logic_audit_sections: logicAuditSections }
               : {}),
             conversationHistory,
-            ...(task === "ask"
+            ...(answersFromPapers(task)
               ? { askOptions: { ...ctx.askOptions, bibContent: bibSource(ctx.projectFiles) } }
               : {}),
           },

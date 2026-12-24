@@ -33,6 +33,8 @@ export type StoredChatMessage = {
   /** `/ask` replies: the numbers in `content` mean nothing without their papers. */
   sources?: AskSource[];
   followUps?: string[];
+  /** A finished `/research` report: what a Related Work draft can be written from. */
+  researchTopic?: string;
 };
 
 export type StoredPendingEdit = {
