@@ -21,7 +21,6 @@ from src.agents.nodes.academic_nodes import (
 from src.agents.state import AgentState
 from src.config import get_settings, normalize_llm_provider
 from src.models.schemas import AskOptions, ChatRequest
-from src.services.agent_latex import resolve_latex_sources
 from src.services.agent_timeouts import compute_agent_task_timeout_sec
 from src.services.chat_context import (
     build_chat_llm_messages,
@@ -30,6 +29,7 @@ from src.services.chat_context import (
     task_needs_manuscript,
 )
 from src.services.chat_telemetry import ChatRunTracker
+from src.services.chat_texts import CONTENT_RESYNC_CODE, ContentResyncRequiredError, read_chat_texts
 from src.services.edit_executor import preview_edit_scope as resolve_preview_edit_scope
 from src.services.guardrails.prompt_injection import (
     evaluate_prompt_injection,
@@ -72,16 +72,6 @@ from src.services.template_latex import generate_template
 logger = logging.getLogger(__name__)
 
 AGENT_NAME = "Dico"
-CONTENT_RESYNC_CODE = "content_resync_required"
-
-
-class ContentResyncRequiredError(Exception):
-    """Client sent hash-only payload but server cache is missing or stale."""
-
-    def __init__(self, message: str, *, reason: str = "cache_miss") -> None:
-        self.message = message
-        self.reason = reason
-        super().__init__(message)
 
 
 _AGENT_RESPONSE_VI: dict[str, str] = {
@@ -279,17 +269,6 @@ def _merge_agent_into_done(done_payload: dict[str, Any], result: dict[str, Any])
         done_payload["revision_id"] = revision_id
 
 
-def _parse_manuscript(latex: str, session_id: str) -> tuple[str, list[dict], list[str]]:
-    if session_id:
-        session = session_store.get_or_create(session_id, latex_content=latex)
-        if latex:
-            session_store.update(session_id, latex_content=latex)
-        latex = session.latex_content or latex
-    sections = parse_latex_sections(latex) if latex else []
-    cite_keys = extract_cite_keys(latex) if latex else []
-    return latex, sections, cite_keys
-
-
 def _activity_for_task(
     task: str,
     sections: list[dict],
@@ -341,111 +320,6 @@ async def _stream_chat_tokens_from_chunk(
                     yield "token", text
 
 
-def _resolve_raw_latex(latex: str, session_id: str) -> str:
-    if session_id:
-        session = session_store.get_or_create(session_id, latex_content=latex or None)
-        if latex:
-            session_store.update(session_id, latex_content=latex)
-        return session.latex_content or latex
-    return latex
-
-
-def _content_hash(content: str) -> str:
-    """djb2 hex — must match frontend contentFingerprint."""
-    hash_val = 5381
-    for ch in content:
-        hash_val = ((hash_val * 33) ^ ord(ch)) & 0xFFFFFFFF
-    return format(hash_val, "x")
-
-
-def _cache_active_file_content(
-    session_id: str,
-    active_file: str,
-    content: str,
-    content_hash: str | None,
-) -> None:
-    if not session_id or not active_file or not content.strip():
-        return
-    session = session_store.get(session_id)
-    if not session:
-        return
-    meta = dict(session.metadata or {})
-    active_files = dict(meta.get("active_files") or {})
-    active_files[active_file] = {
-        "content": content,
-        "hash": content_hash or _content_hash(content),
-    }
-    meta["active_files"] = active_files
-    session_store.update(session_id, metadata=meta)
-
-
-def _validate_main_latex_cache(request: ChatRequest, resolved_main: str) -> None:
-    """Reject hash-only requests when session manuscript is missing or stale."""
-    inline = (request.latex_content or "").strip()
-    if inline:
-        return
-    expected_hash = (request.latex_content_hash or "").strip().lower()
-    if not expected_hash:
-        return
-    if not resolved_main.strip():
-        raise ContentResyncRequiredError(
-            "Manuscript cache is empty on the server. Re-send the project content.",
-            reason="main_cache_miss",
-        )
-    actual_hash = _content_hash(resolved_main)
-    if actual_hash != expected_hash:
-        raise ContentResyncRequiredError(
-            "Manuscript cache is stale. Re-send the project content.",
-            reason="main_hash_mismatch",
-        )
-
-
-def _resolve_active_file_content(
-    request: ChatRequest,
-    session_id: str,
-    resolved_main: str,
-) -> str:
-    inline = (request.active_file_content or "").strip()
-    if inline:
-        return inline
-    main_file = (request.main_file or "main.tex").strip() or "main.tex"
-    active_file = (request.active_file or main_file).strip() or main_file
-    if active_file == main_file:
-        return resolved_main
-    expected_hash = (request.active_file_content_hash or "").strip().lower()
-    if not session_id:
-        raise ContentResyncRequiredError(
-            f"Active file cache missing for {active_file}. Re-send file content.",
-            reason="active_cache_miss",
-        )
-    session = session_store.get(session_id)
-    if not session:
-        raise ContentResyncRequiredError(
-            f"Active file cache missing for {active_file}. Re-send file content.",
-            reason="active_cache_miss",
-        )
-    active_files = (session.metadata or {}).get("active_files") or {}
-    entry = active_files.get(active_file)
-    if not entry:
-        raise ContentResyncRequiredError(
-            f"Active file cache missing for {active_file}. Re-send file content.",
-            reason="active_cache_miss",
-        )
-    stored_hash = str(entry.get("hash") or "").strip().lower()
-    if expected_hash and stored_hash != expected_hash:
-        raise ContentResyncRequiredError(
-            f"Active file cache stale for {active_file}. Re-send file content.",
-            reason="active_hash_mismatch",
-        )
-    content = str(entry.get("content") or "")
-    if not content.strip():
-        raise ContentResyncRequiredError(
-            f"Active file cache empty for {active_file}. Re-send file content.",
-            reason="active_cache_miss",
-        )
-    return content
-
-
 async def stream_chat(
     request: ChatRequest,
     *,
@@ -468,25 +342,14 @@ async def stream_chat(
     try:
         await tracker.stage("request_received")
 
-        if request.session_id and request.latex_content:
-            session_store.get_or_create(
-                request.session_id,
-                latex_content=request.latex_content,
-            )
-            meta_patch: dict | None = None
-            if request.latex_content_hash:
-                session = session_store.get(request.session_id)
-                if session:
-                    meta_patch = dict(session.metadata or {})
-                    meta_patch["latex_content_hash"] = request.latex_content_hash
-            session_store.update(
-                request.session_id,
-                latex_content=request.latex_content,
-                metadata=meta_patch,
-            )
-
         try:
-            enforce_llm_quota_for_paper(request.session_id, user_id=user_id)
+            texts = read_chat_texts(request, user_id)
+        except ContentResyncRequiredError as exc:
+            await tracker.fail(exc.message)
+            yield _sse("error", {"message": exc.message, "code": CONTENT_RESYNC_CODE})
+            return
+        try:
+            await asyncio.to_thread(enforce_llm_quota_for_paper, request.session_id, user_id=user_id)
         except QuotaExceededError as exc:
             message = str(exc)
             await tracker.fail(message)
@@ -500,30 +363,8 @@ async def stream_chat(
         )
         session_id = request.session_id or ""
         ui_locale = resolve_locale(request.locale)
-        try:
-            raw_latex = _resolve_raw_latex(request.latex_content, session_id)
-            _validate_main_latex_cache(request, raw_latex)
-            resolved_active = _resolve_active_file_content(request, session_id, raw_latex)
-        except ContentResyncRequiredError as exc:
-            await tracker.fail(exc.message)
-            yield _sse(
-                "error",
-                {
-                    "message": exc.message,
-                    "code": CONTENT_RESYNC_CODE,
-                    "reason": exc.reason,
-                },
-            )
-            return
-        if request.session_id and (request.active_file_content or "").strip():
-            active_path = (request.active_file or request.main_file or "main.tex").strip() or "main.tex"
-            _cache_active_file_content(
-                request.session_id,
-                active_path,
-                request.active_file_content,
-                request.active_file_content_hash,
-            )
-        has_latex = bool(raw_latex.strip())
+        main_latex = texts.main_text
+        has_latex = bool(main_latex.strip())
         has_selection = bool((request.selection or "").strip())
 
         state_evt, act_evt = _emit_state(
@@ -562,12 +403,8 @@ async def stream_chat(
             )
             task = intent.action
         tracker.task = task
-        main_latex, work_latex, main_file, active_file = resolve_latex_sources(
-            request,
-            task,
-            resolved_main=raw_latex,
-            resolved_active=resolved_active,
-        )
+        # Edits work on the open file; everything else is about the paper as a whole.
+        latex = texts.open_text if task in ("edit", "style") else main_latex
 
         trace = await tracker.stage(
             "intent_classified",
@@ -577,13 +414,12 @@ async def stream_chat(
         )
         yield _sse("trace", trace)
 
-        preview_latex = work_latex if task in ("edit", "style") and work_latex.strip() else raw_latex
         if request_blocked:
             intent_detail = state_label(ui_locale, "request_guard_blocked")
         elif task == "edit":
             _, scope_preview = _preview_edit_scope(
                 effective_message,
-                preview_latex,
+                latex,
                 request.selection or "",
             )
             intent_detail = f"{task_label(ui_locale, task)} · {localize_scope_label(ui_locale, scope_preview)}"
@@ -600,16 +436,11 @@ async def stream_chat(
         yield state_evt
         yield act_evt
 
-        latex = raw_latex
         sections: list[dict] = []
         cite_keys: list[str] = []
         if not request_blocked and task_needs_manuscript(task):
-            if task in ("edit", "style"):
-                latex = work_latex
-                sections = parse_latex_sections(work_latex) if work_latex else []
-                cite_keys = extract_cite_keys(main_latex) if main_latex else []
-            else:
-                latex, sections, cite_keys = _parse_manuscript(main_latex, session_id)
+            sections = parse_latex_sections(latex)
+            cite_keys = extract_cite_keys(main_latex)
             trace = await tracker.stage(
                 "manuscript_parsed",
                 sections=len(sections),
@@ -652,18 +483,18 @@ async def stream_chat(
                 "llm_model": model or "",
                 "apply_mode": "document",
                 "integrity_strictness": strictness,
-                "active_file": active_file,
-                "main_file": main_file,
+                "active_file": texts.open_file,
+                "main_file": texts.main_file,
                 "conversation_history": [{"role": t.role, "content": t.content} for t in request.conversation_history],
             }
         else:
             if has_selection:
                 apply_mode = "selection"
-            elif task == "edit" and preview_latex.strip():
+            elif task == "edit" and latex.strip():
                 preview_prepared = prepare_edit_target(
                     {
                         "query": effective_message,
-                        "latex": preview_latex,
+                        "latex": latex,
                         "selection": request.selection or "",
                         "parsed_sections": [],
                         "apply_mode": intent.scope,
@@ -689,8 +520,8 @@ async def stream_chat(
                 "llm_model": model or "",
                 "apply_mode": apply_mode,
                 "integrity_strictness": strictness,
-                "active_file": active_file,
-                "main_file": main_file,
+                "active_file": texts.open_file,
+                "main_file": texts.main_file,
                 "conversation_history": [{"role": t.role, "content": t.content} for t in request.conversation_history],
             }
             if request.selection_start is not None:
@@ -740,9 +571,7 @@ async def stream_chat(
                 thinking=False if provider == "zai" else None,
                 temperature=chat_temperature,
             )
-            chat_sections: list[dict] = []
-            if has_latex:
-                chat_sections = parse_latex_sections(raw_latex) if raw_latex else []
+            chat_sections = parse_latex_sections(main_latex)
             state_evt, act_evt = _emit_state(
                 "llm",
                 state_label(ui_locale, "llm_chat_active"),
@@ -820,7 +649,7 @@ async def stream_chat(
             try:
                 async for event in reply_from_papers(
                     effective_message,
-                    latex=raw_latex,
+                    latex=main_latex,
                     bib=options.bib_content,
                     library_only=options.scope == "library",
                     from_year=options.from_year,
@@ -870,8 +699,8 @@ async def stream_chat(
             section, scope_detail = _scope_detail(
                 prepared,
                 locale=request.locale or "vi",
-                active_file=active_file,
-                main_file=main_file,
+                active_file=texts.open_file,
+                main_file=texts.main_file,
             )
             scope_label = scope_detail.strip()
             original_text = str(prepared.get("original_text") or "")
@@ -964,8 +793,8 @@ async def stream_chat(
             section, scope_detail = _scope_detail(
                 prepared,
                 locale=request.locale or "vi",
-                active_file=active_file,
-                main_file=main_file,
+                active_file=texts.open_file,
+                main_file=texts.main_file,
             )
             state_evt, act_evt = _emit_state(
                 "scope",
@@ -1462,7 +1291,8 @@ async def stream_chat(
                 part for part in (request.message, request.selection, request.latex_content[:4000]) if part
             )
             output_text = done_payload.get("response") or ""
-            record_ai_usage(
+            await asyncio.to_thread(
+                record_ai_usage,
                 paper_id=request.session_id,
                 task_type=task,
                 user_input=input_text,

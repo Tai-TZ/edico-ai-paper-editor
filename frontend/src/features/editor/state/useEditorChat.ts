@@ -13,7 +13,6 @@ import {
   isProgressNoiseStep,
   revisionAction,
   streamChat,
-  syncSession,
   type ChatAiStatePayload,
   type ChatResult,
   type LLMProvider,
@@ -105,7 +104,6 @@ export type AcceptedEditState = {
 
 export type UseEditorChatOptions = {
   projectId: string | undefined;
-  projectName: string;
   locale: UiLanguage;
   latex: string;
   mainFile: string;
@@ -162,7 +160,6 @@ function closeAbortedReply(messages: ChatMessage[], placeholder: string): ChatMe
 export function useEditorChat(options: UseEditorChatOptions) {
   const {
     projectId,
-    projectName,
     locale,
     latex,
     mainFile,
@@ -988,8 +985,6 @@ export function useEditorChat(options: UseEditorChatOptions) {
     });
 
     try {
-      await syncSession(projectId, projectName, sentMainLatex).catch(() => {});
-
       let streamCompleted = false;
       for (let attempt = 0; attempt < 2; attempt += 1) {
         const forceFullPayload = attempt > 0;
@@ -1100,7 +1095,6 @@ export function useEditorChat(options: UseEditorChatOptions) {
   }, [
     locale,
     projectId,
-    projectName,
     t.chatStream.timeout,
     t.chatStream.stopped,
     t.chatStream.resyncFailed,
