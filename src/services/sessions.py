@@ -27,8 +27,6 @@ class PaperSession:
     name: str
     latex_content: str = ""
     metadata: dict = field(default_factory=dict)
-    citation_registry: list[dict] = field(default_factory=list)
-    revision_history: list[RevisionRecord] = field(default_factory=list)
     created_at: datetime = field(default_factory=_utcnow)
     updated_at: datetime = field(default_factory=_utcnow)
 
@@ -38,6 +36,8 @@ class InMemorySessionStore:
 
     def __init__(self) -> None:
         self._sessions: dict[str, PaperSession] = {}
+        self._revisions: dict[str, list[RevisionRecord]] = {}
+        self._citations: dict[str, list[dict]] = {}
 
     def create(
         self,
@@ -54,10 +54,17 @@ class InMemorySessionStore:
             metadata=metadata or {},
         )
         self._sessions[sid] = session
+        self._revisions[sid], self._citations[sid] = [], []
         return session
 
-    def get(self, session_id: str) -> PaperSession | None:
+    def get(self, session_id: str, *, with_assets: bool = False) -> PaperSession | None:
         return self._sessions.get(session_id)
+
+    def get_revisions(self, session_id: str) -> list[RevisionRecord] | None:
+        return self._revisions.get(session_id)
+
+    def get_citation_registry(self, session_id: str) -> list[dict] | None:
+        return self._citations.get(session_id)
 
     def get_or_create(
         self,
@@ -79,10 +86,11 @@ class InMemorySessionStore:
         name: str | None = None,
         latex_content: str | None = None,
         metadata: dict | None = None,
-    ) -> PaperSession | None:
+    ) -> bool:
+        """Whether there is such a session."""
         session = self.get(session_id)
         if not session:
-            return None
+            return False
         if name is not None:
             session.name = name
         if latex_content is not None:
@@ -91,7 +99,7 @@ class InMemorySessionStore:
             merged = {**(session.metadata or {}), **metadata}
             session.metadata = merged
         session.updated_at = _utcnow()
-        return session
+        return True
 
     def add_revision(
         self,
@@ -109,7 +117,7 @@ class InMemorySessionStore:
             original=original,
             suggestion=suggestion,
         )
-        session.revision_history.append(record)
+        self._revisions[session_id].append(record)
         session.updated_at = _utcnow()
         return record
 
@@ -117,7 +125,7 @@ class InMemorySessionStore:
         session = self.get(session_id)
         if not session:
             return None
-        for record in session.revision_history:
+        for record in self._revisions[session_id]:
             if record.id == revision_id:
                 record.action = action
                 session.updated_at = _utcnow()
@@ -127,7 +135,7 @@ class InMemorySessionStore:
     def set_citation_registry(self, session_id: str, registry: list[dict]) -> None:
         session = self.get(session_id)
         if session:
-            session.citation_registry = registry
+            self._citations[session_id] = registry
             session.updated_at = _utcnow()
 
     def set_logic_audit_report(
@@ -198,11 +206,10 @@ class SessionStoreProxy:
             return store.get_or_create(session_id, *args, **kwargs)
         return store.get(session_id) or store.get_or_create(session_id)
 
-    def update(self, session_id: str, *args, **kwargs):
-        store = get_session_store()
-        if self._writes_allowed():
-            return store.update(session_id, *args, **kwargs)
-        return store.get(session_id)
+    def update(self, session_id: str, *args, **kwargs) -> bool:
+        if not self._writes_allowed():
+            return True  # the actor has a role on the paper, so there is one
+        return get_session_store().update(session_id, *args, **kwargs)
 
     def set_revision_action(self, session_id: str, revision_id: str, action: str):
         if not self._writes_allowed():

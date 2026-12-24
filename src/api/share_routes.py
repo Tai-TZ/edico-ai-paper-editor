@@ -11,6 +11,7 @@ from src.db.engine import db_is_ready, get_db
 from src.db.models import User
 from src.models.schemas import PaperSharePublicResponse, PaperShareStatusResponse
 from src.services.auth_service import decode_access_token, user_for_token
+from src.services.paper_assets import load_assets
 from src.services.share_room import (
     CLOSE_FORBIDDEN,
     CLOSE_UNAUTHENTICATED,
@@ -28,7 +29,7 @@ router = APIRouter(tags=["share"])
 
 
 @router.get("/papers/{paper_id}/share", response_model=PaperShareStatusResponse)
-async def read_paper_share_status(
+def read_paper_share_status(
     paper_id: str,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db_session),
@@ -46,7 +47,7 @@ async def read_paper_share_status(
 
 
 @router.post("/papers/{paper_id}/share", response_model=PaperShareStatusResponse)
-async def create_paper_share_link(
+def create_paper_share_link(
     paper_id: str,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db_session),
@@ -61,11 +62,12 @@ async def create_paper_share_link(
         status = get_share_status(db, user.id, pid)
     except LookupError as e:
         raise HTTPException(status_code=404, detail="Paper not found.") from e
+    db.commit()  # before the answer, as in paper_routes
     return PaperShareStatusResponse(**status)
 
 
 @router.delete("/papers/{paper_id}/share", status_code=204)
-async def revoke_paper_share_link(
+def revoke_paper_share_link(
     paper_id: str,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db_session),
@@ -79,20 +81,21 @@ async def revoke_paper_share_link(
         disable_paper_share(db, user.id, pid)
     except LookupError as e:
         raise HTTPException(status_code=404, detail="Paper not found.") from e
+    db.commit()
 
 
 PUBLIC_SHARE_KEYS = ("files", "mainFile", "compiler", "assets")
 
 
 @router.get("/share/{token}", response_model=PaperSharePublicResponse)
-async def read_shared_paper(
+def read_shared_paper(
     token: str,
     db: Session = Depends(get_db_session),
 ):
     paper = get_shared_paper(db, token)
     if not paper:
         raise HTTPException(status_code=404, detail="Shared link not found or disabled.")
-    metadata = paper.metadata_ or {}
+    metadata = {**(paper.metadata_ or {}), "assets": load_assets(db, paper)}
     return PaperSharePublicResponse(
         id=str(paper.id),
         name=paper.title,

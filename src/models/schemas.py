@@ -446,6 +446,15 @@ class PaperResponse(BaseModel):
     shared: bool = False  # the paper has collaborators: saves must send expected_version
 
 
+class PaperSaved(BaseModel):
+    """The short answer to a save: what changed on the server that the client did not send."""
+
+    id: str
+    version: int
+    shared: bool
+    updated_at: datetime
+
+
 class PaperShareStatusResponse(BaseModel):
     enabled: bool
     token: str | None = None

@@ -221,7 +221,8 @@ async def run_citation_relevance(
     session = session_store.get_or_create(request.session_id)
     latex = request.latex_content or session.latex_content or ""
     entries = parse_bib_entries(extract_bib_content(latex, request.bib_content))
-    registry = {str(item.get("key")): item for item in (session.citation_registry or []) if isinstance(item, dict)}
+    checked = session_store.get_citation_registry(request.session_id) or []
+    registry = {str(item.get("key")): item for item in checked if isinstance(item, dict)}
 
     requested = request.keys or extract_cite_keys(latex)
     keys = requested[:RELEVANCE_MAX_KEYS_PER_REQUEST]

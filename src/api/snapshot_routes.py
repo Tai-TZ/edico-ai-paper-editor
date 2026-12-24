@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
 from src.api.deps import get_current_user, get_db_session
-from src.db.models import User
+from src.db.models import Paper, User
 from src.models.snapshot_schemas import (
     SnapshotCreate,
     SnapshotDetail,
@@ -30,6 +30,7 @@ from src.services.changes_export import ChangesError, compile_request, marked_up
 from src.services.compile_policy import CompileRateLimitedError, check_compile_rate_limit
 from src.services.latex_compile import compile_latex
 from src.services.paper_access import PaperAccess, PaperAccessError, Role, require_paper
+from src.services.paper_assets import load_assets
 from src.services.rate_window import RateLimitedError, SlidingWindow
 
 router = APIRouter(tags=["history"])
@@ -120,6 +121,16 @@ def remove_snapshot(
     return Response(status_code=204)
 
 
+def _read_both_sides(db: Session, user: User, paper_id: str, snapshot_id: str) -> tuple[Paper, list, list, str]:
+    """The paper, the files of the version, and the paper's files now with the main one."""
+    access = _access(db, user, paper_id, "viewer")
+    try:
+        old = history.get_snapshot(db, access, _uuid(snapshot_id, "version"))
+    except history.SnapshotError as e:
+        raise _fail(e) from e
+    return access.paper, old["files"], *history.paper_text_files(access.paper)
+
+
 def _changes_filename(title: str, ext: str) -> str:
     slug = re.sub(r"[^\w\- ]+", "", title, flags=re.UNICODE).strip().replace(" ", "-")[:80]
     return f"{slug or 'paper'}-changes.{ext}"
@@ -135,11 +146,7 @@ async def export_changes(
 ):
     """The saved paper marked up against a version (latexdiff), as a PDF or its ``.tex`` source:
     the "changes highlighted" copy journals ask for with a revision."""
-    access = _access(db, user, paper_id, "viewer")
-    try:
-        old = history.get_snapshot(db, access, _uuid(snapshot_id, "version"))
-    except history.SnapshotError as e:
-        raise _fail(e) from e
+    paper, old_files, files, main = await asyncio.to_thread(_read_both_sides, db, user, paper_id, snapshot_id)
     try:
         _CHANGES_PER_USER.check(str(user.id))
         if format == "pdf":
@@ -147,10 +154,8 @@ async def export_changes(
     except (RateLimitedError, CompileRateLimitedError) as e:
         raise HTTPException(status_code=429, detail="too_many_requests") from e
 
-    paper = access.paper
-    files, main = history.paper_text_files(paper)
     try:
-        source = await asyncio.to_thread(marked_up_source, old["files"], files, main)
+        source = await asyncio.to_thread(marked_up_source, old_files, files, main)
     except ChangesError as e:
         raise HTTPException(status_code=e.status, detail=e.code) from e
 
@@ -165,8 +170,9 @@ async def export_changes(
             },
         )
 
-    metadata = paper.metadata_ or {}
-    request = compile_request(source, files, metadata.get("assets") or [], str(metadata.get("compiler") or "auto"))
+    compiler = str((paper.metadata_ or {}).get("compiler") or "auto")
+    images = await asyncio.to_thread(load_assets, db, paper)
+    request = compile_request(source, files, images, compiler)
     try:
         result = await asyncio.to_thread(partial(compile_latex, request, owner_key=f"user:{user.id}"))
     except subprocess.TimeoutExpired as e:
