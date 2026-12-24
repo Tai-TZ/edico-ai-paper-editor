@@ -58,12 +58,12 @@ import {
 } from "@/lib/logic-audit";
 import { createSmoothStream, type SmoothStreamController } from "@/lib/smooth-stream";
 import { rebaseEdit, rebaseEdits } from "@/lib/collab/rebase-edits";
-import type { TextDelta } from "@/lib/collab/text-diff";
+import { deltaBetween, type TextDelta } from "@/lib/collab/text-diff";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { toast } from "sonner";
 import type { PendingEdit, PendingSuggestion, ToolsTab } from "../types";
 import {
-  applySingleEdit,
+  applyEditsInTurn,
   applyEditToProjectFiles,
   suggestionToPendingEdit,
 } from "../lib/editor-edit-apply";
@@ -127,11 +127,6 @@ export type UseEditorChatOptions = {
   canRedo: boolean;
   recordNow: (latex: string) => void;
   setProjectFiles: React.Dispatch<React.SetStateAction<ProjectFile[]>>;
-  persistActiveFile: (
-    content: string,
-    files: ProjectFile[],
-    currentActive: string,
-  ) => ProjectFile[];
   refreshRevisions: () => void;
   scheduleCompile: (latexOverride?: string) => void;
   /** Immediate compile (bypass debounce) — used after accepting agent edits. */
@@ -145,6 +140,8 @@ export type UseEditorChatOptions = {
   onAfterEditAccepted?: (accepted: AcceptedEditState) => void;
   setMobileChatOpen: React.Dispatch<React.SetStateAction<boolean>>;
   scoreAuditLoading?: boolean;
+  /** The paper is open in a live room, which reports every text change to `rebasePending`. */
+  liveEditing: boolean;
   sideEffects: EditorChatSideEffects;
 };
 
@@ -187,7 +184,6 @@ export function useEditorChat(options: UseEditorChatOptions) {
     canRedo,
     recordNow,
     setProjectFiles,
-    persistActiveFile,
     refreshRevisions,
     scheduleCompile,
     compileNow,
@@ -195,6 +191,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
     onAfterEditAccepted,
     setMobileChatOpen,
     scoreAuditLoading = false,
+    liveEditing,
     sideEffects,
   } = options;
 
@@ -284,10 +281,10 @@ export function useEditorChat(options: UseEditorChatOptions) {
     return updated;
   }, []);
 
-  const restorePendingFromThread = useCallback((threadId: string) => {
-    const thread = chatThreadsRef.current.find((th) => th.id === threadId);
-    setPendingEdits(thread?.pendingEdits?.length ? thread.pendingEdits : null);
-    setActiveEditId(thread?.activeEditId ?? null);
+  // Takes the thread itself: right after `setChatThreads`, the ref still holds the previous list.
+  const restorePendingFromThread = useCallback((thread: ChatThread) => {
+    setPendingEdits(thread.pendingEdits?.length ? thread.pendingEdits : null);
+    setActiveEditId(thread.activeEditId ?? null);
   }, []);
 
   const [askOptions, setAskOptions] = useState<AskOptions>(DEFAULT_ASK_OPTIONS);
@@ -416,7 +413,8 @@ export function useEditorChat(options: UseEditorChatOptions) {
     if (!threadHasUserMessages(messages)) {
       setMessages(makeInitialMessages(locale));
       setChatInput("");
-      restorePendingFromThread(activeChatIdRef.current);
+      const active = chatThreadsRef.current.find((th) => th.id === activeChatIdRef.current);
+      if (active) restorePendingFromThread(active);
       return;
     }
     const tCopy = editorCopy(locale);
@@ -430,7 +428,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
     setActiveChatId(newThread.id);
     setMessages(makeInitialMessages(locale));
     setChatInput("");
-    restorePendingFromThread(newThread.id);
+    restorePendingFromThread(newThread);
   }, [messages, locale, handleStopChat, flushPendingEditsToThread, restorePendingFromThread]);
 
   const handleSwitchChat = useCallback(
@@ -452,7 +450,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
       setChatThreads(merged);
       setActiveChatId(id);
       setMessages(restoreMessages(target));
-      restorePendingFromThread(id);
+      restorePendingFromThread(target);
       if (projectId && getPersistedThreads(merged).length > 0) {
         persistChatThreads(projectId, merged, onChatPersistError);
       }
@@ -495,7 +493,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
         setChatThreads([newThread]);
         setActiveChatId(newThread.id);
         setMessages(makeInitialMessages(locale));
-        restorePendingFromThread(newThread.id);
+        restorePendingFromThread(newThread);
         if (projectId) persistChatThreads(projectId, [], onChatPersistError);
         return;
       }
@@ -504,7 +502,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
         const next = persisted[0];
         setActiveChatId(next.id);
         setMessages(restoreMessages(next));
-        restorePendingFromThread(next.id);
+        restorePendingFromThread(next);
       }
       if (projectId) persistChatThreads(projectId, persisted, onChatPersistError);
     },
@@ -1359,20 +1357,28 @@ export function useEditorChat(options: UseEditorChatOptions) {
       if (!pendingEdits) return;
       const edit = pendingEdits.find((e) => e.id === editId);
       if (!edit || hasBlockingIntegrityFlags(edit.flags)) return;
-      const fileContent = resolveFileContent(edit.file || mainFile);
+      const path = edit.file || mainFile;
+      const fileContent = resolveFileContent(path);
       if (!canApplyPendingEdit(edit, fileContent)) {
         toast.error(t.pendingEdits.staleOnAccept);
         return;
       }
       const { nextActiveLatex: nextLatex, nextProjectFiles } = applyEditToProject(edit);
-      const remaining = pendingEdits.filter((e) => e.id !== editId);
+      const others = pendingEdits.filter((e) => e.id !== editId);
+      const changed =
+        path === activeFile ? nextLatex : nextProjectFiles?.find((f) => f.path === path)?.content;
+      // While the paper is edited live, `rebasePending` hears of this change like of any other.
+      const remaining =
+        liveEditing || !changed
+          ? others
+          : rebaseEdits(others, path, fileContent, changed, deltaBetween(fileContent, changed));
       setPendingEdits(remaining.length ? remaining : null);
       setActiveEditId(remaining[0]?.id ?? null);
       reportRevisionAction(edit.revisionId, "accepted");
       onAfterEditAccepted?.({
         files: nextProjectFiles ?? projectFiles,
         latex: nextLatex ?? latex,
-        changedPaths: [edit.file || mainFile],
+        changedPaths: [path],
         editIds: [edit.id],
       });
       if (nextLatex) {
@@ -1386,6 +1392,8 @@ export function useEditorChat(options: UseEditorChatOptions) {
       runCompileAfterEdit,
       resolveFileContent,
       mainFile,
+      activeFile,
+      liveEditing,
       projectFiles,
       latex,
       t.pendingEdits.staleOnAccept,
@@ -1417,30 +1425,23 @@ export function useEditorChat(options: UseEditorChatOptions) {
   const handleAcceptAllEdits = useCallback(() => {
     if (!pendingEdits?.length) return;
     if (pendingEdits.some((e) => hasBlockingIntegrityFlags(e.flags))) return;
-    const applicable = pendingEdits.filter((edit) =>
-      canApplyPendingEdit(edit, resolveFileContent(edit.file || mainFile)),
+    const { contents, applied } = applyEditsInTurn(
+      pendingEdits.map((edit) => ({ ...edit, file: edit.file || mainFile })),
+      resolveFileContent,
     );
-    if (!applicable.length) {
+    if (!applied.length) {
       toast.error(t.pendingEdits.staleOnAccept);
       return;
     }
-    if (applicable.length < pendingEdits.length) {
+    if (applied.length < pendingEdits.length) {
       toast.warning(t.pendingEdits.staleWarning);
     }
-    let nextLatex = latex;
-    let files = projectFiles;
-    for (const edit of applicable) {
-      const targetPath = edit.file || mainFile;
-      if (targetPath === activeFile) {
-        nextLatex = applySingleEdit(nextLatex, edit);
-        files = persistActiveFile(nextLatex, files, activeFile);
-      } else {
-        files = files.map((f) =>
-          f.path === targetPath ? { ...f, content: applySingleEdit(f.content, edit) } : f,
-        );
-      }
-      reportRevisionAction(edit.revisionId, "accepted");
-    }
+    const nextLatex = contents.get(activeFile) ?? latex;
+    const files = projectFiles.map((f) => {
+      const content = contents.get(f.path);
+      return content === undefined ? f : { ...f, content };
+    });
+    for (const edit of applied) reportRevisionAction(edit.revisionId, "accepted");
     if (nextLatex !== latex) {
       recordNow(nextLatex);
     }
@@ -1450,8 +1451,8 @@ export function useEditorChat(options: UseEditorChatOptions) {
     onAfterEditAccepted?.({
       files,
       latex: nextLatex,
-      changedPaths: applicable.map((edit) => edit.file || mainFile),
-      editIds: applicable.map((edit) => edit.id),
+      changedPaths: applied.map((edit) => edit.file),
+      editIds: applied.map((edit) => edit.id),
     });
     if (nextLatex !== latex) {
       runCompileAfterEdit(nextLatex);
@@ -1464,7 +1465,6 @@ export function useEditorChat(options: UseEditorChatOptions) {
     mainFile,
     activeFile,
     recordNow,
-    persistActiveFile,
     runCompileAfterEdit,
     resolveFileContent,
     reportRevisionAction,
@@ -1504,7 +1504,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
         const first = persisted[0];
         setActiveChatId(first.id);
         setMessages(restoreMessages(first));
-        restorePendingFromThread(first.id);
+        restorePendingFromThread(first);
         return persisted;
       }
       const initial = makeThread(editorCopy(locale).sidebar.defaultChatTitle);

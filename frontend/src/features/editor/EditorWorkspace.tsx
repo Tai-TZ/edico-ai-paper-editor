@@ -284,7 +284,6 @@ export function EditorWorkspace() {
     canRedo: project.canRedo,
     recordNow: project.recordNow,
     setProjectFiles: project.setProjectFiles,
-    persistActiveFile: project.persistActiveFile,
     refreshRevisions: tools.refreshRevisions,
     scheduleCompile: latexWs.scheduleCompile,
     compileNow: latexWs.handleCompile,
@@ -292,6 +291,7 @@ export function EditorWorkspace() {
     onAfterEditAccepted: handleAfterEditAccepted,
     setMobileChatOpen,
     scoreAuditLoading: tools.scoreAuditLoading,
+    liveEditing: project.collabLive,
     sideEffects: tools.chatSideEffects,
   });
 

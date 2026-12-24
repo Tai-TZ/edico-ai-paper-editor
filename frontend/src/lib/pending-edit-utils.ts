@@ -26,6 +26,8 @@ export function isPendingEditStale(edit: PendingEditLike, currentContent: string
   if (!edit.sourceFingerprint) return false;
   const currentFp = contentFingerprint(currentContent);
   if (currentFp === edit.sourceFingerprint) return false;
+  // An insertion replaces nothing, so nothing in the new text confirms its position.
+  if (edit.exact && edit.selectionStart === edit.selectionEnd) return true;
 
   if (
     edit.applyMode === "selection" &&

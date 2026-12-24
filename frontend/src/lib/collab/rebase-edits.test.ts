@@ -5,18 +5,7 @@ import type { PendingEdit } from "@/features/editor/types";
 import { canApplyPendingEdit, contentFingerprint } from "@/lib/pending-edit-utils";
 
 import { rebaseEdit, rebaseEdits } from "./rebase-edits";
-import { minimalEdit, type TextDelta } from "./text-diff";
-
-/** The Y.Text delta of turning `before` into `after` with one replace. */
-function deltaOf(before: string, after: string): TextDelta {
-  const edit = minimalEdit(before, after);
-  if (!edit) return [];
-  const delta: TextDelta = [];
-  if (edit.index) delta.push({ retain: edit.index });
-  if (edit.deleteCount) delta.push({ delete: edit.deleteCount });
-  if (edit.insert) delta.push({ insert: edit.insert });
-  return delta;
-}
+import { deltaBetween } from "./text-diff";
 
 function selectionEdit(text: string, target: string, replacement: string): PendingEdit {
   const start = text.indexOf(target);
@@ -34,7 +23,7 @@ function selectionEdit(text: string, target: string, replacement: string): Pendi
 }
 
 function step(edit: PendingEdit, before: string, after: string): PendingEdit {
-  return rebaseEdit(edit, "main.tex", before, after, deltaOf(before, after));
+  return rebaseEdit(edit, "main.tex", before, after, deltaBetween(before, after));
 }
 
 describe("rebaseEdit", () => {
@@ -112,6 +101,44 @@ describe("rebaseEdit", () => {
     expect(applySingleEdit(after, moved)).toBe(
       "good news. Intro. The results are strong. Conclusion.",
     );
+  });
+
+  it("keeps the whole replacement of an edit it pins", () => {
+    const replacementText = "strong.\nMore.\nAnd more";
+    const edit: PendingEdit = {
+      id: "find",
+      file: "main.tex",
+      applyMode: "selection",
+      originalText: "good",
+      replacementText,
+      flags: [],
+      sourceFingerprint: contentFingerprint(base),
+    };
+    const after = "X " + base;
+    expect(applySingleEdit(after, step(edit, base, after))).toBe(
+      after.replace("good", replacementText),
+    );
+  });
+
+  it("moves an insertion along, unless its position was lost before", () => {
+    const at = base.indexOf(" Conclusion");
+    const insertion = (from: string): PendingEdit => ({
+      id: "ins",
+      file: "main.tex",
+      applyMode: "selection",
+      exact: true,
+      originalText: "",
+      replacementText: " New.",
+      flags: [],
+      selectionStart: at,
+      selectionEnd: at,
+      sourceFingerprint: contentFingerprint(from),
+    });
+    const after = "NEW " + base;
+    expect(applySingleEdit(after, step(insertion(base), base, after))).toBe(
+      "NEW Intro. The results are good. New. Conclusion.",
+    );
+    expect(canApplyPendingEdit(step(insertion("older"), base, after), after)).toBe(false);
   });
 
   it("ignores other files and returns the same list when nothing moved", () => {

@@ -46,14 +46,21 @@ function rangeIn<T extends RebasableEdit>(edit: T, before: string): T | null {
   const { selectionStart: start, selectionEnd: end } = edit;
   if (start != null && end != null && end >= start && end <= before.length) {
     if (before.slice(start, end) !== edit.originalText) return null;
-    if (end === start && !edit.exact) return null;
+    // An insertion has no passage to recognise, so its position only means something in that text.
+    if (end === start && !(edit.exact && fresh)) return null;
     return edit;
   }
   if (!fresh || !edit.originalText) return null;
   // No range: it applies to the first occurrence (as `applySingleEdit` does), so pin that one.
   const at = before.indexOf(edit.originalText);
   if (at < 0) return null;
-  return { ...edit, selectionStart: at, selectionEnd: at + edit.originalText.length };
+  // Exact, because an edit without a range was never clamped to the size of its passage.
+  return {
+    ...edit,
+    exact: true,
+    selectionStart: at,
+    selectionEnd: at + edit.originalText.length,
+  };
 }
 
 /**

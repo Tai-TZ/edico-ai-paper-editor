@@ -17,6 +17,7 @@ export function toInlineSuggestion(
     applyMode?: "selection" | "document";
     selectionStart?: number;
     selectionEnd?: number;
+    exact?: boolean;
   }) => {
     const hasAnchor =
       input.selectionStart != null &&
@@ -34,6 +35,7 @@ export function toInlineSuggestion(
       applyMode: edit.applyMode,
       selectionStart: edit.selectionStart,
       selectionEnd: edit.selectionEnd,
+      exact: edit.exact,
     });
   }
   if (pendingSuggestion) {
@@ -44,6 +46,7 @@ export function toInlineSuggestion(
       applyMode: pendingSuggestion.applyMode,
       selectionStart: pendingSuggestion.selectionStart,
       selectionEnd: pendingSuggestion.selectionEnd,
+      exact: pendingSuggestion.exact,
     });
   }
   return null;
