@@ -57,17 +57,7 @@ export const LatexEditor = memo(function LatexEditor({
       getCompletionSource={getCompletionSource}
       highlightLine={highlightLine}
       synctexHighlight={synctexHighlight}
-      inlineSuggestion={
-        inlineSuggestion
-          ? {
-              originalText: inlineSuggestion.originalText,
-              suggestion: inlineSuggestion.suggestion,
-              applyMode: inlineSuggestion.applyMode,
-              selectionStart: inlineSuggestion.selectionStart,
-              selectionEnd: inlineSuggestion.selectionEnd,
-            }
-          : null
-      }
+      inlineSuggestion={inlineSuggestion}
     />
   );
 });

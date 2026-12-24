@@ -57,14 +57,6 @@ function findOriginalRange(
   return null;
 }
 
-function offsetToLine(text: string, offset: number): number {
-  return text.slice(0, Math.max(0, offset)).split("\n").length;
-}
-
-function splitLinesKeepEmpty(text: string): string[] {
-  return text.replace(/\r\n/g, "\n").split("\n");
-}
-
 function wordOverlap(a: string, b: string): number {
   const wordsA = new Set(a.toLowerCase().match(/\w+/g) ?? []);
   const wordsB = new Set(b.toLowerCase().match(/\w+/g) ?? []);
@@ -122,7 +114,7 @@ export function clampSelectionReplacement(original: string, suggestion: string):
   return sugg;
 }
 
-/** A whole file rewritten: only the lines that differ are marked, each next to its replacement. */
+/** The file before and after: only the lines that differ are marked, each next to its replacement. */
 function documentView(latex: string, suggestion: string): InlineSuggestionView {
   const lines = diffLines(latex, suggestion).map(({ kind, text }, i): SuggestionViewLine => ({
     kind: kind === "same" ? "normal" : kind,
@@ -167,37 +159,8 @@ export function buildInlineSuggestionView(
     ? clampSelectionReplacement(range.matched, suggestion)
     : suggestion;
 
-  const before = latex.slice(0, range.start);
-  const after = latex.slice(range.end);
-
-  const originalLines = splitLinesKeepEmpty(range.matched);
-  const suggestionLines = splitLinesKeepEmpty(suggestionScoped);
-
-  // Stacked diff: original (red) then suggestion (green). Offsets drive apply on Accept.
-  const displayLatex = before + range.matched + "\n" + suggestionScoped + after;
-  const displayLines = displayLatex.split("\n");
-
-  const startLine = offsetToLine(displayLatex, range.start);
-
-  const changeStartLine = startLine;
-  const changeEndLine =
-    changeStartLine + Math.max(1, originalLines.length + suggestionLines.length) - 1;
-
-  const lines: SuggestionViewLine[] = [];
-  for (let i = 0; i < displayLines.length; i += 1) {
-    const lineNo = i + 1;
-    const text = displayLines[i] ?? "";
-    if (lineNo >= changeStartLine && lineNo < changeStartLine + originalLines.length) {
-      lines.push({ kind: "del", text, lineNo });
-    } else if (
-      lineNo >= changeStartLine + originalLines.length &&
-      lineNo < changeStartLine + originalLines.length + suggestionLines.length
-    ) {
-      lines.push({ kind: "ins", text, lineNo });
-    } else {
-      lines.push({ kind: "normal", text, lineNo });
-    }
-  }
-
-  return { displayLatex, lines, changeStartLine, changeEndLine };
+  return documentView(
+    latex,
+    latex.slice(0, range.start) + suggestionScoped + latex.slice(range.end),
+  );
 }

@@ -26,6 +26,22 @@ describe("buildInlineSuggestionView", () => {
     expect(result.lines.map((line) => line.kind)).toEqual(["normal", "del", "ins", "normal"]);
   });
 
+  it("keeps the rest of the line when the passage starts in the middle of it", () => {
+    const latex = "One stays. Two goes.\nEnd";
+    const result = buildInlineSuggestionView(latex, {
+      originalText: "Two goes.",
+      suggestion: "Two came.",
+      applyMode: "selection",
+      selectionStart: 11,
+      selectionEnd: 20,
+    })!;
+    expect(result.lines.map((line) => `${line.kind} ${line.text}`)).toEqual([
+      "del One stays. Two goes.",
+      "ins One stays. Two came.",
+      "normal End",
+    ]);
+  });
+
   it("shows an exact edit in full, as accepting applies it", () => {
     const latex = "a\nb\nc";
     const show = (start: number, end: number, suggestion: string) =>

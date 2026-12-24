@@ -281,10 +281,10 @@ export function useEditorChat(options: UseEditorChatOptions) {
     return updated;
   }, []);
 
-  const restorePendingFromThread = useCallback((threadId: string) => {
-    const thread = chatThreadsRef.current.find((th) => th.id === threadId);
-    setPendingEdits(thread?.pendingEdits?.length ? thread.pendingEdits : null);
-    setActiveEditId(thread?.activeEditId ?? null);
+  // Takes the thread itself: right after `setChatThreads`, the ref still holds the previous list.
+  const restorePendingFromThread = useCallback((thread: ChatThread) => {
+    setPendingEdits(thread.pendingEdits?.length ? thread.pendingEdits : null);
+    setActiveEditId(thread.activeEditId ?? null);
   }, []);
 
   const [askOptions, setAskOptions] = useState<AskOptions>(DEFAULT_ASK_OPTIONS);
@@ -412,7 +412,8 @@ export function useEditorChat(options: UseEditorChatOptions) {
     if (!threadHasUserMessages(messages)) {
       setMessages(makeInitialMessages(locale));
       setChatInput("");
-      restorePendingFromThread(activeChatIdRef.current);
+      const active = chatThreadsRef.current.find((th) => th.id === activeChatIdRef.current);
+      if (active) restorePendingFromThread(active);
       return;
     }
     const tCopy = editorCopy(locale);
@@ -426,7 +427,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
     setActiveChatId(newThread.id);
     setMessages(makeInitialMessages(locale));
     setChatInput("");
-    restorePendingFromThread(newThread.id);
+    restorePendingFromThread(newThread);
   }, [messages, locale, handleStopChat, flushPendingEditsToThread, restorePendingFromThread]);
 
   const handleSwitchChat = useCallback(
@@ -448,7 +449,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
       setChatThreads(merged);
       setActiveChatId(id);
       setMessages(restoreMessages(target));
-      restorePendingFromThread(id);
+      restorePendingFromThread(target);
       if (projectId && getPersistedThreads(merged).length > 0) {
         persistChatThreads(projectId, merged, onChatPersistError);
       }
@@ -491,7 +492,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
         setChatThreads([newThread]);
         setActiveChatId(newThread.id);
         setMessages(makeInitialMessages(locale));
-        restorePendingFromThread(newThread.id);
+        restorePendingFromThread(newThread);
         if (projectId) persistChatThreads(projectId, [], onChatPersistError);
         return;
       }
@@ -500,7 +501,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
         const next = persisted[0];
         setActiveChatId(next.id);
         setMessages(restoreMessages(next));
-        restorePendingFromThread(next.id);
+        restorePendingFromThread(next);
       }
       if (projectId) persistChatThreads(projectId, persisted, onChatPersistError);
     },
@@ -1501,7 +1502,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
         const first = persisted[0];
         setActiveChatId(first.id);
         setMessages(restoreMessages(first));
-        restorePendingFromThread(first.id);
+        restorePendingFromThread(first);
         return persisted;
       }
       const initial = makeThread(editorCopy(locale).sidebar.defaultChatTitle);
