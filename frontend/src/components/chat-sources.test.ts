@@ -1,12 +1,15 @@
 import { createElement, createRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { ChatMessages, type ChatMessage } from "@/components/chat-overlay";
 import { LocaleContext } from "@/components/locale-context";
+import { ChatMarkdown } from "@/features/editor/lazy-parts";
 import { stripMessagesForStorage } from "@/features/editor/lib/editor-thread-storage";
 
 const PLANTED = "Answer. ![x](https://evil.example/p.png) [here](https://evil.example)";
+
+beforeAll(() => ChatMarkdown.preload());
 
 function render(message: Partial<ChatMessage>): string {
   const messages: ChatMessage[] = [
@@ -16,7 +19,7 @@ function render(message: Partial<ChatMessage>): string {
   return renderToStaticMarkup(
     createElement(
       LocaleContext.Provider,
-      { value: { locale: "en", setLocale: () => undefined, ready: true } },
+      { value: { locale: "en", setLocale: () => undefined } },
       createElement(ChatMessages, { messages, chatEndRef: createRef<HTMLDivElement>() }),
     ),
   );

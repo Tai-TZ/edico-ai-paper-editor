@@ -1,10 +1,9 @@
+import { clsx } from "clsx";
 import { useMemo } from "react";
 
 import { EdicoWordmark } from "@/components/edico-wordmark";
 import { useLocale } from "@/components/locale-context";
 import { commonCopy } from "@/lib/common-i18n";
-import type { UiLanguage } from "@/lib/researcher-profile";
-import { cn } from "@/lib/utils";
 
 type AppLoadingScreenProps = {
   label?: string;
@@ -13,8 +12,6 @@ type AppLoadingScreenProps = {
   variant?: "fullscreen" | "inline" | "overlay";
   exiting?: boolean;
   className?: string;
-  /** Bypass LocaleProvider — used during shell bootstrap. */
-  locale?: UiLanguage;
 };
 
 function AppLoadingCard({
@@ -32,7 +29,7 @@ function AppLoadingCard({
 }) {
   return (
     <div
-      className={cn(
+      className={clsx(
         "app-loading-card border border-foreground bg-background",
         compact ? "app-loading-card--compact" : "app-loading-card--full",
       )}
@@ -53,15 +50,15 @@ function AppLoadingCard({
   );
 }
 
-export function AppLoadingScreenInner({
+export function AppLoadingScreen({
   label,
   detail,
   eyebrow,
   variant = "inline",
   exiting = false,
   className,
-  locale,
-}: AppLoadingScreenProps & { locale: UiLanguage }) {
+}: AppLoadingScreenProps) {
+  const { locale } = useLocale();
   const t = useMemo(() => commonCopy(locale).shell, [locale]);
   const text = label ?? t.loading;
   const tag = eyebrow ?? t.loadingEyebrow;
@@ -69,7 +66,7 @@ export function AppLoadingScreenInner({
   if (variant === "fullscreen" || variant === "overlay") {
     return (
       <div
-        className={cn(
+        className={clsx(
           "app-loading-screen",
           variant === "fullscreen" && "app-loading-screen--fullscreen newsprint-texture",
           variant === "overlay" && "app-loading-screen--overlay newsprint-texture",
@@ -103,7 +100,7 @@ export function AppLoadingScreenInner({
 
   return (
     <div
-      className={cn("app-loading-screen app-loading-screen--inline", className)}
+      className={clsx("app-loading-screen app-loading-screen--inline", className)}
       role="status"
       aria-live="polite"
       aria-busy={!exiting}
@@ -117,28 +114,5 @@ export function AppLoadingScreenInner({
         compact
       />
     </div>
-  );
-}
-
-export function AppLoadingScreen({
-  label,
-  detail,
-  eyebrow,
-  variant = "inline",
-  exiting = false,
-  className,
-  locale: localeProp,
-}: AppLoadingScreenProps) {
-  const { locale: contextLocale } = useLocale();
-  return (
-    <AppLoadingScreenInner
-      locale={localeProp ?? contextLocale}
-      label={label}
-      detail={detail}
-      eyebrow={eyebrow}
-      variant={variant}
-      exiting={exiting}
-      className={className}
-    />
   );
 }

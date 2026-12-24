@@ -16,7 +16,7 @@ import type { CiteTarget } from "@/lib/cite-insert";
 import type { TargetVenue } from "@/lib/api/research-api";
 import type { ResearchSnapshot } from "@/lib/research";
 import type { CiteWorkHandler } from "@/components/editor/research-cite-section";
-import { ToolsPanel } from "./ToolsPanel";
+import { ToolsPanel } from "../lazy-parts";
 
 export function MobileToolsSheet({
   onClose,

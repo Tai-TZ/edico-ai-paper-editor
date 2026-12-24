@@ -18,7 +18,7 @@ import { useMemo } from "react";
 import { MarketingLayout } from "@/components/marketing/marketing-layout";
 import { HeroPeerReviewFigure } from "@/components/marketing/hero-figure";
 import { useLocale } from "@/components/locale-context";
-import { editorEntryPath } from "@/lib/require-auth";
+import { useEditorEntryPath } from "@/hooks/use-editor-entry-path";
 import { commonCopy } from "@/lib/common-i18n";
 import { marketingCopy } from "@/lib/marketing-i18n";
 
@@ -47,6 +47,7 @@ function Hero() {
   const { locale } = useLocale();
   const m = useMemo(() => marketingCopy(locale), [locale]);
   const h = m.hero;
+  const entryPath = useEditorEntryPath();
 
   return (
     <section className="border-b-4 border-foreground newsprint-texture">
@@ -99,7 +100,7 @@ function Hero() {
           </div>
           <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row gap-3">
             <Link
-              to={editorEntryPath()}
+              to={entryPath}
               className="inline-flex items-center justify-center gap-2 border border-foreground bg-foreground text-background px-6 py-3 font-sans-ui uppercase text-xs tracking-widest hover:bg-background hover:text-foreground transition-colors min-h-[44px]"
             >
               <Upload className="h-4 w-4" strokeWidth={1.5} /> {h.uploadLatex}
@@ -303,6 +304,7 @@ function Plans() {
   const { locale } = useLocale();
   const m = useMemo(() => marketingCopy(locale), [locale]);
   const p = m.plans;
+  const entryPath = useEditorEntryPath();
 
   return (
     <section id="pricing" className="border-b-4 border-foreground newsprint-texture">
@@ -368,7 +370,7 @@ function Plans() {
 
             {/* CTA */}
             <Link
-              to={editorEntryPath()}
+              to={entryPath}
               className="inline-flex items-center gap-2 border border-foreground px-5 py-2.5 font-sans-ui uppercase text-xs tracking-widest hover:bg-foreground hover:text-background transition-colors min-h-[40px]"
             >
               {p.free.cta}

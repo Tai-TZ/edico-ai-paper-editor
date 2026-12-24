@@ -8,7 +8,7 @@ import { useLocale } from "@/components/locale-context";
 import { marketingCopy } from "@/lib/marketing-i18n";
 import type { UiLanguage } from "@/lib/researcher-profile";
 import { type BillingStatus, type UserTier, createCheckout } from "@/lib/api/billing-api";
-import { editorEntryPath } from "@/lib/require-auth";
+import { useEditorEntryPath } from "@/hooks/use-editor-entry-path";
 import { QrCheckoutDialog } from "@/components/billing/qr-checkout-dialog";
 
 type PlanFeature = { text: string; included: boolean };
@@ -97,6 +97,7 @@ function PlanCta({
   upgradingLabel: string;
   onUpgrade: () => void;
 }) {
+  const entryPath = useEditorEntryPath();
   const base =
     "inline-flex w-full items-center justify-center gap-2 px-4 py-2.5 font-sans-ui text-[11px] uppercase tracking-widest transition-all min-h-[42px]";
 
@@ -161,7 +162,7 @@ function PlanCta({
   if (isFreeEntry) {
     return (
       <Link
-        to={editorEntryPath()}
+        to={entryPath}
         className={cn(
           base,
           "border border-foreground/60 bg-transparent hover:border-foreground hover:bg-foreground hover:text-background",

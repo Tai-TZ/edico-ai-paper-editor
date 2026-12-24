@@ -1,4 +1,4 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useHydrated, useRouterState } from "@tanstack/react-router";
 import { ArrowRight, User } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { LanguageToggle } from "@/components/language-toggle";
@@ -7,7 +7,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { commonCopy } from "@/lib/common-i18n";
 import { getSession, type AuthUser } from "@/lib/auth-store";
 import { EdicoWordmark } from "@/components/edico-wordmark";
-import { editorEntryPath } from "@/lib/require-auth";
+import { useEditorEntryPath } from "@/hooks/use-editor-entry-path";
 import { controlsCopy } from "@/lib/controls-i18n";
 
 function navLinkClass(active: boolean) {
@@ -54,26 +54,29 @@ function MarketingMasthead() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { locale } = useLocale();
   const t = useMemo(() => commonCopy(locale), [locale]);
-  const [user, setUser] = useState<AuthUser | null>(() =>
-    typeof window === "undefined" ? null : getSession(),
-  );
+  // The server knows neither who is signed in nor the reader's date, so both wait for hydration.
+  const hydrated = useHydrated();
+  const [user, setUser] = useState<AuthUser | null>(() => (hydrated ? getSession() : null));
 
   const today = useMemo(
     () =>
-      new Date().toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US", {
-        weekday: "long",
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      }),
-    [locale],
+      hydrated
+        ? new Date().toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US", {
+            weekday: "long",
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+          })
+        : null,
+    [hydrated, locale],
   );
 
   useEffect(() => {
     setUser(getSession());
   }, [pathname]);
 
-  const editorPath = user ? "/projects" : editorEntryPath();
+  const entryPath = useEditorEntryPath();
+  const editorPath = user ? "/projects" : entryPath;
   const navLinks = [
     { label: t.nav.features, to: "/features" },
     { label: t.nav.workflow, to: "/workflow" },
@@ -93,7 +96,8 @@ function MarketingMasthead() {
         <div className="marketing-masthead-meta flex items-center justify-between gap-2 border-b border-foreground/30 py-1.5 sm:py-2 text-[10px] sm:text-[11px] font-mono-data uppercase tracking-widest min-w-0">
           <span className="marketing-masthead-vol shrink-0">{t.masthead.vol}</span>
           <span className="hidden sm:inline">
-            {today} · {t.masthead.internationalEdition}
+            {today ? `${today} · ` : null}
+            {t.masthead.internationalEdition}
           </span>
           <div className="marketing-masthead-meta-end ml-auto flex min-w-0 items-center justify-end gap-1.5 sm:gap-2">
             {user ? (
@@ -204,7 +208,10 @@ function MarketingColophon() {
             <EdicoWordmark />
           </Link>
           <p className="mt-2 font-body italic text-sm">{f.tagline}</p>
-          <p className="mt-4 font-mono-data text-[10px] uppercase tracking-widest text-muted-foreground">
+          <p
+            className="mt-4 font-mono-data text-[10px] uppercase tracking-widest text-muted-foreground"
+            suppressHydrationWarning
+          >
             {f.edition} {new Date().getFullYear()}
           </p>
         </div>
@@ -230,7 +237,7 @@ function MarketingColophon() {
       </div>
       <div className="border-t border-foreground">
         <div className="max-w-screen-xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono-data text-[10px] uppercase tracking-widest">
-          <span>
+          <span suppressHydrationWarning>
             © {new Date().getFullYear()} {f.copyright}
           </span>
           <span className="text-muted-foreground">

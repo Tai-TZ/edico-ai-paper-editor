@@ -7,18 +7,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, type InputHTMLAttrib
 import { AskContext } from "@/components/ask-context";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EditorSelectionToolbar } from "@/components/editor-selection-toolbar";
-import { EditorOnboardingDialog } from "@/components/editor/editor-onboarding-dialog";
 import { ProjectAssetPreview } from "@/components/editor/project-asset-preview";
 import { EditorEntrySplash } from "@/components/editor-entry-splash";
 import { EditorDesktopPanels } from "@/components/editor-desktop-panels";
-import { PaperScoreDownloadDialog } from "@/components/editor/paper-score-download-dialog";
-import { ShareLinkDialog } from "@/components/editor/share-link-dialog";
 import { PanelErrorBoundary } from "@/components/panel-error-boundary";
-import { PdfPreviewPanel } from "@/components/pdf-preview-panel";
 import { SuggestionPanel } from "@/components/suggestion-panel";
 import { useLocale } from "@/components/locale-context";
-import { CommentsPanel } from "@/components/editor/comments-panel";
-import { HistoryPanel } from "@/components/editor/history-panel";
 import { saveSnapshot, type SnapshotDetail } from "@/lib/api/snapshots-api";
 import { historyCopy } from "@/lib/history-i18n";
 import type { CompileProblem } from "@/lib/compile-problems";
@@ -64,7 +58,16 @@ import { MobileTabBar } from "./components/MobileTabBar";
 import { MobileToolsSheet } from "./components/MobileToolsSheet";
 import { PendingEditsPanel } from "./components/PendingEditsPanel";
 import { StatusBar } from "./components/StatusBar";
-import { ToolsPanel } from "./components/ToolsPanel";
+import {
+  CommentsPanel,
+  EditorOnboardingDialog,
+  HistoryPanel,
+  PaperScoreDownloadDialog,
+  PdfPreviewPanel,
+  ShareLinkDialog,
+  ToolsPanel,
+  usePreloadedParts,
+} from "./lazy-parts";
 import type { MobileTab, PendingEdit } from "./types";
 import { useAskActions } from "./state/useAskActions";
 import { useEditorChat, type AcceptedEditState } from "./state/useEditorChat";
@@ -408,6 +411,8 @@ export function EditorWorkspace() {
       scheduleWorkspaceCompile(projectLatex);
     }
   }, [projectId, persistProjectFiles, projectAutoCompile, projectLatex, scheduleWorkspaceCompile]);
+
+  usePreloadedParts(project.bootState === "ready" && !project.showSplash);
 
   useEffect(() => {
     if (project.bootState !== "ready" || project.showSplash || onboardingScheduledRef.current) {

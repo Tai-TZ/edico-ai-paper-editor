@@ -16,7 +16,7 @@ import {
   marketingPageContent,
   marketingPageUi,
 } from "@/lib/marketing-pages-i18n";
-import { editorEntryPath } from "@/lib/require-auth";
+import { useEditorEntryPath } from "@/hooks/use-editor-entry-path";
 import { MarketingLayout } from "./marketing-layout";
 
 const featureIcons = [BookOpen, FileText, GitCompare, Quote, ShieldCheck];
@@ -208,6 +208,7 @@ export function FeaturesPage() {
   const content = useMemo(() => marketingPageContent(locale, "features"), [locale]);
   const ui = useMemo(() => marketingPageUi(locale), [locale]);
   const copy = useMemo(() => featuresPageCopy(locale), [locale]);
+  const entryPath = useEditorEntryPath();
 
   return (
     <MarketingLayout>
@@ -225,7 +226,7 @@ export function FeaturesPage() {
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3">
               <Link
-                to={editorEntryPath()}
+                to={entryPath}
                 className="inline-flex items-center justify-center gap-2 border border-foreground bg-foreground text-background px-6 py-3 font-sans-ui uppercase text-xs tracking-widest hover:bg-background hover:text-foreground transition-colors min-h-[44px]"
               >
                 <Upload className="h-4 w-4" strokeWidth={1.5} /> {ui.tryIt}
