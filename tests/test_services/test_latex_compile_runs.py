@@ -306,11 +306,16 @@ SECTIONS = "\n".join(
     for i in range(6)
 )
 REAL_REFS = {"refs.bib": "".join(BIB % f"k{i}" for i in range(4))}
+# Each ends with its references on a new page, so a few more words after them never need another page.
 REAL_PAPERS = {
-    "bibtex": ("", "\\tableofcontents\n" + SECTIONS + "\\bibliographystyle{plain}\\bibliography{refs}", REAL_REFS),
+    "bibtex": (
+        "",
+        "\\tableofcontents\n" + SECTIONS + "\\clearpage\\bibliographystyle{plain}\\bibliography{refs}",
+        REAL_REFS,
+    ),
     "biber": (
         "\\usepackage{biblatex}\\addbibresource{refs.bib}\\usepackage{hyperref}",
-        SECTIONS + "\\printbibliography",
+        SECTIONS + "\\clearpage\\printbibliography",
         REAL_REFS,
     ),
     "included files": (
@@ -364,6 +369,18 @@ def test_real_tex_stops_at_the_run_that_changes_nothing(real_runs, paper):
     _assert_final(edited)
 
     _assert_final(_compile(f"{FILLER * 3}\n\n{body}", preamble=preamble, assets=assets))
+
+
+@needs_tex
+def test_real_tex_runs_again_when_only_the_number_of_pages_changed(real_runs):
+    """LaTeX writes how many pages there were for the next run, and a paper may print it."""
+    one_page = "Page 1 of \\PreviousTotalPages."
+    _assert_final(_compile(one_page))
+
+    real_runs.clear()
+    two_pages = _compile(one_page + "\\clearpage Page 2.")
+    assert real_runs == ["pdflatex", "pdflatex"]
+    _assert_final(two_pages)
 
 
 @needs_tex
