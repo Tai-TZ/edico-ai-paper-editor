@@ -408,7 +408,7 @@ MINIMAL = {"Prefer": "return=minimal"}
     [
         pytest.param(
             "/chat/stream",
-            {"message": "Hi", "latex_content": "a", "latex_content_hash": "1", "active_file_content": "b"},
+            {"message": "Hi", "latex_content": "typed", "latex_content_hash": "1", "active_file_content": "typed"},
             lambda paper: paper.metadata_["files"][0]["content"],
             id="chat",
         ),
@@ -424,9 +424,10 @@ async def test_a_question_to_dico_keeps_what_was_saved_meanwhile(client, papers_
     monkeypatch.setattr("src.services.chat_stream.classify_intent", no_model)  # ends the message, after its saves
     monkeypatch.setattr("src.api.routes.agent.ainvoke", no_model)
     headers = {"Authorization": f"Bearer {await _register(client, 'meanwhile@uni.edu')}"}
-    paper_id = (await client.post("/api/v1/papers", headers=headers, json={"latex": "a"})).json()["id"]
+    texts = ["text 0"]
+    paper = {"latex": texts[0], "metadata": {"files": [{"path": "main.tex", "content": texts[0]}]}}
+    paper_id = (await client.post("/api/v1/papers", headers=headers, json=paper)).json()["id"]
     read = DatabaseSessionStore.get
-    texts = []
 
     def read_and_then_someone_saves(self, *args, **kwargs):
         session = read(self, *args, **kwargs)

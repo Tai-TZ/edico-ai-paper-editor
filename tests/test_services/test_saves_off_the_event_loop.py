@@ -102,7 +102,7 @@ async def _logic_stream(_client):
         pytest.param(lambda _: nodes.style_node({**STATE, "selection": TEXT}), {"add_revision"}, id="style"),
         pytest.param(lambda _: nodes.citation_node(STATE), {"set_citation_registry"}, id="citation"),
         pytest.param(lambda _: nodes.logic_node(STATE), {"set_logic_audit_report"}, id="logic"),
-        pytest.param(_logic_stream, {"create", "update", "set_logic_audit_report"}, id="logic stream"),
+        pytest.param(_logic_stream, {"set_logic_audit_report"}, id="logic stream"),
         pytest.param(_post("/chat", message="Hello", latex_content=LATEX), {"create", "update"}, id="chat"),
         pytest.param(_post("/edit/style", text=TEXT), {"create"}, id="edit style"),
         pytest.param(_verify_citations, {"set_citation_registry"}, id="verify citations"),
@@ -112,4 +112,4 @@ async def _logic_stream(_client):
 async def test_async_code_saves_in_a_thread(client, saves, run, made):
     await run(client)
     assert made <= {name for name, _ in saves}
-    assert not made & {name for name, on_the_loop in saves if on_the_loop}
+    assert [name for name, on_the_loop in saves if on_the_loop] == []
