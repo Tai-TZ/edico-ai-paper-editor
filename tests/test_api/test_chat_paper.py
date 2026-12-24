@@ -136,9 +136,10 @@ async def test_the_answer_points_at_places_in_every_file_of_the_paper(client, wr
     assert "The pond is two metres deep." in model.shown[-1], "the other files as they were saved"
     assert "No pond had frogs." not in model.shown[-1], "a file that the paper does not use"
     assert done["response"] == "Nine [2], in a pond [1]. See x[0, 1] too."
+    pond, frogs = "The pond is two metres deep.", "We heard ten frogs."
     assert done["passages"] == [
-        {"n": 1, "file": "ch/pond.tex", "line": 2, "section": "Pond", "start": "The pond is two metres deep."},
-        {"n": 2, "file": "ch/frogs.tex", "line": 3, "section": "Frogs", "start": "We heard ten frogs."},
+        {"n": 1, "file": "ch/pond.tex", "line": 2, "section": "Pond", "start": pond, "quote": pond},
+        {"n": 2, "file": "ch/frogs.tex", "line": 3, "section": "Frogs", "start": frogs, "quote": frogs},
     ]
 
 

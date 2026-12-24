@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import re
+import textwrap
 import unicodedata
 from collections import Counter
 from collections.abc import Iterator, Mapping
@@ -20,10 +21,13 @@ from rapidfuzz import process
 from rapidfuzz.distance import OSA
 
 from src.services.paper_terms import SAME_MEANING
+from src.services.parser.latex import _read_braced
+from src.services.research.manuscript import plain_text
 
 MAX_PASSAGES = 16
 MAX_PASSAGE_CHARS = 1200
 _SHORT_PASSAGE_CHARS = 160
+_QUOTE_CHARS = 160
 _KEEP_ABOVE = 0.12  # of the best passage's score
 _BM25_K1 = 1.2
 _BM25_B = 0.6
@@ -154,8 +158,10 @@ _HEADING_RE = re.compile(
     r"\\(chapter|section|subsection|subsubsection)\*?\s{0,5}(?:\[[^\]\n]{0,300}\]\s{0,5})?"
     r"\{((?:[^{}\n]|\{[^{}\n]{0,200}\}){0,300})\}"
 )
+_GAP_BEFORE_MARK_RE = re.compile(r" (?=[.,;:)])")
 _LEVELS = ("chapter", "section", "subsection", "subsubsection")
 _FLOAT_RE = re.compile(r"\\(begin|end)\{(?:table|figure|sidewaystable|wrapfigure|longtable|algorithm)\*?\}")
+_CAPTION_RE = re.compile(r"\\caption\*?\s{0,5}(?:\[[^\]\n]{0,300}\]\s{0,5})?\{")
 _COMMAND_RE = re.compile(r"\\[a-zA-Z@]{1,40}\*?")
 _SENTENCE_END_RE = re.compile(r"(?<=[.!?;])\s{1,20}")
 _NOT_TEXT_RE = re.compile(
@@ -275,6 +281,15 @@ def _cut_file(path: str, text: str) -> list[Passage]:
             cutter.add(number, after_abstract[0])
     cutter.flush()
     return cutter.passages
+
+
+def quote(passage: Passage) -> str:
+    """How the passage starts, as plain text; for a table or a figure, its caption."""
+    caption = _CAPTION_RE.search(passage.text)
+    read = _read_braced(passage.text, caption.end() - 1) if caption else None
+    text = plain_text(read[0] if read else passage.text, _QUOTE_CHARS + 40, keep_math=True)
+    text = _GAP_BEFORE_MARK_RE.sub("", text)  # where a citation stood
+    return textwrap.shorten(text, _QUOTE_CHARS, placeholder="…")
 
 
 def cut_passages(files: Mapping[str, str]) -> list[Passage]:

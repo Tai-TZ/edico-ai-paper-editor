@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from src.services.paper_passages import MAX_PASSAGE_CHARS, cut_passages, find_passages, outline
+from src.services.paper_passages import MAX_PASSAGE_CHARS, cut_passages, find_passages, outline, quote
 from src.services.paper_terms import SAME_MEANING
 
 EVAL = Path(__file__).parents[2] / "eval" / "datasets" / "paper_passages"
@@ -57,6 +57,16 @@ def test_a_paper_is_cut_into_paragraphs_and_tables_with_their_place():
     ]
     assert passages[1].text == ("Two ponds were recorded with one microphone.\nEach recording lasted an hour.")
     assert "North & 41" in passages[3].text, "a blank line inside a table does not end it"
+
+
+def test_a_quote_is_plain_text_and_the_caption_of_a_table():
+    text = r"Frogs call at \emph{night}~\cite{doe2020}, and $p < 0.01$. " + "They are loud. " * 20
+    [paragraph] = cut_passages({"main.tex": text})
+    assert quote(paragraph).startswith("Frogs call at night, and $p < 0.01$. They are loud.")
+    assert quote(paragraph).endswith("…") and len(quote(paragraph)) <= 160
+
+    table = cut_passages({"main.tex": PAPER})[3]
+    assert quote(table) == "Calls per hour"
 
 
 def test_the_outline_also_names_sections_that_are_still_empty():

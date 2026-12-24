@@ -360,6 +360,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
           content: m.content,
           ...(m.isError ? { isError: true } : {}),
           ...(m.sources ? { sources: m.sources } : {}),
+          ...(m.passages ? { passages: m.passages } : {}),
           ...(m.followUps ? { followUps: m.followUps } : {}),
           ...(m.researchTopic ? { researchTopic: m.researchTopic } : {}),
         })),
@@ -860,6 +861,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
             : finalSteps,
           activities: msg.activities?.length ? msg.activities : progress.activities,
           ...(result.sources?.length ? { sources: result.sources } : {}),
+          ...(result.passages?.length ? { passages: result.passages } : {}),
           ...(result.follow_ups?.length ? { followUps: result.follow_ups } : {}),
           ...(result.research_topic ? { researchTopic: result.research_topic } : {}),
         }));

@@ -1,5 +1,6 @@
 import type { AskSource } from "@/lib/ask";
 import type { TargetVenue } from "@/lib/api/research-api";
+import type { PaperPassage } from "@/lib/paper-passages";
 import type { ResearchSnapshot } from "@/lib/research";
 
 export type PaperRole = "owner" | "editor" | "commenter" | "viewer";
@@ -32,6 +33,8 @@ export type StoredChatMessage = {
   isError?: boolean;
   /** `/ask` replies: the numbers in `content` mean nothing without their papers. */
   sources?: AskSource[];
+  /** The places of the paper behind the numbers in `content`. */
+  passages?: PaperPassage[];
   followUps?: string[];
   /** A finished `/research` report: what a Related Work draft can be written from. */
   researchTopic?: string;

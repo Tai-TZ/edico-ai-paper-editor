@@ -531,6 +531,8 @@ export function EditorWorkspace() {
     chatLoading: chat.chatLoading,
     projectFiles: project.projectFiles,
     mainFile: project.mainFile,
+    resolveFileContent,
+    revealInFile: latexWs.revealInFile,
     askOptions: chat.askOptions,
     setAskOptions: chat.setAskOptions,
     askQuestion: chat.askQuestion,
@@ -547,7 +549,7 @@ export function EditorWorkspace() {
     citeWork: tools.citeWork,
     addBibEntry: tools.addBibEntry,
     proposeRelatedWork: tools.proposeRelatedWork,
-    onProposed: () => setMobileChatOpen(false),
+    showEditor: () => setMobileChatOpen(false),
   });
 
   const handleQuickEditSelection = useCallback(() => {

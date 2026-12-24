@@ -37,20 +37,3 @@ export function answersFromPapers(task: string | null | undefined): boolean {
 export function isAskInput(input: string): boolean {
   return /^\s{0,10}\/(?:ask|research)(?:\s|$)/i.test(input);
 }
-
-const SOURCE_HREF = "#source-";
-
-/** `[2]` → a markdown link to source 2, for the numbers that name a source. */
-export function linkSourceNumbers(content: string, sources: AskSource[]): string {
-  const known = new Set(sources.map((s) => s.n));
-  return content.replace(/\[(\d{1,2})\](?!\()/g, (text, n: string) =>
-    known.has(Number(n)) ? `[\\[${n}\\]](${SOURCE_HREF}${n})` : text,
-  );
-}
-
-/** The source a link made by `linkSourceNumbers` points to. */
-export function sourceOfHref(href: string | undefined, sources: AskSource[]): AskSource | null {
-  if (!href?.startsWith(SOURCE_HREF)) return null;
-  const n = Number(href.slice(SOURCE_HREF.length));
-  return sources.find((s) => s.n === n) ?? null;
-}

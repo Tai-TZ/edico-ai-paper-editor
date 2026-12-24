@@ -46,6 +46,7 @@ from src.services.intent_rules import IntentResult
 from src.services.llm import REASONING_MODEL_TEMPERATURE, get_llm, is_reasoning_model
 from src.services.llm_errors import friendly_llm_error
 from src.services.llm_policy import resolve_llm_temperature
+from src.services.paper_passages import quote
 from src.services.parser.latex import (
     extract_cite_keys,
     parse_latex_sections,
@@ -324,6 +325,7 @@ def _cited_passages(prompt: ChatPrompt, cited: set[int]) -> list[dict[str, Any]]
             "line": passage.line,
             "section": passage.section,
             "start": passage.text.split("\n", 1)[0][:120],
+            "quote": quote(passage),
         }
         for n, passage in enumerate(prompt.passages, start=1)
         if n in cited
