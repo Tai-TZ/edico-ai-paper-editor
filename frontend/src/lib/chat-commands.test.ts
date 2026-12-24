@@ -20,6 +20,14 @@ describe("parseChatSlashCommand", () => {
     expect(inferManuscriptEditTask("chào bạn")).toBeNull();
   });
 
+  it("does not take a question about a change for a request to change", () => {
+    expect(inferManuscriptEditTask("Why did you change the introduction?")).toBeNull();
+    expect(inferManuscriptEditTask("Giải thích vì sao bạn viết lại đoạn này")).toBeNull();
+    expect(inferManuscriptEditTask("Tại sao bạn sửa phần kết luận?")).toBeNull();
+    expect(inferManuscriptEditTask("Why not shorten the abstract?")).toBe("edit");
+    expect(inferManuscriptEditTask("Sao không viết lại phần giới thiệu?")).toBe("edit");
+  });
+
   it("parses /logic full as full-manuscript scope", () => {
     const parsed = parseChatSlashCommand("/logic full", "vi");
     expect(parsed.task).toBe("logic");

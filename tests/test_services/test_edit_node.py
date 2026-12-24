@@ -3,7 +3,7 @@ import asyncio
 import pytest
 
 from src.agents.nodes.academic_nodes import edit_node
-from src.services.edit_planner import EditPlan
+from src.services.edit_planner import VAGUE_EDIT_GUIDANCE, EditPlan
 
 SAMPLE_LATEX = r"""
 \documentclass{article}
@@ -122,3 +122,23 @@ async def test_edit_node_validator_blocks_truncated_document(monkeypatch):
     assert result.get("edits") == []
     assert result.get("response")
     assert "chặn" in result["response"].lower() or "ngắn" in result["response"].lower()
+
+
+@pytest.mark.asyncio
+async def test_a_request_without_a_clear_place_is_asked_about_and_the_title_is_left_alone(monkeypatch):
+    async def _no_plan(*_args, **_kwargs):
+        return None
+
+    monkeypatch.setattr("src.agents.nodes.academic_nodes.plan_edit", _no_plan)
+
+    result = await edit_node(
+        {
+            "latex": "\\title{A Study of Networks}\n" + SAMPLE_LATEX,
+            "query": "fix the second paragraph",
+            "selection": "",
+            "session_id": "",
+        }
+    )
+
+    assert result["edits"] == []
+    assert result["response"] == VAGUE_EDIT_GUIDANCE
