@@ -19,8 +19,9 @@ from src.services.paper_access import (
     require_paper,
     shared_papers,
 )
-from src.services.paper_assets import load_assets
+from src.services.paper_assets import AssetNameTakenError, load_assets
 from src.services.paper_service import (
+    MainFileRemovedError,
     PaperVersionConflictError,
     apply_paper_update,
     create_paper,
@@ -138,7 +139,8 @@ def update_user_paper(
 
     if body.name is not None and role != "owner":
         raise HTTPException(status_code=403, detail="Only the owner can rename the paper.")
-    writes_content = body.latex is not None or bool(metadata) or bool(body.assets)
+    writes_text = body.latex is not None or bool(metadata.get("files")) or bool(body.removed_files)
+    writes_content = writes_text or bool(metadata) or bool(body.assets) or bool(body.asset_changes)
     if writes_content and RANK[role] < RANK["editor"]:
         raise HTTPException(status_code=403, detail="Your role on this paper does not allow editing.")
     if has_chat and RANK[role] < RANK["commenter"]:
@@ -152,8 +154,7 @@ def update_user_paper(
             by_user[str(user.id)] = chat if isinstance(chat, list) else []
             metadata[CHATS_BY_USER_KEY] = by_user
 
-    content_change = body.latex is not None or bool(metadata.get("files"))
-    if content_change and is_live(access.paper.id):
+    if writes_text and is_live(access.paper.id):
         # The text is being edited live: the room writes it back. A REST save would overwrite it.
         raise HTTPException(
             status_code=409, detail={"code": "paper_live", "current_version": access.paper.version or 0}
@@ -166,6 +167,8 @@ def update_user_paper(
             latex=body.latex,
             metadata=metadata if (metadata or body.metadata is not None) else None,
             assets=[asset.model_dump(by_alias=True) for asset in body.assets] or None,
+            removed_files=body.removed_files,
+            asset_changes=[(change.name, change.new_name) for change in body.asset_changes],
             expected_version=body.expected_version,
         )
     except PaperVersionConflictError as e:
@@ -173,6 +176,10 @@ def update_user_paper(
             status_code=409,
             detail={"code": "paper_version_conflict", "current_version": e.current},
         ) from e
+    except MainFileRemovedError as e:
+        raise HTTPException(status_code=422, detail={"code": "main_file_removed"}) from e
+    except AssetNameTakenError as e:
+        raise HTTPException(status_code=409, detail={"code": "asset_name_taken"}) from e
     if not minimal:
         return _to_response(db, paper, role, user.id)
     response.headers.update(MINIMAL_HEADERS)

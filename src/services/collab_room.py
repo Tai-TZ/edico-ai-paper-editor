@@ -156,7 +156,7 @@ def _write_back(paper_id: uuid.UUID, state: bytes, contents: dict[str, str]) -> 
         previous = {path: content for path, content in _text_files(metadata)}
         changed = previous != contents
         if changed:
-            checkpoint_before_change(db, paper)  # the text before this live-editing spell
+            checkpoint_before_change(db, paper, contents)  # the text before this live-editing spell
             existing = {
                 item.get("path"): item
                 for item in (metadata.get("files") or [])

@@ -421,11 +421,22 @@ class PaperAssetUpload(BaseModel):
     data_url: str = Field(..., min_length=1, alias="dataUrl")
 
 
+class PaperAssetChange(BaseModel):
+    """Rename one image of the paper, or delete it (``new_name`` left out)."""
+
+    name: str = Field(..., min_length=1, max_length=512)
+    new_name: str | None = Field(default=None, min_length=1, max_length=512)
+
+
 class PaperUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=512)
     latex: str | None = Field(default=None, max_length=500_000)
     metadata: dict | None = None
     assets: list[PaperAssetUpload] = Field(default_factory=list)
+    # ``metadata.files`` and ``assets`` only add and replace. These take text files out, and rename and
+    # delete images (in order, before ``assets`` are added).
+    removed_files: list[str] = Field(default_factory=list, max_length=1000)
+    asset_changes: list[PaperAssetChange] = Field(default_factory=list, max_length=1000)
     # The version the client's content is based on; a stale one gets 409 instead of overwriting.
     expected_version: int | None = Field(default=None, ge=0)
 
