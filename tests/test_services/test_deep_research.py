@@ -172,9 +172,15 @@ def test_numbers_become_keys_and_the_rest_is_escaped():
     assert second == "In [0] and bold text."
 
 
+def test_characters_the_classic_font_encoding_prints_wrong_are_spelled_out():
+    # Without \\usepackage[T1]{fontenc}, a plain "<" comes out as an inverted exclamation mark.
+    latex = draft.to_latex('The "gold" set (p < 0.05, a|b, r > 0.9) helps ([1]).', {1: "a2020"})
+    assert latex == (r"The ``gold'' set (p \textless{} 0.05, a\textbar{}b, r \textgreater{} 0.9) helps (\cite{a2020}).")
+
+
 def test_to_latex_stays_fast_on_hostile_input():
     started = time.perf_counter()
-    for text in (" " * 50_000, "[1" * 50_000, "[1] " * 20_000, "#" * 50_000, "\n" * 50_000):
+    for text in (" " * 50_000, "[1" * 50_000, "[1] " * 20_000, "#" * 50_000, "\n" * 50_000, '"' + "a" * 50_000):
         draft.to_latex(text, {1: "k"})
     assert time.perf_counter() - started < 2
 

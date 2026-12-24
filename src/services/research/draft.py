@@ -51,6 +51,9 @@ DRAFT_LIMIT = SlidingWindow(limit=10, window_sec=3600.0)
 _REPORT_NUMBER_RE = re.compile(r"\[(\d{1,2})\]")
 _MARKERS_RE = re.compile(r"\s{0,3}\[\d{1,3}\](?:\s{0,2}\[\d{1,3}\]){0,14}")
 _NUMBER_RE = re.compile(r"\d{1,3}")
+_QUOTED_RE = re.compile(r'"([^"]{1,300})"')
+# In the classic font encoding (no T1 fonts) these print as other characters.
+_SPELLED_OUT = str.maketrans({"<": r"\textless{}", ">": r"\textgreater{}", "|": r"\textbar{}"})
 _HEADING_RE = re.compile(r"^#{1,6}\s{1,5}[^\n]{0,300}$")
 
 
@@ -66,11 +69,16 @@ class DraftError(Exception):
         self.code = code
 
 
+def _prose(text: str) -> str:
+    return escape_latex(text).translate(_SPELLED_OUT)
+
+
 def to_latex(text: str, keys: dict[int, str], command: str = "cite") -> str:
     """Prose with ``[n]`` markers as LaTeX paragraphs: numbers become keys, the rest is escaped."""
 
     def paragraph(lines: list[str]) -> str:
         plain = " ".join(" ".join(lines).replace("**", "").split())
+        plain = _QUOTED_RE.sub(r"``\1''", plain)
         out: list[str] = []
         end = 0
         for match in _MARKERS_RE.finditer(plain):
@@ -78,9 +86,10 @@ def to_latex(text: str, keys: dict[int, str], command: str = "cite") -> str:
             if not cited:
                 continue  # an interval such as [0]: it stays as text
             before = plain[end : match.start()]
-            out += [escape_latex(before), "~" if before else "", f"\\{command}{{{','.join(cited)}}}"]
+            tie = "~" if before and not before.endswith("(") else ""
+            out += [_prose(before), tie, f"\\{command}{{{','.join(cited)}}}"]
             end = match.end()
-        return "".join([*out, escape_latex(plain[end:])])
+        return "".join([*out, _prose(plain[end:])])
 
     blocks: list[list[str]] = [[]]
     for line in text.splitlines():

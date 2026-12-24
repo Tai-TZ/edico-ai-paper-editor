@@ -47,6 +47,46 @@ describe("planRelatedWork", () => {
     expect(out.result).toContain("Xin chào.\n\n\\section{Nghiên cứu liên quan}");
   });
 
+  it("does not take an overview of the method or a comparison for the section", () => {
+    const vietnamese = paper(
+      "\\section{Giới thiệu}\nMở.\n\\section{Phương pháp}\n\\subsection{Tổng quan mô hình}\nHai khối.",
+    );
+    expect(applied([{ path: "main.tex", content: vietnamese }])!.result).toContain(
+      "Mở.\n\n\\section{Nghiên cứu liên quan}",
+    );
+    const english = paper(
+      "\\section{Introduction}\nHi.\n\\section{Results}\n\\subsection{Comparison with previous work}\nT.\n\\subsection{Comparison with Related Work}\nU.",
+    );
+    expect(applied([{ path: "main.tex", content: english }])!.result).toContain(
+      "Hi.\n\n\\section{Related Work}",
+    );
+  });
+
+  it.each(["Tổng quan", "Tổng quan tình hình nghiên cứu", "Tổng quan về tài liệu", "Prior Work"])(
+    "knows the section called %s",
+    (title) => {
+      const content = paper(`\\section{Introduction}\nHi.\n\\section{${title}}\nOld.`);
+      expect(applied([{ path: "main.tex", content }])!.newSection).toBe(false);
+    },
+  );
+
+  it("stops before the next section when that one is in another file", () => {
+    const files = [
+      {
+        path: "main.tex",
+        content: paper(
+          "\\section{Introduction}\n\\input{intro}\n\\input{body}\n\\bibliography{refs}",
+        ),
+      },
+      { path: "intro.tex", content: "Hello, without a heading." },
+      { path: "body.tex", content: "\\input{method}" },
+      { path: "method.tex", content: "\\section{Method}\nM." },
+    ];
+    expect(applied(files)!.result).toContain(
+      `\\input{intro}\n\n\\section{Related Work}\n\\label{sec:related-work}\n\n${BODY}\n\n\\input{body}`,
+    );
+  });
+
   it("falls back to just before the bibliography, and to nothing without a document", () => {
     const content = paper("% \\bibliography{no}\nText.\n\\bibliography{refs}");
     expect(applied([{ path: "main.tex", content }])!.result).toContain(
