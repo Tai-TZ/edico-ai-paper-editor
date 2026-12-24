@@ -94,4 +94,14 @@ for name, (engine, files) in SAMPLES.items():
                     hit[key] = float(value)
             view[f"{rel}:{line}"] = hits
     (work / "view.json").write_text(json.dumps(view))
+    import pdfplumber
+    clicks = []
+    with pdfplumber.open(work / "main.pdf") as pdf:
+        for number, page in enumerate(pdf.pages, 1):
+            for word in page.extract_words():
+                x, y = (word["x0"] + word["x1"]) / 2, (word["top"] + word["bottom"]) / 2
+                out = subprocess.run(["synctex", "edit", "-o", f"{number}:{x:.2f}:{y:.2f}:main.pdf"], cwd=work, capture_output=True, text=True).stdout
+                hit = dict(row.partition(":")[::2] for row in out.splitlines() if row.startswith(("Input:", "Line:", "Column:")))
+                clicks.append({"page": number, "x": round(x, 2), "y": round(y, 2), "word": word["text"], **hit})
+    (work / "edit.json").write_text(json.dumps(clicks))
     print(name, "exit", run.returncode, "pdf", (work / "main.pdf").is_file(), "synctex", (work / "main.synctex.gz").stat().st_size, "lines with a hit", sum(map(bool, view.values())), "of", len(view))

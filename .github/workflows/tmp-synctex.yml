@@ -13,7 +13,7 @@ jobs:
       - run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended texlive-publishers texlive-xetex texlive-luatex texlive-plain-generic
-      - run: python3 .tmp/make_samples.py out
+      - run: pip install -q pdfplumber && python3 .tmp/make_samples.py out
       - uses: actions/upload-artifact@v7
         with:
           name: synctex-samples
@@ -22,5 +22,6 @@ jobs:
             out/**/main.pdf
             out/**/main.log
             out/**/view.json
+            out/**/edit.json
             out/**/*.tex
           retention-days: 3
