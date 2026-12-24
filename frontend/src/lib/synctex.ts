@@ -1,14 +1,3 @@
-// UNFINISHED, paused 2026-12-24. This code has never been run, type-checked, linted or scored.
-// Left to do:
-// - tests (`synctex.test.ts`) with hand-written records and one or two small real samples;
-// - score both directions on the five samples against `synctex view` and `synctex edit`;
-// - time a 20 MB file, and check that a slice of SLICE bytes does not block the page;
-// - a paragraph that ends with a source line of one word: that word has no glue of its own and now
-//   gets the line before. When the paragraph's end is two lines below the last line told, the line
-//   between them is the likely one;
-// - a word hyphenated at the end of a printed line: its glue has the line where the paragraph ends.
-//   It now gets the line of the word before; the first glue of the next printed line knows better.
-
 /**
  * SyncTeX in the browser: where a source line is printed in the PDF (`findInPdf`), and which source
  * line a point of the PDF comes from (`findInSource`).
@@ -29,6 +18,7 @@ export type PdfMatch = {
   boxes: PdfBox[];
 };
 
+/** The file can be one that the project does not have: main.toc, main.bbl or a package. */
 export type SourcePlace = { file: string; line: number };
 
 type Table<Column extends string> = Record<Column, Int32Array>;
@@ -40,26 +30,24 @@ export type SynctexIndex = {
   scale: number;
   offsetX: number;
   offsetY: number;
-  /** Printed lines. Page 0 marks a page number or running head. */
-  lines: Table<"page" | "left" | "top" | "right" | "bottom">;
+  /**
+   * Printed lines. Page 0 marks a page number or running head. `within` is the printed line around
+   * this one, such as the formula around a numerator, or -1.
+   */
+  lines: Table<"page" | "left" | "top" | "right" | "bottom" | "within">;
   /** Stretches of a printed line that come from one source line. */
   runs: Table<"printed" | "file" | "line" | "left" | "right">;
 };
 
 /** Scaled points, TeX's unit, in one PDF point. */
 const SP_PER_POINT = 65781.76;
-const SP_PER_UNIT: Record<string, number> = {
-  in: 72.27 * 65536,
-  cm: (72.27 / 2.54) * 65536,
-  mm: (72.27 / 25.4) * 65536,
-  pt: 65536,
-  bp: SP_PER_POINT,
-  pc: 12 * 65536,
-  sp: 1,
-  dd: (1238 / 1157) * 65536,
-  cc: (14856 / 1157) * 65536,
-  nd: (685 / 642) * 65536,
-  nc: (1370 / 107) * 65536,
+/** PDF points in the units that offsets of the post scriptum may have. */
+const POINTS: Record<string, number> = {
+  in: 72,
+  cm: 72 / 2.54,
+  mm: 72 / 25.4,
+  pt: 72 / 72.27,
+  bp: 1,
 };
 /** Smaller differences (0.015 pt) are rounding. */
 const SLACK = 1000;
@@ -85,9 +73,14 @@ type Box = {
   width: number;
   height: number;
   depth: number;
-  /** How many boxes are around it. */
-  level: number;
-  /** The printed line it is part of: the outermost horizontal box with no vertical one between. */
+  /** Rows of `lines` made while it was open. */
+  firstLine: number;
+  endLine: number;
+  /** The tallest vertical box directly inside this one. */
+  main: Box | null;
+  /** The printed line that was last closed directly inside this one, if its paragraph goes on. */
+  unfinished: Box | null;
+  /** The printed line it is in: the outermost horizontal box around it with no vertical between. */
   root: Box | null;
   /** Row of `lines`, -1 until some text needs it. */
   printed: number;
@@ -150,10 +143,9 @@ function holdText(box: Box): void {
   box.text = false;
 }
 
-/** A box inside a printed line was made while reading that line, unless it was saved earlier. */
+/** A box inside a printed line was made while its paragraph was read, unless it was saved before. */
 function noteLine(box: Box, tag: number, line: number): void {
-  if (tag === box.tag && line === box.line) return;
-  if (tag === box.seenTag && line < box.seenLine) return;
+  if (tag !== box.tag || line >= box.line || line <= box.seenLine) return;
   box.seenTag = tag;
   box.seenLine = line;
 }
@@ -174,6 +166,7 @@ class Scanner {
     top: [] as number[],
     right: [] as number[],
     bottom: [] as number[],
+    within: [] as number[],
   };
   private readonly runs = {
     printed: [] as number[],
@@ -192,17 +185,10 @@ class Scanner {
   private y = 0;
 
   private page = 0;
-  private firstOfPage = 0;
   /** The page's outermost box, whose line is the one TeX had reached when the page was full. */
   private sheet: Box | null = null;
-  /** The printed line before, while its paragraph goes on. */
-  private unfinished: Box | null = null;
-  // Per printed line: the boxes around it, the fewest open since the line before, and whether it
-  // has text of another line than the page's.
-  private readonly levels: number[] = [];
-  private readonly between: number[] = [];
+  /** Whether a printed line has text of another source line than the page's. */
   private readonly named: boolean[] = [];
-  private fewestOpen = 0;
 
   // pdfTeX and LuaTeX record where characters end. XeTeX does not: words are the gaps it leaves.
   private marked = 0;
@@ -234,8 +220,8 @@ class Scanner {
     const unit = this.setting("Unit") || 1;
     const magnification = (this.setting("Magnification") || 1000) / 1000;
     const offset = (axis: string) =>
-      (this.setting(`post ${axis} Offset`) ?? (this.setting(`${axis} Offset`) ?? 0) * unit) /
-      SP_PER_POINT;
+      this.setting(`post ${axis} Offset`) ??
+      ((this.setting(`${axis} Offset`) ?? 0) * unit) / SP_PER_POINT;
     return {
       files: this.files,
       scale: (unit * magnification * (this.setting("post Magnification") || 1)) / SP_PER_POINT,
@@ -249,7 +235,7 @@ class Scanner {
   private setting(key: string): number | null {
     const text = this.settings.get(key) ?? "";
     const match = /^(-?\d{1,12}(?:\.\d{1,12})?)([a-z]{2})?/.exec(text);
-    return match && Number(match[1]) * (SP_PER_UNIT[match[2]] ?? 1);
+    return match && Number(match[1]) * (POINTS[match[2]] ?? 1);
   }
 
   private record(kind: string): void {
@@ -257,7 +243,6 @@ class Scanner {
       case "{":
         this.endPage();
         this.page = this.int();
-        this.firstOfPage = this.lines.page.length;
         return;
       case "}":
         this.endPage();
@@ -271,10 +256,6 @@ class Scanner {
       case "]":
       case ")":
         if (!this.forms) this.close();
-        return;
-      case "f":
-        this.int();
-        this.point();
         return;
       case "[":
       case "(":
@@ -378,6 +359,8 @@ class Scanner {
   private open(horizontal: boolean): void {
     const around = this.stack.at(-1);
     if (around?.horizontal) this.reach(around, this.x);
+    const before = around?.unfinished;
+    const goesOn = before?.tag === this.tag && before.line === this.line;
     const box: Box = {
       horizontal,
       tag: this.tag,
@@ -387,8 +370,11 @@ class Scanner {
       width: this.int(),
       height: this.int(),
       depth: this.int(),
-      level: this.stack.length,
-      root: null,
+      firstLine: this.lines.page.length,
+      endLine: 0,
+      main: null,
+      unfinished: null,
+      root: horizontal && around?.horizontal ? (around.root ?? around) : null,
       printed: -1,
       pen: this.x,
       filled: false,
@@ -398,18 +384,10 @@ class Scanner {
       own: 0,
       ownFrom: 0,
       ownTo: 0,
-      seenTag: 0,
-      seenLine: 0,
+      seenTag: goesOn ? before.seenTag : 0,
+      seenLine: goesOn ? before.seenLine : 0,
       trailing: 0,
     };
-    if (horizontal) {
-      box.root = around?.horizontal ? around.root : box;
-      const before = this.unfinished;
-      if (box.root === box && before?.tag === box.tag && before.line === box.line) {
-        box.seenTag = before.seenTag;
-        box.seenLine = before.seenLine;
-      }
-    }
     this.sheet ??= box;
     this.stack.push(box);
   }
@@ -417,55 +395,56 @@ class Scanner {
   private close(): void {
     const box = this.stack.pop();
     if (!box) return;
-    this.fewestOpen = Math.min(this.fewestOpen, this.stack.length);
     const around = this.stack.at(-1);
     const inLine = around?.horizontal ? around : null;
-    const sameLine = inLine?.tag === box.tag && inLine?.line === box.line;
     const right = box.x + box.width;
 
-    if (box.horizontal && !box.text) this.reach(box, right);
-    // An image leaves no record inside its boxes, and only the outermost has its printed size.
-    if (inLine && !box.filled && box.width > SLACK && box.height + box.depth > SLACK) {
-      const outermost = !sameLine || inLine.root === inLine;
-      if (!sameLine) this.emit(box.horizontal ? box : inLine, box.x, right, box.tag, box.line);
-      else if (outermost) addText(inLine, box.x, right);
-      box.filled = outermost;
+    if (box.horizontal) {
+      if (!box.text && box.pen > box.x) this.reach(box, right);
+      // An image is empty boxes in one another, of which only the outermost has its printed size.
+      const nested = inLine?.root && inLine.tag === box.tag && inLine.line === box.line;
+      if (inLine && !nested && !box.filled && box.width > SLACK && box.height > SLACK) {
+        this.emit(box, box.x, right, box.tag, box.line);
+        box.filled = true;
+      }
+      this.settle(box);
     }
-    if (box.horizontal) this.settle(box, sameLine ? inLine : null);
+    box.endLine = this.lines.page.length;
+    if (!box.horizontal) this.dropFurniture(box);
+    if (box.printed >= 0) this.enclose(box);
 
-    if (around) around.filled ||= box.filled;
+    // A box with a vertical one inside is no image, even when that is an empty column.
+    if (around) around.filled ||= box.filled || !box.horizontal;
     if (inLine) {
       inLine.pen = Math.max(inLine.pen, right);
       noteLine(inLine, box.tag, box.line);
-    } else if (box.horizontal) {
-      this.unfinished = box.trailing < 2 ? box : null;
+    } else if (around && box.horizontal) {
+      around.unfinished = box.trailing < 2 ? box : null;
+    } else if (around && box.height > (around.main?.height ?? 0)) {
+      around.main = box;
     }
   }
 
   /** Decide the line of the text that only has the line of its box. */
-  private settle(box: Box, outer: Box | null): void {
+  private settle(box: Box): void {
     const glued = !box.text;
     if (box.text) holdText(box);
     if (!box.own) return;
-    const { ownFrom, ownTo, seenLine, seenTag } = box;
-    if (outer && !seenLine) {
-      // The box around it has the same line and may know better.
-      addText(outer, ownFrom, ownTo);
-    } else if (glued && box.own === 1 && seenLine) {
-      // The last word before the end of the box: read with the words before it.
-      this.emit(box, ownFrom, ownTo, seenTag, seenLine);
-    } else {
-      this.emit(box, ownFrom, ownTo, box.tag, box.line);
+    let { tag, line } = box;
+    if (glued && box.own === 1 && box.seenLine) {
+      // The last word of a paragraph, or one broken at the end of a printed line, was read with the
+      // words before it. When one source line is left before the paragraph's end, it is the word's.
+      const alone = box.trailing > 1 && box.seenTag === tag && box.seenLine === line - 2;
+      line = alone ? line - 1 : box.seenLine;
+      tag = box.seenTag;
     }
+    this.emit(box, box.ownFrom, box.ownTo, tag, line);
   }
 
   private endPage(): void {
     while (this.stack.length) this.close();
-    if (this.page) this.dropFurniture();
     this.page = 0;
     this.sheet = null;
-    this.unfinished = null;
-    this.fewestOpen = 0;
   }
 
   /** Go to `x` with no record telling what is in between. */
@@ -492,8 +471,6 @@ class Scanner {
     if (this.tag === box.tag && this.line === box.line) {
       if (box.text) holdText(box);
     } else {
-      if (box.own) this.emit(box, box.ownFrom, box.ownTo, this.tag, this.line);
-      box.own = 0;
       if (box.text) this.emit(box, box.from, box.to, this.tag, this.line);
       box.text = false;
       box.seenTag = this.tag;
@@ -507,8 +484,9 @@ class Scanner {
     if (file === undefined || line < 1) return;
     const { lines, runs } = this;
     const printed = this.printedLine(box.root ?? box);
-    lines.top[printed] = Math.min(lines.top[printed], box.y - box.height);
-    lines.bottom[printed] = Math.max(lines.bottom[printed], box.y + box.depth);
+    // The label of a list item is left of the line's box.
+    lines.left[printed] = Math.min(lines.left[printed], left);
+    lines.right[printed] = Math.max(lines.right[printed], right);
     if (tag !== this.sheet?.tag || line !== this.sheet?.line) this.named[printed] = true;
 
     const last = runs.printed.length - 1;
@@ -532,33 +510,30 @@ class Scanner {
       this.lines.top.push(root.y - root.height);
       this.lines.right.push(root.x + root.width);
       this.lines.bottom.push(root.y + root.depth);
-      this.levels.push(root.level);
-      this.between.push(Math.min(this.fewestOpen, root.level));
+      this.lines.within.push(-1);
       this.named.push(false);
-      this.fewestOpen = root.level;
     }
     return root.printed;
   }
 
+  /** Tell the printed lines inside this one that they are; the closest one around comes first. */
+  private enclose({ printed, firstLine, endLine }: Box): void {
+    const { within } = this.lines;
+    for (let i = firstLine; i < endLine; i += 1) {
+      if (i !== printed && within[i] < 0) within[i] = printed;
+    }
+  }
+
   /**
    * Page numbers and running heads have the line TeX had reached when the page was full, which is
-   * not where they come from. They are outside the box that holds the rest of the page.
+   * not where they come from. They are beside the box that takes up most of the page.
    */
-  private dropFurniture(): void {
-    const { between, firstOfPage, lines } = this;
-    const first = this.named.indexOf(true, firstOfPage);
-    // On a slide, for one, everything has the line of the page.
-    if (first < 0) return;
-    const last = this.named.lastIndexOf(true);
-    let body = this.levels[first];
-    for (let i = first + 1; i <= last; i += 1) body = Math.min(body, between[i]);
-    for (let i = first, open = body; i > firstOfPage; i -= 1) {
-      open = Math.min(open, between[i]);
-      if (open < body) lines.page[i - 1] = 0;
-    }
-    for (let i = last + 1, open = body; i < between.length; i += 1) {
-      open = Math.min(open, between[i]);
-      if (open < body) lines.page[i] = 0;
+  private dropFurniture(box: Box): void {
+    const { main } = box;
+    if (!main || 3 * main.height < 2 * box.height) return;
+    for (let i = box.firstLine; i < box.endLine; i += 1) {
+      const inMain = i >= main.firstLine && i < main.endLine;
+      if (!inMain && !this.named[i]) this.lines.page[i] = 0;
     }
   }
 }
@@ -614,15 +589,6 @@ function fileNumber(files: string[], file: string): number {
   return best;
 }
 
-function holds(outer: PdfBox, inner: PdfBox): boolean {
-  return (
-    outer.x <= inner.x &&
-    outer.y <= inner.y &&
-    outer.x + outer.width >= inner.x + inner.width &&
-    outer.y + outer.height >= inner.y + inner.height
-  );
-}
-
 /** Where a source line is printed. A line that prints nothing gets the next one that does. */
 export function findInPdf(index: SynctexIndex, file: string, line: number): PdfMatch | null {
   const { lines, runs, scale, offsetX, offsetY } = index;
@@ -636,35 +602,35 @@ export function findInPdf(index: SynctexIndex, file: string, line: number): PdfM
   }
   // TeX gives an equation, a table or a slide the line where it ends, so what follows comes first.
   const found = next - line <= MAX_NEIGHBOUR_DISTANCE ? next : previous;
-  if (!(Math.abs(found - line) <= MAX_NEIGHBOUR_DISTANCE)) return null;
+  if (line - found > MAX_NEIGHBOUR_DISTANCE) return null;
 
   const parts = new Map<number, { left: number; right: number }>();
   for (let i = 0; i < runs.file.length; i += 1) {
     const printed = runs.printed[i];
     if (runs.file[i] !== wanted || runs.line[i] !== found || !lines.page[printed]) continue;
-    const part = parts.get(printed);
+    const { left, right } = parts.get(printed) ?? { left: Infinity, right: -Infinity };
     parts.set(printed, {
-      left: Math.min(part?.left ?? Infinity, runs.left[i]),
-      right: Math.max(part?.right ?? -Infinity, runs.right[i]),
+      left: Math.min(left, runs.left[i]),
+      right: Math.max(right, runs.right[i]),
     });
   }
-  const boxes: PdfBox[] = [];
-  for (const [printed, { left, right }] of parts) {
-    const box = {
-      page: lines.page[printed],
-      x: left * scale + offsetX,
-      y: lines.top[printed] * scale + offsetY,
-      width: (right - left) * scale,
-      height: (lines.bottom[printed] - lines.top[printed]) * scale,
-    };
-    // The parts of a fraction are printed lines of their own inside that of the formula.
-    let inside = false;
-    for (let i = boxes.length - 1; i >= 0 && boxes[i].page === box.page; i -= 1) {
-      if (holds(boxes[i], box)) inside = true;
-      else if (holds(box, boxes[i])) boxes.splice(i, 1);
-    }
-    if (!inside) boxes.push(box);
+  // A formula is one box, although each part of a fraction in it is a printed line of its own.
+  for (const [printed, part] of parts) {
+    let around = lines.within[printed];
+    while (around >= 0 && !parts.has(around)) around = lines.within[around];
+    const whole = parts.get(around);
+    if (!whole) continue;
+    whole.left = Math.min(whole.left, part.left);
+    whole.right = Math.max(whole.right, part.right);
+    parts.delete(printed);
   }
+  const boxes = Array.from(parts, ([printed, { left, right }]) => ({
+    page: lines.page[printed],
+    x: left * scale + offsetX,
+    y: lines.top[printed] * scale + offsetY,
+    width: (right - left) * scale,
+    height: (lines.bottom[printed] - lines.top[printed]) * scale,
+  }));
   return { line: found, boxes };
 }
 
