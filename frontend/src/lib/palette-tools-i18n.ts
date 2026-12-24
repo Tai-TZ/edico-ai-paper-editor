@@ -138,8 +138,7 @@ const EN = {
   askLiterature: {
     title: "Ask the literature",
     text: "Ask a question and get an answer with numbered sources.",
-    words:
-      "research question, what is known, evidence, answer with sources, what do papers say",
+    words: "research question, what is known, evidence, answer with sources, what do papers say",
   },
   researchTopic: {
     title: "Research a topic in depth",
@@ -172,7 +171,7 @@ const EN = {
   importReferences: {
     title: "Import many references",
     text: "From Zotero, Mendeley or Google Scholar, an RIS file or a list of DOIs.",
-    words: "bibtex, ris, endnote, reference manager, library, bulk, paste references",
+    words: "bibtex, ris, endnote, doi list, reference manager, library, bulk, paste references",
   },
   formatReferences: {
     title: "Format the reference list",
@@ -321,7 +320,8 @@ const VI: Record<PaletteToolId, ToolText> = {
   askDico: {
     title: "Hỏi Dico",
     text: "Hỏi về LaTeX, ý tưởng hay cách viết. Bài của bạn không bị sửa.",
-    words: "trò chuyện, trợ lý, giải thích, gợi ý, tư vấn, hỏi đáp, công thức, phương trình, ký hiệu toán",
+    words:
+      "trò chuyện, trợ lý, giải thích, gợi ý, tư vấn, hỏi đáp, công thức, phương trình, ký hiệu toán",
   },
   versions: {
     title: "Xem các phiên bản cũ",
@@ -397,7 +397,8 @@ const VI: Record<PaletteToolId, ToolText> = {
   referenceHealth: {
     title: "Tìm tài liệu bị rút hoặc đã cũ",
     text: "Tìm bài đã bị rút và bản preprint nay đã xuất bản chính thức.",
-    words: "bài bị rút, rút lại, tài liệu cũ, tài liệu mới, preprint, chất lượng tài liệu tham khảo",
+    words:
+      "bài bị rút, rút lại, tài liệu cũ, tài liệu mới, preprint, chất lượng tài liệu tham khảo",
   },
   comments: {
     title: "Xem bình luận",
@@ -423,8 +424,7 @@ const VI: Record<PaletteToolId, ToolText> = {
   researchTopic: {
     title: "Nghiên cứu sâu một chủ đề",
     text: "Báo cáo có nguồn, dùng được để viết phần Related Work.",
-    words:
-      "tổng quan tài liệu, tổng quan nghiên cứu, khảo sát, cơ sở lý thuyết, viết related work",
+    words: "tổng quan tài liệu, tổng quan nghiên cứu, khảo sát, cơ sở lý thuyết, viết related work",
   },
   relatedWork: {
     title: "Tìm nghiên cứu liên quan",
@@ -450,7 +450,8 @@ const VI: Record<PaletteToolId, ToolText> = {
   importReferences: {
     title: "Nhập nhiều tài liệu cùng lúc",
     text: "Từ Zotero, Mendeley, Google Scholar, file RIS hoặc danh sách DOI.",
-    words: "nhập tài liệu tham khảo, thư viện, bibtex, ris, endnote, dán tài liệu tham khảo",
+    words:
+      "nhập tài liệu tham khảo, thư viện, bibtex, ris, endnote, danh sách doi, dán tài liệu tham khảo",
   },
   formatReferences: {
     title: "Định dạng danh sách tài liệu tham khảo",
@@ -517,7 +518,8 @@ const VI: Record<PaletteToolId, ToolText> = {
   firstPaper: {
     title: "Học viết bài báo đầu tiên",
     text: "Tám bước từ một câu hỏi đến bài được đăng.",
-    words: "người mới, bắt đầu từ đâu, chưa biết gì, cách viết bài báo, nhập môn, hướng dẫn, trợ giúp",
+    words:
+      "người mới, bắt đầu từ đâu, chưa biết gì, cách viết bài báo, nhập môn, hướng dẫn, trợ giúp",
   },
   latexGuide: {
     title: "Đọc hướng dẫn LaTeX",
@@ -598,6 +600,7 @@ const LIST_EN = {
   needs: {
     edit: "Your role on this paper cannot change it.",
     source: "Open a .tex file first.",
+    caret: "First put the cursor in the text, where it should go.",
     selection: "Select some text in the paper first.",
     model: "This server has no AI model set up.",
     compileError: "The last compile left no error to fix.",
@@ -616,6 +619,7 @@ const LIST_EN = {
     page: "Page",
     newTab: "New tab",
   },
+  listLabel: "Tools, sections and files",
   line: (line: number) => `line ${line}`,
   showAll: (count: number) => `Show all ${count} tools`,
   closest: "No exact match. These come closest.",
@@ -625,7 +629,7 @@ const LIST_EN = {
   askDico: (query: string) => `Ask Dico about “${query}”`,
   askDicoText: "Writes it in the chat box. You send it.",
   results: (count: number) => (count === 1 ? "1 result" : `${count} results`),
-  autoCompile: (on: boolean) => (on ? "Auto compile is on." : "Auto compile is off."),
+  autoCompile: (on: boolean): string => (on ? "Auto compile is on." : "Auto compile is off."),
 };
 
 export type PaletteListCopy = typeof LIST_EN;
@@ -655,6 +659,7 @@ const LIST_VI: PaletteListCopy = {
   needs: {
     edit: "Vai trò của bạn trong bài này không được sửa bài.",
     source: "Hãy mở một file .tex trước.",
+    caret: "Hãy đặt con trỏ vào chỗ muốn chèn trong bài trước.",
     selection: "Hãy bôi đen một đoạn trong bài trước.",
     model: "Máy chủ này chưa cài mô hình AI.",
     compileError: "Lần biên dịch gần nhất không có lỗi cần sửa.",
@@ -673,6 +678,7 @@ const LIST_VI: PaletteListCopy = {
     page: "Trang",
     newTab: "Tab mới",
   },
+  listLabel: "Công cụ, đề mục và file",
   line: (line) => `dòng ${line}`,
   showAll: (count) => `Xem cả ${count} công cụ`,
   closest: "Không có mục khớp hẳn. Đây là những mục gần nhất.",

@@ -1,14 +1,7 @@
 import { parseLatexOutline } from "@/lib/latex-outline";
 import type { PaletteToolId } from "@/lib/palette-tools-i18n";
 import { buildSearchIndex, searchEntries, type SearchEntry, type SearchIndex } from "./search";
-import {
-  PALETTE_TOOLS,
-  TOOL_GROUPS,
-  chatTools,
-  toolIndex,
-  type PaletteTool,
-  type ToolGroup,
-} from "./tools";
+import { PALETTE_TOOLS, TOOL_GROUPS, chatTools, toolIndex, type ToolGroup } from "./tools";
 
 export type PaletteRow =
   | { kind: "tool"; id: PaletteToolId }
@@ -38,11 +31,12 @@ export function mapBlocks({
   next: readonly PaletteToolId[];
   all: boolean;
 }): PaletteBlock[] {
-  const tools: readonly PaletteTool[] = PALETTE_TOOLS;
   const groups = TOOL_GROUPS.map((group) => ({
     id: group,
     rows: toolRows(
-      tools.filter((tool) => tool.group === group && (all || tool.map)).map((tool) => tool.id),
+      PALETTE_TOOLS.filter((tool) => tool.group === group && (all || tool.map)).map(
+        (tool) => tool.id,
+      ),
     ),
   }));
   const blocks: PaletteBlock[] = all

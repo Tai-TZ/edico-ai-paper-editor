@@ -6,6 +6,7 @@ import { PALETTE_TOOLS, unmetNeed, type Available, type PaletteTool } from "./to
 const everything: Available = {
   edit: true,
   source: true,
+  caret: true,
   selection: true,
   model: true,
   compileError: true,
@@ -15,9 +16,10 @@ const everything: Available = {
   shared: true,
   comment: true,
 };
-/** An owner who has compiled, and has selected nothing. */
+/** An owner who has compiled, and has not clicked in the text yet. */
 const usual: Available = {
   ...everything,
+  caret: false,
   selection: false,
   compileError: false,
   shared: false,
@@ -89,7 +91,8 @@ describe("nextSteps", () => {
         };
         const steps = nextSteps(stage, met);
         expect(new Set(steps).size, stage).toBe(3);
-        for (const id of steps) expect(unmetNeed(byId.get(id)!, met), `${stage} ${id}`).toBeUndefined();
+        for (const id of steps)
+          expect(unmetNeed(byId.get(id)!, met), `${stage} ${id}`).toBeUndefined();
       }
     }
   });

@@ -8,7 +8,7 @@ import { researchCopy } from "@/lib/research-i18n";
 import type { ToolsTab } from "../types";
 import type { PaletteRow } from "./blocks";
 import { formatKeys } from "./shortcut";
-import { PALETTE_TOOLS, unmetNeed, type Available, type PaletteTool } from "./tools";
+import { PALETTE_TOOLS, paletteTool, unmetNeed, type Available } from "./tools";
 
 export type RowText = {
   title: string;
@@ -37,10 +37,6 @@ function tabName(tab: ToolsTab, locale: UiLanguage): string {
   return names[tab];
 }
 
-const TOOLS: ReadonlyMap<string, PaletteTool> = new Map(
-  PALETTE_TOOLS.map((tool) => [tool.id, tool]),
-);
-
 export function rowText(
   row: PaletteRow,
   { locale, available, mac }: { locale: UiLanguage; available: Available; mac: boolean },
@@ -48,7 +44,7 @@ export function rowText(
   const t = paletteListCopy(locale);
   switch (row.kind) {
     case "tool": {
-      const tool = TOOLS.get(row.id)!;
+      const tool = paletteTool(row.id);
       const { title, text } = paletteToolText(locale)[row.id];
       const { target } = tool;
       const need = unmetNeed(tool, available);

@@ -14,7 +14,8 @@ const paper = indexPaper(
   [
     {
       path: "main.tex",
-      content: "\\begin{abstract}x\\end{abstract}\n\\section{Introduction}\n\n\\section{Related Work}",
+      content:
+        "\\begin{abstract}x\\end{abstract}\n\\section{Introduction}\n\n\\section{Related Work}",
     },
     { path: "chapters/method.tex", content: "\n\\section{Method}\n\\subsection{Participants}" },
     { path: "refs.bib", content: "@article{a, title={\\section{Not a section}}}" },

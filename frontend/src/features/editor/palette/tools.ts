@@ -11,6 +11,7 @@ export type ToolGroup = (typeof TOOL_GROUPS)[number];
 export type ToolNeed =
   | "edit"
   | "source"
+  | "caret"
   | "selection"
   | "model"
   | "compileError"
@@ -44,7 +45,7 @@ export type PaletteTool = {
   map?: true;
 };
 
-export const PALETTE_TOOLS = [
+const CATALOGUE = [
   {
     id: "quickEdit",
     group: "write",
@@ -57,7 +58,7 @@ export const PALETTE_TOOLS = [
     id: "insertTable",
     group: "write",
     target: { place: "toolbar" },
-    needs: ["edit", "source"],
+    needs: ["edit", "source", "caret"],
     map: true,
   },
   { id: "addImage", group: "write", target: { place: "files" }, needs: ["edit"], map: true },
@@ -198,11 +199,15 @@ export const PALETTE_TOOLS = [
   { id: "projects", group: "learn", target: { page: "/projects" } },
 ] as const satisfies readonly PaletteTool[];
 
+export const PALETTE_TOOLS: readonly PaletteTool[] = CATALOGUE;
+
 /** The tools that need a handler of their own; the others are opened by their target. */
-export type ActionToolId = Extract<
-  (typeof PALETTE_TOOLS)[number],
-  { target: { place: string } }
->["id"];
+export type ActionToolId = Extract<(typeof CATALOGUE)[number], { target: { place: string } }>["id"];
+
+const BY_ID: ReadonlyMap<string, PaletteTool> = new Map(
+  PALETTE_TOOLS.map((tool) => [tool.id, tool]),
+);
+export const paletteTool = (id: PaletteToolId) => BY_ID.get(id)!;
 
 /** The first thing the tool still needs, if any. */
 export function unmetNeed(
@@ -218,14 +223,15 @@ export function unmetNeed(
  */
 export function toolIndex(): SearchIndex {
   const texts = [paletteToolText("en"), paletteToolText("vi")];
-  const tools: readonly PaletteTool[] = PALETTE_TOOLS;
   return buildSearchIndex(
-    [...tools.filter(({ map }) => map), ...tools.filter(({ map }) => !map)].map(({ id }) => ({
-      id,
-      titles: texts.map((text) => text[id].title),
-      keywords: texts.flatMap((text) => text[id].words.split(",")),
-      details: texts.map((text) => text[id].text),
-    })),
+    [...PALETTE_TOOLS.filter(({ map }) => map), ...PALETTE_TOOLS.filter(({ map }) => !map)].map(
+      ({ id }) => ({
+        id,
+        titles: texts.map((text) => text[id].title),
+        keywords: texts.flatMap((text) => text[id].words.split(",")),
+        details: texts.map((text) => text[id].text),
+      }),
+    ),
   );
 }
 

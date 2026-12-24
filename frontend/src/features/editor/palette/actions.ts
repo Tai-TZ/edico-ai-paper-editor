@@ -1,9 +1,19 @@
+import { toast } from "sonner";
+
 import { citeTargetFromSelection } from "@/lib/cite-insert";
 import type { EditorSelectionContext } from "@/lib/editor-selection-anchor";
+import type { UiLanguage } from "@/lib/locale-store";
+import { paletteListCopy } from "@/lib/palette-tools-i18n";
 import type { ToolsTab } from "../types";
 import type { PaletteRow } from "./blocks";
 import type { PaletteEditor } from "./editor";
-import { PALETTE_TOOLS, type ActionToolId, type Available, type PaletteTool } from "./tools";
+import {
+  PALETTE_TOOLS,
+  paletteTool,
+  type ActionToolId,
+  type Available,
+  type PaletteTool,
+} from "./tools";
 
 export type ActionContext = {
   editor: PaletteEditor;
@@ -11,11 +21,10 @@ export type ActionContext = {
   selection: EditorSelectionContext | null;
   /** The files as the list showed them. */
   files: readonly { path: string; content: string }[];
+  locale: UiLanguage;
   openPage: (page: Extract<PaletteTool["target"], { page: string }>) => void;
   toggleTheme: () => void;
   switchLanguage: () => void;
-  /** Confirms a change that shows nowhere on screen. */
-  say: (message: { autoCompile: boolean }) => void;
 };
 
 const lineAt = (text: string, offset: number) => text.slice(0, offset).split("\n").length;
@@ -32,12 +41,15 @@ export function selectionIn(
 }
 
 export function availableNow(
-  { project, workspace, comments, hasModel }: Omit<PaletteEditor, "images">,
+  { project, workspace, comments, hasModel, textarea }: PaletteEditor,
   selection: EditorSelectionContext | null,
 ): Available {
+  const field = textarea();
   return {
     edit: project.canEdit,
     source: !project.viewingAsset && /\.(tex|latex)$/i.test(project.activeFile),
+    // In the body: what goes in the preamble does not compile.
+    caret: field !== null && field.selectionEnd > field.value.indexOf("\\begin{document}"),
     selection: selection !== null,
     model: hasModel,
     compileError: workspace.canAskDicoFixCompile,
@@ -133,9 +145,9 @@ const ACTIONS: Record<ActionToolId, (context: ActionContext) => void> = {
   undo: ({ editor }) => editor.project.undo(),
   redo: ({ editor }) => editor.project.redo(),
   compile: ({ editor }) => {
-    // The PDF and the errors of a compile are behind the tools.
-    editor.tools.setToolsOpen(false);
-    editor.setMobileTab("preview");
+    // Bring the PDF pane forward: the tools cover it, and a phone has it on a tab of its own.
+    if (onPhone()) editor.setMobileTab("preview");
+    else editor.tools.setToolsOpen(false);
     editor.workspace.handleCompile();
   },
   fixCompile: ({ editor }) => editor.fixCompile(),
@@ -160,16 +172,12 @@ const ACTIONS: Record<ActionToolId, (context: ActionContext) => void> = {
   tour: ({ editor }) => editor.showTour(),
   theme: ({ toggleTheme }) => toggleTheme(),
   language: ({ switchLanguage }) => switchLanguage(),
-  autoCompile: ({ editor, say }) => {
-    const autoCompile = !editor.project.autoCompile;
-    editor.project.setAutoCompile(autoCompile);
-    say({ autoCompile });
+  autoCompile: ({ editor, locale }) => {
+    const on = !editor.project.autoCompile;
+    editor.project.setAutoCompile(on);
+    toast.success(paletteListCopy(locale).autoCompile(on));
   },
 };
-
-const TOOLS: ReadonlyMap<string, PaletteTool> = new Map(
-  PALETTE_TOOLS.map((tool) => [tool.id, tool]),
-);
 
 /** Does what the row says. Called with the palette closed and the focus back in the editor. */
 export function runRow(row: PaletteRow, context: ActionContext): void {
@@ -179,7 +187,7 @@ export function runRow(row: PaletteRow, context: ActionContext): void {
   editor.setMobileChatOpen(false);
   switch (row.kind) {
     case "tool": {
-      const { target } = TOOLS.get(row.id)!;
+      const { target } = paletteTool(row.id);
       if ("tab" in target) openTab(editor, target.tab, target.heading);
       else if ("chat" in target) {
         writeInChat(editor, withCommand(editor.chat.chatInput, target.chat));

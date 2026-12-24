@@ -79,7 +79,7 @@ function fakeEditor(calls: string[]) {
     },
     workspace: {
       canAskDicoFixCompile: false,
-      handleCompile: note("compile"),
+      handleCompile: async () => note("compile")(),
       pdfData: null,
       revealInFile: note("reveal"),
     },
@@ -92,7 +92,7 @@ function fakeEditor(calls: string[]) {
     comments: { canComment: true, setDraft: note("comment") },
     hasModel: true,
     textarea: () => null,
-    currentFiles: () => [],
+    source: () => ({ files: [], images: [] }),
     openFile: note("file"),
     find: note("find"),
     findSelected: note("findSelected"),
@@ -117,6 +117,7 @@ describe("availableNow", () => {
     expect(availableNow(editor, null)).toEqual({
       edit: true,
       source: true,
+      caret: false,
       selection: false,
       model: true,
       compileError: false,
@@ -132,12 +133,26 @@ describe("availableNow", () => {
     editor.project.viewingAsset = true;
     expect(availableNow(editor, null).source).toBe(false);
   });
+
+  it("has a place for a table once the cursor is in the body of the text on screen", () => {
+    const caretAt = (value: string, selectionEnd: number) =>
+      availableNow(
+        { ...fakeEditor([]), textarea: () => ({ value, selectionEnd }) as HTMLTextAreaElement },
+        null,
+      ).caret;
+    const paper = "\\documentclass{article}\n\\begin{document}\nSleep.\n\\end{document}";
+    expect(caretAt(paper, 0)).toBe(false);
+    expect(caretAt(paper, paper.indexOf("Sleep"))).toBe(true);
+    // A chapter has no preamble.
+    expect(caretAt("\\section{Method}", 0)).toBe(true);
+  });
 });
 
 describe("runRow", () => {
   let calls: string[];
   let context: ActionContext;
-  const onPhone = (phone: boolean) => vi.stubGlobal("matchMedia", () => ({ matches: phone }));
+  const onPhone = (phone: boolean) =>
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: phone }) });
 
   beforeEach(() => {
     calls = [];
@@ -148,10 +163,10 @@ describe("runRow", () => {
       editor: fakeEditor(calls),
       selection: { text: "Sleep", start: 0, end: 5, lineStart: 1, lineEnd: 1 },
       files: [{ path: "main.tex", content: "one\ntwo" }],
+      locale: "en",
       openPage: note("page"),
       toggleTheme: note("theme"),
       switchLanguage: note("language"),
-      say: note("say"),
     };
     onPhone(false);
     vi.stubGlobal("document", { querySelectorAll: () => [] });
@@ -190,12 +205,15 @@ describe("runRow", () => {
 
   it("shows the result of a compile where it appears", () => {
     runRow({ kind: "tool", id: "compile" }, context);
+    expect(calls).toContain("compile");
     expect(calls).toContain("tools false");
+    // The phone layout exists beside the desktop one: its PDF tab would draw the PDF twice.
+    expect(calls).not.toContain('mobileTab "preview"');
     onPhone(true);
     calls.length = 0;
     runRow({ kind: "tool", id: "compile" }, context);
-    expect(calls).toContain('mobileTab "preview"');
     expect(calls).toContain("compile");
+    expect(calls).toContain('mobileTab "preview"');
   });
 
   it("goes to a section, opens a file, looks for the typed text", () => {

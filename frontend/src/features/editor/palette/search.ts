@@ -110,8 +110,10 @@ function matchWord(typed: Word, word: Word, forgiving = false): number {
 function scoreWord(typed: Word, fields: Field[], forgiving = false): number {
   let best = 0;
   for (const { words, weight } of fields) {
-    if (weight <= best) continue;
-    for (const word of words) best = Math.max(best, weight * matchWord(typed, word, forgiving));
+    // One word of a short name says more than one word of a long name.
+    const value = weight + 1 / words.length;
+    if (value <= best) continue;
+    for (const word of words) best = Math.max(best, value * matchWord(typed, word, forgiving));
   }
   return best;
 }

@@ -7,6 +7,7 @@ import { PALETTE_TOOLS, type Available } from "./tools";
 const ready: Available = {
   edit: true,
   source: true,
+  caret: true,
   selection: true,
   model: true,
   compileError: true,

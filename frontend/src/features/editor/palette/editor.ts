@@ -33,9 +33,8 @@ export type PaletteEditor = {
   hasModel: boolean;
   /** The LaTeX field on screen; there is none while an image or another phone tab is open. */
   textarea: () => HTMLTextAreaElement | null;
-  /** The project's text files as they are now, unsaved changes included. */
-  currentFiles: () => { path: string; content: string }[];
-  images: readonly string[];
+  /** The project's text files as they are now, unsaved changes included, and its images. */
+  source: () => { files: { path: string; content: string }[]; images: string[] };
 
   openFile: (path: string) => void;
   find: (text: string) => void;

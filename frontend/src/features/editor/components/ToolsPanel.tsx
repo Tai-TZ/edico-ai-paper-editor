@@ -203,18 +203,6 @@ export const ToolsPanel = memo(function ToolsPanel({
     setCitationSummary(citationSummaryProp);
   }, [citationResultsProp, citationSummaryProp]);
 
-  useEffect(() => {
-    if (logicAuditReportProp?.sections?.length) {
-      setTab("logic");
-    }
-  }, [logicAuditReportProp, setTab]);
-
-  useEffect(() => {
-    if (structureSuggestions.length) {
-      setTab("structure");
-    }
-  }, [structureSuggestions, setTab]);
-
   const sortedRevisions = useMemo(
     () =>
       [...revisions].sort(

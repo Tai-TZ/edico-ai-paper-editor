@@ -160,6 +160,7 @@ describe("finding a tool", () => {
     ["khoang trong nghien cuu", "topicGaps"],
     ["chon de tai", "topicGaps"],
     ["chen bang", "insertTable"],
+    ["bang", "insertTable"],
     ["lam sao de them bang", "insertTable"],
     ["lam sao de trich dan mot bai bao", "addReference"],
     ["thêm ảnh", "addImage"],

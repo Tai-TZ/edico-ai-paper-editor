@@ -86,10 +86,15 @@ describe("searchEntries", () => {
     expect(idsFor(entries, "section")).toEqual(["whole", "beginning", "middle"]);
   });
 
+  it("ranks a short name above a long one that only happens to have the word", () => {
+    const entries = [named("edit", "Sửa đoạn đang chọn bằng AI"), named("table", "Chèn bảng")];
+    expect(idsFor(entries, "bang")).toEqual(["table", "edit"]);
+  });
+
   it("keeps the given order between equals", () => {
-    const entries = [named("compile", "Compile the paper"), named("fix", "Fix a compile error")];
-    expect(idsFor(entries, "compile")).toEqual(["compile", "fix"]);
-    expect(idsFor([...entries].reverse(), "compile")).toEqual(["fix", "compile"]);
+    const entries = [named("paper", "Compile the paper"), named("chapter", "Compile a chapter")];
+    expect(idsFor(entries, "compile")).toEqual(["paper", "chapter"]);
+    expect(idsFor([...entries].reverse(), "compile")).toEqual(["chapter", "paper"]);
   });
 
   it("ranks words found side by side above the same words apart", () => {
@@ -138,10 +143,17 @@ describe("searchEntries", () => {
   });
 
   it("stays quick on hostile input", () => {
-    const entries = Array.from({ length: 2000 }, (_, i) => named(`s${i}`, `Section ${i} `.repeat(500)));
+    const entries = Array.from({ length: 2000 }, (_, i) =>
+      named(`s${i}`, `Section ${i} `.repeat(500)),
+    );
     const index = buildSearchIndex(entries);
     const started = performance.now();
-    for (const query of ["a".repeat(200_000), "a ".repeat(100_000), "̣".repeat(200_000), "x\\{".repeat(50_000)]) {
+    for (const query of [
+      "a".repeat(200_000),
+      "a ".repeat(100_000),
+      "̣".repeat(200_000),
+      "x\\{".repeat(50_000),
+    ]) {
       searchEntries(index, query);
     }
     expect(performance.now() - started).toBeLessThan(1000);

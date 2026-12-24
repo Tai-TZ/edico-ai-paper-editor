@@ -160,6 +160,16 @@ export function useEditorTools({
     gateAuditFingerprintFromBoot,
   ]);
 
+  // New results bring their tab forward. Not from the panel: it mounts each time it opens, so
+  // results that were already there would take it away from the tab it was opened on.
+  useEffect(() => {
+    if (logicAuditReport?.sections?.length) setToolsTab("logic");
+  }, [logicAuditReport]);
+
+  useEffect(() => {
+    if (structureSuggestions.length) setToolsTab("structure");
+  }, [structureSuggestions]);
+
   const chatSideEffects = useMemo<EditorChatSideEffects>(
     () => ({
       setToolsOpen,
