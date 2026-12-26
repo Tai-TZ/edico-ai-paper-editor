@@ -29,10 +29,11 @@ def _cheap_password_hashes():
 @pytest.fixture(autouse=True)
 def _fresh_rate_windows():
     """Per-user limits are process-wide: start every test with empty windows."""
-    from src.api import routes, share_routes
+    from src.api import cover_letter_routes, routes, share_routes
     from src.services.auth_limits import reset_auth_limits
 
     for window in (
+        cover_letter_routes._CALLS_PER_USER,
         routes._CITATION_VERIFY_LIMIT,
         routes._CITATION_LOOKUP_LIMIT,
         share_routes._SHARE_READS_PER_IP,
