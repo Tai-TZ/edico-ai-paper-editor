@@ -150,8 +150,6 @@ export function EditorWorkspace() {
     mainFile: project.mainFile,
     compiler: project.compiler,
     assets: project.assets,
-    persistActiveFile: project.persistActiveFile,
-    persistableFile: project.persistableFile,
     switchActiveFile: project.switchActiveFile,
     latexEditorRef,
     synctexHighlightMs: project.synctexHighlightMs,
@@ -183,7 +181,6 @@ export function EditorWorkspace() {
     locale,
     mainLatexSource: project.mainLatexSource,
     mainFile: project.mainFile,
-    activeFile: project.activeFile,
     integrityStrictness: project.integrityStrictness,
     llmProvider: providersState.llmProvider,
     llmModel: providersState.llmModel,
@@ -241,7 +238,6 @@ export function EditorWorkspace() {
     projectId,
     locale,
     mainFile: project.mainFile,
-    activeFile: project.activeFile,
     projectFiles: project.projectFiles,
     switchActiveFile: project.switchActiveFile,
     jumpToOutlineLine: latexWs.jumpToOutlineLine,
@@ -365,7 +361,8 @@ export function EditorWorkspace() {
     latex: projectLatex,
     undo: projectUndo,
     redo: projectRedo,
-    openProjectFile: openFileInProject,
+    switchActiveFile,
+    viewingAsset,
     setCompiler: setProjectCompiler,
   } = project;
   const { scheduleCompile: scheduleWorkspaceCompile } = latexWs;
@@ -454,6 +451,8 @@ export function EditorWorkspace() {
         return;
       }
       if (isOtherEditableTarget(e.target)) return;
+      // Nobody sees what an undo changes while an image covers the text.
+      if (viewingAsset) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         if (e.shiftKey) projectRedo();
@@ -467,16 +466,27 @@ export function EditorWorkspace() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleSave, projectUndo, projectRedo]);
+  }, [handleSave, projectUndo, projectRedo, viewingAsset]);
 
   const openProjectFile = useCallback(
     (path: string) => {
-      openFileInProject(path);
+      switchActiveFile(path);
       if (isImageAssetFile(path)) {
         setMobileTab("editor");
       }
     },
-    [openFileInProject],
+    [switchActiveFile],
+  );
+
+  // The outline is the main file's, whichever file is open.
+  const { mainFile } = project;
+  const { jumpToOutlineLine } = latexWs;
+  const handleOutlineJump = useCallback(
+    (line: number) => {
+      switchActiveFile(mainFile);
+      jumpToOutlineLine(line);
+    },
+    [mainFile, switchActiveFile, jumpToOutlineLine],
   );
 
   const handleSelectionContextChange = useCallback(
@@ -641,10 +651,10 @@ export function EditorWorkspace() {
     [project.paperShared, project.collabPeers, comments.threads],
   );
 
-  const { activeFile: currentFile, latex: currentLatex, switchActiveFile } = project;
+  const { activeFile: currentFile, latex: currentLatex } = project;
   const handleJumpToComment = useCallback(
     (thread: { file: string }, range: { start: number; end: number } | null) => {
-      if (thread.file !== currentFile) {
+      if (thread.file !== currentFile || viewingAsset) {
         switchActiveFile(thread.file);
         return;
       }
@@ -657,7 +667,7 @@ export function EditorWorkspace() {
         ta.setSelectionRange(range.start, range.end);
       }
     },
-    [currentFile, currentLatex, switchActiveFile],
+    [currentFile, currentLatex, viewingAsset, switchActiveFile],
   );
 
   // Where the table goes: the caret when the dialog opens (the dialog then takes focus).
@@ -1216,9 +1226,9 @@ export function EditorWorkspace() {
               outlineLatex={project.mainLatexSource}
               highlightLine={latexWs.highlightLine}
               onRenameProject={project.handleRenameProject}
-              onOutlineJump={latexWs.jumpToOutlineLine}
+              onOutlineJump={handleOutlineJump}
               files={project.projectFiles}
-              activeFile={project.activeFile}
+              activeFile={project.shownFile}
               mainFile={project.mainFile}
               assets={project.assets}
               tab={sidebarTab}
@@ -1244,7 +1254,7 @@ export function EditorWorkspace() {
                 <AskContext.Provider value={ask}>
                   <CenterPanel
                     latex={project.latex}
-                    activeFile={project.activeFile}
+                    activeFile={project.shownFile}
                     activeAsset={project.activeAsset}
                     viewingAsset={project.viewingAsset}
                     highlightLine={latexWs.highlightLine}
@@ -1329,9 +1339,9 @@ export function EditorWorkspace() {
                 outlineLatex={project.mainLatexSource}
                 highlightLine={latexWs.highlightLine}
                 onRenameProject={project.handleRenameProject}
-                onOutlineJump={latexWs.jumpToOutlineLine}
+                onOutlineJump={handleOutlineJump}
                 files={project.projectFiles}
-                activeFile={project.activeFile}
+                activeFile={project.shownFile}
                 mainFile={project.mainFile}
                 assets={project.assets}
                 onSelectFile={openProjectFile}
@@ -1356,7 +1366,7 @@ export function EditorWorkspace() {
                 <ProjectSearchPanel search={search} />
                 {project.viewingAsset ? (
                   project.activeAsset ? (
-                    <ProjectAssetPreview path={project.activeFile} asset={project.activeAsset} />
+                    <ProjectAssetPreview path={project.shownFile} asset={project.activeAsset} />
                   ) : (
                     <div className="project-asset-preview-missing p-6 text-sm text-muted-foreground">
                       {editorCopy(locale).assetPreview.missing}
@@ -1445,7 +1455,7 @@ export function EditorWorkspace() {
           </div>
 
           <MobileBottomBar
-            activeFile={project.activeFile}
+            activeFile={project.shownFile}
             onOpenFiles={() => setMobileTab("files")}
             onOpenTools={() => setMobileToolsOpen(true)}
             onOpenSearch={() => {

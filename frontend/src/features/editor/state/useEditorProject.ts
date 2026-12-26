@@ -41,6 +41,7 @@ import {
 import type { LogicAuditReport } from "@/lib/api/academic";
 import { logicAuditFingerprint } from "@/lib/paper-score-audit";
 import { editorShellCopy } from "@/lib/editor-shell-i18n";
+import { contentPatch, withOpenFile } from "../lib/open-file";
 import { getStoredLocale } from "@/lib/locale-store";
 
 export type EditorProjectBootPayload = {
@@ -81,7 +82,10 @@ export function useEditorProject({
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [assets, setAssets] = useState<ProjectAsset[]>([]);
   const [projectFiles, setProjectFiles] = useState<ProjectFile[]>([]);
+  /** The text file being edited: `latex` is its text, also while an image covers the editor. */
   const [activeFile, setActiveFile] = useState("main.tex");
+  /** The image shown in place of the editor, if any. */
+  const [viewedAsset, setViewedAsset] = useState<string | null>(null);
   const [mainFile, setMainFile] = useState("main.tex");
   const [compiler, setCompiler] = useState<LatexCompiler>("auto");
   const [savedLatex, setSavedLatex] = useState("");
@@ -145,9 +149,8 @@ export function useEditorProject({
       const normalizedMain = project.mainFile ?? "main.tex";
       setMainFile(normalizedMain);
       setActiveFile(normalizedMain);
-      setProjectFiles(
-        project.files?.length ? project.files : [{ path: normalizedMain, content: project.latex }],
-      );
+      setViewedAsset(null);
+      setProjectFiles(withOpenFile(project.files ?? [], normalizedMain, project.latex));
       setCompiler(project.compiler ?? "auto");
       resetHistory(project.latex);
       setSavedLatex(project.latex);
@@ -261,45 +264,27 @@ export function useEditorProject({
     if (collab.live) setSavedLatex(latex);
   }, [collab.live, latex]);
 
-  const persistActiveFile = useCallback(
-    (content: string, files: ProjectFile[], currentActive: string) =>
-      files.map((f) => (f.path === currentActive ? { ...f, content } : f)),
-    [],
-  );
-
-  const persistableFile = useCallback(
-    (files: ProjectFile[], currentActive: string) =>
-      files.some((f) => f.path === currentActive) ? currentActive : mainFile,
-    [mainFile],
-  );
-
   const switchActiveFile = useCallback(
     (nextPath: string) => {
+      if (isImageAssetFile(nextPath)) {
+        setViewedAsset(nextPath);
+        return;
+      }
+      setViewedAsset(null);
       if (nextPath === activeFile) return;
 
-      const nextIsAsset = isImageAssetFile(nextPath);
-      const currentIsEditable = projectFiles.some((f) => f.path === activeFile);
-
-      let files = projectFiles;
-      if (currentIsEditable) {
-        files = persistActiveFile(latex, projectFiles, activeFile);
-        setProjectFiles(files);
-        // Autosave only follows the open file: what was typed here since the last save goes now.
-        if (projectId && canEdit && !collab.live && latex !== savedLatex) {
-          const mainContent = files.find((f) => f.path === mainFile)?.content ?? latex;
-          updatePaper(
-            projectId,
-            { latex: mainContent, files: [{ path: activeFile, content: latex }] },
-            { immediate: true },
-          ).catch((err: unknown) => {
-            if (!isPaperSaveConflict(err)) toast.error(t.errors.saveFailed);
-          });
-        }
+      const files = withOpenFile(projectFiles, activeFile, latex);
+      setProjectFiles(files);
+      // Autosave only follows the open file: what was typed here since the last save goes now.
+      if (projectId && canEdit && !collab.live && latex !== savedLatex) {
+        updatePaper(projectId, contentPatch(files, mainFile, activeFile), {
+          immediate: true,
+        }).catch((err: unknown) => {
+          if (!isPaperSaveConflict(err)) toast.error(t.errors.saveFailed);
+        });
       }
 
       setActiveFile(nextPath);
-
-      if (nextIsAsset) return;
 
       const nextFile = files.find((f) => f.path === nextPath);
       let content = nextFile?.content;
@@ -309,7 +294,8 @@ export function useEditorProject({
         if (bibAsset?.dataUrl?.startsWith("data:")) {
           try {
             const base64 = bibAsset.dataUrl.split(",")[1] ?? "";
-            content = atob(base64);
+            const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+            content = new TextDecoder().decode(bytes);
             const migrated = [...files, { path: nextPath, content }];
             setProjectFiles(migrated);
           } catch {
@@ -326,7 +312,6 @@ export function useEditorProject({
       assets,
       latex,
       savedLatex,
-      persistActiveFile,
       projectFiles,
       resetHistory,
       projectId,
@@ -337,18 +322,10 @@ export function useEditorProject({
     ],
   );
 
-  const openProjectFile = useCallback(
-    (path: string) => {
-      switchActiveFile(path);
-    },
-    [switchActiveFile],
-  );
-
   const activeAsset = useMemo(
-    () => (isImageAssetFile(activeFile) ? findProjectAsset(activeFile, assets) : null),
-    [activeFile, assets],
+    () => (viewedAsset ? findProjectAsset(viewedAsset, assets) : null),
+    [viewedAsset, assets],
   );
-  const viewingAsset = isImageAssetFile(activeFile);
 
   const persistProjectFiles = useCallback(
     (options?: {
@@ -363,21 +340,15 @@ export function useEditorProject({
         return;
       }
       const currentLatex = options?.accepted?.latex ?? latex;
-      const baseFiles = options?.accepted?.files ?? projectFiles;
-      const activePath = persistableFile(baseFiles, activeFile);
-      const files = persistActiveFile(currentLatex, baseFiles, activePath);
+      const files = withOpenFile(
+        options?.accepted?.files ?? projectFiles,
+        activeFile,
+        currentLatex,
+      );
       setProjectFiles(files);
-      const mainContent = files.find((f) => f.path === mainFile)?.content ?? currentLatex;
-      // The active file, plus every file an accepted edit touched (a .bib entry added while
-      // main.tex is open must reach the server too).
-      const changedPaths = new Set([activePath, ...(options?.accepted?.changedPaths ?? [])]);
-      const changedFiles = files.filter((f) => changedPaths.has(f.path));
       updatePaper(
         projectId,
-        {
-          latex: mainContent,
-          ...(changedFiles.length ? { files: changedFiles } : {}),
-        },
+        contentPatch(files, mainFile, activeFile, options?.accepted?.changedPaths),
         { immediate: options?.immediate ?? false },
       )
         .then(() => {
@@ -393,8 +364,6 @@ export function useEditorProject({
       projectFiles,
       activeFile,
       mainFile,
-      persistActiveFile,
-      persistableFile,
       t.errors.saveFailed,
       canEdit,
       collab.live,
@@ -421,10 +390,10 @@ export function useEditorProject({
         persistProjectFiles({ accepted });
       } else if (accepted) {
         // Without auto-save the edit must still survive in memory: this render's state is stale.
-        setProjectFiles(persistActiveFile(accepted.latex, accepted.files, activeFile));
+        setProjectFiles(withOpenFile(accepted.files, activeFile, accepted.latex));
       }
     },
-    [projectId, autoSave, persistProjectFiles, persistActiveFile, activeFile],
+    [projectId, autoSave, persistProjectFiles, activeFile],
   );
 
   const retryBootLoad = useCallback(() => {
@@ -457,7 +426,7 @@ export function useEditorProject({
     async (imported: LatexImportResult, replaceProject = false) => {
       if (!projectId) return;
 
-      const filesWithActive = persistActiveFile(latex, projectFiles, activeFile);
+      const filesWithActive = withOpenFile(projectFiles, activeFile, latex);
       const isLikelyBlank =
         projectFiles.length <= 1 &&
         (mainFile === "main.tex" || mainFile === activeFile) &&
@@ -484,6 +453,7 @@ export function useEditorProject({
       setProjectFiles(mergedFiles);
       setMainFile(nextMain);
       setActiveFile(openPath);
+      setViewedAsset(null);
       setCompiler(nextCompiler);
       resetHistory(openContent);
       setSavedLatex(openContent);
@@ -515,7 +485,6 @@ export function useEditorProject({
       assets,
       projectName,
       compiler,
-      persistActiveFile,
       resetHistory,
       onImportComplete,
     ],
@@ -630,6 +599,8 @@ export function useEditorProject({
     projectFiles,
     setProjectFiles,
     activeFile,
+    /** What the file tree marks as open: the image being looked at, else the file being edited. */
+    shownFile: viewedAsset ?? activeFile,
     mainFile,
     compiler,
     setCompiler,
@@ -665,12 +636,9 @@ export function useEditorProject({
     folderInputRef,
     assetInputRef,
     zipInputRef,
-    persistActiveFile,
-    persistableFile,
     switchActiveFile,
-    openProjectFile,
     activeAsset,
-    viewingAsset,
+    viewingAsset: viewedAsset !== null,
     persistProjectFiles,
     saveProjectAfterEdit,
     retryBootLoad,
