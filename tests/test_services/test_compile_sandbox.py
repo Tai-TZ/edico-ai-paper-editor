@@ -57,14 +57,21 @@ def test_why_lualatex_is_off(tmp_path):
     outside.mkdir()
     work_dir.mkdir()
     (outside / "secret").write_text("top-secret")
+    # Before \\documentclass: nothing a package or a font does can stop it earlier.
     (work_dir / "main.tex").write_text(
-        "\\documentclass{article}\\begin{document}\\directlua{"
-        f"local text = io.open('{outside}/secret'):read('*a') "
-        f"local copy = io.open('{outside}/stolen', 'w') copy:write(text) copy:close()"
-        "}x\\end{document}"
+        "\\directlua{"
+        "local function try(name, action) "
+        "local ok, result = pcall(action) "
+        "texio.write_nl('PROBE ' .. name .. ' ' .. tostring(ok) .. ' ' .. tostring(result)) end "
+        f"try('read', function() return io.open('{outside}/secret'):read('*a') end) "
+        f"try('write', function() local f = io.open('{outside}/new', 'w') f:write('x') f:close() end) "
+        "}\\documentclass{article}\\begin{document}x\\end{document}"
     )
-    lc._run_tex_pass("lualatex", lc.find_tex_engine("lualatex"), work_dir, "main.tex")
-    assert (outside / "stolen").read_text() == "top-secret"
+    code, output = lc._run_tex_pass("lualatex", lc.find_tex_engine("lualatex"), work_dir, "main.tex")
+    log = work_dir / "main.log"
+    said = f"exit {code}\n{output[-3000:]}\n{log.read_text(errors='replace')[-3000:] if log.exists() else 'no log'}"
+    assert "PROBE read true top-secret" in said, said
+    assert (outside / "new").exists(), said
 
 
 # ─── biber ───────────────────────────────────────────────────────────────────
