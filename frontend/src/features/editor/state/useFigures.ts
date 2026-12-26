@@ -10,7 +10,12 @@ import { figuresCopy } from "@/lib/figures-i18n";
 import { loadsPackage, planPackageImport } from "@/lib/latex-packages";
 import { offsetAfter } from "@/lib/line-diff";
 import { contentFingerprint } from "@/lib/pending-edit-utils";
-import { readFileAsDataUrl, type ProjectAsset, type ProjectFile } from "@/lib/project-store";
+import {
+  isTexFile,
+  readFileAsDataUrl,
+  type ProjectAsset,
+  type ProjectFile,
+} from "@/lib/project-store";
 import type { UiLanguage } from "@/lib/researcher-profile";
 import { useStableCallback } from "@/lib/use-stable-callback";
 import { visibleLatexTextarea } from "../lib/visible-textarea";
@@ -52,7 +57,7 @@ export function useFigures(options: Options) {
 
   /** The cursor, also when the field is not on screen. Null when nothing can be inserted there. */
   const findCaret = (): number | null => {
-    if (!canEdit || !/\.(?:tex|latex)$/i.test(activeFile)) {
+    if (!canEdit || !isTexFile(activeFile)) {
       toast.error(copy.noText);
       return null;
     }
@@ -226,8 +231,8 @@ export function useFigures(options: Options) {
   const targetRef = useRef(target);
 
   return {
-    /** For the text field; stable. */
-    target: targetRef.current,
+    /** For the text field; stable. A list of references holds no figures. */
+    target: isTexFile(activeFile) ? targetRef.current : undefined,
     insertFromProject,
     /** Whether an image could go in at the cursor; says why when it cannot. */
     canInsertHere: useStableCallback(() => findCaret() !== null),
