@@ -1,6 +1,7 @@
 import type { AiDisclosureCounts, AiDisclosureReport } from "@/lib/api/ai-disclosure-api";
 import { localeBcp47, parseApiTimestamp } from "@/lib/date-i18n";
 import type { UiLanguage } from "@/lib/researcher-profile";
+import { fileSlug, saveBlob } from "@/lib/save-file";
 
 /** Accepted as proposed plus accepted after the author modified the diff. */
 export function acceptedTotal(counts: AiDisclosureCounts): number {
@@ -18,21 +19,9 @@ export function disclosureText(
   };
 }
 
-function slugify(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[đĐ]/g, "d")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60)
-    .replace(/-+$/g, "");
-}
-
 /** `ai-disclosure-<paper-slug>-<YYYY-MM-DD>.json` (UTC date of report generation). */
 export function aiDisclosureFilename(paperTitle: string, generatedAt: string): string {
-  const slug = slugify(paperTitle) || "paper";
+  const slug = fileSlug(paperTitle) || "paper";
   const ms = parseApiTimestamp(generatedAt);
   const date = Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : "";
   return date ? `ai-disclosure-${slug}-${date}.json` : `ai-disclosure-${slug}.json`;
@@ -69,11 +58,5 @@ export function formatDisclosurePeriod(
 
 /** Trigger a browser download of a text payload. */
 export function downloadTextFile(filename: string, content: string, mimeType: string): void {
-  const blob = new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
+  saveBlob(new Blob([content], { type: mimeType }), filename);
 }

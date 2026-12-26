@@ -179,6 +179,12 @@ const CATALOGUE = [
   },
   { id: "preflight", group: "submit", target: { tab: "preflight" }, map: true },
   {
+    id: "coverLetter",
+    group: "submit",
+    target: { tab: "preflight", heading: "cover-letter-title" },
+    needs: ["edit"],
+  },
+  {
     id: "downloadPdf",
     group: "submit",
     target: { place: "toolbar" },

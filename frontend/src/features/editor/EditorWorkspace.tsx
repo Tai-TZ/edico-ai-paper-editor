@@ -1,4 +1,5 @@
 import type { TargetVenue } from "@/lib/api/research-api";
+import type { CoverLetter } from "@/lib/cover-letter";
 import type { ResearchSnapshot } from "@/lib/research";
 import { citeTargetFromSelection } from "@/lib/cite-insert";
 import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
@@ -69,6 +70,7 @@ import { PendingEditsPanel } from "./components/PendingEditsPanel";
 import { StatusBar } from "./components/StatusBar";
 import {
   CommentsPanel,
+  CoverLetterSection,
   EditorOnboardingDialog,
   HistoryPanel,
   PaperScoreDownloadDialog,
@@ -225,6 +227,16 @@ export function EditorWorkspace() {
     },
     [projectId],
   );
+
+  // The letter to the editor: the paper's copy until it is changed here.
+  const [coverLetterChoice, setCoverLetterChoice] = useState<{
+    projectId: string;
+    letter: CoverLetter;
+  } | null>(null);
+  const coverLetter =
+    coverLetterChoice && coverLetterChoice.projectId === projectId
+      ? coverLetterChoice.letter
+      : (bootAudit?.coverLetter ?? null);
 
   // Saved related-work search: the paper's copy until a search or check here replaces it.
   const [researchSnapshotChoice, setResearchSnapshotChoice] = useState<{
@@ -1088,6 +1100,33 @@ export function EditorWorkspace() {
     [projectId, readProjectText, handleRestoreVersion],
   );
 
+  const coverLetterPanel = useMemo(
+    () =>
+      projectId && project.canEdit ? (
+        <CoverLetterSection
+          key={projectId}
+          saved={coverLetter}
+          onSave={(letter) => {
+            setCoverLetterChoice({ projectId, letter });
+            return updatePaper(projectId, { metadata: { cover_letter: letter } });
+          }}
+          venue={targetVenue}
+          currentFiles={readProjectText}
+          mainFile={project.mainFile}
+          onAskDico={queueChatFollowUp}
+        />
+      ) : null,
+    [
+      projectId,
+      project.canEdit,
+      coverLetter,
+      targetVenue,
+      readProjectText,
+      project.mainFile,
+      queueChatFollowUp,
+    ],
+  );
+
   const commentsLabel = comments.openCount
     ? collabText.comments.tabCount(comments.openCount)
     : collabText.comments.tab;
@@ -1413,6 +1452,7 @@ export function EditorWorkspace() {
                       {...toolsPanelBindings}
                       commentsPanel={commentsPanel}
                       historyPanel={historyPanel}
+                      coverLetterPanel={coverLetterPanel}
                       compiledBbl={latexWs.compiledBbl}
                       commentsLabel={commentsLabel}
                     />
@@ -1593,6 +1633,7 @@ export function EditorWorkspace() {
               {...toolsPanelBindings}
               commentsPanel={commentsPanel}
               historyPanel={historyPanel}
+              coverLetterPanel={coverLetterPanel}
               compiledBbl={latexWs.compiledBbl}
               commentsLabel={commentsLabel}
             />

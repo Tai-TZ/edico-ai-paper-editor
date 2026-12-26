@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { useLocale } from "@/components/locale-context";
 import { downloadWordExport, type WordExportStyle } from "@/lib/api/export-api";
+import { saveBlob } from "@/lib/save-file";
 import { wordExportCopy } from "@/lib/word-export-i18n";
 
 type Props = { paperId: string };
@@ -24,12 +25,7 @@ export function WordExportSection({ paperId }: Props) {
     setWarnings([]);
     try {
       const result = await downloadWordExport(paperId, style, locale);
-      const url = URL.createObjectURL(result.blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = result.filename;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      saveBlob(result.blob, result.filename);
       setWarnings(result.warnings);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

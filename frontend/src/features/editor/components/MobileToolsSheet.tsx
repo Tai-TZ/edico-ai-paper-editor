@@ -82,6 +82,7 @@ export function MobileToolsSheet({
   commentsPanel = null,
   commentsLabel,
   historyPanel = null,
+  coverLetterPanel = null,
 }: {
   onClose: () => void;
   latex: string;
@@ -146,6 +147,7 @@ export function MobileToolsSheet({
   commentsPanel?: ReactNode;
   commentsLabel?: string;
   historyPanel?: ReactNode;
+  coverLetterPanel?: ReactNode;
 }) {
   const { locale } = useLocale();
   const t = editorCopy(locale);
@@ -226,6 +228,7 @@ export function MobileToolsSheet({
           commentsPanel={commentsPanel}
           commentsLabel={commentsLabel}
           historyPanel={historyPanel}
+          coverLetterPanel={coverLetterPanel}
         />
       </div>
     </div>
