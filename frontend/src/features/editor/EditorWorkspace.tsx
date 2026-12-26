@@ -46,6 +46,7 @@ import { caretAfterStep } from "@/lib/use-latex-history";
 import { useStableCallback } from "@/lib/use-stable-callback";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { isOtherEditableTarget } from "@/lib/editable-target";
+import { hasBlockingIntegrityFlags } from "@/lib/integrity-flags";
 import type { EditorPlace, LatexCodeEditorHandle } from "@/components/latex-code-editor";
 import { Route } from "@/routes/editor";
 import { persistChatThreads } from "./lib/editor-thread-storage";
@@ -86,6 +87,7 @@ import { useEditorProviders } from "./state/useEditorProviders";
 import { useEditorTools, type EditorToolsChatBridge } from "./state/useEditorTools";
 import { useLatexWorkspace } from "./state/useLatexWorkspace";
 import { useProjectSearch } from "./state/useProjectSearch";
+import { useProposalKeys } from "./state/useProposalKeys";
 import { ProjectSearchPanel } from "./components/ProjectSearchPanel";
 
 /** Pending edits made from a comment's suggestion: `<prefix><thread id>`. */
@@ -676,6 +678,37 @@ export function EditorWorkspace() {
         ta.setSelectionRange(range.start, range.end);
       }
     },
+  );
+
+  /** Draw a proposed change in the editor; one for another file opens that file. */
+  const showProposedFile = useStableCallback((path: string | undefined) => {
+    const file = path || project.mainFile;
+    if (!isDesktop) setMobileTab("editor");
+    const exists = project.projectFiles.some((f) => f.path === file);
+    if (exists && (file !== currentFile || viewingAsset)) switchActiveFile(file);
+  });
+  const handleSelectEdit = useStableCallback((id: string) => {
+    setActiveEditId(id);
+    showProposedFile(pendingEdits?.find((edit) => edit.id === id)?.file);
+  });
+  const proposedEdit =
+    pendingEdits?.find((edit) => edit.id === activeEditId) ?? pendingEdits?.[0] ?? null;
+  const proposed = proposedEdit ?? pendingSuggestion;
+  useProposalKeys(
+    proposed && !readOnlyRole
+      ? {
+          onScreen:
+            (proposed.file || project.mainFile) === currentFile &&
+            !viewingAsset &&
+            (isDesktop || mobileTab === "editor"),
+          blocked: hasBlockingIntegrityFlags(proposed.flags),
+          show: () => showProposedFile(proposed.file),
+          accept: () =>
+            proposedEdit ? handleAcceptEdit(proposedEdit.id) : handleAcceptSuggestion(),
+          reject: () =>
+            proposedEdit ? handleRejectEdit(proposedEdit.id) : handleRejectSuggestion(),
+        }
+      : null,
   );
 
   // Where the table goes: the caret when the dialog opens (the dialog then takes focus).
@@ -1287,7 +1320,7 @@ export function EditorWorkspace() {
                       shareEnabled={Boolean(project.shareStatus?.enabled)}
                       pendingEdits={pendingEdits}
                       activeEditId={activeEditId}
-                      onSelectEdit={setActiveEditId}
+                      onSelectEdit={handleSelectEdit}
                       onAcceptEdit={handleAcceptEdit}
                       onRejectEdit={handleRejectEdit}
                       onAcceptAllEdits={handleAcceptAllEdits}
@@ -1421,7 +1454,7 @@ export function EditorWorkspace() {
                           activeEditId={activeEditId}
                           mainFile={project.mainFile}
                           resolveFileContent={resolveFileContent}
-                          onSelectEdit={setActiveEditId}
+                          onSelectEdit={handleSelectEdit}
                           onAcceptEdit={handleAcceptEdit}
                           onRejectEdit={handleRejectEdit}
                           onAcceptAll={handleAcceptAllEdits}
