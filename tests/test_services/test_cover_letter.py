@@ -26,6 +26,8 @@ def test_vietnamese_and_symbols_are_kept():
 
 def test_line_ends_of_windows_and_characters_word_cannot_hold():
     assert _paragraphs("a\r\n\r\nb\x00\x0b\ud800c\ufffe") == ["a", "bc"]
+    controls = "".join(chr(code) for code in range(0x20) if chr(code) not in "\n\r")
+    assert _paragraphs(f"x{controls}y") == ["x\ty"]
 
 
 def test_the_page_is_a4():

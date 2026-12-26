@@ -24,7 +24,7 @@ class _User:
 
 @pytest.fixture
 def signed_in():
-    app.dependency_overrides[get_current_user] = lambda: _User()
+    app.dependency_overrides[get_current_user] = _User
     yield
     app.dependency_overrides.pop(get_current_user, None)
 

@@ -15,13 +15,14 @@ from docx.shared import Cm, Pt
 MAX_LETTER_CHARS = 20_000
 
 # Characters a Word file (XML) cannot hold; python-docx raises on them.
-_NOT_XML_RE = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
+_CONTROLS = (code for code in range(0x20) if chr(code) not in "\t\n\r")
+_NOT_XML = dict.fromkeys([*_CONTROLS, *range(0xD800, 0xE000), 0xFFFE, 0xFFFF])
 _BLANK_LINES_RE = re.compile(r"\n[ \t]{0,20}\n\s{0,200}")
 
 
 def letter_docx(text: str) -> bytes:
     """``text`` on A4 pages: a blank line starts a paragraph, a single line break stays one."""
-    clean = _NOT_XML_RE.sub("", text.replace("\r\n", "\n").replace("\r", "\n")).strip()
+    clean = text.replace("\r\n", "\n").replace("\r", "\n").translate(_NOT_XML).strip()
     doc = Document()
     section = doc.sections[0]
     section.page_width, section.page_height = Cm(21), Cm(29.7)
