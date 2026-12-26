@@ -133,7 +133,7 @@ const EN: ProjectsCopy = {
     "Edico works best with IMRaD scientific papers built on a journal template: IEEE (IEEEtran), Springer LNCS or Elsevier (elsarticle).",
   formatNoticeImradLabel: "IMRaD sections",
   formatNoticeImradDetail:
-    "Introduction · Methods · Results · Discussion, plus Abstract and keywords.",
+    "Introduction, Methods, Results and Discussion, plus Abstract and keywords.",
   formatNoticeImportNote:
     "Blank and sample projects start from the IEEE template. Pick another journal in the template gallery. Imported projects work best when they already follow an IMRaD structure.",
   formatNoticeConfirm: "Got it",
@@ -206,7 +206,7 @@ const VI: ProjectsCopy = {
     "Edico hoạt động tốt nhất với bài báo khoa học theo cấu trúc IMRaD, dựng trên một mẫu tạp chí: IEEE (IEEEtran), Springer LNCS hoặc Elsevier (elsarticle).",
   formatNoticeImradLabel: "Các phần IMRaD",
   formatNoticeImradDetail:
-    "Giới thiệu · Phương pháp · Kết quả · Thảo luận, kèm Tóm tắt (Abstract) và từ khóa.",
+    "Giới thiệu, Phương pháp, Kết quả, Thảo luận, kèm Tóm tắt (Abstract) và từ khóa.",
   formatNoticeImportNote:
     "Dự án trống và dự án mẫu bắt đầu từ mẫu IEEE. Chọn tạp chí khác trong thư viện mẫu. Dự án nhập vào hoạt động tốt nhất khi đã theo cấu trúc IMRaD.",
   formatNoticeConfirm: "Đã hiểu",

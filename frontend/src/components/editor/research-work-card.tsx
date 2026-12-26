@@ -36,7 +36,7 @@ type ResearchWorkCardProps = {
   primaryAction?: ReactNode;
 };
 
-/** One OpenAlex work: title link, authors · venue · year · citations, and an Add to .bib action. */
+/** One OpenAlex work: title link, authors, venue, year, citations, and an Add to .bib action. */
 export function ResearchWorkCard({
   work,
   inBibKey = "",
@@ -51,7 +51,7 @@ export function ResearchWorkCard({
   const t = researchCopy(locale).work;
   const meta = [authorsLine(work), work.venue, work.year ? String(work.year) : ""]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
   const hasIdentifier = Boolean(workIdentifier(work));
 
   return (

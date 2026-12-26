@@ -622,9 +622,9 @@ export function useEditorTools({
       const message = buildStructureEditMessage(suggestion, locale);
       const display = section
         ? locale === "vi"
-          ? `/edit · Sửa ngay: ${section}`
-          : `/edit · Apply fix: ${section}`
-        : `/edit · ${message.slice(0, 56)}`;
+          ? `/edit Sửa ngay: ${section}`
+          : `/edit Apply fix: ${section}`
+        : `/edit ${message.slice(0, 56)}`;
       bridge.runAgentEdit(message, display);
       setMobileToolsOpen(false);
       bridge.openChatPanel();

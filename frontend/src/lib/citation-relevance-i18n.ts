@@ -31,7 +31,7 @@ const EN: CitationRelevanceCopy = {
   error: "Could not check citation relevance right now. Please try again later.",
   capped: (checked, total) => `Checked the first ${checked} of ${total} verified citations.`,
   summary: (c) =>
-    `${c.supports} supports · ${c.partial} partial · ${c.unrelated} unrelated · ${c.insufficient_info} insufficient info`,
+    `${c.supports} supports, ${c.partial} partial, ${c.unrelated} unrelated, ${c.insufficient_info} insufficient info`,
   verdict: {
     supports: "Supports",
     partial: "Partial",
@@ -63,7 +63,7 @@ const VI: CitationRelevanceCopy = {
   capped: (checked, total) =>
     `Đã kiểm tra ${checked} trích dẫn đầu tiên trên tổng số ${total} trích dẫn đã xác minh.`,
   summary: (c) =>
-    `${c.supports} ủng hộ · ${c.partial} một phần · ${c.unrelated} không liên quan · ${c.insufficient_info} chưa đủ thông tin`,
+    `${c.supports} ủng hộ, ${c.partial} một phần, ${c.unrelated} không liên quan, ${c.insufficient_info} chưa đủ thông tin`,
   verdict: {
     supports: "Ủng hộ",
     partial: "Một phần",

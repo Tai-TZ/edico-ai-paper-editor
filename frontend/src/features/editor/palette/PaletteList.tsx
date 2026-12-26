@@ -223,11 +223,8 @@ function Block({
       className={cn("min-w-0", wide && "md:col-span-2")}
     >
       {title ? (
-        <div
-          role="presentation"
-          className="mx-3 mb-1 flex flex-wrap items-baseline gap-x-3 border-b border-border pb-1"
-        >
-          <span id={id} className="font-display text-lg font-bold tracking-tight">
+        <div role="presentation" className="mx-3 mb-1 flex flex-wrap items-baseline gap-x-3 pb-1">
+          <span id={id} className="text-sm font-semibold">
             {title}
           </span>
           {reason ? <span className="text-sm text-muted-foreground">{reason}</span> : null}
@@ -238,7 +235,7 @@ function Block({
   );
 }
 
-/** A line of a contents page: the name, a dotted leader, and where it is. */
+/** One tool: its name on the left, where it lives on the right, and what it does below. */
 function Row({
   id,
   text: { title, text, where, need },
@@ -269,39 +266,37 @@ function Row({
       onMouseDown={(event) => event.preventDefault()}
       onClick={onChoose}
       className={cn(
-        "flex min-h-11 cursor-pointer scroll-mb-3 scroll-mt-14 flex-col justify-center border-l-[3px] px-3 py-1.5 md:min-h-0",
-        active
-          ? "border-[color:var(--editorial-accent)] bg-foreground/[0.07]"
-          : "border-transparent",
+        "flex min-h-11 cursor-pointer scroll-mb-3 scroll-mt-14 flex-col justify-center rounded-md px-3 py-2",
+        active ? "bg-primary-soft" : "",
       )}
     >
       <span className="flex items-baseline gap-2">
         <span
           className={cn(
-            "min-w-0 font-display text-base font-semibold leading-snug [overflow-wrap:anywhere]",
+            "min-w-0 text-[0.9375rem] font-medium leading-snug [overflow-wrap:anywhere]",
             need && "text-muted-foreground",
           )}
         >
           {title}
         </span>
         {where ? (
-          <span className={cn("contents text-muted-foreground", !phonePlace && "max-md:hidden")}>
-            <span aria-hidden className="min-w-4 flex-1 border-b border-dotted border-current" />
-            <span className="max-w-[50%] shrink-0 font-sans-ui text-xs [overflow-wrap:anywhere]">
-              {where}
-            </span>
+          <span
+            className={cn(
+              "ml-auto max-w-[50%] shrink-0 text-xs text-muted-foreground [overflow-wrap:anywhere]",
+              !phonePlace && "max-md:hidden",
+            )}
+          >
+            {where}
           </span>
         ) : null}
       </span>
       {text ? (
-        <span className="font-sans-ui text-[0.8125rem] leading-snug text-muted-foreground">
-          {text}
-        </span>
+        <span className="text-[0.8125rem] leading-snug text-muted-foreground">{text}</span>
       ) : null}
       {need ? (
         <span
           className={cn(
-            "font-sans-ui text-[0.8125rem] font-medium leading-snug",
+            "text-[0.8125rem] font-medium leading-snug",
             refused ? "text-destructive" : "text-[color:var(--editorial-accent)]",
           )}
         >

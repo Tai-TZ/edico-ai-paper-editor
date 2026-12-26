@@ -497,7 +497,7 @@ export function CommentsPanel({
                   <span className="flex items-center gap-1 text-xs text-muted-foreground">
                     <LocateFixed className="h-3 w-3 shrink-0" aria-hidden />
                     <span className="truncate font-mono">{thread.file}</span>
-                    {thread.resolved ? <span>· {c.resolved}</span> : null}
+                    {thread.resolved ? <span>{c.resolved}</span> : null}
                   </span>
                   {thread.quote ? (
                     <span

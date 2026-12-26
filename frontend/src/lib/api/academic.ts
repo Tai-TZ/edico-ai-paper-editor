@@ -310,8 +310,8 @@ function formatTraceActivity(stage: string, payload: Record<string, unknown>): s
   const seconds = (totalMs / 1000).toFixed(1);
   const intent = typeof payload.intent === "string" ? payload.intent : "";
   const section = typeof payload.section === "string" ? payload.section : "";
-  const suffix = intent ? ` · ${intent}` : section ? ` · ${section}` : "";
-  return `${label}${suffix} · ${seconds}s`;
+  const suffix = intent ? `, ${intent}` : section ? `, ${section}` : "";
+  return `${label}${suffix}, ${seconds}s`;
 }
 
 function authHeaders(): Record<string, string> {

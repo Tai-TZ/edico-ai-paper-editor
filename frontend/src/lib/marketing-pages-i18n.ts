@@ -1,16 +1,3 @@
-import type { MarketingPageContent } from "@/lib/marketing-content";
-import {
-  aboutContent,
-  contactContent,
-  dataUseContent,
-  ethicsContent,
-  featuresContent,
-  integrityContent,
-  latexGuideContent,
-  privacyContent,
-  termsContent,
-  workflowContent,
-} from "@/lib/marketing-content";
 import type { UiLanguage } from "@/lib/researcher-profile";
 
 export type MarketingPageSlug =
@@ -25,472 +12,520 @@ export type MarketingPageSlug =
   | "ethics"
   | "data-use";
 
-const EN_PAGES: Record<MarketingPageSlug, MarketingPageContent> = {
-  workflow: workflowContent,
-  features: featuresContent,
-  integrity: integrityContent,
-  "latex-guide": latexGuideContent,
-  about: aboutContent,
-  contact: contactContent,
-  terms: termsContent,
-  privacy: privacyContent,
-  ethics: ethicsContent,
-  "data-use": dataUseContent,
+export type MarketingSection = {
+  heading?: string;
+  paragraphs?: string[];
+  bullets?: string[];
+  /** Things with a name and a sentence each. */
+  items?: { title: string; body: string }[];
+  /** External link shown under the text. */
+  link?: { label: string; href: string };
 };
 
-const VI_PAGES: Record<MarketingPageSlug, MarketingPageContent> = {
-  workflow: {
-    slug: "workflow",
-    title: "Quy trình vận hành",
-    eyebrow: "Mục B · Quy trình",
-    lede: "Edico Giai đoạn 1 tập trung vào bản thảo LaTeX. Tải nguồn `.tex`, cộng tác với Dico trong trình biên tập, và giữ toàn quyền kiểm soát mọi thay đổi.",
+export type MarketingPageContent = {
+  title: string;
+  lede: string;
+  /** The sections happen one after the other, so they are numbered. */
+  steps?: boolean;
+  sections: MarketingSection[];
+};
+
+const ISSUES = "https://github.com/Tai-TZ/edico-ai-paper-editor/issues";
+
+const EN: Record<MarketingPageSlug, MarketingPageContent> = {
+  features: {
+    title: "What Edico helps you with",
+    lede: "One editor for the whole paper: writing it, checking it, defending it and sending it off.",
     sections: [
       {
-        heading: "Bước 01 · Tải LaTeX",
-        paragraphs: [
-          "Tạo dự án trống, bắt đầu từ mẫu có sẵn, hoặc tải file `.tex` cùng hình minh họa (`.png`, `.pdf`, `.eps`, …).",
-          "Nhập DOCX và PDF chưa có trong MVP hiện tại.",
+        heading: "Writing",
+        items: [
+          {
+            title: "Better wording",
+            body: "Select a passage and ask for clearer, more academic English. The old and the new text are shown together.",
+          },
+          {
+            title: "A LaTeX editor that helps",
+            body: "Commands, labels and citation keys complete as you type. Compile errors are explained in plain words.",
+          },
+          {
+            title: "Tables and figures",
+            body: "Fill in a table like a spreadsheet. Paste or drop an image and the LaTeX for it is written.",
+          },
+          {
+            title: "Templates",
+            body: "Start from IEEE, Springer or Elsevier, or bring an Overleaf ZIP, a Word file or a PDF.",
+          },
         ],
       },
       {
-        heading: "Bước 02 · Đọc markup",
-        paragraphs: [
-          "Trò chuyện với Dico để cải thiện văn phong, cấu trúc hoặc trích dẫn. Gợi ý hiện dạng tracked changes kèm lý do rõ ràng.",
+        heading: "Sources",
+        items: [
+          {
+            title: "Find papers and cite them",
+            body: "Ask a research question and get an answer with its sources. Add a reference from its DOI or arXiv number.",
+          },
+          {
+            title: "Check the reference list",
+            body: "Every reference is looked up. Papers that cannot be found, do not match or were retracted are pointed out.",
+          },
+          {
+            title: "Reference styles",
+            body: "Write the list in IEEE, APA or Vancouver style.",
+          },
         ],
       },
       {
-        heading: "Bước 03 · Chấp nhận hoặc Từ chối",
-        paragraphs: [
-          "Bạn vẫn là tác giả. Duyệt, sửa hoặc bỏ qua từng gợi ý. Không gì vào bản thảo nếu bạn chưa đồng ý.",
+        heading: "Before you submit",
+        items: [
+          {
+            title: "The argument",
+            body: "Look for contradictions between sections, claims without support and figures nobody mentions.",
+          },
+          {
+            title: "Defense rehearsal",
+            body: "Dico reads the paper and asks questions the way a committee would, one after another.",
+          },
+          {
+            title: "Submission check",
+            body: "A list of what journals often send papers back for, each with the place in the text.",
+          },
+          {
+            title: "Cover letter and AI statement",
+            body: "A draft letter to the editor, and a statement of how AI was used in the paper.",
+          },
         ],
       },
       {
-        heading: "Bước 04 · Biên dịch & Xuất",
-        paragraphs: [
-          "Biên dịch bản thảo sang PDF trong trình biên tập, xem trước và lưu nguồn LaTeX về tài khoản của bạn.",
+        heading: "Working together",
+        items: [
+          {
+            title: "Write at the same time",
+            body: "Invite co-authors to edit, comment or only read. You see where each of them is typing.",
+          },
+          {
+            title: "Every version kept",
+            body: "Go back to an earlier version, or export a copy with the changes marked for the reviewers.",
+          },
+          {
+            title: "Take it with you",
+            body: "Export the PDF, the LaTeX source or a Word copy.",
+          },
         ],
       },
     ],
   },
-  features: {
-    slug: "features",
-    title: "Ban Biên Tập",
-    eyebrow: "Mục A · Tính năng",
-    lede: "Công cụ giúp nhà nghiên cứu trình bày khoa học mạnh một cách rõ ràng, không bịa dữ liệu hay kết quả.",
+  workflow: {
+    title: "How a paper goes through Edico",
+    lede: "Four steps. You can stop after any of them and come back later.",
+    steps: true,
     sections: [
       {
-        heading: "Giọng văn học thuật",
+        heading: "Bring your paper",
         paragraphs: [
-          "Cải thiện tiếng Anh học thuật, giữ nguyên ý nghĩa và lập luận gốc của tác giả.",
+          "Start from a template, or import what you have: an Overleaf ZIP, a project folder, a Word file or a PDF.",
+          "Figures, bibliography and style files come along.",
         ],
       },
       {
-        heading: "Hướng dẫn cấu trúc",
+        heading: "Ask Dico",
         paragraphs: [
-          "Gợi ý các phần IMRAD: abstract, introduction, methods, results và discussion.",
+          "Say what you need in the chat, in English or Vietnamese: clearer wording, a missing section, a second look at the argument.",
+          "The answer comes back as marked changes in your text, with the reason for them.",
         ],
       },
       {
-        heading: "Định dạng trích dẫn",
+        heading: "Accept or refuse",
         paragraphs: [
-          "Đối chiếu trích dẫn với nguồn bên ngoài và giữ khóa BibTeX nhất quán với bản thảo.",
+          "Read each change beside the original. Nothing reaches the paper until you accept it, and you can undo it afterwards.",
+          "If a change brings in a number that was not there, Edico warns you first.",
         ],
       },
       {
-        heading: "Integrity Guard",
+        heading: "Compile and send",
         paragraphs: [
-          "Guardrail chặn lệch số liệu và khẳng định không có căn cứ. Mọi chỉnh sửa đều xem lại trước khi vào bản thảo.",
+          "Compile to PDF next to the source, run the submission check, then export the PDF, the source or a Word copy.",
         ],
       },
     ],
   },
   integrity: {
-    slug: "integrity",
-    title: "AI là biên tập viên. Bạn là tác\u00A0giả.",
-    eyebrow: "Chính sách biên tập",
-    lede: "Edico cải thiện cách trình bày, không thay đổi nội dung khoa học cốt lõi.",
+    title: "AI is the editor. You are the author.",
+    lede: "Edico works on how the paper says things. What it says stays yours.",
     sections: [
       {
-        paragraphs: [],
+        heading: "What Edico does",
         bullets: [
-          "AI không bao giờ bịa dữ liệu, kết quả hay số liệu.",
-          "Mọi tài liệu tham khảo được đối chiếu với bản thảo và metadata có sẵn.",
-          "Chỉnh sửa bảo toàn lập luận và ý nghĩa khoa học của tác giả.",
-          "Mọi gợi ý có thể xem lại, bỏ qua và kiểm tra.",
-          "Nội dung bản thảo không dùng để huấn luyện mô hình bên ngoài.",
+          "Shows every AI edit as a marked change and waits for you to accept it.",
+          "Warns when an edit adds or removes numbers.",
+          "Looks up your references and points out the ones that cannot be found or were retracted.",
+          "Keeps earlier versions, so you can compare and go back.",
+          "Drafts a statement of how AI was used, for journals that ask for one.",
+        ],
+      },
+      {
+        heading: "What stays with you",
+        bullets: [
+          "Reading each change before you accept it. AI can be wrong.",
+          "The data, the results and the conclusions.",
+          "Following the rules on AI of your journal and your institution.",
         ],
       },
     ],
   },
   "latex-guide": {
-    slug: "latex-guide",
-    title: "Hướng dẫn LaTeX",
-    eyebrow: "Tác giả · LaTeX",
-    lede: "Mọi thứ bạn cần để bắt đầu với Edico bằng file nguồn LaTeX.",
+    title: "Starting with LaTeX files",
+    lede: "Which files Edico reads, and what happens to them.",
     sections: [
       {
-        heading: "Đầu vào hỗ trợ",
-        paragraphs: [
-          "Tải file chính `.tex`. Bạn có thể đính kèm hình và file hỗ trợ trong cùng hộp thoại nhập.",
-        ],
+        heading: "Files you can bring",
         bullets: [
-          "Bản thảo chính: `.tex` hoặc `.latex`",
-          "Hình: `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.svg`, `.pdf`, `.eps`",
-          "File hỗ trợ: `.cls`, `.bst`, `.sty`, `.bib`",
+          "The paper: .tex or .latex",
+          "Figures: .png, .jpg, .jpeg, .gif, .webp, .svg, .pdf, .eps",
+          "Supporting files: .cls, .bst, .sty, .bib",
         ],
       },
       {
-        heading: "Bắt đầu",
+        heading: "Getting started",
         paragraphs: [
-          "Đăng nhập, mở Dự án của bạn, rồi chọn Dự án trống, Dự án mẫu hoặc Tải file LaTeX.",
-          "Trình biên tập tự lưu công việc vào tài khoản khi bạn lưu hoặc rời phiên.",
+          "Sign in, open your projects and choose New. You can start from a template or import a project.",
+          "Your work is saved to your account while you write.",
         ],
       },
       {
-        heading: "Xem trước biên dịch",
+        heading: "Seeing the PDF",
         paragraphs: [
-          "Dùng Biên dịch trong trình biên tập để tạo xem trước PDF. Backend cần có TeX Live phía máy chủ.",
+          "Press Compile. The PDF appears beside the source, and a double click on it takes you to the line it came from.",
         ],
       },
     ],
   },
   about: {
-    slug: "about",
-    title: "Giới thiệu Edico",
-    eyebrow: "Văn phòng",
-    lede: "Trợ lý AI biên tập dành cho nhà nghiên cứu cần một lần đọc công bằng, không phải viết lại khoa học của họ.",
+    title: "About Edico",
+    lede: "Good research is sometimes turned down for how it is written. Edico is there to help with that part.",
     sections: [
       {
         paragraphs: [
-          "Edico giúp tác giả cải thiện ngôn ngữ, cấu trúc và trích dẫn trong khi giữ quyền kiểm soát cho con người.",
-          "Edico được thiết kế và phát triển bởi Tai Thanh Nguyen.",
+          "It is a LaTeX editor with an AI assistant called Dico, made for students and researchers who write in English as a second language, and for anyone writing a first paper.",
+          "Edico is designed and built by Tai Thanh Nguyen. The code is open on GitHub.",
         ],
+        link: { label: "Edico on GitHub", href: "https://github.com/Tai-TZ/edico-ai-paper-editor" },
       },
     ],
   },
   contact: {
-    slug: "contact",
-    title: "Liên hệ",
-    eyebrow: "Văn phòng",
-    lede: "Liên hệ ban biên tập để được hỗ trợ, hợp tác hoặc góp ý.",
+    title: "Contact",
+    lede: "Questions, bugs and ideas all go to the same place.",
     sections: [
       {
         paragraphs: [
-          "Câu hỏi, báo lỗi và đề xuất tính năng xin gửi qua GitHub Issues của dự án.",
-          "Khi báo lỗi, vui lòng mô tả các bước tái hiện và trình duyệt bạn đang dùng.",
+          "Open an issue on GitHub. For a bug, say what you did, what happened and which browser you use.",
         ],
-        link: {
-          label: "Mở GitHub Issues",
-          href: "https://github.com/Tai-TZ/edico-ai-paper-editor/issues",
-        },
+        link: { label: "Open an issue on GitHub", href: ISSUES },
       },
     ],
   },
   terms: {
-    slug: "terms",
-    title: "Điều khoản sử dụng",
-    eyebrow: "Pháp lý",
-    lede: "Khi dùng Edico, bạn đồng ý sử dụng dịch vụ cho mục đích biên tập học thuật hợp pháp.",
+    title: "Terms of use",
+    lede: "By using Edico you agree to use it for legitimate academic work.",
     sections: [
       {
         paragraphs: [
-          "Bạn giữ quyền sở hữu bản thảo. Edico chỉ cung cấp gợi ý; bạn chịu trách nhiệm bản cuối cùng nộp đi.",
-          "Không tải lên tài liệu mật hoặc kiểm soát xuất khẩu trừ khi bạn được phép.",
+          "You keep ownership of your papers. Edico only makes suggestions, and you are responsible for the work you submit.",
+          "Do not upload confidential or export-controlled material unless you are allowed to.",
         ],
       },
     ],
   },
   privacy: {
-    slug: "privacy",
-    title: "Quyền riêng tư",
-    eyebrow: "Pháp lý",
-    lede: "Cách chúng tôi xử lý dữ liệu tài khoản và bản thảo trong MVP.",
+    title: "Privacy",
+    lede: "What Edico keeps about you and your papers.",
     sections: [
       {
         paragraphs: [
-          "Dữ liệu tài khoản (tên, email, đơn vị) được lưu trong cơ sở dữ liệu khi DATABASE_URL được cấu hình.",
-          "Nguồn LaTeX bản thảo được lưu theo tài khoản. Đăng xuất xóa bộ nhớ cục bộ trên thiết bị của bạn.",
+          "Your name, email address and affiliation are stored in Edico's database with your account.",
+          "Your papers are stored under your account. Signing out clears what Edico kept in this browser.",
         ],
       },
     ],
   },
   ethics: {
-    slug: "ethics",
-    title: "Đạo đức",
-    eyebrow: "Pháp lý",
-    lede: "Nguyên tắc toàn vẹn học thuật chi phối Edico.",
+    title: "Ethics",
+    lede: "The principles of academic integrity Edico is built on.",
     sections: [
       {
         bullets: [
-          "Tác giả phải xác minh mọi chỉnh sửa có AI trước khi nộp.",
-          "Không dùng hệ thống để bịa dữ liệu, kết quả hay trích dẫn.",
-          "Quyền tác giả và chính sách đơn vị vẫn là trách nhiệm của tác giả.",
+          "Authors check every AI-assisted edit before they submit.",
+          "Edico must not be used to make up data, results or citations.",
+          "Who counts as an author, and what your institution allows, remains the author's responsibility.",
         ],
-        paragraphs: [],
       },
     ],
   },
   "data-use": {
-    slug: "data-use",
-    title: "Sử dụng dữ liệu",
-    eyebrow: "Pháp lý",
-    lede: "Điều gì xảy ra với bản thảo và dữ liệu trò chuyện của bạn.",
+    title: "How your data is used",
+    lede: "What happens to your paper and your chats.",
     sections: [
       {
         paragraphs: [
-          "Nội dung bản thảo chỉ gửi tới nhà cung cấp LLM đã cấu hình để tạo gợi ý biên tập cho phiên của bạn.",
-          "Chúng tôi không dùng bản thảo để huấn luyện mô hình công khai. Xem chính sách nhà cung cấp LLM về subprocessors.",
+          "Text from your paper is sent to an AI provider only to answer what you ask for.",
+          "Edico does not use your papers to train models. The AI provider that handles a request has its own policy.",
         ],
       },
     ],
   },
 };
 
-export type MarketingPageUiCopy = {
-  backToHome: string;
-  tryIt: string;
-  learnMore: string;
-  seeWorkflow: string;
-  openEditor: string;
-  stepLabel: string;
-  authorGate: string;
-};
-
-export type FeaturesPageCopy = {
-  figCaption: string;
-  figNote: string;
-  hubAria: string;
-  hubCenterManuscript: string;
-  hubCenterLatex: string;
-  hubCenterSource: string;
-  noLabel: string;
-  features: { n: string; title: string; hubLabel: string; body: string; angle: number }[];
-};
-
-export type WorkflowPageCopy = {
-  figCaption: string;
-  figNote: string;
-  steps: { n: string; title: string; detail: string }[];
-  legend: { label: string; desc: string }[];
-};
-
-export type AboutPageCopy = {
-  publishedBy: string;
-  teamName: string;
-  teamSubtitle: string;
-  mastheadTitle: string;
-  membersLabel: (count: number) => string;
-  figCaption: string;
-  illustrationAria: string;
-  manuscriptLabel: string;
-  liveDemo: string;
-  paused: string;
-  playDemo: string;
-  pauseDemo: string;
-  loopHint: string;
-  editorRoles: string[];
-};
-
-const EN_UI: MarketingPageUiCopy = {
-  backToHome: "← Back to home",
-  tryIt: "Try it",
-  learnMore: "Learn more",
-  seeWorkflow: "See workflow",
-  openEditor: "Open Editor",
-  stepLabel: "Step",
-  authorGate: "Author gate: no auto-apply",
-};
-
-const VI_UI: MarketingPageUiCopy = {
-  backToHome: "← Về trang chủ",
-  tryIt: "Dùng thử",
-  learnMore: "Tìm hiểu thêm",
-  seeWorkflow: "Xem quy trình",
-  openEditor: "Mở Trình biên tập",
-  stepLabel: "Bước",
-  authorGate: "Cổng tác giả: không tự áp dụng",
-};
-
-const EN_FEATURES: FeaturesPageCopy = {
-  figCaption: "Fig. 1.1 · Editorial Hub",
-  figNote: "Five capabilities · One manuscript",
-  hubAria:
-    "Feature hub diagram showing five editorial capabilities around a central LaTeX manuscript",
-  hubCenterManuscript: "MANUSCRIPT",
-  hubCenterLatex: "LaTeX",
-  hubCenterSource: ".tex source",
-  noLabel: "No.",
-  features: [
-    {
-      n: "01",
-      title: "Academic Voice",
-      hubLabel: "Voice",
-      body: "Improve academic English while preserving meaning.",
-      angle: 0,
-    },
-    {
-      n: "02",
-      title: "Structure Guide",
-      hubLabel: "Structure",
-      body: "IMRAD sections, abstract through discussion.",
-      angle: 72,
-    },
-    {
-      n: "03",
-      title: "Logic & Consistency",
-      hubLabel: "Logic",
-      body: "Cross-section argument coherence checks.",
-      angle: 144,
-    },
-    {
-      n: "04",
-      title: "Citation Format",
-      hubLabel: "Citations",
-      body: "APA, IEEE, Vancouver, BibTeX support.",
-      angle: 216,
-    },
-    {
-      n: "05",
-      title: "Integrity Guard",
-      hubLabel: "Integrity",
-      body: "No fabricated data, results, or citations.",
-      angle: 288,
-    },
-  ],
-};
-
-const VI_FEATURES: FeaturesPageCopy = {
-  figCaption: "Hình 1.1 · Trung tâm biên tập",
-  figNote: "Năm năng lực · Một bản thảo",
-  hubAria: "Sơ đồ năm năng lực biên tập quanh bản thảo LaTeX trung tâm",
-  hubCenterManuscript: "BẢN THẢO",
-  hubCenterLatex: "LaTeX",
-  hubCenterSource: "nguồn .tex",
-  noLabel: "Số",
-  features: [
-    {
-      n: "01",
-      title: "Giọng văn học thuật",
-      hubLabel: "Giọng",
-      body: "Cải thiện tiếng Anh học thuật, giữ nguyên ý nghĩa.",
-      angle: 0,
-    },
-    {
-      n: "02",
-      title: "Hướng dẫn cấu trúc",
-      hubLabel: "Cấu trúc",
-      body: "Các phần IMRAD, từ abstract đến discussion.",
-      angle: 72,
-    },
-    {
-      n: "03",
-      title: "Logic & Nhất quán",
-      hubLabel: "Logic",
-      body: "Kiểm tra mạch lập luận xuyên suốt các phần.",
-      angle: 144,
-    },
-    {
-      n: "04",
-      title: "Định dạng trích dẫn",
-      hubLabel: "Trích dẫn",
-      body: "Hỗ trợ APA, IEEE, Vancouver, BibTeX.",
-      angle: 216,
-    },
-    {
-      n: "05",
-      title: "Integrity Guard",
-      hubLabel: "Toàn vẹn",
-      body: "Không bịa dữ liệu, kết quả hay trích dẫn.",
-      angle: 288,
-    },
-  ],
-};
-
-const EN_WORKFLOW: WorkflowPageCopy = {
-  figCaption: "Fig. 2.1 · Process Flow",
-  figNote: "LaTeX MVP · Phase 1",
-  steps: [
-    { n: "01", title: "Upload LaTeX", detail: "Import `.tex` + figures, or start blank / sample" },
-    { n: "02", title: "Chat with Dico", detail: "Style, structure & citation suggestions" },
-    { n: "03", title: "Accept or Refuse", detail: "Tracked changes: you keep authorship" },
-    { n: "04", title: "Compile PDF", detail: "Preview & save LaTeX to your account" },
-  ],
-  legend: [
-    { label: "You remain the author", desc: "Every edit requires your approval" },
-    { label: "Integrity guard", desc: "No fabricated data or citations" },
-  ],
-};
-
-const VI_WORKFLOW: WorkflowPageCopy = {
-  figCaption: "Hình 2.1 · Luồng quy trình",
-  figNote: "LaTeX MVP · Giai đoạn 1",
-  steps: [
-    { n: "01", title: "Tải LaTeX", detail: "Nhập `.tex` + hình, hoặc bắt đầu trống / mẫu" },
-    { n: "02", title: "Trò chuyện với Dico", detail: "Gợi ý văn phong, cấu trúc & trích dẫn" },
-    { n: "03", title: "Chấp nhận hoặc Từ chối", detail: "Tracked changes: bạn giữ quyền tác giả" },
-    { n: "04", title: "Biên dịch PDF", detail: "Xem trước & lưu LaTeX vào tài khoản" },
-  ],
-  legend: [
-    { label: "Bạn vẫn là tác giả", desc: "Mọi chỉnh sửa cần sự đồng ý của bạn" },
-    { label: "Integrity guard", desc: "Không bịa dữ liệu hay trích dẫn" },
-  ],
-};
-
-const EN_ABOUT: AboutPageCopy = {
-  publishedBy: "Published by",
-  teamName: "Tai Thanh Nguyen",
-  teamSubtitle: "Founder & Engineer · From draft to proof",
-  mastheadTitle: "The Masthead",
-  membersLabel: (count) => `${count} ${count === 1 ? "member" : "members"}`,
-  figCaption: "Fig. 3.1. The Edico editorial desk.",
-  illustrationAria:
-    "Interactive illustration of the Edico editorial desk: three editors at a shared desk",
-  manuscriptLabel: "LaTeX Manuscript",
-  liveDemo: "Live",
-  paused: "Paused · interactive",
-  playDemo: "Play demo",
-  pauseDemo: "Pause demo",
-  loopHint: "Auto-cycles · click an editor to focus",
-  editorRoles: ["Lead editor", "LaTeX desk", "Copy editor"],
-};
-
-const VI_ABOUT: AboutPageCopy = {
-  publishedBy: "Xuất bản bởi",
-  teamName: "Tai Thanh Nguyen",
-  teamSubtitle: "Founder & Engineer · Từ bản thảo đến bản in",
-  mastheadTitle: "Ban biên tập",
-  membersLabel: (count) => `${count} thành viên`,
-  figCaption: "Hình 3.1. Bàn biên tập Edico.",
-  illustrationAria:
-    "Minh họa tương tác bàn biên tập Edico: ba biên tập viên tại bàn biên tập chung",
-  manuscriptLabel: "Bản thảo LaTeX",
-  liveDemo: "Trực tiếp",
-  paused: "Tạm dừng · tương tác",
-  playDemo: "Phát demo",
-  pauseDemo: "Tạm dừng demo",
-  loopHint: "Tự chuyển · bấm biên tập viên để chọn",
-  editorRoles: ["Biên tập trưởng", "Bàn LaTeX", "Biên tập bản thảo"],
+const VI: Record<MarketingPageSlug, MarketingPageContent> = {
+  features: {
+    title: "Edico giúp bạn những gì",
+    lede: "Một trình soạn thảo cho cả chặng đường: viết bài, soát bài, tập bảo vệ và gửi đi.",
+    sections: [
+      {
+        heading: "Viết",
+        items: [
+          {
+            title: "Câu chữ rõ hơn",
+            body: "Bôi đen một đoạn và nhờ viết lại bằng tiếng Anh học thuật. Câu cũ và câu mới hiện cạnh nhau.",
+          },
+          {
+            title: "Trình soạn LaTeX biết giúp",
+            body: "Tự gợi ý lệnh, nhãn và khoá trích dẫn khi gõ. Lỗi biên dịch được giải thích bằng lời dễ hiểu.",
+          },
+          {
+            title: "Bảng và hình",
+            body: "Điền bảng như điền trang tính. Dán hoặc kéo ảnh vào là có sẵn đoạn LaTeX.",
+          },
+          {
+            title: "Mẫu bài",
+            body: "Bắt đầu từ mẫu IEEE, Springer, Elsevier, hoặc mang theo ZIP Overleaf, tệp Word hay PDF.",
+          },
+        ],
+      },
+      {
+        heading: "Tài liệu",
+        items: [
+          {
+            title: "Tìm bài báo và trích dẫn",
+            body: "Hỏi một câu hỏi nghiên cứu và nhận câu trả lời kèm nguồn. Thêm tài liệu từ DOI hoặc mã arXiv.",
+          },
+          {
+            title: "Soát danh mục tham khảo",
+            body: "Tra từng tài liệu, báo bài không tìm thấy, không khớp thông tin hoặc đã bị rút.",
+          },
+          {
+            title: "Kiểu trích dẫn",
+            body: "Viết danh mục theo kiểu IEEE, APA hoặc Vancouver.",
+          },
+        ],
+      },
+      {
+        heading: "Trước khi nộp",
+        items: [
+          {
+            title: "Lập luận",
+            body: "Tìm chỗ các phần mâu thuẫn nhau, khẳng định thiếu dẫn chứng, hình không được nhắc tới.",
+          },
+          {
+            title: "Tập bảo vệ",
+            body: "Dico đọc bài rồi hỏi lần lượt từng câu như một hội đồng.",
+          },
+          {
+            title: "Kiểm tra bản nộp",
+            body: "Danh sách những lỗi hay khiến tạp chí trả bài về, kèm vị trí trong bài.",
+          },
+          {
+            title: "Thư gửi và khai báo AI",
+            body: "Soạn sẵn thư gửi ban biên tập và đoạn khai báo đã dùng AI thế nào.",
+          },
+        ],
+      },
+      {
+        heading: "Làm chung",
+        items: [
+          {
+            title: "Cùng viết một lúc",
+            body: "Mời đồng tác giả vào sửa, góp ý hoặc chỉ đọc. Bạn thấy từng người đang gõ ở đâu.",
+          },
+          {
+            title: "Giữ lại mọi phiên bản",
+            body: "Quay về bản cũ, hoặc xuất bản có đánh dấu chỗ sửa để gửi người phản biện.",
+          },
+          {
+            title: "Mang bài đi nơi khác",
+            body: "Xuất PDF, mã nguồn LaTeX hoặc bản Word.",
+          },
+        ],
+      },
+    ],
+  },
+  workflow: {
+    title: "Một bài báo đi qua Edico thế nào",
+    lede: "Bốn bước. Bạn có thể dừng sau bất kỳ bước nào và quay lại sau.",
+    steps: true,
+    sections: [
+      {
+        heading: "Đưa bài vào",
+        paragraphs: [
+          "Bắt đầu từ một mẫu, hoặc nhập bài đang có: ZIP Overleaf, thư mục dự án, tệp Word hay PDF.",
+          "Hình, danh mục tham khảo và tệp định dạng được mang theo.",
+        ],
+      },
+      {
+        heading: "Hỏi Dico",
+        paragraphs: [
+          "Nói điều bạn cần trong khung chat, bằng tiếng Việt hoặc tiếng Anh: câu chữ rõ hơn, thêm một phần còn thiếu, xem lại lập luận.",
+          "Câu trả lời là những chỗ sửa được đánh dấu ngay trong bài, kèm lý do.",
+        ],
+      },
+      {
+        heading: "Chấp nhận hoặc từ chối",
+        paragraphs: [
+          "Đọc từng chỗ sửa cạnh bản gốc. Chưa có gì vào bài khi bạn chưa đồng ý, và sau đó vẫn hoàn tác được.",
+          "Nếu chỗ sửa thêm một con số chưa từng có, Edico báo cho bạn trước.",
+        ],
+      },
+      {
+        heading: "Biên dịch và gửi đi",
+        paragraphs: [
+          "Biên dịch ra PDF ngay cạnh mã nguồn, chạy kiểm tra bản nộp, rồi xuất PDF, mã nguồn hoặc bản Word.",
+        ],
+      },
+    ],
+  },
+  integrity: {
+    title: "AI là biên tập viên. Bạn là tác giả.",
+    lede: "Edico lo cách bài báo diễn đạt. Nội dung vẫn là của bạn.",
+    sections: [
+      {
+        heading: "Việc của Edico",
+        bullets: [
+          "Đánh dấu mọi chỗ AI sửa và chờ bạn chấp nhận.",
+          "Cảnh báo khi chỗ sửa thêm hoặc bớt con số.",
+          "Tra tài liệu tham khảo, chỉ ra bài không tìm thấy hoặc đã bị rút.",
+          "Giữ các phiên bản cũ để bạn so sánh và quay lại.",
+          "Soạn sẵn đoạn khai báo dùng AI cho tạp chí yêu cầu.",
+        ],
+      },
+      {
+        heading: "Việc của bạn",
+        bullets: [
+          "Đọc từng chỗ sửa trước khi chấp nhận. AI có thể sai.",
+          "Dữ liệu, kết quả và kết luận.",
+          "Theo quy định về AI của tạp chí và đơn vị bạn.",
+        ],
+      },
+    ],
+  },
+  "latex-guide": {
+    title: "Bắt đầu với tệp LaTeX",
+    lede: "Edico đọc được tệp nào, và làm gì với chúng.",
+    sections: [
+      {
+        heading: "Tệp bạn mang vào được",
+        bullets: [
+          "Bài viết: .tex hoặc .latex",
+          "Hình: .png, .jpg, .jpeg, .gif, .webp, .svg, .pdf, .eps",
+          "Tệp hỗ trợ: .cls, .bst, .sty, .bib",
+        ],
+      },
+      {
+        heading: "Bắt đầu",
+        paragraphs: [
+          "Đăng nhập, mở danh sách dự án và chọn Tạo mới. Bạn có thể bắt đầu từ mẫu hoặc nhập một dự án.",
+          "Bài được lưu vào tài khoản trong lúc bạn viết.",
+        ],
+      },
+      {
+        heading: "Xem PDF",
+        paragraphs: [
+          "Bấm Biên dịch. PDF hiện cạnh mã nguồn, nhấp đúp vào một chỗ trên PDF để tới dòng sinh ra nó.",
+        ],
+      },
+    ],
+  },
+  about: {
+    title: "Về Edico",
+    lede: "Có những nghiên cứu tốt bị từ chối chỉ vì cách viết. Edico ra đời để đỡ bạn phần đó.",
+    sections: [
+      {
+        paragraphs: [
+          "Đây là trình soạn LaTeX có trợ lý AI tên Dico, dành cho sinh viên và nhà nghiên cứu viết bằng tiếng Anh mà không phải người bản ngữ, và cho bất kỳ ai viết bài báo đầu tiên.",
+          "Edico do Tai Thanh Nguyen thiết kế và phát triển. Mã nguồn mở trên GitHub.",
+        ],
+        link: {
+          label: "Edico trên GitHub",
+          href: "https://github.com/Tai-TZ/edico-ai-paper-editor",
+        },
+      },
+    ],
+  },
+  contact: {
+    title: "Liên hệ",
+    lede: "Câu hỏi, báo lỗi và ý tưởng đều gửi về một nơi.",
+    sections: [
+      {
+        paragraphs: [
+          "Mở một issue trên GitHub. Khi báo lỗi, hãy kể bạn đã làm gì, điều gì xảy ra và bạn dùng trình duyệt nào.",
+        ],
+        link: { label: "Mở issue trên GitHub", href: ISSUES },
+      },
+    ],
+  },
+  terms: {
+    title: "Điều khoản sử dụng",
+    lede: "Khi dùng Edico, bạn đồng ý dùng cho công việc học thuật chính đáng.",
+    sections: [
+      {
+        paragraphs: [
+          "Bài viết vẫn thuộc về bạn. Edico chỉ đưa ra gợi ý, và bạn chịu trách nhiệm về bản nộp đi.",
+          "Không tải lên tài liệu mật hoặc thuộc diện kiểm soát xuất khẩu, trừ khi bạn được phép.",
+        ],
+      },
+    ],
+  },
+  privacy: {
+    title: "Quyền riêng tư",
+    lede: "Edico giữ những gì về bạn và bài viết của bạn.",
+    sections: [
+      {
+        paragraphs: [
+          "Họ tên, email và đơn vị công tác được lưu trong cơ sở dữ liệu của Edico cùng tài khoản của bạn.",
+          "Bài viết được lưu theo tài khoản. Khi đăng xuất, những gì Edico giữ trong trình duyệt này sẽ được xoá.",
+        ],
+      },
+    ],
+  },
+  ethics: {
+    title: "Đạo đức",
+    lede: "Những nguyên tắc liêm chính học thuật mà Edico dựa vào.",
+    sections: [
+      {
+        bullets: [
+          "Tác giả kiểm tra mọi chỗ sửa có AI hỗ trợ trước khi nộp.",
+          "Không dùng Edico để bịa dữ liệu, kết quả hay trích dẫn.",
+          "Ai được tính là tác giả, và đơn vị bạn cho phép gì, vẫn là trách nhiệm của tác giả.",
+        ],
+      },
+    ],
+  },
+  "data-use": {
+    title: "Dữ liệu của bạn được dùng thế nào",
+    lede: "Điều gì xảy ra với bài viết và các đoạn chat của bạn.",
+    sections: [
+      {
+        paragraphs: [
+          "Nội dung bài chỉ được gửi tới nhà cung cấp AI để trả lời điều bạn yêu cầu.",
+          "Edico không dùng bài viết của bạn để huấn luyện mô hình. Nhà cung cấp AI xử lý yêu cầu có chính sách riêng của họ.",
+        ],
+      },
+    ],
+  },
 };
 
 export function marketingPageContent(
-  locale: UiLanguage,
+  lang: UiLanguage,
   slug: MarketingPageSlug,
 ): MarketingPageContent {
-  return locale === "vi" ? VI_PAGES[slug] : EN_PAGES[slug];
-}
-
-export function marketingPageUi(locale: UiLanguage): MarketingPageUiCopy {
-  return locale === "vi" ? VI_UI : EN_UI;
-}
-
-export function featuresPageCopy(locale: UiLanguage): FeaturesPageCopy {
-  return locale === "vi" ? VI_FEATURES : EN_FEATURES;
-}
-
-export function workflowPageCopy(locale: UiLanguage): WorkflowPageCopy {
-  return locale === "vi" ? VI_WORKFLOW : EN_WORKFLOW;
-}
-
-export function aboutPageCopy(locale: UiLanguage): AboutPageCopy {
-  return locale === "vi" ? VI_ABOUT : EN_ABOUT;
+  return (lang === "vi" ? VI : EN)[slug];
 }

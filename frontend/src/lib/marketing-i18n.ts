@@ -225,8 +225,8 @@ const EN: MarketingCopy = {
         body: "Every AI edit waits as a marked change until you accept it.",
       },
       {
-        title: "Numbers and sources are checked",
-        body: "Edits that bring in numbers or references your paper does not have are flagged.",
+        title: "Numbers and sources get a second look",
+        body: "Edico warns when an edit adds a number, and looks up your references before you export.",
       },
       {
         title: "A disclosure you can use",
@@ -372,7 +372,7 @@ const VI: MarketingCopy = {
       },
       {
         title: "Soát số liệu và nguồn",
-        body: "Chỗ sửa thêm số liệu hay tài liệu không có trong bài của bạn sẽ bị cảnh báo.",
+        body: "Edico cảnh báo khi chỗ sửa thêm con số mới, và tra lại tài liệu tham khảo trước khi bạn xuất bài.",
       },
       {
         title: "Có sẵn lời khai báo dùng AI",

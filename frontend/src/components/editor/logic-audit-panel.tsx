@@ -285,7 +285,7 @@ export function LogicAuditPanel({
             <p className="text-xs text-muted-foreground">
               {String(report.meta.audit_mode)}
               {typeof report.meta.audit_scope === "string"
-                ? ` · ${String(report.meta.audit_scope)}`
+                ? `, ${String(report.meta.audit_scope)}`
                 : ""}
             </p>
           ) : null}

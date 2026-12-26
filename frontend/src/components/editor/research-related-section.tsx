@@ -254,7 +254,7 @@ export function ResearchRelatedSection({
                           className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium ${OVERLAP_STYLE[work.overlap]}`}
                           title={t.overlapHelp}
                         >
-                          {t.overlap[work.overlap]} · {Math.round(work.similarity * 100)}%
+                          {t.overlap[work.overlap]}, {Math.round(work.similarity * 100)}%
                         </span>
                       ) : null
                     }

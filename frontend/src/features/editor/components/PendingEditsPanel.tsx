@@ -103,7 +103,7 @@ export function PendingEditsPanel({
                   <div className="min-w-0">
                     <div className="truncate font-medium">
                       {e.description || t.pendingEdits.proposedChange}
-                      {e.section ? ` · ${e.section}` : ""}
+                      {e.section ? `, ${e.section}` : ""}
                       {editStale ? (
                         <span className="ml-1.5 rounded bg-amber-500/15 px-1 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
                           {t.pendingEdits.staleBadge}
@@ -111,10 +111,10 @@ export function PendingEditsPanel({
                       ) : null}
                     </div>
                     <div className="truncate text-xs text-muted-foreground">
-                      {e.file} · {e.applyMode}
+                      {e.file}, {e.applyMode}
                       {isSingle ? (
                         <span className="ml-1.5 text-xs text-muted-foreground/80">
-                          · {t.pendingEdits.hint}
+                          {t.pendingEdits.hint}
                         </span>
                       ) : null}
                     </div>

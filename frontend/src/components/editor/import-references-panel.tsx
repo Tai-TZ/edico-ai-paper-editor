@@ -186,7 +186,7 @@ export function ImportReferencesPanel({ projectFiles, onAddBibEntries }: Props) 
               <span className="min-w-0">
                 <span className="font-mono text-foreground">{item.entry.key}</span>
                 {item.entry.title ? (
-                  <span className="text-muted-foreground"> · {item.entry.title}</span>
+                  <span className="text-muted-foreground"> {item.entry.title}</span>
                 ) : null}
                 {item.status === "new" && item.renamedFrom ? (
                   <span className="block text-amber-700 dark:text-amber-400">
@@ -208,7 +208,7 @@ export function ImportReferencesPanel({ projectFiles, onAddBibEntries }: Props) 
                 aria-label={t.failed}
               />
               <span className="font-mono">{fail.id}</span>
-              <span className="text-muted-foreground">· {t.failReasons[fail.reason]}</span>
+              <span className="text-muted-foreground">{t.failReasons[fail.reason]}</span>
             </li>
           ))}
         </ul>

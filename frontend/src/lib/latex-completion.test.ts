@@ -104,8 +104,8 @@ describe("completionItems", () => {
       createCompletionIndex(),
     );
     expect(items.map((item) => item.detail)).toEqual([
-      "Vaswani et al. · 2017 · Attention Is All You Need",
-      "An · 2020 · Học máy",
+      "Vaswani et al., 2017, Attention Is All You Need",
+      "An, 2020, Học máy",
     ]);
     const [refText, refCaret] = at("\\ref{|");
     expect(

@@ -55,8 +55,8 @@ const ISSUE_SEVERITY_ORDER: Record<string, number> = {
 };
 
 function scoreColor(score: number): string {
-  if (score >= 80) return "var(--editorial-green, #1a7f4b)";
-  if (score >= 60) return "var(--editorial-amber, #b45309)";
+  if (score >= 80) return "var(--editorial-green)";
+  if (score >= 60) return "var(--editorial-amber)";
   return "var(--destructive)";
 }
 
@@ -306,13 +306,13 @@ function PaperScoreDialogBody({
       </div>
 
       {auditError ? (
-        <div className="shrink-0 flex items-start gap-2.5 border-b border-[color:var(--editorial-amber,#b45309)]/30 bg-[color:var(--editorial-amber,#b45309)]/8 px-6 py-3">
+        <div className="shrink-0 flex items-start gap-2.5 border-b border-[color:var(--editorial-amber)]/30 bg-[color:var(--editorial-amber)]/8 px-6 py-3">
           <AlertTriangle
-            className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--editorial-amber,#b45309)]"
+            className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--editorial-amber)]"
             aria-hidden
           />
           <div className="min-w-0 flex-1">
-            <p className="text-xs leading-relaxed text-[color:var(--editorial-amber,#b45309)]">
+            <p className="text-xs leading-relaxed text-[color:var(--editorial-amber)]">
               <span className="font-semibold">{t.errorTitle}: </span>
               {auditError}
             </p>
@@ -320,7 +320,7 @@ function PaperScoreDialogBody({
               <button
                 type="button"
                 onClick={onRetryAudit}
-                className="mt-2 font-sans-ui text-xs text-[color:var(--editorial-amber,#b45309)] underline underline-offset-2 hover:no-underline"
+                className="mt-2 font-sans-ui text-xs text-[color:var(--editorial-amber)] underline underline-offset-2 hover:no-underline"
               >
                 {t.retryAudit}
               </button>
@@ -349,12 +349,12 @@ function PaperScoreDialogBody({
 
         <main className="paper-score-scroll min-h-0 flex-1 overflow-y-auto px-6 py-5">
           {scoreResult.isPlaceholderTemplate && !auditLoading ? (
-            <div className="mb-4 flex items-start gap-2.5 rounded border border-[color:var(--editorial-amber,#b45309)]/35 bg-[color:var(--editorial-amber,#b45309)]/8 px-4 py-3">
+            <div className="mb-4 flex items-start gap-2.5 rounded border border-[color:var(--editorial-amber)]/35 bg-[color:var(--editorial-amber)]/8 px-4 py-3">
               <AlertTriangle
-                className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--editorial-amber,#b45309)]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--editorial-amber)]"
                 aria-hidden
               />
-              <p className="text-xs leading-relaxed text-[color:var(--editorial-amber,#b45309)]">
+              <p className="text-xs leading-relaxed text-[color:var(--editorial-amber)]">
                 {t.templateBanner}
               </p>
             </div>
@@ -368,14 +368,14 @@ function PaperScoreDialogBody({
               <p
                 className={`mt-1.5 text-sm leading-relaxed ${
                   auditError && !scoreResult.agentScored
-                    ? "text-[color:var(--editorial-amber,#b45309)]"
+                    ? "text-[color:var(--editorial-amber)]"
                     : "text-foreground/85"
                 }`}
               >
                 {summaryText}
               </p>
               {gateStaleWarning ? (
-                <p className="mt-2 text-xs leading-relaxed text-[color:var(--editorial-amber,#b45309)]">
+                <p className="mt-2 text-xs leading-relaxed text-[color:var(--editorial-amber)]">
                   {t.staleWarning} {gateStaleWarning}
                 </p>
               ) : null}
@@ -392,7 +392,7 @@ function PaperScoreDialogBody({
                       className={`mr-1.5 font-medium ${
                         issue.severity === "critical"
                           ? "text-[color:var(--destructive)]"
-                          : "text-[color:var(--editorial-amber,#b45309)]"
+                          : "text-[color:var(--editorial-amber)]"
                       }`}
                     >
                       {issue.section}

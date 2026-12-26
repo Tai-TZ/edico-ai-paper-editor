@@ -554,10 +554,10 @@ const EN: EditorCopy = {
     partialChatTimeout: (count) =>
       `Logic audit timed out: **${count}** section(s) scanned. See **Logic Audit** tab; try fewer sections or Quick mode.`,
     scanQuick: "Quick scan",
-    scanQuickSubtitle: "/logic · 2–3 IMRAD sections · Gemini 2.5 Flash · ~1–2 min",
+    scanQuickSubtitle: "/logic, 2–3 IMRAD sections, Gemini 2.5 Flash, ~1–2 min",
     scanFull: "Full manuscript",
     scanFullSubtitle: (count) =>
-      `/logic full · up to 20 sections · Gemini 3.5 Flash · ${count} parts in file`,
+      `/logic full, up to 20 sections, Gemini 3.5 Flash, ${count} parts in file`,
     hintQuickSelected:
       "Quick scan of 2–3 sections via Gemini 2.5 Flash, about 1–2 min. Independent of chat provider.",
     hintQuickFull: "Full-manuscript scan (max 20 sections) via Gemini 3.5 Flash, usually 3–8 min.",
@@ -581,8 +581,8 @@ const EN: EditorCopy = {
       "Logic audit needs Google (Gemini) configured on the server. Add GOOGLE_API_KEY in Settings.",
     sectionProgress: (completed, total) => `Sections scanned: ${completed}/${total}`,
     panelLaunch: {
-      displayQuick: "Logic audit · Quick",
-      displayQuickFull: "Logic audit · full manuscript",
+      displayQuick: "Logic audit, Quick",
+      displayQuickFull: "Logic audit, full manuscript",
       messageFull: "Run a logic audit on the full manuscript",
       messageQuickSelected: "Quick logic audit on the manuscript",
     },
@@ -655,8 +655,8 @@ const EN: EditorCopy = {
   },
   collab: {
     readOnly: {
-      commenter: "Commenter · read-only (you can ask Dico)",
-      viewer: "Viewer · read-only",
+      commenter: "Commenter, read-only (you can ask Dico)",
+      viewer: "Viewer, read-only",
     },
   },
   selectionToolbar: {
@@ -700,13 +700,13 @@ const EN: EditorCopy = {
   suggestion: {
     documentMode: "Dico suggests a change, inline in the editor (red = remove, green = add)",
     selectionMode: "Dico suggests an edit, inline in the editor (red = remove, green = add)",
-    shortcutHint: "Ctrl+Enter Accept · Esc Reject",
+    shortcutHint: "Ctrl+Enter Accept, Esc Reject",
     reject: "Reject",
     accept: "Accept",
   },
   pendingEdits: {
     title: (count) => `Changes from Dico (${count})`,
-    hint: "Click to preview · Ctrl+Enter Accept · Esc Reject",
+    hint: "Click to preview, Ctrl+Enter Accept, Esc Reject",
     rejectAll: "Reject all",
     acceptAll: "Accept all",
     reject: "Reject",
@@ -948,10 +948,10 @@ const VI: EditorCopy = {
     partialChatTimeout: (count) =>
       `Logic audit timeout: **${count}** phần đã quét. Xem tab **Logic Audit**; thử ít section hơn hoặc chế độ Nhanh.`,
     scanQuick: "Quét nhanh",
-    scanQuickSubtitle: "/logic · 2–3 phần IMRAD · Gemini 2.5 Flash · ~1–2 phút",
+    scanQuickSubtitle: "/logic, 2–3 phần IMRAD, Gemini 2.5 Flash, ~1–2 phút",
     scanFull: "Toàn bộ bài",
     scanFullSubtitle: (count) =>
-      `/logic full · tối đa 20 section · Gemini 3.5 Flash · ${count} phần trong file`,
+      `/logic full, tối đa 20 section, Gemini 3.5 Flash, ${count} phần trong file`,
     hintQuickSelected:
       "Quét nhanh 2–3 phần bằng Gemini 2.5 Flash, khoảng 1–2 phút. Không phụ thuộc provider chat.",
     hintQuickFull: "Quét toàn bộ bài (tối đa 20 phần) bằng Gemini 3.5 Flash, thường 3–8 phút.",
@@ -975,8 +975,8 @@ const VI: EditorCopy = {
       "Logic audit cần Google (Gemini) trên server. Thêm GOOGLE_API_KEY trong Cài đặt.",
     sectionProgress: (completed, total) => `Đã quét: ${completed}/${total} phần`,
     panelLaunch: {
-      displayQuick: "Logic audit · Quick",
-      displayQuickFull: "Logic audit · toàn bộ bài",
+      displayQuick: "Logic audit, Quick",
+      displayQuickFull: "Logic audit, toàn bộ bài",
       messageFull: "Kiểm tra logic toàn bộ bài báo",
       messageQuickSelected: "Kiểm tra logic bài báo",
     },
@@ -1048,8 +1048,8 @@ const VI: EditorCopy = {
   },
   collab: {
     readOnly: {
-      commenter: "Người bình luận · chỉ đọc (vẫn hỏi được Dico)",
-      viewer: "Người xem · chỉ đọc",
+      commenter: "Người bình luận, chỉ đọc (vẫn hỏi được Dico)",
+      viewer: "Người xem, chỉ đọc",
     },
   },
   selectionToolbar: {
@@ -1093,13 +1093,13 @@ const VI: EditorCopy = {
   suggestion: {
     documentMode: "Dico đề xuất thay đổi, inline trong editor (đỏ = xóa, xanh = thêm)",
     selectionMode: "Dico đề xuất chỉnh sửa, inline trong editor (đỏ = xóa, xanh = thêm)",
-    shortcutHint: "Ctrl+Enter Accept · Esc Reject",
+    shortcutHint: "Ctrl+Enter Accept, Esc Reject",
     reject: "Từ chối",
     accept: "Chấp nhận",
   },
   pendingEdits: {
     title: (count) => `Các thay đổi từ Dico (${count})`,
-    hint: "Click để preview · Ctrl+Enter Accept · Esc Reject",
+    hint: "Click để preview, Ctrl+Enter Accept, Esc Reject",
     rejectAll: "Từ chối tất cả",
     acceptAll: "Chấp nhận tất cả",
     reject: "Từ chối",

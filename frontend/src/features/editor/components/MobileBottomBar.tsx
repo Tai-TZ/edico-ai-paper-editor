@@ -86,7 +86,11 @@ export function MobileBottomBar({
             onClick={onOpenChat}
             className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-primary text-primary-foreground shadow-sm transition hover:bg-primary/90"
           >
-            <img src={dicoAvatar} alt={t.chatDock.openChat} className="h-6 w-6 object-contain" />
+            <img
+              src={dicoAvatar}
+              alt={t.chatDock.openChat}
+              className="h-full w-full object-cover"
+            />
           </button>
         </div>
       </div>

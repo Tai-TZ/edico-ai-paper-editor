@@ -134,7 +134,7 @@ export function ResearchCiteSection({
           <figure className="rounded-md bg-muted/40 px-3 py-2">
             <figcaption className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
               <Quote className="h-3 w-3" aria-hidden />
-              {t.sentenceLabel} · {target.file}
+              {t.sentenceLabel}, {target.file}
             </figcaption>
             <blockquote className="mt-1 line-clamp-4 font-mono text-xs leading-relaxed text-foreground">
               {target.text}

@@ -48,7 +48,7 @@ function when(iso: string | null, locale: string): string {
 
 function versionLabel(version: SnapshotSummary, copy: HistoryCopy, locale: string): string {
   const name = version.label ?? (version.kind === "auto" ? copy.automatic : copy.unnamed);
-  return `${name} · ${when(version.created_at, locale)}`;
+  return `${name}, ${when(version.created_at, locale)}`;
 }
 
 type FileChange =
@@ -346,8 +346,8 @@ export function HistoryPanel({ paperId, currentFiles, onRestore }: Props) {
                   </p>
                   <p className="truncate text-muted-foreground">
                     {when(version.created_at, locale)}
-                    {version.author?.name ? ` · ${copy.by(version.author.name)}` : ""}
-                    {` · ${copy.files(version.file_count)}`}
+                    {version.author?.name ? `, ${copy.by(version.author.name)}` : ""}
+                    {`, ${copy.files(version.file_count)}`}
                   </p>
                 </div>
               </div>

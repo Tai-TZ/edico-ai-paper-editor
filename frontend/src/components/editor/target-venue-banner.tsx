@@ -28,7 +28,7 @@ export function TargetVenueBanner({
           <p className="mt-1 font-medium text-foreground">
             {venue.name}
             {venue.publisher ? (
-              <span className="font-normal text-muted-foreground"> · {venue.publisher}</span>
+              <span className="font-normal text-muted-foreground"> {venue.publisher}</span>
             ) : null}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">{t.bannerHint}</p>

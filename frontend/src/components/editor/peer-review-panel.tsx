@@ -193,13 +193,13 @@ export function PeerReviewPanel({ projectId, latex, llmProvider, llmModel }: Pee
                       .filter((category) => counts[category] > 0)
                       .map((category) => (
                         <span key={category} className={cn(CHIP, CATEGORY_CLASS[category])}>
-                          {t.categories[category]} · {counts[category]}
+                          {t.categories[category]}: {counts[category]}
                         </span>
                       ))
                   : null}
                 {needsInput ? (
                   <span className="text-amber-700 dark:text-amber-300">
-                    · {t.needsInputCount(needsInput)}
+                    {t.needsInputCount(needsInput)}
                   </span>
                 ) : null}
               </div>

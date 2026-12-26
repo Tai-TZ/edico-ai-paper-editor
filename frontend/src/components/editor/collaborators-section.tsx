@@ -114,7 +114,7 @@ export function CollaboratorsSection({
                 <span className="text-muted-foreground"> ({t.you})</span>
               ) : null}
               {data.owner.email ? (
-                <span className="ml-1 text-muted-foreground">· {data.owner.email}</span>
+                <span className="ml-1 text-muted-foreground">{data.owner.email}</span>
               ) : null}
             </span>
             <span className="shrink-0 text-muted-foreground">{t.owner}</span>
@@ -127,7 +127,7 @@ export function CollaboratorsSection({
                   <span className="text-muted-foreground"> ({t.you})</span>
                 ) : null}
                 {person.email ? (
-                  <span className="ml-1 text-muted-foreground">· {person.email}</span>
+                  <span className="ml-1 text-muted-foreground">{person.email}</span>
                 ) : null}
               </span>
               <span className="flex shrink-0 items-center gap-1.5">
@@ -182,7 +182,7 @@ export function CollaboratorsSection({
             <li key={inv.id} className="flex items-center justify-between gap-2 px-3 py-2">
               <span className="flex min-w-0 items-center gap-1.5 truncate text-muted-foreground">
                 <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                {inv.email} · {t.roles[inv.role]} · {t.pending}, {t.expires(date(inv.expires_at))}
+                {inv.email}, {t.roles[inv.role]}, {t.pending}, {t.expires(date(inv.expires_at))}
               </span>
               <button
                 type="button"
@@ -247,7 +247,7 @@ export function CollaboratorsSection({
             </button>
           </div>
           <p className="text-xs text-muted-foreground">
-            {t.roleHelp[role]} · {t.seats(used, data.limit)}
+            {t.roleHelp[role]}, {t.seats(used, data.limit)}
           </p>
         </form>
       ) : null}

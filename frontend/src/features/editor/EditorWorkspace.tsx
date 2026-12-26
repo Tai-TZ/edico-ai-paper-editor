@@ -785,7 +785,7 @@ export function EditorWorkspace() {
             selectionEnd: pos,
             originalText: span,
             replacementText: `\\usepackage{booktabs}\n${span}${insert}`,
-            description: `${description} · ${copy.booktabsDescription}`,
+            description: `${description}, ${copy.booktabsDescription}`,
             flags: [],
             accepted: false,
             sourceFingerprint: contentFingerprint(content),

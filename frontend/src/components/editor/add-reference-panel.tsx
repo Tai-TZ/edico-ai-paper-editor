@@ -143,10 +143,10 @@ export function AddReferencePanel({ projectFiles, onAddBibEntry }: AddReferenceP
               result.year,
             ]
               .filter(Boolean)
-              .join(" · ")}
+              .join(", ")}
           </p>
           <p className="text-xs text-muted-foreground">
-            {result.source ? t.sources[result.source] : ""} ·{" "}
+            {result.source ? t.sources[result.source] : ""}{" "}
             <code className="rounded bg-muted px-1 py-0.5 font-mono">
               {result.duplicate_key || result.key}
             </code>

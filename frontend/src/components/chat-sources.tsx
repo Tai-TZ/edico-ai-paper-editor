@@ -95,7 +95,7 @@ export function ChatSources({ sources }: { sources: AskSource[] }) {
         {cited.length ? (
           <>
             <span className="font-semibold text-foreground">{t.sources(cited.length)}</span>
-            {" · "}
+            {", "}
             {t.abstractsOnly}
           </>
         ) : (

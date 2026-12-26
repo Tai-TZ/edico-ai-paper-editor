@@ -127,7 +127,7 @@ function VenueCard({
           <p className="mt-0.5 text-xs text-muted-foreground">
             {[t.types[venue.type] ?? venue.type, venue.publisher, venue.issn]
               .filter(Boolean)
-              .join(" · ")}
+              .join(", ")}
           </p>
         </div>
         <div className="w-16 shrink-0 text-right" title={t.fitHelp}>

@@ -24,7 +24,7 @@ export function templateVenueLabel(venue: string, locale: UiLanguage): string {
   return VENUE_LABELS[locale][key] ?? venue.trim();
 }
 
-/** Gallery card eyebrow such as "Springer · Conference"; falls back to the author when both are empty. */
+/** Gallery card eyebrow such as "Springer, Conference"; falls back to the author when both are empty. */
 export function templateEyebrow(
   item: { format?: string | null; venue?: string | null; author?: string | null },
   locale: UiLanguage,
@@ -33,5 +33,5 @@ export function templateEyebrow(
     item.format?.trim() ? templateFormatLabel(item.format) : "",
     item.venue?.trim() ? templateVenueLabel(item.venue, locale) : "",
   ].filter(Boolean);
-  return parts.length ? parts.join(" · ") : (item.author ?? "");
+  return parts.length ? parts.join(", ") : (item.author ?? "");
 }

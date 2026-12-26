@@ -912,7 +912,7 @@ function AdminPage() {
                                       </div>
                                       <p className="admin-field-hint">
                                         {t.users.lastActive}:{" "}
-                                        {formatDate(user.last_active_at, localeTag)} ·{" "}
+                                        {formatDate(user.last_active_at, localeTag)}{" "}
                                         {t.users.joined}: {formatDate(user.created_at, localeTag)}
                                       </p>
                                     </div>

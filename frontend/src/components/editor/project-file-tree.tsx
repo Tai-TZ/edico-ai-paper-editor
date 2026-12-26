@@ -65,7 +65,7 @@ function ActivityBadge({ activity, copy }: { activity: FileActivity; copy: Colla
     peers.length ? copy.fileOpenBy(peers.map((p) => p.name).join(", ")) : "",
     openComments ? copy.fileComments(openComments) : "",
   ].filter(Boolean);
-  const description = parts.join(" · ");
+  const description = parts.join(", ");
   return (
     <span className="project-file-tree-activity" title={description}>
       <span className="sr-only">{description}</span>

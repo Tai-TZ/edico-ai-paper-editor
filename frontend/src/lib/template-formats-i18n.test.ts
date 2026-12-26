@@ -26,10 +26,10 @@ describe("template formats", () => {
 
   it("builds the card eyebrow from format and venue", () => {
     expect(templateEyebrow({ format: "acm", venue: "conference", author: "ACM" }, "en")).toBe(
-      "ACM · Conference",
+      "ACM, Conference",
     );
     expect(templateEyebrow({ format: "elsevier", venue: "journal" }, "vi")).toBe(
-      "Elsevier · Tạp chí",
+      "Elsevier, Tạp chí",
     );
     expect(templateEyebrow({ format: "", venue: "", author: "Edico" }, "en")).toBe("Edico");
   });

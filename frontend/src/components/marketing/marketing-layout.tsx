@@ -55,14 +55,15 @@ function MarketingMasthead() {
             <Link
               to={user ? "/projects" : "/signin"}
               title={user?.email}
-              className="hidden h-10 max-w-[12rem] items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors hover:bg-secondary md:inline-flex"
+              aria-label={user?.name ?? t.masthead.signIn}
+              className="inline-flex h-10 max-w-[12rem] items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors hover:bg-secondary"
             >
               <UserRound aria-hidden className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-              <span className="truncate">{user?.name ?? t.masthead.signIn}</span>
+              <span className="hidden truncate md:inline">{user?.name ?? t.masthead.signIn}</span>
             </Link>
             <Link
               to={editorPath}
-              className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium whitespace-nowrap text-primary-foreground transition-colors hover:bg-primary/90"
+              className="hidden h-10 items-center rounded-md bg-primary px-4 text-sm sm:inline-flex font-medium whitespace-nowrap text-primary-foreground transition-colors hover:bg-primary/90"
             >
               {t.masthead.openEditor}
             </Link>

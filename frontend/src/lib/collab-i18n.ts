@@ -171,7 +171,7 @@ const EN: CollabCopy = {
     denied: "Your access to live editing was removed. Reload the page.",
   },
   peersLabel: (n) => `${n} other ${n === 1 ? "person" : "people"} here`,
-  peerIn: (name, file) => `${name} · ${file}`,
+  peerIn: (name, file) => `${name}, ${file}`,
   fileOpenBy: (names) => `Open now: ${names}`,
   fileComments: (n) => `${n} open ${n === 1 ? "comment" : "comments"}`,
   comments: {
@@ -301,7 +301,7 @@ const VI: CollabCopy = {
     denied: "Quyền chỉnh sửa trực tiếp của bạn đã bị gỡ. Hãy tải lại trang.",
   },
   peersLabel: (n) => `${n} người khác đang ở đây`,
-  peerIn: (name, file) => `${name} · ${file}`,
+  peerIn: (name, file) => `${name}, ${file}`,
   fileOpenBy: (names) => `Đang mở: ${names}`,
   fileComments: (n) => `${n} bình luận chưa xong`,
   comments: {

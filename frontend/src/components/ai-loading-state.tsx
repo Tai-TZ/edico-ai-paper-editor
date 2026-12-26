@@ -95,7 +95,7 @@ export function AiLoadingState({
   const status = resolveStatus(displaySteps, activity, t.working);
   const statusWithElapsed =
     typeof waitElapsedSec === "number" && waitElapsedSec > 0
-      ? `${status} · ${Math.round(waitElapsedSec)}s`
+      ? `${status}, ${Math.round(waitElapsedSec)}s`
       : status;
 
   useEffect(() => {

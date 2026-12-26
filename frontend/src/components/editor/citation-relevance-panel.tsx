@@ -64,7 +64,7 @@ function RelevanceResultRow({
       {item.source_title ? (
         <p className="mt-2 text-xs text-muted-foreground">
           {t.source}: {item.source_title}
-          {item.source ? ` · ${t.sourceLabel[item.source]}` : ""}
+          {item.source ? `, ${t.sourceLabel[item.source]}` : ""}
         </p>
       ) : null}
     </li>

@@ -62,7 +62,7 @@ function DisclosureBody({
   const text = disclosureText(report, shownLang);
   const period = formatDisclosurePeriod(report.period, locale);
   const modelNames = report.models
-    .map((m) => [m.model, m.provider_label].filter(Boolean).join(" · "))
+    .map((m) => [m.model, m.provider_label].filter(Boolean).join(", "))
     .filter(Boolean);
 
   return (

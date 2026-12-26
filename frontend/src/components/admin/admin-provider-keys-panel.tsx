@@ -295,7 +295,7 @@ export function AdminProviderKeysPanel({ onKeysChanged }: { onKeysChanged?: () =
               <div className="min-w-0 flex-1">
                 <h2>{providerMeta.label}</h2>
                 <p className="font-mono-data text-[11px] text-muted-foreground">
-                  {t.modelsCount(providerMeta.models.length)} · {providerMeta.default_model}
+                  {t.modelsCount(providerMeta.models.length)}, {providerMeta.default_model}
                 </p>
               </div>
               <span
@@ -339,7 +339,7 @@ export function AdminProviderKeysPanel({ onKeysChanged }: { onKeysChanged?: () =
                         className="flex flex-wrap items-center gap-2 rounded-md border border-border/60 px-3 py-2 text-sm"
                       >
                         <span className="font-mono-data text-xs">
-                          P{row.priority} · {row.key_hint}
+                          P{row.priority}, {row.key_hint}
                         </span>
                         {row.label ? (
                           <span className="text-xs text-muted-foreground">{row.label}</span>
