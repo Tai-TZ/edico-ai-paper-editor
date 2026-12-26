@@ -3,6 +3,8 @@ import { useLocale } from "@/components/locale-context";
 import { projectSearchCopy } from "@/lib/project-search-i18n";
 import { dicoAvatar } from "@/lib/dico-avatar";
 import { editorCopy } from "@/lib/editor-i18n";
+import type { SaveState } from "../state/useContentSaves";
+import { SaveStatus } from "./SaveStatus";
 
 export function MobileBottomBar({
   activeFile,
@@ -11,6 +13,8 @@ export function MobileBottomBar({
   onOpenTools,
   onOpenSearch,
   isDirty = false,
+  saveState,
+  onSave,
 }: {
   activeFile: string;
   onOpenChat: () => void;
@@ -18,10 +22,18 @@ export function MobileBottomBar({
   onOpenTools: () => void;
   onOpenSearch: () => void;
   isDirty?: boolean;
+  saveState: SaveState;
+  onSave: () => void;
 }) {
   const { locale } = useLocale();
+  const t = editorCopy(locale);
   return (
-    <div className="flex md:hidden shrink-0 items-center justify-between border-t border-border/50 bg-card/95 px-3 py-2.5 backdrop-blur-sm safe-area-pb">
+    <div className="flex md:hidden shrink-0 flex-wrap items-center justify-between gap-y-2 border-t border-border/50 bg-card/95 px-3 py-2.5 backdrop-blur-sm safe-area-pb">
+      {saveState === "saved" || saveState === "saving" ? null : (
+        <p className="w-full text-xs">
+          <SaveStatus state={saveState} onSave={onSave} />
+        </p>
+      )}
       <button
         type="button"
         onClick={onOpenFiles}
@@ -44,6 +56,7 @@ export function MobileBottomBar({
         <button
           type="button"
           onClick={onOpenTools}
+          aria-label={t.toolbar.tools}
           className="flex h-10 w-10 items-center justify-center rounded-full border border-border/50 bg-background text-muted-foreground shadow-sm transition hover:bg-secondary"
         >
           <MoreHorizontal className="h-4 w-4" />
@@ -53,11 +66,7 @@ export function MobileBottomBar({
           onClick={onOpenChat}
           className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-primary text-primary-foreground shadow-sm transition hover:bg-primary/90"
         >
-          <img
-            src={dicoAvatar}
-            alt={editorCopy(locale).chatDock.openChat}
-            className="h-6 w-6 object-contain"
-          />
+          <img src={dicoAvatar} alt={t.chatDock.openChat} className="h-6 w-6 object-contain" />
         </button>
       </div>
     </div>
