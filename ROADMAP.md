@@ -34,7 +34,7 @@ Edico là nền tảng **Assisted Editing** — AI đóng vai biên tập viên 
 | Lớp | Thành phần | Ghi chú |
 |-----|------------|---------|
 | **Editor** | LaTeX multi-file, Overleaf ZIP import, compile log, PDF.js preview | Overleaf-style |
-| **Editor** | SyncTeX inverse (double-click PDF → source), word/context disambiguation, highlight + auto-scroll | |
+| **Editor** | SyncTeX hai chiều (double-click PDF → source; dòng con trỏ → PDF, Alt+.), word/context disambiguation, highlight + auto-scroll | |
 | **Backend** | LaTeX compile multi-engine (pdflatex/xelatex/lualatex), latexmk, biber, stubs | |
 | **AI — Orchestrator** | LangGraph + SSE streaming (`chat_stream.py`) | |
 | **AI — Agents** | Style, Structure, Citation, Template (IMRAD), Chat (Dico) | |

@@ -86,7 +86,8 @@ Luồng chính qua **SSE streaming** (`POST /api/v1/chat/stream`). Sync `POST /c
 |---------------|-------------|
 | `EditorWorkspace.tsx` | Shell layout, keyboard shortcuts, wiring hooks |
 | `useEditorProject` | Boot paper, files/assets, persist, import ZIP |
-| `useLatexWorkspace` | Compile, PDF preview, SyncTeX, cache |
+| `useLatexWorkspace` | Compile, PDF preview, cache |
+| `usePdfJumps` | Nhảy hai chiều giữa mã nguồn và PDF (SyncTeX đọc ngay trong trình duyệt, `lib/synctex.ts`) |
 | `useEditorChat` | Chat threads, SSE stream, pending edits, logic audit launch |
 | `useEditorTools` | Tools panel, citation verify, structure, score gate |
 | `useEditorProviders` | LLM provider/model picker state |
@@ -157,7 +158,6 @@ Entry: `src/main.py` · Prefix: `/api/v1` · Health: `GET /health`
 | `GET /papers/{id}/ai-disclosure` | AI Contribution Report (JSON + tuyên bố EN/VI + LaTeX) | ✅ |
 | `POST /compile` | LaTeX → PDF (delta assets, gzip, rate limit) | ✅ |
 | `GET /compile/status` | TeX Live availability probe | ✅ |
-| `POST /compile/synctex` | SyncTeX inverse lookup | ✅ |
 | `POST /revisions/{session_id}/{revision_id}` | Ghi accept/reject revision | ✅ |
 | `GET /sessions/{session_id}/revisions` | Lịch sử AI revision | ✅ |
 | `GET /sessions/{session_id}/citations` | Citation registry | ✅ |

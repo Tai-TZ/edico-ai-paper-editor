@@ -198,15 +198,6 @@ def test_a_compiled_pdf_is_only_given_to_who_compiled_it(monkeypatch):
     assert compile_as("user:b").pdf_base64 != first.pdf_base64 and len(runs) == 2
 
 
-@pytest.mark.parametrize("line", ["\n", "a b\n", "x\n"])
-def test_a_synctex_lookup_stays_quick_on_a_hostile_request(line):
-    latex = line * (2_000_000 // len(line))
-    context = "a b " * 128  # as long as the request allows
-    start = time.perf_counter()
-    lc.resolve_synctex_line_from_request(None, "main", latex, 5, "", context)
-    assert time.perf_counter() - start < 10
-
-
 @pytest.mark.parametrize(
     "piece", ["\\input{", "\\bibliography{", "\\section[", "\\section{", " ", "\\textbf ", "\\usepackage{", "%"]
 )

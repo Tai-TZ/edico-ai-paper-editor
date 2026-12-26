@@ -35,7 +35,6 @@ def _fresh_rate_windows():
     for window in (
         routes._CITATION_VERIFY_LIMIT,
         routes._CITATION_LOOKUP_LIMIT,
-        routes._SYNCTEX_LIMIT,
         share_routes._SHARE_READS_PER_IP,
     ):
         window.reset()

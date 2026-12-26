@@ -6,7 +6,7 @@ import pytest
 from fastapi import FastAPI, Request
 from httpx import ASGITransport, AsyncClient
 
-from src.api import routes, share_routes
+from src.api import share_routes
 from src.body_limit import BodyLimitMiddleware
 
 
@@ -39,24 +39,6 @@ async def test_a_body_over_the_limit_is_refused(small_app, path):
     chunked = await small_app.post(path, content=_chunks(3), headers=json_type)
     assert (declared.status_code, chunked.status_code) == (413, 413)
     assert (await small_app.post(path, content=b'{"a": 1}', headers=json_type)).status_code == 200
-
-
-@pytest.mark.asyncio
-async def test_synctex_lookups_are_limited_per_caller(client, monkeypatch):
-    monkeypatch.setattr(routes, "parse_synctex_inverse_disambiguated", lambda *_a, **_k: None)
-    body = {"cache_id": "p", "page": 1}
-    codes = [(await client.post("/api/v1/compile/synctex", json=body)).status_code for _ in range(121)]
-    assert codes == [200] * 120 + [429]
-
-
-@pytest.mark.asyncio
-async def test_a_synctex_lookup_uses_the_callers_own_workspace(client, monkeypatch):
-    seen: list[tuple] = []
-    monkeypatch.setattr(routes, "parse_synctex_inverse_disambiguated", lambda *_a, **_k: {"line": 3})
-    monkeypatch.setattr(routes, "resolve_synctex_line_from_request", lambda *args: (seen.append(args), 7)[1])
-    res = await client.post("/api/v1/compile/synctex", json={"cache_id": "p", "page": 1})
-    assert res.json()["line"] == 7
-    assert seen[0][0] == "p" and seen[0][-1].startswith("ip:")
 
 
 @pytest.mark.asyncio
