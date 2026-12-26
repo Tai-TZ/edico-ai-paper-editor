@@ -141,8 +141,8 @@ describe("createTextHistory", () => {
 describe("caretAfterStep", () => {
   /** The caret is written as `|`. */
   const step = (before: string, after: string) => {
-    const caret = before.indexOf("|");
-    const at = caretAfterStep(before.replace("|", ""), after, caret);
+    const [head, tail] = before.split("|");
+    const at = caretAfterStep(head + tail, after, head.length);
     return at === null ? null : `${after.slice(0, at)}|${after.slice(at)}`;
   };
 
