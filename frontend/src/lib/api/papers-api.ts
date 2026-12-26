@@ -35,8 +35,18 @@ type PaperResponse = PaperSummaryResponse & {
   shared?: boolean;
 };
 
+/** The short answer to a save. An older server sends the whole paper, which has these fields too. */
+type PaperSavedResponse = Pick<PaperResponse, "id" | "version" | "shared" | "updated_at">;
+
+/** What a save tells its caller; the rest of the paper is what the caller just sent. */
+export type SavedPaper = Pick<StoredProject, "updatedAt">;
+
 // Server version of each paper this tab knows, so a shared paper's save can say what it is based on.
 const paperVersions = new Map<string, { version: number; shared: boolean }>();
+
+function rememberVersion(paper: PaperSavedResponse) {
+  paperVersions.set(paper.id, { version: paper.version ?? 0, shared: Boolean(paper.shared) });
+}
 
 /** Called with the paper id when a save is refused because a collaborator saved first (HTTP 409). */
 const conflictListeners = new Set<(paperId: string) => void>();
@@ -97,7 +107,7 @@ function toStoredProject(paper: PaperResponse): StoredProject {
       : undefined;
   const targetVenue = parseTargetVenue(metadata.target_venue) ?? undefined;
   const researchSnapshot = parseResearchSnapshot(metadata.research_snapshot) ?? undefined;
-  paperVersions.set(paper.id, { version: paper.version ?? 0, shared: Boolean(paper.shared) });
+  rememberVersion(paper);
   return {
     id: paper.id,
     name: paper.name,
@@ -236,7 +246,7 @@ type PaperPatchOptions = {
 };
 
 type FlushWaiter = {
-  resolve: (value: StoredProject) => void;
+  resolve: (value: SavedPaper) => void;
   reject: (reason?: unknown) => void;
 };
 
@@ -299,11 +309,7 @@ function buildPaperPatchBody(patch: PaperPatch): Record<string, unknown> {
   return body;
 }
 
-async function executePaperPatch(
-  id: string,
-  patch: PaperPatch,
-  attempt = 0,
-): Promise<StoredProject> {
+async function executePaperPatch(id: string, patch: PaperPatch, attempt = 0): Promise<SavedPaper> {
   try {
     const body = buildPaperPatchBody(patch);
     const known = paperVersions.get(id);
@@ -314,12 +320,17 @@ async function executePaperPatch(
     // A shared paper's content save names the version it starts from: a collaborator's newer save
     // then gets a 409 instead of being overwritten.
     if (known?.shared && changesContent) body.expected_version = known.version;
-    const data = await papersFetch<PaperResponse>(`/papers/${id}`, {
+    const saved = await papersFetch<PaperSavedResponse>(`/papers/${id}`, {
       method: "PATCH",
+      // Otherwise the server sends the whole paper back, images included.
+      headers: { Prefer: "return=minimal" },
       body: JSON.stringify(body),
     });
     invalidateFetchPrefix("papers:");
-    return toStoredProject(data);
+    // Only a content save raises the version. After any other save a newer one is a collaborator's,
+    // and this tab still shows the text of the version it knew.
+    rememberVersion(known && !changesContent ? { ...saved, version: known.version } : saved);
+    return { updatedAt: parseApiDate(saved.updated_at) };
   } catch (err) {
     if (err instanceof PapersRequestError && err.status === 409) {
       conflictListeners.forEach((listener) => listener(id));
@@ -404,7 +415,7 @@ export async function updatePaper(
   id: string,
   patch: PaperPatch,
   options?: PaperPatchOptions,
-): Promise<StoredProject> {
+): Promise<SavedPaper> {
   const queue = getPaperQueue(id);
   queue.pending = mergePaperPatch(queue.pending, patch);
   return new Promise((resolve, reject) => {
@@ -418,10 +429,7 @@ export async function deletePaper(id: string): Promise<void> {
   invalidateFetchPrefix("papers:");
 }
 
-export async function addPaperAssets(
-  id: string,
-  newAssets: ProjectAsset[],
-): Promise<StoredProject> {
+export async function addPaperAssets(id: string, newAssets: ProjectAsset[]): Promise<SavedPaper> {
   return updatePaper(id, { assets: newAssets });
 }
 
@@ -431,7 +439,7 @@ export async function createPaperFromImport(imported: LatexImportResult): Promis
     imported.files[0]?.content ??
     "";
 
-  let project = await createPaper(imported.name, mainContent, {
+  const project = await createPaper(imported.name, mainContent, {
     files: imported.files,
     mainFile: imported.mainFile,
     compiler: imported.compiler,
@@ -439,9 +447,9 @@ export async function createPaperFromImport(imported: LatexImportResult): Promis
 
   const assets = imported.assets ?? [];
   for (let i = 0; i < assets.length; i += ASSET_UPLOAD_BATCH) {
-    project = await addPaperAssets(project.id, assets.slice(i, i + ASSET_UPLOAD_BATCH));
+    await addPaperAssets(project.id, assets.slice(i, i + ASSET_UPLOAD_BATCH));
   }
 
   invalidateFetchPrefix(`papers:${project.id}`);
-  return project;
+  return { ...project, assets };
 }

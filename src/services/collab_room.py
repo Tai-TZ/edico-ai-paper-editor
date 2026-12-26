@@ -49,6 +49,7 @@ from starlette.websockets import WebSocketDisconnect, WebSocketState
 from src.db.engine import get_db
 from src.db.models import Paper, PaperYDoc, User
 from src.services.paper_access import RANK, Role, paper_access
+from src.services.paper_assets import merge_metadata
 from src.services.snapshot_service import checkpoint_before_change
 
 logger = logging.getLogger(__name__)
@@ -148,10 +149,10 @@ def _current_roles(paper_id: uuid.UUID, user_ids: set[uuid.UUID]) -> dict[uuid.U
 def _write_back(paper_id: uuid.UUID, state: bytes, contents: dict[str, str]) -> None:
     """Save the Yjs state and the plain text of every file on the paper (one transaction)."""
     with get_db() as db:
-        paper = db.get(Paper, paper_id)
+        paper = db.get(Paper, paper_id, with_for_update={"key_share": True})
         if paper is None:
             return
-        metadata = dict(paper.metadata_ or {})
+        metadata = paper.metadata_ or {}
         previous = {path: content for path, content in _text_files(metadata)}
         changed = previous != contents
         if changed:
@@ -161,13 +162,11 @@ def _write_back(paper_id: uuid.UUID, state: bytes, contents: dict[str, str]) -> 
                 for item in (metadata.get("files") or [])
                 if isinstance(item, dict) and isinstance(item.get("path"), str)
             }
-            metadata["files"] = [
-                {**existing.get(path, {}), "path": path, "content": text} for path, text in contents.items()
-            ]
+            files = [{**existing.get(path, {}), "path": path, "content": text} for path, text in contents.items()]
             main = str(metadata.get("mainFile") or "main.tex")
             if main in contents:
                 paper.raw_latex = contents[main]
-            paper.metadata_ = metadata
+            merge_metadata(db, paper, {"files": files})
             paper.version = (paper.version or 0) + 1
         row = db.get(PaperYDoc, paper_id)
         if row is None:

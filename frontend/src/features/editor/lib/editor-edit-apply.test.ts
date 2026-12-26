@@ -135,7 +135,9 @@ describe("editor-chat-payload", () => {
   it("skips unchanged main latex body on follow-up requests", () => {
     const main = "\\documentclass{article}";
     const first = buildChatLatexPayload(main, main, "main.tex", "main.tex", resetChatLatexSync());
-    expect(first.skipMainBody).toBe(false);
+    expect(first.latexContent).toBe(main);
+    // The open file is the main file: its text goes once.
+    expect(first.activeFileContent).toBeUndefined();
     const hash = contentFingerprint(main);
     const sync = nextChatLatexSync(resetChatLatexSync(), hash, hash, "main.tex", first);
     const second = buildChatLatexPayload(main, main, "main.tex", "main.tex", sync);

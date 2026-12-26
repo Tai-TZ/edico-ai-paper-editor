@@ -29,7 +29,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from src.config import get_settings
 from src.db.engine import get_db, init_db, reset_db_state
-from src.db.models import PaperCollaborator, PaperYDoc, UserTier
+from src.db.models import Paper, PaperCollaborator, PaperYDoc, UserTier
 from src.main import app
 from src.services import collab_room, collaboration_service
 from src.services.billing_service import get_or_create_subscription
@@ -177,6 +177,27 @@ def test_editor_changes_reach_others_and_are_saved(api, team):
     # A new session starts from the saved state.
     with _connect(api, paper_id, people["owner"]["token"]) as owner:
         assert str(_join(owner).get("files", type=Map)["main.tex"]).startswith("% live\n")
+
+
+def test_live_editing_keeps_the_images_of_an_older_paper(api, team):
+    """They sat in the metadata, which the room writes back: they move to their table on the way."""
+    paper_id, people = team
+    figure = {"name": "fig.png", "mimeType": "image/png", "dataUrl": "data:image/png;base64,AAAA"}
+    with get_db() as db:
+        paper = db.get(Paper, uuid.UUID(paper_id))
+        paper.metadata_ = {**paper.metadata_, "assets": [figure]}
+    with _connect(api, paper_id, people["editor"]["token"]) as editor:
+        editor.send_bytes(_edit(_join(editor), "main.tex", 0, "% live\n"))
+
+    def saved() -> bool:
+        with get_db() as db:
+            return db.get(Paper, uuid.UUID(paper_id)).raw_latex.startswith("% live")
+
+    assert _wait_for(saved)
+    with get_db() as db:
+        assert "assets" not in db.get(Paper, uuid.UUID(paper_id)).metadata_
+    shown = api.get(f"/api/v1/papers/{paper_id}", headers=people["viewer"]["headers"]).json()["metadata"]
+    assert shown["assets"] == [figure] and shown["files"][0]["content"].startswith("% live")
 
 
 def test_viewer_updates_are_dropped(api, team):

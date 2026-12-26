@@ -178,6 +178,21 @@ def test_ws_room_is_removed_when_last_client_leaves(ws_client, owner_share):
     assert token not in share_room._rooms
 
 
+def test_the_last_tab_may_leave_while_the_link_is_revoked(monkeypatch):
+    """The route that revokes a link runs in a thread, so the room can go at any step of the tab's leaving."""
+
+    class Rooms(dict):
+        def get(self, token):
+            room = super().get(token)
+            share_room.clear_share_room(token)
+            return room
+
+    room = share_room.ShareRoom()
+    monkeypatch.setattr(share_room, "_rooms", Rooms(link=room))
+    share_room._release("link", room, websocket=None)
+    assert share_room._rooms == {}
+
+
 def test_ws_room_full_rejects_extra_clients(ws_client, owner_share, monkeypatch):
     owner_id, token = owner_share
     monkeypatch.setattr(share_room, "MAX_CLIENTS_PER_ROOM", 1)

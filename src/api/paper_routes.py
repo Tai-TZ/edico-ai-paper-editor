@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
-from src.api.deps import get_current_user, get_db_session
+from src.api.deps import DB_SESSION, get_current_user
+from src.api.prefer import MINIMAL_HEADERS, prefers_minimal
 from src.db.models import Paper, User
-from src.models.schemas import PaperCreate, PaperResponse, PaperSummary, PaperUpdate
+from src.models.schemas import PaperCreate, PaperResponse, PaperSaved, PaperSummary, PaperUpdate
 from src.services.collab_room import is_live
 from src.services.paper_access import (
     RANK,
@@ -18,6 +19,7 @@ from src.services.paper_access import (
     require_paper,
     shared_papers,
 )
+from src.services.paper_assets import load_assets
 from src.services.paper_service import (
     PaperVersionConflictError,
     apply_paper_update,
@@ -43,9 +45,9 @@ def _paper_id(paper_id: str) -> uuid.UUID:
         raise HTTPException(status_code=400, detail="Invalid paper id.") from e
 
 
-def _require(db: Session, user: User, paper_id: str, minimum: Role) -> PaperAccess:
+def _require(db: Session, user: User, paper_id: str, minimum: Role, **load: bool) -> PaperAccess:
     try:
-        return require_paper(db, user.id, _paper_id(paper_id), minimum)
+        return require_paper(db, user.id, _paper_id(paper_id), minimum, **load)
     except PaperAccessError as e:
         raise HTTPException(status_code=e.status, detail=e.detail) from e
 
@@ -77,7 +79,7 @@ def _to_response(db: Session, paper: Paper, role: Role, user_id: uuid.UUID) -> P
         id=str(paper.id),
         name=paper.title,
         latex=paper.raw_latex,
-        metadata=visible_metadata(paper.metadata_ or {}, role, user_id),
+        metadata={**visible_metadata(paper.metadata_ or {}, role, user_id), "assets": load_assets(db, paper)},
         created_at=paper.created_at,
         updated_at=paper.updated_at,
         role=role,
@@ -89,7 +91,7 @@ def _to_response(db: Session, paper: Paper, role: Role, user_id: uuid.UUID) -> P
 @router.get("", response_model=list[PaperSummary])
 def list_user_papers(
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     owned = [_to_summary(paper) for paper in list_papers(db, user.id)]
     shared = []
@@ -100,10 +102,10 @@ def list_user_papers(
 
 
 @router.post("", response_model=PaperResponse, status_code=201)
-async def create_user_paper(
+def create_user_paper(
     body: PaperCreate,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     paper = create_paper(db, user.id, name=body.name, latex=body.latex, metadata=body.metadata)
     return _to_response(db, paper, "owner", user.id)
@@ -113,20 +115,22 @@ async def create_user_paper(
 def get_user_paper(
     paper_id: str,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     access = _require(db, user, paper_id, "viewer")
     return _to_response(db, access.paper, access.role, user.id)
 
 
-@router.patch("/{paper_id}", response_model=PaperResponse)
+@router.patch("/{paper_id}", response_model=PaperResponse | PaperSaved)
 def update_user_paper(
     paper_id: str,
     body: PaperUpdate,
+    response: Response,
+    minimal: bool = Depends(prefers_minimal),
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
-    access = _require(db, user, paper_id, "viewer")
+    access = _require(db, user, paper_id, "viewer", for_update=True)
     role = access.role
     metadata = {k: v for k, v in (body.metadata or {}).items() if k not in PROTECTED_KEYS}
     chat = metadata.pop(CHAT_KEY, None) if CHAT_KEY in metadata else None
@@ -161,7 +165,7 @@ def update_user_paper(
             name=body.name,
             latex=body.latex,
             metadata=metadata if (metadata or body.metadata is not None) else None,
-            assets=body.assets or None,
+            assets=[asset.model_dump(by_alias=True) for asset in body.assets] or None,
             expected_version=body.expected_version,
         )
     except PaperVersionConflictError as e:
@@ -169,16 +173,24 @@ def update_user_paper(
             status_code=409,
             detail={"code": "paper_version_conflict", "current_version": e.current},
         ) from e
-    return _to_response(db, paper, role, user.id)
+    if not minimal:
+        return _to_response(db, paper, role, user.id)
+    response.headers.update(MINIMAL_HEADERS)
+    return PaperSaved(
+        id=str(paper.id),
+        version=paper.version or 0,
+        shared=has_collaborators(db, paper.id),
+        updated_at=paper.updated_at,
+    )
 
 
 @router.delete("/{paper_id}", status_code=204)
-async def delete_user_paper(
+def delete_user_paper(
     paper_id: str,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
-    access = _require(db, user, paper_id, "viewer")
+    access = _require(db, user, paper_id, "viewer", light=True)
     if access.role != "owner":
         raise HTTPException(status_code=403, detail="Only the owner can delete the paper.")
     if not delete_paper(db, user.id, access.paper.id):

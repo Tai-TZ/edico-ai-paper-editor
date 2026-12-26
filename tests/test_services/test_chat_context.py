@@ -1,6 +1,13 @@
-from src.services.chat_context import build_chat_user_content, task_needs_manuscript
+import pytest
+
+from src.services.chat_context import (
+    build_chat_user_content,
+    chat_query_needs_manuscript_context,
+    task_needs_manuscript,
+)
 from src.services.guardrails.prompt_injection import wrap_untrusted_user_text
 from src.services.intent_router import _fallback_intent, _is_casual_chat
+from src.services.parser.latex import parse_latex_sections
 
 
 def test_task_needs_manuscript():
@@ -34,6 +41,33 @@ def test_build_chat_user_content_can_include_manuscript():
         include_manuscript=True,
     )
     assert "Manuscript excerpt:" in content
+
+
+PAPER = r"""\documentclass{article}
+% \title{An older idea}
+\title{Frogs at \textbf{Night}\thanks{Funded}}
+\begin{document}
+\begin{abstract}We listened to frogs.\end{abstract}
+\section{Methods}Two ponds, one microphone.
+\end{document}
+"""
+
+
+@pytest.mark.parametrize(
+    ("question", "shown"),
+    [
+        ("What does the title mean?", ["Outline: Abstract, Methods", "We listened to frogs."]),
+        ("Tiêu đề này có dài quá không?", ["Outline: Abstract, Methods", "We listened to frogs."]),
+        ("Is the methods section clear?", ["Section: Methods", "Two ponds, one microphone."]),
+    ],
+)
+def test_the_model_always_sees_which_paper_it_is_asked_about(question, shown):
+    assert chat_query_needs_manuscript_context(question)
+    content = build_chat_user_content(
+        question, latex=PAPER, sections=parse_latex_sections(PAPER), include_manuscript=True
+    )
+    for text in ["Title: Frogs at Night\n", *shown]:
+        assert text in content
 
 
 def test_is_casual_chat_greetings():

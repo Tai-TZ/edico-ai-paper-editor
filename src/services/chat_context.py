@@ -6,11 +6,12 @@ from src.services.guardrails.prompt_injection import wrap_untrusted_user_text
 from src.services.intent_rules import is_casual_chat
 from src.services.parser.latex import find_section_for_query
 from src.services.prompts import render_user_prompt
+from src.services.research.manuscript import manuscript_title
 
 _MANUSCRIPT_TASKS = frozenset({"edit", "style", "structure", "logic", "citation", "template"})
 
 _MANUSCRIPT_CHAT_RE = re.compile(
-    r"abstract|tóm\s*tắt|introduction|giới\s*thiệu|method|phương\s*pháp|"
+    r"title|tiêu\s*đề|tựa\s*đề|tên\s*bài|abstract|tóm\s*tắt|introduction|giới\s*thiệu|method|phương\s*pháp|"
     r"result|kết\s*quả|discussion|thảo\s*luận|conclusion|kết\s*luận|"
     r"bài\s*báo|bản\s*thảo|manuscript|paper|section|phần|đoạn|nội\s*dung|"
     r"imrad|cấu\s*trúc|contribution|đóng\s*góp",
@@ -81,36 +82,30 @@ def build_chat_manuscript_excerpt(
     *,
     max_chars: int = 4000,
 ) -> str:
-    """Return a small excerpt for chat Q&A — section match, else abstract + outline."""
+    """Return a small excerpt for chat Q&A: the title, then the section asked about or outline + abstract."""
     if not latex.strip():
         return ""
 
+    title = manuscript_title(latex)
+    parts = [f"Title: {title}"] if title else []
+
     matched = find_section_for_query(query, sections)
     if matched and (matched.get("content") or "").strip():
-        header = f"Section: {matched.get('name', '')}\n"
-        body = str(matched["content"]).strip()
-        return (header + body)[:max_chars]
+        parts.append(f"Section: {matched.get('name', '')}\n{str(matched['content']).strip()}")
+    elif sections:
+        parts.append("Outline: " + ", ".join(s["name"] for s in sections[:12]))
+        for sec in sections:
+            name = str(sec.get("name", "")).lower()
+            if "abstract" in name or "tóm tắt" in name:
+                content = (sec.get("content") or "").strip()
+                if content:
+                    parts.append(f"Abstract:\n{content[:2000]}")
+                break
+    else:
+        start = max(latex.find(r"\begin{document}"), 0)
+        parts.append(latex[start : start + max_chars].strip())
 
-    parts: list[str] = []
-    if sections:
-        names = ", ".join(s["name"] for s in sections[:12])
-        parts.append(f"Outline: {names}")
-
-    for sec in sections:
-        name = str(sec.get("name", "")).lower()
-        if "abstract" in name or "tóm tắt" in name:
-            content = (sec.get("content") or "").strip()
-            if content:
-                parts.append(f"Abstract:\n{content[:2000]}")
-            break
-
-    if not parts:
-        doc_start = latex.find(r"\begin{document}")
-        excerpt = latex[doc_start : doc_start + max_chars] if doc_start != -1 else latex[:max_chars]
-        return excerpt.strip()
-
-    combined = "\n\n".join(parts)
-    return combined[:max_chars]
+    return "\n\n".join(parts)[:max_chars]
 
 
 def build_chat_user_content(
