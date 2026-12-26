@@ -334,7 +334,7 @@ async function executePaperPatch(
 }
 
 /** Client errors (bad input, auth) fail the same way again, so their patch is not kept. */
-function isTransientSaveError(err: unknown): boolean {
+export function isTransientSaveError(err: unknown): boolean {
   const status = err instanceof PapersRequestError ? err.status : undefined;
   return status === undefined || status >= 500 || status === 408 || status === 429;
 }

@@ -119,7 +119,6 @@ export function EditorWorkspace() {
     context: EditorSelectionContext;
     anchor: SelectionAnchor;
   } | null>(null);
-  const [statusLineCount, setStatusLineCount] = useState(1);
   const [bootAudit, setBootAudit] = useState<EditorProjectBootPayload | null>(null);
 
   const latexEditorRef = useRef<LatexCodeEditorHandle>(null);
@@ -159,13 +158,6 @@ export function EditorWorkspace() {
   });
 
   resetCompileCacheRef.current = latexWs.resetCompileCache;
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setStatusLineCount(project.latex.split("\n").length);
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [project.latex]);
 
   const chatBridgeRef = useRef<EditorToolsChatBridge>({
     queueChatFollowUp: () => {},
@@ -382,7 +374,9 @@ export function EditorWorkspace() {
 
   // Unsaved-changes guard: browser leave (beforeunload) and in-app navigation away from this
   // project. The callbacks are stable so the router registers the blocker once.
-  const hasUnsavedChangesRef = useLatestRef(project.bootState === "ready" && project.isDirty);
+  const hasUnsavedChangesRef = useLatestRef(
+    project.bootState === "ready" && project.saveState !== "saved",
+  );
   const shouldBlockLeave = useCallback(
     ({ current, next }: { current: LeaveLocation; next: LeaveLocation }) =>
       hasUnsavedChangesRef.current &&
@@ -420,15 +414,23 @@ export function EditorWorkspace() {
     tryStartScoreGateAudit();
   }, [exportOpen, project.mainLatexSource, tryStartScoreGateAudit]);
 
+  // Only typing starts this timer. A save that failed is sent again by useContentSaves: were
+  // `handleSave` a dependency, every save would start the next one.
+  const handleSaveRef = useLatestRef(handleSave);
   useEffect(() => {
     if (project.bootState !== "ready" || !projectId || !project.autoSave || !project.isDirty) {
       return;
     }
-    const timer = window.setTimeout(() => {
-      handleSave();
-    }, 2500);
+    const timer = window.setTimeout(() => handleSaveRef.current(), 2500);
     return () => window.clearTimeout(timer);
-  }, [project.bootState, projectId, project.autoSave, project.isDirty, project.latex, handleSave]);
+  }, [
+    project.bootState,
+    projectId,
+    project.autoSave,
+    project.isDirty,
+    project.latex,
+    handleSaveRef,
+  ]);
 
   useEffect(() => {
     chatHydratedForProjectRef.current = null;
@@ -600,7 +602,7 @@ export function EditorWorkspace() {
 
   // Stable handlers so the memoized sidebar / center / preview / tools panels skip re-rendering
   // on updates that do not concern them (e.g. every streamed chat token).
-  const { fileInputRef, folderInputRef, zipInputRef, assetInputRef } = project;
+  const { fileInputRef, folderInputRef, zipInputRef } = project;
   const { setToolsOpen } = tools;
   const handleSidebarExpandedChange = useCallback((next: boolean) => {
     setSidebarExpanded(next);
@@ -612,7 +614,6 @@ export function EditorWorkspace() {
     [folderInputRef],
   );
   const handleUploadZipClick = useCallback(() => zipInputRef.current?.click(), [zipInputRef]);
-  const handleUploadAssetClick = useCallback(() => assetInputRef.current?.click(), [assetInputRef]);
   const handleDismissSelectionToolbar = useCallback(() => setSelectionPick(null), []);
 
   // Comments on passages of a shared paper (collaboration Phase C).
@@ -1212,15 +1213,6 @@ export function EditorWorkspace() {
             {...({ webkitdirectory: "", directory: "" } as InputHTMLAttributes<HTMLInputElement>)}
             onChange={project.handleUpload}
           />
-          <input
-            ref={project.assetInputRef}
-            type="file"
-            accept=".png,.jpg,.jpeg,.gif,.webp,.svg,.pdf,.eps,.cls,.bst,.sty,.bib"
-            multiple
-            className="hidden"
-            onChange={project.handleAssetUpload}
-          />
-
           <div className="hidden md:flex flex-1 min-h-0 overflow-hidden">
             <LeftSidebar
               projectName={project.projectName}
@@ -1240,7 +1232,6 @@ export function EditorWorkspace() {
               onUpload={handleUploadClick}
               onUploadFolder={handleUploadFolderClick}
               onUploadZip={handleUploadZipClick}
-              onUploadAsset={handleUploadAssetClick}
               isDirty={project.isDirty}
               activity={fileActivity}
               chatThreads={chatThreads}
@@ -1465,6 +1456,8 @@ export function EditorWorkspace() {
             }}
             onOpenChat={() => setMobileChatOpen(true)}
             isDirty={project.isDirty}
+            saveState={project.saveState}
+            onSave={handleSave}
           />
           {mobileChatOpen && (
             <AskContext.Provider value={ask}>
@@ -1490,7 +1483,15 @@ export function EditorWorkspace() {
             />
           )}
 
-          <StatusBar lineCount={statusLineCount} className="hidden md:flex" />
+          <StatusBar
+            saveState={project.saveState}
+            onSave={handleSave}
+            files={project.projectFiles}
+            mainFile={project.mainFile}
+            activeFile={project.activeFile}
+            latex={project.latex}
+            className="hidden md:flex"
+          />
           {projectId ? (
             <ShareLinkDialog
               open={shareOpen}

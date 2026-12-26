@@ -336,10 +336,6 @@ export function isBinaryProjectAsset(name: string) {
   return isImageAssetFile(name) || isLatexSupportAssetFile(name);
 }
 
-export function isProjectAssetFile(name: string) {
-  return isBinaryProjectAsset(name);
-}
-
 export function normalizeAssetName(name: string) {
   return name.replace(/\\/g, "/").replace(/^\.\//, "").trim();
 }

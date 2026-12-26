@@ -1,6 +1,7 @@
 import { useCollabSync } from "./useCollabSync";
 import { getSession } from "@/lib/auth-store";
-import { isPaperSaveConflict, onPaperSaveConflict } from "@/lib/api/papers-api";
+import { useContentSaves } from "./useContentSaves";
+import { onPaperSaveConflict } from "@/lib/api/papers-api";
 import { apiErrorsCopy } from "@/lib/api-errors-i18n";
 import { canEditPaper, type PaperRole } from "@/lib/project-store";
 import type { TargetVenue } from "@/lib/api/research-api";
@@ -14,26 +15,29 @@ import { addPaperAssets, fetchPaper, updatePaper } from "@/lib/api/papers-api";
 import { fetchDedupe, invalidateFetchKey } from "@/lib/api/fetch-dedupe";
 import { syncSession, invalidateSessionSync, markSessionSynced } from "@/lib/api/academic";
 import { editorCopy } from "@/lib/editor-i18n";
+import { importErrorsCopy } from "@/lib/import-errors-i18n";
 import { importOverleafZip } from "@/lib/overleaf-import";
 import {
-  importLatexFileList,
+  latexImportOf,
   mergeProjectAssets,
   mergeProjectFiles,
+  readUploadedFiles,
   type LatexImportResult,
+  type UploadedFiles,
 } from "@/lib/latex-import";
 import { fetchResearcherProfile } from "@/lib/api/profile-api";
 import { getCachedProfile, type ResearcherProfile } from "@/lib/researcher-profile";
 import type { PaperShareStatus } from "@/lib/api/share-api";
 import { useYjsShareSync } from "@/lib/use-yjs-share-sync";
+import { useLatestRef } from "@/lib/use-latest-ref";
 import { useLatexHistory } from "@/lib/use-latex-history";
 import type { UiLanguage } from "@/lib/researcher-profile";
 import {
   findProjectAsset,
   isBibFile,
   isImageAssetFile,
-  isProjectAssetFile,
+  isTexFile,
   normalizeAssetName,
-  readFileAsDataUrl,
   type ChatThread,
   type LatexCompiler,
   type ProjectAsset,
@@ -85,11 +89,14 @@ export function useEditorProject({
   const [projectFiles, setProjectFiles] = useState<ProjectFile[]>([]);
   /** The text file being edited: `latex` is its text, also while an image covers the editor. */
   const [activeFile, setActiveFile] = useState("main.tex");
+  const activeFileRef = useLatestRef(activeFile);
   /** The image shown in place of the editor, if any. */
   const [viewedAsset, setViewedAsset] = useState<string | null>(null);
   const [mainFile, setMainFile] = useState("main.tex");
   const [compiler, setCompiler] = useState<LatexCompiler>("auto");
   const [savedLatex, setSavedLatex] = useState("");
+  /** Files other than the open one that were changed here while autosave was off. */
+  const [unsentPaths, setUnsentPaths] = useState<string[]>([]);
   const [shareStatus, setShareStatus] = useState<PaperShareStatus | null>(null);
   const [autoCompile, setAutoCompile] = useState(false);
   const [autoSave, setAutoSave] = useState(true);
@@ -105,6 +112,13 @@ export function useEditorProject({
     useLatexHistory("");
 
   const isDirty = latex !== savedLatex;
+  const { send, saveState, clearFailure } = useContentSaves({
+    projectId,
+    isDirty: isDirty || unsentPaths.length > 0,
+    autoSave,
+    save: () => persistProjectFiles({ immediate: true }),
+    failedMessage: t.errors.saveFailed,
+  });
   const mainLatexSource = useMemo(
     () => projectFiles.find((f) => f.path === mainFile)?.content ?? latex,
     [projectFiles, mainFile, latex],
@@ -113,7 +127,6 @@ export function useEditorProject({
   const bootChatThreadsRef = useRef<ChatThread[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
-  const assetInputRef = useRef<HTMLInputElement>(null);
   const zipInputRef = useRef<HTMLInputElement>(null);
 
   const showSplash = splashPhase !== "hidden";
@@ -155,6 +168,7 @@ export function useEditorProject({
       setCompiler(project.compiler ?? "auto");
       resetHistory(project.latex);
       setSavedLatex(project.latex);
+      setUnsentPaths([]);
       setAssets(project.assets ?? []);
       bootChatThreadsRef.current = project.chatThreads ?? [];
 
@@ -269,8 +283,10 @@ export function useEditorProject({
   );
   // Live text is saved by the server; there is nothing unsaved in this tab.
   useEffect(() => {
-    if (collab.live) setSavedLatex(latex);
-  }, [collab.live, latex]);
+    if (!collab.live) return;
+    setSavedLatex(latex);
+    clearFailure();
+  }, [collab.live, latex, clearFailure]);
 
   const switchActiveFile = useCallback(
     (nextPath: string) => {
@@ -285,11 +301,7 @@ export function useEditorProject({
       setProjectFiles(files);
       // Autosave only follows the open file: what was typed here since the last save goes now.
       if (projectId && canEdit && !collab.live && latex !== savedLatex) {
-        updatePaper(projectId, contentPatch(files, mainFile, activeFile), {
-          immediate: true,
-        }).catch((err: unknown) => {
-          if (!isPaperSaveConflict(err)) toast.error(t.errors.saveFailed);
-        });
+        void send(contentPatch(files, mainFile, activeFile), { immediate: true });
       }
 
       setActiveFile(nextPath);
@@ -326,7 +338,7 @@ export function useEditorProject({
       canEdit,
       collab.live,
       mainFile,
-      t.errors.saveFailed,
+      send,
     ],
   );
 
@@ -354,25 +366,24 @@ export function useEditorProject({
         currentLatex,
       );
       setProjectFiles(files);
-      updatePaper(
-        projectId,
-        contentPatch(files, mainFile, activeFile, options?.accepted?.changedPaths),
-        { immediate: options?.immediate ?? false },
-      )
-        .then(() => {
-          setSavedLatex(currentLatex);
-        })
-        .catch((err: unknown) => {
-          if (!isPaperSaveConflict(err)) toast.error(t.errors.saveFailed);
-        });
+      const alsoChanged = [...unsentPaths, ...(options?.accepted?.changedPaths ?? [])];
+      void send(contentPatch(files, mainFile, activeFile, alsoChanged), {
+        immediate: options?.immediate ?? false,
+      }).then((arrived) => {
+        if (!arrived) return;
+        if (activeFileRef.current === activeFile) setSavedLatex(currentLatex);
+        setUnsentPaths((paths) => (paths === unsentPaths ? [] : paths));
+      });
     },
     [
       projectId,
       latex,
       projectFiles,
       activeFile,
+      activeFileRef,
       mainFile,
-      t.errors.saveFailed,
+      unsentPaths,
+      send,
       canEdit,
       collab.live,
     ],
@@ -399,9 +410,14 @@ export function useEditorProject({
       } else if (accepted) {
         // Without auto-save the edit must still survive in memory: this render's state is stale.
         setProjectFiles(withOpenFile(accepted.files, activeFile, accepted.latex));
+        // The next save sends the open file; these have to go with it.
+        const others = accepted.changedPaths.filter((path) => path !== activeFile);
+        if (others.length && !collab.live) {
+          setUnsentPaths((paths) => [...new Set([...paths, ...others])]);
+        }
       }
     },
-    [projectId, autoSave, persistProjectFiles, activeFile],
+    [projectId, autoSave, persistProjectFiles, activeFile, collab.live],
   );
 
   const retryBootLoad = useCallback(() => {
@@ -430,6 +446,19 @@ export function useEditorProject({
     [projectId],
   );
 
+  /** Uploads replace what has the same name, on the server as here, and remove nothing. */
+  const uploadAssets = useCallback(
+    async (uploaded: ProjectAsset[]) => {
+      if (!projectId) return;
+      const batchSize = 8;
+      for (let i = 0; i < uploaded.length; i += batchSize) {
+        await addPaperAssets(projectId, uploaded.slice(i, i + batchSize));
+      }
+      if (uploaded.length) setAssets((current) => mergeProjectAssets(current, uploaded));
+    },
+    [projectId],
+  );
+
   const applyImportedFiles = useCallback(
     async (imported: LatexImportResult, replaceProject = false) => {
       if (!projectId) return;
@@ -444,9 +473,6 @@ export function useEditorProject({
       const mergedFiles = replaceProject
         ? imported.files
         : mergeProjectFiles(filesWithActive, imported.files);
-      const mergedAssets = replaceProject
-        ? imported.assets
-        : mergeProjectAssets(assets, imported.assets);
       const nextMain = replaceProject || isLikelyBlank ? imported.mainFile : mainFile;
       const openPath = imported.mainFile;
       const openContent =
@@ -465,23 +491,18 @@ export function useEditorProject({
       setCompiler(nextCompiler);
       resetHistory(openContent);
       setSavedLatex(openContent);
+      setUnsentPaths([]);
       if (replaceProject) setProjectName(imported.name);
 
-      let updated = await updatePaper(projectId, {
+      await updatePaper(projectId, {
         name: nextName,
         latex: mainContent,
         files: mergedFiles,
         mainFile: nextMain,
         compiler: nextCompiler,
       });
+      await uploadAssets(imported.assets);
 
-      const assetsToUpload = replaceProject ? mergedAssets : imported.assets;
-      const batchSize = 8;
-      for (let i = 0; i < assetsToUpload.length; i += batchSize) {
-        updated = await addPaperAssets(projectId, assetsToUpload.slice(i, i + batchSize));
-      }
-
-      setAssets(updated.assets ?? mergedAssets);
       void syncSession(projectId, nextName, mainContent);
       onImportComplete?.();
     },
@@ -491,42 +512,60 @@ export function useEditorProject({
       projectFiles,
       activeFile,
       mainFile,
-      assets,
       projectName,
       compiler,
       resetHistory,
+      uploadAssets,
       onImportComplete,
     ],
   );
 
+  /** Bibliographies and images join the paper; the file being edited stays open. */
+  const addToProject = useCallback(
+    async (uploaded: UploadedFiles) => {
+      if (uploaded.files.length) {
+        const files = mergeProjectFiles(
+          withOpenFile(projectFiles, activeFile, latex),
+          uploaded.files,
+        );
+        const openText = files.find((file) => file.path === activeFile)?.content ?? latex;
+        setProjectFiles(files);
+        if (openText !== latex) setLatexLive(openText);
+        const changedPaths = uploaded.files.map((file) => file.path);
+        persistProjectFiles({
+          immediate: true,
+          accepted: { files, latex: openText, changedPaths },
+        });
+      }
+      await uploadAssets(uploaded.assets);
+    },
+    [projectFiles, activeFile, latex, setLatexLive, persistProjectFiles, uploadAssets],
+  );
+
   const handleUpload = useCallback(
     async (e: ChangeEvent<HTMLInputElement>) => {
-      const files = Array.from(e.target.files ?? []);
+      const chosen = Array.from(e.target.files ?? []);
       e.target.value = "";
-      if (!files.length || !projectId) return;
+      if (!chosen.length || !projectId) return;
 
-      setUploadStatus(locale === "vi" ? "Đang upload…" : "Uploading…");
+      setUploadStatus(t.uploads.uploading);
       try {
-        const imported = await importLatexFileList(files);
-        await applyImportedFiles(imported, false);
-        toast.success(
-          locale === "vi"
-            ? `Đã nhập ${imported.files.length} file thành công.`
-            : `Imported ${imported.files.length} file(s).`,
-        );
+        const uploaded = await readUploadedFiles(chosen);
+        const names = [...uploaded.files.map((f) => f.path), ...uploaded.assets.map((a) => a.name)];
+        if (!names.length) throw new Error(importErrorsCopy(locale).nothingUsable);
+        if (uploaded.files.some((file) => isTexFile(file.path))) {
+          await applyImportedFiles(latexImportOf(uploaded));
+        } else {
+          await addToProject(uploaded);
+        }
+        toast.success(t.uploads.added(names));
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : locale === "vi"
-              ? "Tải lên thất bại."
-              : "Upload failed.",
-        );
+        toast.error(error instanceof Error ? error.message : t.uploads.failed);
       } finally {
         setUploadStatus(null);
       }
     },
-    [projectId, locale, applyImportedFiles],
+    [projectId, locale, t, applyImportedFiles, addToProject],
   );
 
   const handleZipImport = useCallback(
@@ -535,62 +574,18 @@ export function useEditorProject({
       e.target.value = "";
       if (!file || !projectId) return;
 
-      setUploadStatus(locale === "vi" ? "Đang upload…" : "Uploading…");
+      setUploadStatus(t.uploads.uploading);
       try {
         const imported = await importOverleafZip(file);
         await applyImportedFiles(imported, true);
-        toast.success(
-          locale === "vi"
-            ? `Đã nhập dự án "${imported.name}".`
-            : `Imported project "${imported.name}".`,
-        );
+        toast.success(t.uploads.imported(imported.name));
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : locale === "vi"
-              ? "Nhập ZIP thất bại."
-              : "ZIP import failed.",
-        );
+        toast.error(error instanceof Error ? error.message : t.uploads.zipFailed);
       } finally {
         setUploadStatus(null);
       }
     },
-    [projectId, locale, applyImportedFiles],
-  );
-
-  const handleAssetUpload = useCallback(
-    async (e: ChangeEvent<HTMLInputElement>) => {
-      const files = Array.from(e.target.files ?? []);
-      if (!files.length || !projectId) return;
-
-      const assetFiles = files.filter((f) => isProjectAssetFile(f.name));
-      if (!assetFiles.length) return;
-
-      setUploadStatus(locale === "vi" ? "Đang upload…" : "Uploading…");
-      try {
-        const uploaded = await Promise.all(assetFiles.map(readFileAsDataUrl));
-        const updated = await addPaperAssets(projectId, uploaded);
-        if (updated.assets) setAssets(updated.assets);
-        toast.success(
-          locale === "vi"
-            ? `Đã tải ${assetFiles.length} tài nguyên.`
-            : `Uploaded ${assetFiles.length} asset(s).`,
-        );
-      } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : locale === "vi"
-              ? "Tải tài nguyên thất bại."
-              : "Asset upload failed.",
-        );
-      } finally {
-        setUploadStatus(null);
-      }
-      e.target.value = "";
-    },
-    [projectId, locale],
+    [projectId, t, applyImportedFiles],
   );
 
   return {
@@ -615,6 +610,7 @@ export function useEditorProject({
     setCompiler,
     savedLatex,
     isDirty,
+    saveState,
     shareStatus,
     setShareStatus,
     autoCompile,
@@ -643,7 +639,6 @@ export function useEditorProject({
     bootChatThreadsRef,
     fileInputRef,
     folderInputRef,
-    assetInputRef,
     zipInputRef,
     switchActiveFile,
     activeAsset,
@@ -654,6 +649,5 @@ export function useEditorProject({
     handleRenameProject,
     handleUpload,
     handleZipImport,
-    handleAssetUpload,
   };
 }

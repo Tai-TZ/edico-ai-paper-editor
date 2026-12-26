@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { FileOutput, Settings } from "lucide-react";
+import { ArrowLeft, FileOutput } from "lucide-react";
 import { SHOW_EDITOR_IMPORT } from "@/components/workspace/workspace-layout";
 import { useLocale } from "@/components/locale-context";
 import { editorCopy } from "@/lib/editor-i18n";
+import { editorShellCopy } from "@/lib/editor-shell-i18n";
 
 export function MobileHeader({
   projectName,
@@ -19,14 +20,16 @@ export function MobileHeader({
   /** Shared paper: live status and who else is here. */
   presence?: ReactNode;
 }) {
-  const t = editorCopy(useLocale().locale);
+  const { locale } = useLocale();
+  const t = editorCopy(locale);
   return (
     <header className="flex md:hidden shrink-0 items-center justify-between border-b border-border/40 bg-card px-3 py-2.5">
       <Link
-        to="/"
+        to="/projects"
         className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary transition"
+        aria-label={editorShellCopy(locale).bootError.backToProjects}
       >
-        <Settings className="h-4 w-4" />
+        <ArrowLeft className="h-4 w-4" />
       </Link>
       <span className="min-w-0 flex-1 truncate px-2 text-center text-sm font-medium">
         {projectName}
