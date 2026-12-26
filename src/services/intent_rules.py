@@ -111,6 +111,19 @@ _HELP_ME_EDIT_RE = re.compile(
     r"help\s+me\s+(?:shorten|edit|fix|rewrite|update|change|trim|condense|expand)",
     re.IGNORECASE,
 )
+# "Why did you change the title?" wants a reason, whatever else it mentions; "why not change it?" does not.
+_ASKS_WHY_RE = re.compile(
+    r"^(?:why(?!\s+(?:not|don'?t)\b)|explain|giải\s+thích|(?:tại|vì)\s+sao(?!\s+không\b))\b",
+    re.IGNORECASE,
+)
+_ASKS_WHAT_RE = re.compile(
+    r"^(?:what|how|who|when|where|tell\s+me|thế\s+nào\s+là)\b|\blà\s+gì\s*[?.!]*$",
+    re.IGNORECASE,
+)
+_NEW_TEXT_RE = re.compile(
+    r"\b(?:add|insert|write|include|more\s+detail)\b|thêm|chèn|viết|bổ\s*sung|(?:chi\s+tiết|rõ)\s+hơn",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -128,6 +141,29 @@ def is_casual_chat(query: str) -> bool:
     if _ACKNOWLEDGMENT_CHAT_RE.match(q):
         return True
     return _CONVERSATIONAL_CHAT_RE.search(q) is not None
+
+
+def is_plain_question(query: str) -> bool:
+    """A question to answer in the chat, not a change to make or a check to run.
+
+    Words such as "title", "academic" or "template" only name what it is about.
+    """
+    q = query.strip()
+    if _ASKS_WHY_RE.search(q):
+        return True
+    return bool(_ASKS_WHAT_RE.search(q)) and not any(
+        asked.search(q)
+        for asked in (
+            _EDIT_VERB_RE,
+            _RENAME_EDIT_RE,
+            _IMPROVE_RE,
+            _SHORTEN_RE,
+            _EXPAND_RE,
+            _NEW_TEXT_RE,
+            _CITATION_RE,
+            _LOGIC_RE,
+        )
+    )
 
 
 def _has_edit_followup_signal(query: str) -> bool:
@@ -189,7 +225,7 @@ def looks_like_manuscript_edit_request(query: str) -> bool:
 
 
 def looks_like_edit_followup(query: str, history: list | None) -> bool:
-    if is_casual_chat(query):
+    if is_casual_chat(query) or is_plain_question(query):
         return False
     if not history:
         return False
@@ -250,9 +286,10 @@ def infer_followup_intent(
     return IntentResult(action="edit", scope=scope)
 
 
-def fallback_intent(query: str, has_latex: bool, has_selection: bool) -> IntentResult:
+def rule_intent(query: str, has_latex: bool, has_selection: bool) -> IntentResult | None:
+    """What the words of a message settle on their own; None when it takes a model to tell."""
     q = query.strip().lower()
-    if not has_latex:
+    if not has_latex or is_plain_question(query):
         return IntentResult(action="chat")
 
     if looks_like_manuscript_edit_request(query):
@@ -305,7 +342,17 @@ def fallback_intent(query: str, has_latex: bool, has_selection: bool) -> IntentR
             )
         return IntentResult(action="chat")
 
-    if has_selection:
+    if has_selection and _IMPROVE_RE.search(q) and not _NEW_TEXT_RE.search(q):
         return IntentResult(action="style", scope="selection")
 
+    return None
+
+
+def fallback_intent(query: str, has_latex: bool, has_selection: bool) -> IntentResult:
+    """The rules, and a guess where they say nothing."""
+    known = rule_intent(query, has_latex, has_selection)
+    if known:
+        return known
+    if has_selection:
+        return IntentResult(action="style", scope="selection")
     return IntentResult(action="chat")

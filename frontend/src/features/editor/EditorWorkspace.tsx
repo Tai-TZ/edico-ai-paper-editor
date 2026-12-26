@@ -258,7 +258,6 @@ export function EditorWorkspace() {
 
   const chat = useEditorChat({
     projectId,
-    projectName: project.projectName,
     locale,
     latex: project.latex,
     mainFile: project.mainFile,

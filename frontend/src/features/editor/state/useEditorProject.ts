@@ -12,7 +12,6 @@ import { toast } from "sonner";
 
 import { addPaperAssets, fetchPaper, updatePaper } from "@/lib/api/papers-api";
 import { fetchDedupe, invalidateFetchKey } from "@/lib/api/fetch-dedupe";
-import { syncSession, invalidateSessionSync, markSessionSynced } from "@/lib/api/academic";
 import { editorCopy } from "@/lib/editor-i18n";
 import { importOverleafZip } from "@/lib/overleaf-import";
 import {
@@ -180,9 +179,6 @@ export function useEditorProject({
         researchSnapshot: project.researchSnapshot ?? null,
       });
 
-      // Server already has this latex from GET /papers — skip redundant sync on boot.
-      markSessionSynced(project.id, project.name, project.latex);
-
       setBootState("ready");
     },
     [onBootReady, resetHistory],
@@ -219,10 +215,6 @@ export function useEditorProject({
       cancelled = true;
     };
   }, [projectId, navigate, applyBootProject]);
-
-  useEffect(() => {
-    if (projectId) invalidateSessionSync(projectId);
-  }, [projectId]);
 
   useEffect(() => {
     if (bootState !== "ready") return;
@@ -482,7 +474,6 @@ export function useEditorProject({
       }
 
       setAssets(updated.assets ?? mergedAssets);
-      void syncSession(projectId, nextName, mainContent);
       onImportComplete?.();
     },
     [
