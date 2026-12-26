@@ -76,11 +76,7 @@ function createDefenseDispatcher(callbacks: DefenseStreamCallbacks): {
           break;
         case "error":
           finished = true;
-          callbacks.onError(
-            typeof payload.message === "string"
-              ? streamErrorMessage(payload.message)
-              : streamErrorMessage("UNKNOWN"),
-          );
+          callbacks.onError(streamErrorMessage(payload.message));
           break;
         default:
           break;
@@ -121,7 +117,7 @@ function streamDefenseWithXhr(
     const finish = () => {
       sse.flush();
       if (!failed && !isFinished() && !signal?.aborted) {
-        callbacks.onError(streamErrorMessage(interruptedMsg));
+        callbacks.onError(interruptedMsg);
       }
       resolve();
     };
@@ -227,7 +223,7 @@ async function streamDefenseWithFetch(
   }
   sse.flush();
   if (!isFinished() && !signal?.aborted) {
-    callbacks.onError(streamErrorMessage(interruptedMsg));
+    callbacks.onError(interruptedMsg);
   }
   signal?.removeEventListener("abort", onAbort);
 }

@@ -229,14 +229,17 @@ async def research_draft(
     except ResearchUnavailableError as exc:
         raise _unavailable(exc) from exc
     except QuotaExceededError as exc:
-        raise HTTPException(status_code=429, detail=str(exc)) from exc
+        raise HTTPException(status_code=429, detail=exc.text(request.locale)) from exc
     except DraftError as exc:
         raise HTTPException(status_code=_DRAFT_STATUS.get(exc.code, 422), detail=exc.code) from exc
     except StoppedError as exc:
         raise HTTPException(status_code=499, detail="client_closed_request") from exc
     except Exception as exc:
         logger.exception("research draft failed")
-        raise HTTPException(status_code=502, detail=friendly_llm_error(exc)) from exc
+        raise HTTPException(
+            status_code=502,
+            detail={"code": "llm_error", "message": friendly_llm_error(exc, request.locale)},
+        ) from exc
     finally:
         watcher.cancel()
         with contextlib.suppress(asyncio.CancelledError):

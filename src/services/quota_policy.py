@@ -10,13 +10,21 @@ from sqlalchemy.orm import Session
 from src.db.engine import db_is_ready, get_db
 from src.db.models import AiSession, Paper, User
 from src.services.llm_policy import cost_rate_per_token, get_llm_limits_from_profile
+from src.services.stream_i18n import resolve_locale
 from src.services.usage_tracking import effective_tokens_expr, resolved_user_id_expr
 
 _rate_buckets: dict[str, list[float]] = {}
 
 
 class QuotaExceededError(ValueError):
-    """Raised when a user exceeds LLM quota or rate limits."""
+    """The user may not call the LLM now. ``text`` is the reason for them to read."""
+
+    def __init__(self, vi: str, en: str | None = None) -> None:
+        super().__init__(vi)
+        self._en = en or vi
+
+    def text(self, locale: str | None) -> str:
+        return self._en if resolve_locale(locale) == "en" else str(self)
 
 
 def reset_rate_limit_state() -> None:
@@ -76,7 +84,8 @@ def check_rate_limit(user_id: uuid.UUID, limit_per_min: int) -> None:
     bucket[:] = [t for t in bucket if now - t < 60]
     if len(bucket) >= limit_per_min:
         raise QuotaExceededError(
-            f"Bạn gửi quá nhiều yêu cầu ({limit_per_min} lượt/phút). Vui lòng đợi một chút rồi thử lại."
+            f"Bạn gửi quá nhiều yêu cầu ({limit_per_min} lượt/phút). Vui lòng đợi một chút rồi thử lại.",
+            f"You are sending requests too fast (at most {limit_per_min} a minute). Wait a moment, then try again.",
         )
     bucket.append(now)
 
@@ -85,7 +94,10 @@ def assert_llm_allowed(db: Session, user: User) -> None:
     """Raise QuotaExceededError if the user may not call the LLM."""
     limits = get_llm_limits_from_profile(user.profile_settings)
     if not limits.llm_enabled:
-        raise QuotaExceededError("Tài khoản của bạn chưa được bật quyền dùng AI. Liên hệ quản trị viên để được hỗ trợ.")
+        raise QuotaExceededError(
+            "Tài khoản của bạn chưa được bật quyền dùng AI. Liên hệ quản trị viên để được hỗ trợ.",
+            "AI is not switched on for your account. Ask the administrator for access.",
+        )
 
     check_rate_limit(user.id, limits.rate_limit_per_min)
 
@@ -99,9 +111,12 @@ def assert_llm_allowed(db: Session, user: User) -> None:
 
     daily_tokens = _sum_tokens_for_user(db, user.id, start=day_start, end=day_start + timedelta(days=1))
     if daily_tokens >= limits.daily_token_max:
+        tokens = f"{limits.daily_token_max:,}"
         raise QuotaExceededError(
-            f"Bạn đã dùng hết hạn mức token hôm nay ({limits.daily_token_max:,} token). "
-            "Hãy thử lại vào ngày mai hoặc liên hệ quản trị viên."
+            f"Bạn đã dùng hết hạn mức token hôm nay ({tokens.replace(',', '.')} token). "
+            "Hãy thử lại vào ngày mai hoặc liên hệ quản trị viên.",
+            f"You have used all of today's AI limit ({tokens} tokens). "
+            "Try again tomorrow, or ask the administrator for more.",
         )
 
     monthly_tokens = _sum_tokens_for_user(db, user.id, start=month_start, end=month_end)
@@ -109,7 +124,9 @@ def assert_llm_allowed(db: Session, user: User) -> None:
     if monthly_cost >= limits.monthly_cost_cap_usd:
         raise QuotaExceededError(
             f"Bạn đã đạt hạn mức chi phí tháng này (ước tính ${limits.monthly_cost_cap_usd:.2f}). "
-            "Liên hệ quản trị viên để tăng hạn mức."
+            "Liên hệ quản trị viên để tăng hạn mức.",
+            f"You have reached this month's AI cost limit (about ${limits.monthly_cost_cap_usd:.2f}). "
+            "Ask the administrator to raise it.",
         )
 
 

@@ -196,17 +196,21 @@ async def test_stream_missing_provider_key_emits_friendly_error(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_stream_quota_error_emits_error(monkeypatch):
+@pytest.mark.parametrize(
+    ("locale", "told"),
+    [(None, "Đã dùng hết lượt AI hôm nay."), ("vi", "Đã dùng hết lượt AI hôm nay."), ("en", "No AI left today.")],
+)
+async def test_stream_quota_error_emits_error(monkeypatch, locale, told):
     def _raise_quota(*_args, **_kwargs):
-        raise QuotaExceededError("Đã dùng hết lượt AI hôm nay.")
+        raise QuotaExceededError("Đã dùng hết lượt AI hôm nay.", "No AI left today.")
 
     monkeypatch.setattr("src.services.chat_stream.enforce_llm_quota_for_paper", _raise_quota)
 
-    request = ChatRequest(message="hello", session_id="quota-test")
+    request = ChatRequest(message="hello", session_id="quota-test", locale=locale)
     events = await _collect_stream(request)
     error = next((data for name, data in events if name == "error"), None)
     assert error is not None
-    assert "hết lượt" in error["message"].lower()
+    assert error["message"] == told
 
 
 @pytest.mark.asyncio
@@ -291,9 +295,11 @@ async def test_stream_edit_no_latex_returns_vietnamese(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_agent_timeout_message_mentions_task():
-    msg = _agent_timeout_message("edit", AGENT_TASK_TIMEOUT_SEC)
-    assert "chỉnh sửa" in msg.lower()
-    assert "120" in msg
+    vi = _agent_timeout_message("edit", AGENT_TASK_TIMEOUT_SEC, "vi")
+    en = _agent_timeout_message("edit", AGENT_TASK_TIMEOUT_SEC, "en")
+    assert "chỉnh sửa" in vi.lower() and "timed out" not in vi
+    assert "timed out" in en and "quá thời gian" not in en
+    assert "120" in vi and "120" in en
 
 
 @pytest.mark.asyncio
@@ -343,7 +349,7 @@ async def test_stream_edit_timeout_emits_error(monkeypatch):
     error = next((data for name, data in events if name == "error"), None)
     assert error is not None
     assert "chỉnh sửa" in error["message"].lower()
-    assert "timed out" in error["message"].lower()
+    assert "quá thời gian" in error["message"].lower()
 
 
 @pytest.mark.asyncio
@@ -370,6 +376,7 @@ async def test_stream_logic_audit_timeout_emits_error(monkeypatch):
         task="logic",
         latex_content="\\begin{document}\\section{A}Text\\end{document}",
         logic_audit_mode="quick",
+        locale="en",
     )
     events = await _collect_stream(request)
     error = next((data for name, data in events if name == "error"), None)

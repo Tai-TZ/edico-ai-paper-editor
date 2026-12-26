@@ -120,15 +120,16 @@ class AgentTaskTimeoutError(Exception):
         super().__init__(task)
 
 
-def _agent_timeout_message(task: str, timeout_sec: float) -> str:
-    label = task_label("vi", task)
-    label_en = task_label("en", task)
-    sec = int(timeout_sec)
+def _agent_timeout_message(task: str, timeout_sec: float, locale: UiLocale) -> str:
+    label, sec = task_label(locale, task), int(timeout_sec)
+    if locale == "en":
+        return (
+            f"{label} timed out ({sec}s). "
+            "Try again with a shorter passage, a faster model, or a single section or selection."
+        )
     return (
         f"{label} quá thời gian ({sec}s). "
-        "Thử lại với đoạn ngắn hơn, đổi model nhanh hơn, hoặc thu hẹp phạm vi (một section / vùng chọn).\n"
-        f"{label_en} timed out ({sec}s). "
-        "Retry with a shorter scope, a faster model, or a single section / selection."
+        "Thử lại với đoạn ngắn hơn, đổi model nhanh hơn, hoặc thu hẹp phạm vi (một section / vùng chọn)."
     )
 
 
@@ -372,6 +373,7 @@ async def stream_chat(
             revision_id=revision_id,
         )
 
+    ui_locale = resolve_locale(request.locale)
     try:
         await tracker.stage("request_received")
 
@@ -384,7 +386,7 @@ async def stream_chat(
         try:
             await asyncio.to_thread(enforce_llm_quota_for_paper, request.session_id, user_id=user_id)
         except QuotaExceededError as exc:
-            message = str(exc)
+            message = exc.text(ui_locale)
             await tracker.fail(message)
             yield _sse("error", {"message": message})
             return
@@ -395,7 +397,6 @@ async def stream_chat(
             else REASONING_MODEL_TEMPERATURE
         )
         session_id = request.session_id or ""
-        ui_locale = resolve_locale(request.locale)
         main_latex = texts.main_text
         has_latex = bool(main_latex.strip())
         has_selection = bool((request.selection or "").strip())
@@ -634,7 +635,7 @@ async def stream_chat(
             except StoppedError:
                 return
             except Exception as exc:
-                message = friendly_llm_error(exc)
+                message = friendly_llm_error(exc, ui_locale)
                 await tracker.fail(message)
                 yield _sse("error", {"message": message})
                 return
@@ -770,7 +771,7 @@ async def stream_chat(
                     else:
                         edit_result = event
             except AgentTaskTimeoutError as exc:
-                message = _agent_timeout_message(exc.task, exc.timeout_sec)
+                message = _agent_timeout_message(exc.task, exc.timeout_sec, ui_locale)
                 await tracker.fail(message)
                 yield _sse("error", {"message": message})
                 return
@@ -871,7 +872,7 @@ async def stream_chat(
                     else:
                         style_result = event
             except AgentTaskTimeoutError as exc:
-                message = _agent_timeout_message(exc.task, exc.timeout_sec)
+                message = _agent_timeout_message(exc.task, exc.timeout_sec, ui_locale)
                 await tracker.fail(message)
                 yield _sse("error", {"message": message})
                 return
@@ -956,7 +957,7 @@ async def stream_chat(
                     else:
                         structure_result = event
             except AgentTaskTimeoutError as exc:
-                message = _agent_timeout_message(exc.task, exc.timeout_sec)
+                message = _agent_timeout_message(exc.task, exc.timeout_sec, ui_locale)
                 await tracker.fail(message)
                 yield _sse("error", {"message": message})
                 return
@@ -1123,7 +1124,7 @@ async def stream_chat(
                                 mode=logic_mode,
                             )
                             break
-                        message = _agent_timeout_message("logic", logic_timeout)
+                        message = _agent_timeout_message("logic", logic_timeout, ui_locale)
                         await tracker.fail(message)
                         yield _sse("error", {"message": message})
                         return
@@ -1131,7 +1132,7 @@ async def stream_chat(
                         logic_result = await _collect_audit_task()
                         if logic_result is None:
                             exc = audit_task.exception()
-                            message = friendly_llm_error(exc) if exc else "Logic audit failed."
+                            message = friendly_llm_error(exc, ui_locale)
                             await tracker.fail(message)
                             yield _sse("error", {"message": message})
                             return
@@ -1174,7 +1175,7 @@ async def stream_chat(
                             logic_result = await _collect_audit_task()
                             if logic_result is None:
                                 exc = audit_task.exception()
-                                message = friendly_llm_error(exc) if exc else "Logic audit failed."
+                                message = friendly_llm_error(exc, ui_locale)
                                 await tracker.fail(message)
                                 yield _sse("error", {"message": message})
                                 return
@@ -1257,7 +1258,7 @@ async def stream_chat(
                     else:
                         citation_result = event
             except AgentTaskTimeoutError as exc:
-                message = _agent_timeout_message(exc.task, exc.timeout_sec)
+                message = _agent_timeout_message(exc.task, exc.timeout_sec, ui_locale)
                 await tracker.fail(message)
                 yield _sse("error", {"message": message})
                 return
@@ -1311,17 +1312,17 @@ async def stream_chat(
         )
 
     except QuotaExceededError as e:
-        message = str(e)
+        message = e.text(ui_locale)
         await tracker.fail(message)
         yield _sse("error", {"message": message})
     except ValueError as e:
         logger.exception("chat_stream failed (task=%s): %s", tracker.task, e)
-        message = friendly_llm_error(e)
+        message = friendly_llm_error(e, ui_locale)
         await tracker.fail(message)
         yield _sse("error", {"message": message})
     except Exception as e:
         logger.exception("chat_stream failed (task=%s): %s", tracker.task, e)
-        message = friendly_llm_error(e)
+        message = friendly_llm_error(e, ui_locale)
         await tracker.fail(message)
         yield _sse("error", {"message": message})
     finally:

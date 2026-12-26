@@ -311,6 +311,7 @@ class ResearchDraftRequest(BaseModel):
     integrity_strictness: Literal["relaxed", "standard", "strict"] = "standard"
     llm_provider: LLMProvider | None = None
     llm_model: ClientModel = None
+    locale: Literal["vi", "en"] | None = None  # of the interface, for error messages
 
 
 class IntegrityFlag(BaseModel):

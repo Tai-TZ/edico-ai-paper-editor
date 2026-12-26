@@ -31,6 +31,11 @@ const EN = {
     words:
       "figure, insert picture, insert figure, add image, photo, paste image, screenshot, chart, diagram, logo, png, jpg, svg, includegraphics",
   },
+  newFile: {
+    title: "New file",
+    text: "Add an empty .tex or .bib file, for example one for each chapter.",
+    words: "create a file, blank file, new chapter, new section, split into files, bib file",
+  },
   uploadFiles: {
     title: "Upload files",
     text: "Add images, .tex, .bib or style files to the project.",
@@ -328,6 +333,11 @@ const VI: Record<PaletteToolId, ToolText> = {
     title: "Chèn hình",
     text: "Chọn một hình. Edico thêm hình vào dự án và viết phần LaTeX tại con trỏ.",
     words: "ảnh, chèn ảnh, thêm ảnh, thêm hình, hình ảnh, dán ảnh, chụp màn hình, biểu đồ, sơ đồ",
+  },
+  newFile: {
+    title: "Tạo tệp mới",
+    text: "Thêm một tệp .tex hoặc .bib trống, ví dụ mỗi chương một tệp.",
+    words: "tạo file mới, file trống, thêm chương, tách chương, chia bài thành nhiều file",
   },
   uploadFiles: {
     title: "Tải file lên",

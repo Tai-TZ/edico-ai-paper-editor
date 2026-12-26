@@ -221,7 +221,7 @@ async def stream_defense(
                     # hung up once it had the text was never charged.
                     record_defense_turn(db, user)
         except QuotaExceededError as exc:
-            yield _sse("error", {"message": str(exc)})
+            yield _sse("error", {"message": exc.text(request.locale)})
             return
 
     try:
@@ -232,7 +232,7 @@ async def stream_defense(
             temperature=0.7,
         )
     except Exception as exc:
-        yield _sse("error", {"message": friendly_llm_error(exc)})
+        yield _sse("error", {"message": friendly_llm_error(exc, request.locale)})
         return
 
     # Build conversation messages
@@ -293,7 +293,7 @@ async def stream_defense(
     except Exception as exc:
         if _cancelled():
             return
-        err_msg = friendly_llm_error(exc)
+        err_msg = friendly_llm_error(exc, request.locale)
         yield _sse("error", {"message": err_msg})
         return
 

@@ -119,15 +119,16 @@ async def test_relevance_endpoint_quota_exceeded_returns_429(client, mocked_laye
     session_id = await _create_session(client)
 
     def over_quota(_session_id, **_kwargs):
-        raise QuotaExceededError("Bạn đã dùng hết hạn mức token hôm nay (1,000 token).")
+        raise QuotaExceededError("Bạn đã dùng hết hạn mức token hôm nay.", "You have used all of today's AI limit.")
 
     monkeypatch.setattr(relevance, "enforce_llm_quota_for_paper", over_quota)
-    res = await client.post(
-        "/api/v1/citations/relevance",
-        json={"session_id": session_id, "keys": ["he2016"], "bib_content": BIB},
-    )
-    assert res.status_code == 429
-    assert "hạn mức" in res.json()["detail"]
+    for locale, told in (("vi", "hạn mức"), ("en", "today's AI limit")):
+        res = await client.post(
+            "/api/v1/citations/relevance",
+            json={"session_id": session_id, "keys": ["he2016"], "bib_content": BIB, "locale": locale},
+        )
+        assert res.status_code == 429
+        assert told in res.json()["detail"]
     assert mocked_layer4.calls == 0
 
 

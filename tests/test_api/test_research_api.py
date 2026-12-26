@@ -307,6 +307,23 @@ async def test_draft_needs_an_editor_and_valid_sources(client, research_db, draf
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("locale", "told"), [("vi", "Chưa cấu hình API key"), ("en", "No API key is set up")])
+async def test_draft_failure_of_the_ai_is_told_in_the_language_of_the_interface(
+    client, research_db, draft_world, monkeypatch, locale, told
+):
+    def no_key(**_kw):
+        raise ValueError("No API key configured for provider 'zai'.")
+
+    headers = await _headers(client)
+    paper_id = await _paper(client, headers)
+    monkeypatch.setattr(draft_world, "get_llm", no_key)
+    res = await client.post("/api/v1/research/draft", headers=headers, json=_draft_body(paper_id, locale=locale))
+    assert res.status_code == 502
+    assert res.json()["detail"]["code"] == "llm_error"
+    assert res.json()["detail"]["message"].startswith(told)
+
+
+@pytest.mark.asyncio
 async def test_draft_outage_is_an_error_code(client, research_db, draft_world, monkeypatch):
     async def down(*_a, **_k):
         raise ResearchUnavailableError()
