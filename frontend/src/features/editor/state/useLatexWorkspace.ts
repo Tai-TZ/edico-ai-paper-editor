@@ -85,16 +85,16 @@ export function useLatexWorkspace({
     latex?: string;
   } | null>(null);
   const pendingRevealRef = useRef<{ line: number; range: LineRange | null } | null>(null);
+  /** What the PDF on screen was made from; null once a compile has failed. */
   const lastCompiledFingerprintRef = useRef<string | null>(null);
   const knownCompileAssetHashesRef = useRef<Record<string, string>>({});
   const compileAfterEditRef = useRef(false);
   const compileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pdfDataRef = useRef(pdfData);
-  const compileErrorRef = useRef(compileError);
-  pdfDataRef.current = pdfData;
-  compileErrorRef.current = compileError;
 
   const compile = async (force: boolean) => {
+    // An edit accepted from here on is for the compile after this one.
+    const afterEdit = compileAfterEditRef.current;
+    compileAfterEditRef.current = false;
     const filesWithActive = withOpenFile(projectFiles, activeFile, latex);
     const payload = getCompilePayload({
       id: projectId ?? "",
@@ -108,29 +108,20 @@ export function useLatexWorkspace({
       updatedAt: 0,
     });
     const assetHashes = await buildCompileAssetHashes(payload.assets);
-    const compileMode: CompileMode = force || compileAfterEditRef.current ? "full" : "fast";
+    const compileMode: CompileMode = force || afterEdit ? "full" : "fast";
     const fingerprint = computeCompileFingerprint(payload, assetHashes);
-    if (
-      !force &&
-      fingerprint === lastCompiledFingerprintRef.current &&
-      pdfDataRef.current &&
-      !compileErrorRef.current
-    ) {
-      if (compileAfterEditRef.current) {
-        compileAfterEditRef.current = false;
-        toast.success(compileAfterEditOk);
-      }
+    if (!force && fingerprint === lastCompiledFingerprintRef.current) {
+      if (afterEdit) toast.success(compileAfterEditOk);
       return;
     }
 
-    const feedbackAfterEdit = compileAfterEditRef.current;
-    let compileOk: boolean | null = null;
+    const compileFailed = editorCopy(getStoredLocale()).pdf.compileFailed;
+    let log = "";
+    let warning: string | null = null;
+    let error: string | null = null;
 
+    // What the compile before said stays on screen until this one is done, so that nothing blinks.
     setIsCompiling(true);
-    setCompileError(null);
-    setCompileWarning(null);
-    setCompileLog(null);
-    setCompileProblems([]);
     try {
       const result = await compileLatex(payload.latex, payload.assets, {
         mainFile: payload.mainFile,
@@ -139,8 +130,7 @@ export function useLatexWorkspace({
         mode: compileMode,
         knownAssetHashes: knownCompileAssetHashesRef.current,
       });
-      setCompileLog(result.log || null);
-      setCompileProblems(locateProblems(parseCompileProblems(result.log ?? ""), filesWithActive));
+      log = result.log ?? "";
       if (result.success && result.pdf_base64) {
         const binary = atob(result.pdf_base64);
         const bytes = new Uint8Array(binary.length);
@@ -151,30 +141,24 @@ export function useLatexWorkspace({
         setPdfBase64(result.pdf_base64);
         setSynctexBase64(result.synctex_base64?.trim() || null);
         setCompiledBbl(result.bbl?.trim() ? result.bbl : null);
-        setCompileWarning(result.warning?.trim() || null);
-        lastCompiledFingerprintRef.current = fingerprint;
+        warning = result.warning?.trim() || null;
         knownCompileAssetHashesRef.current = assetHashes;
-        compileOk = true;
       } else {
-        const detail = [result.error, result.log?.slice(-4000)].filter(Boolean).join("\n\n");
-        setCompileError(detail || editorCopy(getStoredLocale()).pdf.compileFailed);
-        compileOk = false;
+        error = [result.error, log.slice(-4000)].filter(Boolean).join("\n\n") || compileFailed;
       }
-    } catch (error) {
-      setCompileError(
-        error instanceof Error ? error.message : editorCopy(getStoredLocale()).pdf.compileFailed,
-      );
-      compileOk = false;
-    } finally {
-      setIsCompiling(false);
-      if (feedbackAfterEdit && compileOk !== null) {
-        compileAfterEditRef.current = false;
-        if (compileOk) {
-          toast.success(compileAfterEditOk);
-        } else {
-          toast.error(compileAfterEditFail);
-        }
-      }
+    } catch (failure) {
+      error = (failure instanceof Error && failure.message) || compileFailed;
+    }
+    setIsCompiling(false);
+    lastCompiledFingerprintRef.current = error ? null : fingerprint;
+    setCompileLog(log || null);
+    setCompileProblems(locateProblems(parseCompileProblems(log), filesWithActive));
+    setCompileWarning(warning);
+    setCompileError(error);
+
+    if (afterEdit) {
+      if (error) toast.error(compileAfterEditFail);
+      else toast.success(compileAfterEditOk);
     }
   };
   const compileRef = useLatestRef(compile);
