@@ -8,6 +8,7 @@ import type { AddState } from "@/components/editor/use-research";
 import { useLocale } from "@/components/locale-context";
 import type { AskOptions, AskSource } from "@/lib/ask";
 import { askCopy } from "@/lib/ask-i18n";
+import type { PaperPassage } from "@/lib/paper-passages";
 import { researchCopy } from "@/lib/research-i18n";
 
 const ACTION =
@@ -120,6 +121,39 @@ export function ChatSources({ sources }: { sources: AskSource[] }) {
           </ul>
         </details>
       ) : null}
+    </section>
+  );
+}
+
+/** The places of the user's paper that an answer names; each one opens in the editor. */
+export function ChatPassages({ passages }: { passages: PaperPassage[] }) {
+  const { locale } = useLocale();
+  const t = askCopy(locale).passages;
+  const open = useAsk()?.openPassage;
+  return (
+    <section className="mt-3" aria-label={t.title}>
+      <p className="text-[11px] font-semibold text-foreground">{t.title}</p>
+      <ul className="mt-1 divide-y divide-border/50">
+        {passages.map((passage) => (
+          <li key={passage.n}>
+            <button
+              type="button"
+              disabled={!open}
+              onClick={() => open?.(passage)}
+              title={t.open(passage.n, passage.file, passage.line)}
+              className="group flex w-full items-baseline gap-1.5 py-1.5 text-left text-xs"
+            >
+              <span className="shrink-0 font-medium text-primary">[{passage.n}]</span>
+              <span className="min-w-0">
+                <span className="font-medium text-foreground group-hover:text-primary">
+                  {passage.section || passage.file}
+                </span>
+                <span className="line-clamp-2 text-muted-foreground">{passage.quote}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

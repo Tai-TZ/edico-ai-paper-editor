@@ -1,32 +1,26 @@
 from __future__ import annotations
 
-import re
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 from src.services.guardrails.prompt_injection import wrap_untrusted_user_text
 from src.services.intent_rules import is_casual_chat
-from src.services.parser.latex import find_section_for_query
+from src.services.paper_passages import Passage, cut_passages, find_passages, outline
 from src.services.prompts import render_user_prompt
 from src.services.research.manuscript import manuscript_title
+from src.services.source_numbers import without_source_numbers
 
 _MANUSCRIPT_TASKS = frozenset({"edit", "style", "structure", "logic", "citation", "template"})
 
-_MANUSCRIPT_CHAT_RE = re.compile(
-    r"title|tiêu\s*đề|tựa\s*đề|tên\s*bài|abstract|tóm\s*tắt|introduction|giới\s*thiệu|method|phương\s*pháp|"
-    r"result|kết\s*quả|discussion|thảo\s*luận|conclusion|kết\s*luận|"
-    r"bài\s*báo|bản\s*thảo|manuscript|paper|section|phần|đoạn|nội\s*dung|"
-    r"imrad|cấu\s*trúc|contribution|đóng\s*góp",
-    re.IGNORECASE,
-)
+_MAX_SELECTION_CHARS = 4000
+_MAX_PASSAGES_CHARS = 6000  # about 1500 tokens
+_MAX_BESIDE_SELECTION_CHARS = 2000
+_MAX_OUTLINE_CHARS = 600
+_FOLLOW_UP_WORDS = 8  # a question shorter than this may lean on the one before it
 
 
 def task_needs_manuscript(task: str) -> bool:
     return task in _MANUSCRIPT_TASKS
-
-
-def chat_query_needs_manuscript_context(query: str) -> bool:
-    if not query.strip() or is_casual_chat(query):
-        return False
-    return bool(_MANUSCRIPT_CHAT_RE.search(query))
 
 
 def format_conversation_history_for_router(history: list) -> str:
@@ -70,71 +64,63 @@ def build_chat_llm_messages(
         if role == "user":
             messages.append(HumanMessage(content=content))
         elif role == "assistant":
-            messages.append(AIMessage(content=content))
+            messages.append(AIMessage(content=without_source_numbers(content)))
     messages.append(HumanMessage(content=user_content))
     return messages
 
 
-def build_chat_manuscript_excerpt(
-    query: str,
-    latex: str,
-    sections: list[dict],
-    *,
-    max_chars: int = 4000,
-) -> str:
-    """Return a small excerpt for chat Q&A: the title, then the section asked about or outline + abstract."""
-    if not latex.strip():
+@dataclass(frozen=True)
+class ChatPrompt:
+    content: str
+    passages: list[Passage] = field(default_factory=list)  # what [1], [2]... in the answer point at
+
+
+def _earlier_question(question: str, history: list) -> str:
+    if len(question.split()) >= _FOLLOW_UP_WORDS:
         return ""
-
-    title = manuscript_title(latex)
-    parts = [f"Title: {title}"] if title else []
-
-    matched = find_section_for_query(query, sections)
-    if matched and (matched.get("content") or "").strip():
-        parts.append(f"Section: {matched.get('name', '')}\n{str(matched['content']).strip()}")
-    elif sections:
-        parts.append("Outline: " + ", ".join(s["name"] for s in sections[:12]))
-        for sec in sections:
-            name = str(sec.get("name", "")).lower()
-            if "abstract" in name or "tóm tắt" in name:
-                content = (sec.get("content") or "").strip()
-                if content:
-                    parts.append(f"Abstract:\n{content[:2000]}")
-                break
-    else:
-        start = max(latex.find(r"\begin{document}"), 0)
-        parts.append(latex[start : start + max_chars].strip())
-
-    return "\n\n".join(parts)[:max_chars]
+    for turn in reversed(history):
+        role = turn.role if hasattr(turn, "role") else turn.get("role")
+        if role == "user":
+            return (turn.content if hasattr(turn, "content") else turn.get("content", ""))[:500]
+    return ""
 
 
-def build_chat_user_content(
-    query: str,
-    *,
-    selection: str = "",
-    latex: str = "",
-    sections: list[dict] | None = None,
-    include_manuscript: bool = False,
-) -> str:
-    """Build the user message for chat mode.
+def _paper_block(files: Mapping[str, str], shown: list[Passage]) -> str:
+    """The title and headings of the paper, then the passages the answer may point at."""
+    title, headings = manuscript_title("\n".join(files.values())), outline(files, max_chars=_MAX_OUTLINE_CHARS)
+    about = "\n".join(f"{name}: {value}" for name, value in (("Title", title), ("Sections", headings)) if value)
+    blocks = [wrap_untrusted_user_text(about, label="paper")] if about else []
+    if shown:
+        blocks.append(f"Passages of the paper, numbered 1 to {len(shown)}:")
+    for number, passage in enumerate(shown, start=1):
+        place = f"[{number}] {passage.section or passage.file}"
+        blocks.append(f"{place}\n{wrap_untrusted_user_text(passage.text, label=f'passage_{number}')}")
+    return "\n\n".join(blocks)
 
-    Casual chat should not receive the full manuscript excerpt — only an optional
-    editor selection when the user highlighted text, or a targeted excerpt when
-    the question is about manuscript content.
+
+def build_chat_prompt(
+    question: str, *, selection: str = "", files: Mapping[str, str] | None = None, history: list | None = None
+) -> ChatPrompt:
+    """What the chat model reads: the selected text, and the passages of the paper about the question.
+
+    ``files`` holds the .tex files of the paper in reading order, the main one first. A greeting gets
+    none of it.
     """
-    parts: list[str] = []
-    if selection.strip():
-        parts.append(f"Selected text:\n{selection[:4000]}")
-    elif include_manuscript and latex.strip():
-        excerpt = build_chat_manuscript_excerpt(query, latex, sections or [])
-        if excerpt:
-            parts.append(f"Manuscript excerpt:\n{excerpt}")
+    selection = selection.strip()
+    parts = [f"Selected text:\n{selection[:_MAX_SELECTION_CHARS]}"] if selection else []
+    shown: list[Passage] = []
+    if files and not is_casual_chat(question):
+        every = cut_passages(files)
+        room = _MAX_BESIDE_SELECTION_CHARS if selection else _MAX_PASSAGES_CHARS
+        shown = find_passages(question, every, max_chars=room, earlier=_earlier_question(question, history or []))
+        if not shown and not selection:
+            # Nothing in the paper has these words: its abstract at least says what it is about.
+            shown = [p for p in every if p.section == "Abstract"][:2] or every[:2]
+        parts.append(_paper_block(files, shown))
 
-    wrapped_query = wrap_untrusted_user_text(query)
-    context_block = "\n\n".join(parts)
-    rendered = render_user_prompt("chat", context_block=context_block, query=wrapped_query)
-    if rendered:
-        return rendered
-    if context_block:
-        return f"{context_block}\n\nUser request:\n{wrapped_query}"
-    return wrapped_query
+    wrapped_question = wrap_untrusted_user_text(question)
+    context = "\n\n".join(part for part in parts if part)
+    rendered = render_user_prompt("chat", context_block=context, query=wrapped_question)
+    if not rendered:
+        rendered = f"{context}\n\nUser request:\n{wrapped_question}" if context else wrapped_question
+    return ChatPrompt(rendered, shown)

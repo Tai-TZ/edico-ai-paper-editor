@@ -45,16 +45,17 @@ class Manuscript:
 _SOURCE_PER_TEXT_CHAR = 4
 
 
-def _plain(fragment: str, limit: int) -> str:
+def _plain(fragment: str, limit: int, *, keep_math: bool = False) -> str:
     text = CITE_RE.sub(" ", fragment[: limit * _SOURCE_PER_TEXT_CHAR])
     text = _DROP_ARG_RE.sub(" ", text)
-    text = _INLINE_MATH_RE.sub(" ", text)
+    if not keep_math:
+        text = _INLINE_MATH_RE.sub(" ", text)
     return " ".join(latex_to_text(text).split())[:limit]
 
 
-def plain_text(fragment: str, limit: int) -> str:
+def plain_text(fragment: str, limit: int, *, keep_math: bool = False) -> str:
     """Plain text of a LaTeX fragment (comments, \\cite, \\ref, inline math dropped), at most ``limit`` chars."""
-    return _plain(_COMMENT_RE.sub("", fragment or ""), limit)
+    return _plain(_COMMENT_RE.sub("", fragment or ""), limit, keep_math=keep_math)
 
 
 def _environment(text: str, name: str) -> str:

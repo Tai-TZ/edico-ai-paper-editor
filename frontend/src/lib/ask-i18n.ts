@@ -11,6 +11,12 @@ export type AskCopy = {
   followUps: string;
   openSource: (n: number, title: string) => string;
   selectSentence: string;
+  /** The places of the user's own paper that an answer names. */
+  passages: {
+    title: string;
+    open: (n: number, file: string, line: number) => string;
+    gone: (file: string) => string;
+  };
   draft: {
     start: string;
     hint: string;
@@ -37,6 +43,11 @@ const EN: AskCopy = {
   followUps: "Ask next",
   openSource: (n, title) => `Open source ${n}: ${title}`,
   selectSentence: "Select the sentence to cite in a .tex file, then press Cite again.",
+  passages: {
+    title: "In your paper",
+    open: (n, file, line) => `Open passage ${n}: ${file}, line ${line}`,
+    gone: (file) => `${file} is no longer in this project.`,
+  },
   draft: {
     start: "Draft Related Work",
     hint: "Written from the cited papers. You accept or reject every change.",
@@ -69,6 +80,11 @@ const VI: AskCopy = {
   followUps: "Hỏi tiếp",
   openSource: (n, title) => `Mở nguồn ${n}: ${title}`,
   selectSentence: "Hãy bôi đen câu cần trích dẫn trong file .tex, rồi bấm Trích dẫn lại.",
+  passages: {
+    title: "Trong bài của bạn",
+    open: (n, file, line) => `Mở đoạn ${n}: ${file}, dòng ${line}`,
+    gone: (file) => `${file} không còn trong dự án này.`,
+  },
   draft: {
     start: "Viết nháp Related Work",
     hint: "Viết từ các bài đã dẫn. Bạn chấp nhận hoặc từ chối từng thay đổi.",

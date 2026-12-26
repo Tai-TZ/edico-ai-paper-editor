@@ -3,6 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session, load_only
 
 from src.db.models import AiSession, Paper, PaperStatus, TaskType
@@ -68,6 +69,16 @@ def create_paper(
     db.flush()
     _ensure_ai_session(db, paper)
     return paper
+
+
+def saved_files(db: Session, paper_id: uuid.UUID) -> dict[str, str]:
+    """The text of every file of a paper as last saved, without loading its images."""
+    files = db.scalar(select(Paper.metadata_["files"]).where(Paper.id == paper_id))
+    return {
+        file["path"]: file["content"]
+        for file in (files if isinstance(files, list) else [])
+        if isinstance(file, dict) and isinstance(file.get("path"), str) and isinstance(file.get("content"), str)
+    }
 
 
 class PaperVersionConflictError(Exception):

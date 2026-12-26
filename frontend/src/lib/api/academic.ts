@@ -12,6 +12,7 @@ import {
 import { fetchDedupe, invalidateFetchKey } from "./fetch-dedupe";
 import { createSseStreamParser } from "./sse";
 import { getStoredLocale, type UiLanguage } from "@/lib/locale-store";
+import type { PaperPassage } from "@/lib/paper-passages";
 
 const API_BASE = resolveApiBase();
 
@@ -152,6 +153,8 @@ export type ChatResult = {
   logic_audit_report?: LogicAuditReport;
   /** `/ask` and `/research`. */
   sources?: AskSource[];
+  /** `chat`: the places of the paper that the answer names. */
+  passages?: PaperPassage[];
   follow_ups?: string[];
   /** `/research` only: set when the report is complete enough to draft Related Work from. */
   research_topic?: string;

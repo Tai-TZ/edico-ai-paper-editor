@@ -57,7 +57,21 @@ Chạy [`run_gate3_eval.py`](./eval/scripts/run_gate3_eval.py) trên production 
 
 ---
 
-### 3. Cách tái chạy
+### 3. Tìm đoạn trong bài cho chat
+
+Đo ngày 25/12/2026, không gọi LLM: đoạn chứa câu trả lời có nằm trong phần gửi cho model hay không. Dữ liệu ở [`eval/datasets/paper_passages`](./eval/datasets/paper_passages): 4 bài hư cấu (3 tiếng Anh, 1 tiếng Việt, 1 bài nhiều file), 96 câu hỏi có đáp án, một nửa hỏi bằng ngôn ngữ khác với bài.
+
+| Bài | Trước (chọn một mục theo tên) | Sau (tìm theo từ trong đoạn) |
+|-----|------|------|
+| `retrieval`, `survey` (dùng để chỉnh) | 1/48 | 46/48 |
+| `trial`, `thesis`, chấm lần đầu, chưa xem lỗi | 1/48 | 41/48 |
+| Cả 4 bài, sau khi thêm từ chung vào bảng từ | 2/96 | 93/96 |
+
+Đây chỉ là khâu tìm đoạn: chưa đo câu trả lời của LLM thật. `pytest tests/test_services/test_paper_passages.py` chấm lại và báo lỗi nếu trượt quá 5 %.
+
+---
+
+### 4. Cách tái chạy
 
 ```bash
 # Manual ≥5 TC → cập nhật report.md + _live_outputs.json
