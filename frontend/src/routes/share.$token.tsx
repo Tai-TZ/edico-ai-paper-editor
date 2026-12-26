@@ -236,7 +236,7 @@ function ShareViewerPage() {
                 <FileText className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">{file.path}</span>
                 {file.path === mainFile ? (
-                  <span className="ml-auto rounded bg-primary/15 px-1.5 py-0.5 text-xs font-mono text-primary">
+                  <span className="ml-auto rounded bg-card px-1.5 py-0.5 text-xs font-medium text-primary">
                     {editorCopy(locale).sidebar.mainBadge}
                   </span>
                 ) : null}

@@ -124,24 +124,20 @@ function MessageRow({
   );
 }
 
-export function DefenseQuotaBadge({
+function DefenseQuotaBadge({
   copy,
   quota,
   displayUsed,
-  exhausted = false,
-  showPeriod = false,
-  className,
+  exhausted,
 }: {
   copy: DefenseCopy["chat"];
   quota: DefenseQuota;
   displayUsed: number;
-  exhausted?: boolean;
-  showPeriod?: boolean;
-  className?: string;
+  exhausted: boolean;
 }) {
   return (
     <span
-      className={`defense-quota-pill${exhausted ? " defense-quota-pill--full" : ""}${quota.plan === "pro" ? " defense-quota-pill--pro" : ""}${className ? ` ${className}` : ""}`}
+      className={`defense-quota-pill${exhausted ? " defense-quota-pill--full" : ""}${quota.plan === "pro" ? " defense-quota-pill--pro" : ""}`}
       title={copy.turnsUsed(displayUsed, quota.limit)}
     >
       <span className="defense-quota-pill-plan">
@@ -150,9 +146,7 @@ export function DefenseQuotaBadge({
       <span className="defense-quota-pill-count">
         {displayUsed}/{quota.limit}
       </span>
-      {showPeriod ? (
-        <span className="defense-quota-pill-period">{copy.quotaPeriodDaily}</span>
-      ) : null}
+      <span className="defense-quota-pill-period">{copy.quotaPeriodDaily}</span>
     </span>
   );
 }

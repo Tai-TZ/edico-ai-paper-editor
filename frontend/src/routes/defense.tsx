@@ -30,7 +30,7 @@ import {
   DefensePdfStatusBar,
   type DefensePdfStatus,
 } from "@/components/defense/defense-pdf-status-bar";
-import { DefenseChatPanel, DefenseQuotaBadge } from "@/components/defense/defense-chat-panel";
+import { DefenseChatPanel } from "@/components/defense/defense-chat-panel";
 import {
   buildDefenseConversationHistory,
   countCompletedCouncilTurns,
@@ -749,15 +749,6 @@ function DefensePage() {
             <RefreshCw className={`h-4 w-4${paperRefreshing ? " animate-spin" : ""}`} aria-hidden />
             {paperRefreshing ? t.masthead.refreshingPaper : t.masthead.refreshPaper}
           </button>
-          {quota ? (
-            <DefenseQuotaBadge
-              copy={t.chat}
-              quota={quota}
-              displayUsed={displayUsed}
-              showPeriod
-              className="defense-masthead-quota"
-            />
-          ) : null}
           <DefenseMastheadPrefs />
         </div>
       </div>

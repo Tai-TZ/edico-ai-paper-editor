@@ -1,4 +1,4 @@
-import { Check, Copy, Eye, Link2, Loader2, ShieldCheck } from "lucide-react";
+import { Check, Copy, Link2, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { useLocale } from "@/components/locale-context";
@@ -127,70 +127,43 @@ export function ShareLinkDialog({
 
               {status?.enabled && shareUrl ? (
                 <>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="share-dialog-note border border-border/70 bg-muted/20 px-3 py-3 rounded-md">
-                      <Eye
-                        className="mb-2 h-4 w-4 text-[color:var(--editorial-accent)]"
-                        aria-hidden
-                      />
-                      <p className="font-sans-ui text-xs text-muted-foreground">{t.viewOnly}</p>
-                      <p className="mt-1 text-xs leading-relaxed text-foreground/75">
-                        {t.viewOnlyHint}
-                      </p>
-                    </div>
-                    <div className="share-dialog-note border border-border/70 bg-muted/20 px-3 py-3 rounded-md">
-                      <ShieldCheck
-                        className="mb-2 h-4 w-4 text-[color:var(--editorial-accent)]"
-                        aria-hidden
-                      />
-                      <p className="font-sans-ui text-xs text-muted-foreground">{t.stableLink}</p>
-                      <p className="mt-1 text-xs leading-relaxed text-foreground/75">
-                        {t.stableLinkHint}
-                      </p>
-                    </div>
-                  </div>
-
                   <div>
-                    <label className="mb-2 block font-sans-ui text-xs text-muted-foreground">
+                    <label htmlFor="share-link" className="mb-1.5 block text-sm font-medium">
                       {t.viewOnlyLink}
                     </label>
-                    <div className="share-dialog-link-box border border-border bg-[color:var(--muted)]/40">
-                      <div className="flex items-start gap-3 border-b border-border px-4 py-3">
-                        <Link2
-                          className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--editorial-accent)]"
-                          aria-hidden
-                        />
-                        <p className="min-w-0 flex-1 break-all font-mono text-xs leading-6 text-foreground/90">
-                          {shareUrl}
-                        </p>
-                      </div>
+                    <div className="flex gap-2">
+                      <input
+                        id="share-link"
+                        readOnly
+                        value={shareUrl}
+                        onFocus={(event) => event.currentTarget.select()}
+                        className="h-11 min-w-0 flex-1 rounded-md border border-input bg-card px-3 text-sm"
+                      />
                       <button
                         type="button"
                         onClick={() => void handleCopy()}
-                        className="share-dialog-copy-btn flex w-full items-center justify-center gap-2 bg-primary px-4 py-3 font-sans-ui text-xs text-primary-foreground transition hover:bg-primary/90"
+                        className="inline-flex h-11 shrink-0 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
                       >
                         {copied ? (
-                          <>
-                            <Check className="h-4 w-4" aria-hidden />
-                            {t.copied}
-                          </>
+                          <Check className="h-4 w-4" aria-hidden />
                         ) : (
-                          <>
-                            <Copy className="h-4 w-4" aria-hidden />
-                            {t.copyLink}
-                          </>
+                          <Copy className="h-4 w-4" aria-hidden />
                         )}
+                        {copied ? t.copied : t.copyLink}
                       </button>
                     </div>
+                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                      {t.viewOnlyHint} {t.stableLinkHint}
+                    </p>
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-border/60 pt-4">
-                    <p className="text-xs text-muted-foreground">{t.disableHint}</p>
+                  <div className="flex items-center justify-between gap-4 border-t border-border pt-3">
+                    <p className="text-sm text-muted-foreground">{t.disableHint}</p>
                     <button
                       type="button"
                       disabled={working}
                       onClick={() => void handleDisable()}
-                      className="font-sans-ui text-xs text-muted-foreground underline underline-offset-4 transition hover:text-[color:var(--editorial-accent)] disabled:opacity-50"
+                      className="min-h-11 shrink-0 text-sm text-muted-foreground underline underline-offset-4 transition hover:text-[color:var(--editorial-accent)] disabled:opacity-50"
                     >
                       {t.disableSharing}
                     </button>
@@ -198,19 +171,9 @@ export function ShareLinkDialog({
                 </>
               ) : (
                 <>
-                  <ul className="space-y-2 text-sm text-foreground/75">
-                    <li className="flex gap-2">
-                      <span aria-hidden className="text-[color:var(--editorial-accent)]">
-                        •
-                      </span>
-                      {t.bulletPermanent}
-                    </li>
-                    <li className="flex gap-2">
-                      <span aria-hidden className="text-[color:var(--editorial-accent)]">
-                        •
-                      </span>
-                      {t.bulletLive}
-                    </li>
+                  <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                    <li>{t.bulletPermanent}</li>
+                    <li>{t.bulletLive}</li>
                   </ul>
                   <button
                     type="button"

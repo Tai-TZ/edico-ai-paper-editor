@@ -154,9 +154,7 @@ export type EditorCopy = {
   share: {
     title: string;
     description: string;
-    viewOnly: string;
     viewOnlyHint: string;
-    stableLink: string;
     stableLinkHint: string;
     viewOnlyLink: string;
     copied: string;
@@ -521,9 +519,7 @@ const EN: EditorCopy = {
     title: "Share manuscript",
     description:
       "Invite people to work on this paper, or send a view-only link: readers see the LaTeX and PDF, with no editing and no tools.",
-    viewOnly: "View only",
     viewOnlyHint: "Readers cannot edit or run Dico.",
-    stableLink: "Stable link",
     stableLinkHint: "Same URL after compile and save until you disable sharing.",
     viewOnlyLink: "View-only link",
     copied: "Copied to clipboard",
@@ -915,9 +911,7 @@ const VI: EditorCopy = {
     title: "Chia sẻ bản thảo",
     description:
       "Mời người cùng làm bài này, hoặc gửi liên kết chỉ xem: người đọc thấy LaTeX và PDF, không chỉnh sửa, không dùng công cụ.",
-    viewOnly: "Chỉ xem",
     viewOnlyHint: "Người đọc không thể chỉnh sửa hay chạy Dico.",
-    stableLink: "Liên kết ổn định",
     stableLinkHint: "Cùng URL sau khi biên dịch và lưu cho đến khi bạn tắt chia sẻ.",
     viewOnlyLink: "Liên kết chỉ xem",
     copied: "Đã sao chép",
