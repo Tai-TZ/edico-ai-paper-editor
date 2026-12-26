@@ -66,6 +66,7 @@ import {
   applyEditToProjectFiles,
   suggestionToPendingEdit,
 } from "../lib/editor-edit-apply";
+import { offersRedo } from "../lib/edit-redo";
 import {
   buildChatLatexPayload,
   nextChatLatexSync,
@@ -579,6 +580,19 @@ export function useEditorChat(options: UseEditorChatOptions) {
       openChatPanel();
     },
     [openChatPanel],
+  );
+
+  const chatInputRef = useLatestRef(chatInput);
+  const offeredRedoRef = useRef("");
+  /** Offer in the chat to try `rejected` again; false when there is nothing to offer. */
+  const offerRedo = useCallback(
+    (rejected: Pick<PendingEdit, "local">[], prompt: string): boolean => {
+      if (!offersRedo(rejected, chatInputRef.current, offeredRedoRef.current)) return false;
+      offeredRedoRef.current = prompt;
+      queueChatFollowUp(prompt);
+      return true;
+    },
+    [chatInputRef, queueChatFollowUp],
   );
 
   const handleClearChatSelectionContext = useCallback(() => {
@@ -1121,14 +1135,16 @@ export function useEditorChat(options: UseEditorChatOptions) {
   );
 
   /**
-   * Queue edits built on the client (deterministic, no LLM, no server revision) behind the same
-   * Human Gate as agent edits: they show in the pending-edits diff and only apply on Accept.
+   * Queue edits built on the client behind the same Human Gate as agent edits: they show in the
+   * pending-edits diff and only apply on Accept. One the model wrote (a Related Work draft) has a
+   * server revision; the others are marked `local`.
    * Edits with an id already pending are replaced, everything else pending is kept.
    */
   const proposeLocalEdits = useCallback((edits: PendingEdit[]) => {
     if (!edits.length) return;
     const ids = new Set(edits.map((e) => e.id));
-    setPendingEdits((prev) => [...(prev ?? []).filter((e) => !ids.has(e.id)), ...edits]);
+    const queued = edits.map((edit) => (edit.revisionId ? edit : { ...edit, local: true }));
+    setPendingEdits((prev) => [...(prev ?? []).filter((e) => !ids.has(e.id)), ...queued]);
     setActiveEditId(edits[0].id);
   }, []);
 
@@ -1352,13 +1368,15 @@ export function useEditorChat(options: UseEditorChatOptions) {
       pendingSuggestion?.applyMode === "document" ? t.chatStream.rejectScopeDocument : undefined;
     setPendingSuggestion(null);
     reportRevisionAction(revisionId, "rejected");
-    queueChatFollowUp(
+    const offered = offerRedo(
+      [{}],
       buildEditRedoPrompt({
         section,
         scope: t.chatStream.rejectScopeStyle,
         locale,
       }),
     );
+    if (!offered) return;
     setMessages((prev) => [
       ...prev,
       {
@@ -1370,7 +1388,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
   }, [
     pendingSuggestion,
     reportRevisionAction,
-    queueChatFollowUp,
+    offerRedo,
     locale,
     t.chatStream.rejectScopeDocument,
     t.chatStream.rejectScopeStyle,
@@ -1435,7 +1453,8 @@ export function useEditorChat(options: UseEditorChatOptions) {
       setActiveEditId(remaining[0]?.id ?? null);
       reportRevisionAction(edit?.revisionId, "rejected");
       if (edit) {
-        queueChatFollowUp(
+        offerRedo(
+          [edit],
           buildEditRedoPrompt({
             section: edit.section,
             description: edit.description,
@@ -1444,7 +1463,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
         );
       }
     },
-    [pendingEdits, reportRevisionAction, queueChatFollowUp, locale],
+    [pendingEdits, reportRevisionAction, offerRedo, locale],
   );
 
   const handleAcceptAllEdits = useCallback(() => {
@@ -1506,19 +1525,14 @@ export function useEditorChat(options: UseEditorChatOptions) {
     }
     setPendingEdits(null);
     setActiveEditId(null);
-    queueChatFollowUp(
+    offerRedo(
+      pendingEdits ?? [],
       buildEditRedoPrompt({
         scope: t.chatStream.rejectScopeAllEdits,
         locale,
       }),
     );
-  }, [
-    locale,
-    pendingEdits,
-    queueChatFollowUp,
-    reportRevisionAction,
-    t.chatStream.rejectScopeAllEdits,
-  ]);
+  }, [locale, pendingEdits, offerRedo, reportRevisionAction, t.chatStream.rejectScopeAllEdits]);
 
   const hydrateChatFromProject = useCallback(
     (rawThreads: ChatThread[] | undefined): ChatThread[] => {

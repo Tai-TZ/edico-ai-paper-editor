@@ -5,6 +5,7 @@
  * common subsequence. When the middle is too large to align cheaply it is shown as removed then
  * added, which is still correct, just less precise.
  */
+import { deltaBetween, minimalEdit, transformPosition } from "@/lib/collab/text-diff";
 
 export type DiffLine = {
   kind: "same" | "del" | "ins";
@@ -103,6 +104,43 @@ export function lineAfter(before: string, after: string, line: number): number {
     above = { oldNo, newNo };
   }
   return Math.max(1, Math.min(above.newNo + line - above.oldNo, lastLine));
+}
+
+/** Where `offset` is after the one replace that makes `after`; null inside what it replaces. */
+function offsetAround(before: string, after: string, offset: number): number | null {
+  const edit = minimalEdit(before, after);
+  if (edit && offset > edit.index && offset < edit.index + edit.deleteCount) return null;
+  return transformPosition(offset, deltaBetween(before, after));
+}
+
+/** The same for several changes, line by line; `onLine` finds the place on a line that changed. */
+function offsetByLine(
+  before: string,
+  after: string,
+  offset: number,
+  onLine: (was: string, is: string, column: number) => number,
+): number {
+  const around = offsetAround(before, after, offset);
+  if (around !== null) return around;
+  const above = before.slice(0, offset).split("\n");
+  const lines = after.split("\n");
+  const line = lineAfter(before, after, above.length) - 1;
+  const start = lines.slice(0, line).reduce((sum, { length }) => sum + length + 1, 0);
+  const was = before.split("\n")[above.length - 1]!;
+  return start + onLine(was, lines[line] ?? "", above.at(-1)!.length);
+}
+
+/**
+ * Where a caret at `offset` of `before` is in `after`. Between the changes of a "Replace all" it
+ * stays on its line, and at its word there: a paragraph is often one line.
+ */
+export function offsetAfter(before: string, after: string, offset: number): number {
+  const wordsAsLines = (line: string) => line.replaceAll(" ", "\n");
+  return offsetByLine(before, after, offset, (was, is, column) =>
+    offsetByLine(wordsAsLines(was), wordsAsLines(is), column, (_word, now, at) =>
+      Math.min(at, now.length),
+    ),
+  );
 }
 
 /** The changes with `context` unchanged lines around each, and the line counts. */

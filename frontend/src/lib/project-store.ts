@@ -54,6 +54,7 @@ export type StoredPendingEdit = {
   selectionEnd?: number;
   sourceFingerprint?: string;
   exact?: boolean;
+  local?: boolean;
 };
 
 export type ChatThread = {

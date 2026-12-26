@@ -11,9 +11,9 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
-import { deltaBetween, transformPosition } from "@/lib/collab/text-diff";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { useStableCallback } from "@/lib/use-stable-callback";
+import { offsetAfter } from "@/lib/line-diff";
 import { HighlightedLatexLine } from "@/lib/latex-syntax";
 import {
   buildInlineSuggestionView,
@@ -446,7 +446,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
       const placed = selectionRef.current?.file === file ? selectionRef.current : null;
       let selection = (kept ?? placed)?.selection ?? NOT_PLACED;
       if (kept && kept.latex !== latex) {
-        const caret = transformPosition(selection[1], deltaBetween(kept.latex, latex));
+        const caret = offsetAfter(kept.latex, latex, selection[1]);
         selection = [caret, caret, "none"];
       }
       underPreviewRef.current = showingSuggestion ? { file, latex, selection } : null;
