@@ -46,13 +46,7 @@ export function buildChatLatexPayload(
   return {
     latexContent: skipMainBody ? "" : mainLatex,
     latexContentHash: mainHash,
-    activeFileContent: skipActiveBody
-      ? undefined
-      : sameFile
-        ? skipMainBody
-          ? undefined
-          : activeLatex
-        : activeLatex,
+    activeFileContent: sameFile || skipActiveBody ? undefined : activeLatex,
     activeFileContentHash: sameFile ? undefined : activeHash,
     skipMainBody,
     skipActiveBody,

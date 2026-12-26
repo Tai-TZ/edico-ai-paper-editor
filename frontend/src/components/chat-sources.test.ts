@@ -24,7 +24,7 @@ function render(message: Partial<ChatMessage>): string {
 
 describe("a reply written from papers", () => {
   it("renders no planted link or image, even before its sources are known", () => {
-    expect(render({})).toContain("evil.example");
+    expect(render({})).toContain('href="https://evil.example"');
     expect(render({ sources: [], isStreaming: true })).not.toContain("evil.example");
     expect(render({ sources: [] })).not.toContain("evil.example");
   });
@@ -43,5 +43,39 @@ describe("a reply written from papers", () => {
       stripMessagesForStorage([{ role: "user", content: "/research · RAG" }, report])[1]
         ?.researchTopic,
     ).toBe("RAG");
+  });
+});
+
+describe("a reply about the user's paper", () => {
+  const passages = [
+    {
+      n: 2,
+      file: "chapters/pond.tex",
+      line: 7,
+      section: "Pond / Depth",
+      start: "The pond is two",
+      quote: "The pond is two metres deep.",
+    },
+  ];
+
+  it("turns its numbers into buttons and says where each passage stands", () => {
+    const html = render({ content: "Two metres [2], not [3].", passages });
+    expect(html).toContain('aria-label="Open passage 2: chapters/pond.tex, line 7"');
+    expect(html).toContain("not [3].");
+    expect(html).toContain("In your paper");
+    expect(html).toContain("Pond / Depth");
+    expect(html).toContain("The pond is two metres deep.");
+  });
+
+  it("never loads an image", () => {
+    expect(render({ passages })).not.toContain("evil.example/p.png");
+    expect(render({})).not.toContain("evil.example/p.png");
+  });
+
+  it("keeps the places in the saved chat", () => {
+    const reply: ChatMessage = { role: "assistant", content: "Two metres [2].", passages };
+    expect(stripMessagesForStorage([{ role: "user", content: "q" }, reply])[1]?.passages).toEqual(
+      passages,
+    );
   });
 });

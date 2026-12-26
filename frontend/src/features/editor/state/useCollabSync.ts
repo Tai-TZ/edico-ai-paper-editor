@@ -6,6 +6,7 @@ import { resolveWsBase } from "@/lib/api/ws-base";
 import { getAccessToken } from "@/lib/auth-store";
 import { minimalEdit, transformPosition, type TextDelta } from "@/lib/collab/text-diff";
 import { contentFingerprint } from "@/lib/pending-edit-utils";
+import { matchMoves, type FileChange } from "@/lib/project-file-changes";
 import type { ProjectFile } from "@/lib/project-store";
 import { useLatestRef } from "@/lib/use-latest-ref";
 
@@ -19,7 +20,8 @@ import { useLatestRef } from "@/lib/use-latest-ref";
  *
  * - typing in the active file goes to the document synchronously, inside the change handler
  *   (`applyLocalActive`), as the smallest replace between the old and new text;
- * - other local changes (Accept of an AI edit, a new or deleted file) are pushed by an effect;
+ * - files made, renamed or deleted in the file tree go there through `changeFiles`;
+ * - other local changes (Accept of an AI edit, an imported project) are pushed by an effect;
  *   it skips values it already handled, so a render that started before a remote change can
  *   never push stale text over it;
  * - remote changes update the editor, keeping your caret where it was relative to the text;
@@ -73,6 +75,18 @@ type Options = {
   onRemoteFiles: (update: (files: ProjectFile[]) => ProjectFile[]) => void;
   /** Show remote text in the active file. */
   onRemoteActive: (text: string) => void;
+  /** Someone else renamed or deleted files (called after `onRemoteFiles`). */
+  onRemoteMoves: (changes: FileChange[]) => void;
+  /** Someone else changed something of the paper that is not text. */
+  onRemotePaper: (change: PaperChange) => void;
+};
+
+/** What the document does not hold: images are too big for it, and the server owns both. */
+export type PaperChange = {
+  /** Another file is compiled now. */
+  mainFile?: string;
+  /** Images were added, renamed or deleted: fetch them again. */
+  images?: boolean;
 };
 
 type AwarenessState = {
@@ -132,6 +146,8 @@ export function useCollabSync({
   projectFiles,
   onRemoteFiles,
   onRemoteActive,
+  onRemoteMoves,
+  onRemotePaper,
 }: Options) {
   const [status, setStatus] = useState<CollabStatus>("off");
   const [peers, setPeers] = useState<CollabPeer[]>([]);
@@ -157,6 +173,8 @@ export function useCollabSync({
   const canWriteRef = useLatestRef(canWrite);
   const remoteFilesRef = useLatestRef(onRemoteFiles);
   const remoteActiveRef = useLatestRef(onRemoteActive);
+  const remoteMovesRef = useLatestRef(onRemoteMoves);
+  const remotePaperRef = useLatestRef(onRemotePaper);
   const projectFilesRef = useLatestRef(projectFiles);
   const latexRef = useLatestRef(latex);
   // Paths the editor had at the last reconciliation: only those can have been deleted locally.
@@ -316,9 +334,12 @@ export function useCollabSync({
           if (path === activeRef.current) activeDelta = (event as Y.YTextEvent).delta as TextDelta;
         }
       }
+      const gone = new Map([...removed].map((path) => [path, mirrorRef.current.get(path) ?? ""]));
+      const fresh = new Map<string, string>();
       for (const path of removed) mirrorRef.current.delete(path);
       for (const path of changed) {
         const text = files.get(path)?.toString() ?? "";
+        if (!mirrorRef.current.has(path)) fresh.set(path, text);
         mirrorRef.current.set(path, text);
         markHandled(path, text);
       }
@@ -336,6 +357,7 @@ export function useCollabSync({
         }
         return next;
       });
+      if (gone.size) remoteMovesRef.current(matchMoves(gone, fresh));
       if (!changed.has(active)) return;
       if (composing) {
         // Changing the textarea now would break the word being composed: merge at the end.
@@ -357,6 +379,16 @@ export function useCollabSync({
         };
       }
       remoteActiveRef.current(nextText);
+    });
+
+    const paper = doc.getMap<string>("paper");
+    paper.observe((event, transaction) => {
+      // What the map held before this tab came is already in the paper it loaded.
+      if (transaction.origin === LOCAL || !liveRef.current) return;
+      remotePaperRef.current({
+        mainFile: event.keysChanged.has("mainFile") ? paper.get("mainFile") : undefined,
+        images: event.keysChanged.has("images"),
+      });
     });
 
     // Presence: who is here, in which file, and where their caret is.
@@ -400,6 +432,8 @@ export function useCollabSync({
     activeRef,
     remoteActiveRef,
     remoteFilesRef,
+    remoteMovesRef,
+    remotePaperRef,
     projectFilesRef,
     latexRef,
     refreshCursors,
@@ -604,6 +638,49 @@ export function useCollabSync({
     localPathsRef.current = new Set(local.keys());
   }, [latex, activeFile, projectFiles, status, canWrite]);
 
+  /**
+   * Files renamed, deleted or added here. A renamed file keeps the document's text, but as a new
+   * text: what others type in it at that moment is lost, and comments find their passage by its
+   * words.
+   */
+  const changeFiles = useCallback(
+    (changes: FileChange[], added: ProjectFile[]) => {
+      const doc = docRef.current;
+      if (!doc || !liveRef.current || !canWriteRef.current) return;
+      const files = doc.getMap<Y.Text>("files");
+      const texts = new Map(added.map((file) => [file.path, file.content]));
+      for (const { from, to } of changes) {
+        const text = files.get(from);
+        if (text && to) texts.set(to, text.toString());
+      }
+      doc.transact(() => {
+        for (const { from } of changes) files.delete(from);
+        for (const [path, content] of texts) files.set(path, new Y.Text(content));
+      }, LOCAL);
+      for (const { from } of changes) {
+        mirrorRef.current.delete(from);
+        localPathsRef.current.delete(from);
+      }
+      for (const [path, content] of texts) {
+        mirrorRef.current.set(path, content);
+        localPathsRef.current.add(path);
+        markHandled(path, content);
+      }
+    },
+    [canWriteRef],
+  );
+
+  /** Tells the others about a change that has reached the server (they fetch images from there). */
+  const announce = useCallback(({ mainFile, images }: PaperChange) => {
+    const doc = docRef.current;
+    if (!doc || !liveRef.current) return;
+    const paper = doc.getMap<string>("paper");
+    doc.transact(() => {
+      if (mainFile) paper.set("mainFile", mainFile);
+      if (images) paper.set("images", `${doc.clientID}-${Date.now()}`); // any new value will do
+    }, LOCAL);
+  }, []);
+
   const undo = useCallback(() => undoRef.current?.undo(), []);
   const redo = useCallback(() => undoRef.current?.redo(), []);
 
@@ -655,6 +732,8 @@ export function useCollabSync({
     peers,
     cursors,
     applyLocalActive,
+    changeFiles,
+    announce,
     undo,
     redo,
     subscribeText,

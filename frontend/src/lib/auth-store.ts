@@ -246,6 +246,7 @@ export async function sendSignupVerificationCode(input: {
 export async function verifySignupCode(
   email: string,
   code: string,
+  password: string,
 ): Promise<{ ok: true; user: AuthUser } | { ok: false; error: string }> {
   const emailError = validateEmail(email);
   if (emailError) return { ok: false, error: emailError };
@@ -254,7 +255,7 @@ export async function verifySignupCode(
     return { ok: false, error: "Please enter the 6-digit verification code." };
   }
 
-  const result = await apiVerifySignup(normalizeEmail(email), cleaned);
+  const result = await apiVerifySignup(normalizeEmail(email), cleaned, password);
   if (!result.ok) return result;
   // A new account stays signed in, as before (the sign-up form has no "remember me").
   persistSession(result.user, result.accessToken, true);

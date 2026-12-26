@@ -100,17 +100,6 @@ export function buildProjectFileTree(
   return sortTree(root);
 }
 
-export function collectFolderIds(nodes: ProjectTreeNode[]): string[] {
-  const ids: string[] = [];
-  for (const node of nodes) {
-    if (node.kind === "folder") {
-      ids.push(node.id);
-      if (node.children?.length) ids.push(...collectFolderIds(node.children));
-    }
-  }
-  return ids;
-}
-
 export function countTreeFiles(nodes: ProjectTreeNode[]): number {
   let count = 0;
   for (const node of nodes) {

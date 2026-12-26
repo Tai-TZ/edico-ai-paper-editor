@@ -4,7 +4,7 @@ import re
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from src.config import LLMProvider, normalize_llm_provider
 from src.services.model_allowlist import ClientModel
@@ -151,14 +151,14 @@ class ChatResponse(BaseModel):
 
 class SessionCreate(BaseModel):
     id: str | None = None
-    name: str = "Untitled"
-    latex_content: str = ""
+    name: str = Field(default="Untitled", max_length=512)
+    latex_content: str = Field(default="", max_length=500_000)
     metadata: dict = Field(default_factory=dict)
 
 
 class SessionUpdate(BaseModel):
-    name: str | None = None
-    latex_content: str | None = None
+    name: str | None = Field(default=None, max_length=512)
+    latex_content: str | None = Field(default=None, max_length=500_000)
     metadata: dict | None = None
 
 
@@ -300,7 +300,7 @@ class CompileRequest(BaseModel):
     )
     mode: CompileMode = Field(
         default="full",
-        description="fast: skip synctex and use lighter compile passes for preview.",
+        description="fast: for the automatic preview, stops a little earlier when page numbers keep moving.",
     )
 
     @field_validator("main_file", mode="before")
@@ -413,11 +413,30 @@ class PaperCreate(BaseModel):
     metadata: dict = Field(default_factory=dict)
 
 
+class PaperAssetUpload(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    name: str = Field(..., min_length=1, max_length=512)
+    mime_type: str | None = Field(default=None, alias="mimeType")
+    data_url: str = Field(..., min_length=1, alias="dataUrl")
+
+
+class PaperAssetChange(BaseModel):
+    """Rename one image of the paper, or delete it (``new_name`` left out)."""
+
+    name: str = Field(..., min_length=1, max_length=512)
+    new_name: str | None = Field(default=None, min_length=1, max_length=512)
+
+
 class PaperUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=512)
     latex: str | None = Field(default=None, max_length=500_000)
     metadata: dict | None = None
-    assets: list[dict] = Field(default_factory=list)
+    assets: list[PaperAssetUpload] = Field(default_factory=list)
+    # ``metadata.files`` and ``assets`` only add and replace. These take text files out, and rename and
+    # delete images (in order, before ``assets`` are added).
+    removed_files: list[str] = Field(default_factory=list, max_length=1000)
+    asset_changes: list[PaperAssetChange] = Field(default_factory=list, max_length=1000)
     # The version the client's content is based on; a stale one gets 409 instead of overwriting.
     expected_version: int | None = Field(default=None, ge=0)
 
@@ -444,6 +463,15 @@ class PaperResponse(BaseModel):
     role: PaperRole = "owner"
     version: int = 0
     shared: bool = False  # the paper has collaborators: saves must send expected_version
+
+
+class PaperSaved(BaseModel):
+    """The short answer to a save: what changed on the server that the client did not send."""
+
+    id: str
+    version: int
+    shared: bool
+    updated_at: datetime
 
 
 class PaperShareStatusResponse(BaseModel):

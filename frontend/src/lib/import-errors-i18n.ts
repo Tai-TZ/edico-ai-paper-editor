@@ -9,6 +9,7 @@ export type ImportErrorsCopy = {
   zipOnlyPdf: string;
   zipNoTex: string;
   noTexSelected: string;
+  nothingUsable: string;
 };
 
 const EN: ImportErrorsCopy = {
@@ -22,6 +23,8 @@ const EN: ImportErrorsCopy = {
   zipNoTex:
     "There is no .tex file. In Overleaf, export the Source (ZIP), not the PDF or a compiled ZIP.",
   noTexSelected: "No .tex file found. Choose at least the main LaTeX file.",
+  nothingUsable:
+    "None of these files can go into the paper. Choose .tex, .bib, images, PDF, .cls, .sty or .bst files.",
 };
 
 const VI: ImportErrorsCopy = {
@@ -34,6 +37,8 @@ const VI: ImportErrorsCopy = {
   zipNoTex:
     "Không thấy file .tex. Hãy export Source (ZIP) từ Overleaf, không phải PDF hay ZIP đã biên dịch.",
   noTexSelected: "Không tìm thấy file .tex. Hãy chọn ít nhất một file LaTeX chính.",
+  nothingUsable:
+    "Không tệp nào trong số này dùng được cho bài. Hãy chọn .tex, .bib, hình ảnh, PDF, .cls, .sty hoặc .bst.",
 };
 
 export function importErrorsCopy(locale: UiLanguage): ImportErrorsCopy {

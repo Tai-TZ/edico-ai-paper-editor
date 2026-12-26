@@ -1,0 +1,32 @@
+\chapter{Introduction}
+\label{ch:intro}
+
+\section{Motivation}
+Utilities call the water that is produced but never billed non-revenue water. Much of it escapes from
+small leaks in buried pipes that do not reach the surface. A small leak can run for months before a
+resident reports damp ground, and by then the surrounding soil may have been washed away.
+
+The usual way to find such leaks is a night survey by a technician with a listening stick or a ground microphone. This method depends on the skill of the listener and covers only a few kilometres per shift \cite{farouk2016survey}. Permanently installed loggers can listen every night, but commercial units are expensive and most send raw audio to a server, which drains the battery.
+
+\section{Problem statement}
+The goal of this work is a sensor node that decides on the device whether a leak is present and sends
+only that decision. The partner utility set four requirements:
+\begin{enumerate}[label=R\arabic*]
+  \item a battery life of at least four years without maintenance;
+  \item a parts cost below 40 US dollars at a volume of 500 units;
+  \item installation on an existing valve stem without excavation;
+  \item operation while submerged in a flooded valve chamber.
+\end{enumerate}
+
+\section{Related work}
+Correlation methods place two sensors on either side of a suspected leak and estimate its position from
+the difference in arrival time \cite{fuchs1991correlation}. They locate leaks well on metal pipes but
+need time synchronisation and struggle on plastic pipes, where high frequencies are strongly damped.
+
+Recent studies classify leak sounds with neural networks running on desktop hardware
+\cite{petrov2021cnn}. Their models often exceed ten million parameters, far beyond the memory of a
+low-power microcontroller. Fewer studies report measured energy use, and we found none that reports
+field performance over more than a few weeks on a node of this class.
+
+\section{Scope and outline}
+This thesis addresses detection only; locating the leak along the pipe is left to a follow-up survey. Chapter~\ref{ch:design} describes the hardware, Chapter~\ref{ch:model} the classifier, Chapter~\ref{ch:eval} the experiments, and Chapter~\ref{ch:concl} concludes.
