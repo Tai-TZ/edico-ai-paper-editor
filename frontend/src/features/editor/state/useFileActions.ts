@@ -2,6 +2,8 @@ import { useMemo, useRef } from "react";
 import { toast } from "sonner";
 
 import { moveComments } from "@/lib/api/comments-api";
+import { droppedFiles } from "@/lib/figure-files";
+import { figuresCopy } from "@/lib/figures-i18n";
 import {
   canBeMainFile,
   changesUnder,
@@ -28,6 +30,10 @@ export type ProjectFileActions = {
   setMain: (path: string) => void;
   /** Files outside `path` whose text names it, or something in it. */
   usedIn: (path: string) => string[];
+  /** Files dropped on a folder; "" is the project itself. */
+  drop: (data: DataTransfer, folder: string) => void;
+  /** Puts an image of the project in the text. */
+  insertImage: (path: string) => void;
 };
 
 /** Marks the edits that write a new file name into the text. */
@@ -51,6 +57,8 @@ type Options = {
   proposeLocalEdits: (edits: PendingEdit[]) => void;
   /** Brings the editor into view, on a phone. */
   showEditor: () => void;
+  uploadFiles: (files: File[], folder: string) => void;
+  insertImages: (names: string[]) => void;
 };
 
 /** Undefined for people who may only read or comment. */
@@ -157,6 +165,14 @@ export function useFileActions(options: Options): ProjectFileActions | undefined
       return updateMentions(others, paths, changes).map((mention) => mention.path);
     };
 
-    return { create, move, remove, setMain, usedIn };
+    const drop = (data: DataTransfer, folder: string) => {
+      const { files, hasFolder } = droppedFiles(data);
+      if (hasFolder) toast.error(figuresCopy(latest.current.locale).folder);
+      latest.current.uploadFiles(files, folder);
+    };
+
+    const insertImage = (path: string) => latest.current.insertImages([path]);
+
+    return { create, move, remove, setMain, usedIn, drop, insertImage };
   }, [canEdit, latest]);
 }

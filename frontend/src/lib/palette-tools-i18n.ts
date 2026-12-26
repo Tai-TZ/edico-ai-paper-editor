@@ -25,11 +25,16 @@ const EN = {
     text: "Paste cells from Excel, Google Sheets or a CSV file. Edico writes the LaTeX.",
     words: "make a table, spreadsheet, csv, tabular, rows and columns, booktabs, data",
   },
-  addImage: {
-    title: "Add an image or a file",
-    text: "Upload figures, a .bib file or a style file to the project.",
+  insertImage: {
+    title: "Insert an image",
+    text: "Choose an image. Edico adds it to the project and writes the figure at the cursor.",
     words:
-      "figure, insert picture, insert figure, photo, upload, attach, chart, diagram, logo, png, jpg, svg, eps, cls, sty, bst, includegraphics",
+      "figure, insert picture, insert figure, add image, photo, paste image, screenshot, chart, diagram, logo, png, jpg, svg, includegraphics",
+  },
+  uploadFiles: {
+    title: "Upload files",
+    text: "Add images, .tex, .bib or style files to the project.",
+    words: "add a file, attach, import files, cls, sty, bst, bib, eps",
   },
   findReplace: {
     title: "Find and replace",
@@ -313,10 +318,15 @@ const VI: Record<PaletteToolId, ToolText> = {
     text: "Dán các ô từ Excel, Google Sheets hoặc file CSV. Edico viết phần LaTeX.",
     words: "thêm bảng, tạo bảng, kẻ bảng, bảng số liệu, bảng tính",
   },
-  addImage: {
-    title: "Thêm hình hoặc file",
-    text: "Tải hình, file .bib hoặc file định dạng lên dự án.",
-    words: "ảnh, chèn hình, thêm ảnh, hình ảnh, tải lên, đính kèm, biểu đồ, sơ đồ, logo",
+  insertImage: {
+    title: "Chèn hình",
+    text: "Chọn một hình. Edico thêm hình vào dự án và viết phần LaTeX tại con trỏ.",
+    words: "ảnh, chèn ảnh, thêm ảnh, thêm hình, hình ảnh, dán ảnh, chụp màn hình, biểu đồ, sơ đồ",
+  },
+  uploadFiles: {
+    title: "Tải file lên",
+    text: "Thêm hình, file .tex, .bib hoặc file định dạng vào dự án.",
+    words: "thêm file, thêm tệp, tải tệp lên, đính kèm",
   },
   findReplace: {
     title: "Tìm và thay thế",

@@ -698,6 +698,28 @@
   pointer-events: none;
 }
 
+.editor-shell .latex-drop-line {
+  position: absolute;
+  inset-inline: 0.5rem;
+  z-index: 10;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--primary);
+  pointer-events: none;
+}
+
+.editor-shell .latex-drop-line-label {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  border-radius: 0.25rem 0.25rem 0 0;
+  background: var(--primary);
+  padding: 0.1rem 0.5rem;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: var(--primary-foreground);
+}
+
 .editor-shell .latex-remote-caret {
   width: 2px;
   margin-left: -1px;
@@ -6442,6 +6464,13 @@ html[lang="vi"] .hero-headline {
 
 .editor-shell .project-file-tree-row.is-asset {
   color: var(--muted-foreground);
+}
+
+.editor-shell .project-file-tree.is-drop,
+.editor-shell .project-file-tree-row.is-drop {
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
 }
 
 .editor-shell .project-file-tree-open {

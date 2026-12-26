@@ -18,13 +18,17 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, defer, load_only
 
 from src.db.models import Paper, PaperAsset
 
 ASSETS_KEY = "assets"
 MAX_NAME = 512
+# 40 MB of files, which base64 makes a third longer. /compile takes all of a paper's images in one request
+# (``MAX_BODY_BYTES``, 64 MB), so a paper with many more could never be compiled.
+MAX_TOTAL_MB = 40
+MAX_TOTAL_CHARS = MAX_TOTAL_MB * 1024 * 1024 * 4 // 3
 
 
 def _data(entry: dict) -> Any:
@@ -64,9 +68,37 @@ def load_assets(db: Session, paper: Paper) -> list[dict]:
     ] + left
 
 
+class AssetsTooLargeError(Exception):
+    """The paper's images would take more than ``MAX_TOTAL_CHARS`` together."""
+
+
+def _stored_chars(db: Session, paper: Paper) -> int:
+    # Postgres knows the bytes of a long value without reading it, but not its characters. Base64 has as
+    # many of one as of the other.
+    length = func.octet_length if db.get_bind().dialect.name == "postgresql" else func.length
+    total = select(func.coalesce(func.sum(length(PaperAsset.data_url)), 0)).where(PaperAsset.paper_id == paper.id)
+    return int(db.scalar(total) or 0)
+
+
+def _refuse_growth(db: Session, paper: Paper, before: int) -> None:
+    """A paper that is over the limit already (they had none) can still change, but not grow."""
+    if _stored_chars(db, paper) > max(before, MAX_TOTAL_CHARS):
+        raise AssetsTooLargeError
+
+
 def merge_metadata(db: Session, paper: Paper, changes: dict) -> None:
     """Write ``changes`` over the paper's metadata. ``changes["assets"]``, when given, is the whole new
     list of images (how one is renamed or deleted)."""
+    if ASSETS_KEY in changes:
+        left = sum(len(_data(entry)) for entry in _left_in_metadata(paper) if _is_image(entry))
+        before = _stored_chars(db, paper) + left
+        _write_metadata(db, paper, changes)
+        _refuse_growth(db, paper, before)
+    else:
+        _write_metadata(db, paper, changes)
+
+
+def _write_metadata(db: Session, paper: Paper, changes: dict) -> None:
     metadata = {**(paper.metadata_ or {}), **changes}
     entries = metadata.pop(ASSETS_KEY, None)
     if ASSETS_KEY in changes:
@@ -82,8 +114,10 @@ def merge_metadata(db: Session, paper: Paper, changes: dict) -> None:
 def add_assets(db: Session, paper: Paper, uploads: list[dict]) -> None:
     """Add uploaded images; one with a name the paper already has, in any letter case, replaces it."""
     merge_metadata(db, paper, {})  # an older paper's images first, or the replaced one would stay in there
+    before = _stored_chars(db, paper)
     images = [{**upload, "name": _clean_name(upload.get("name"))} for upload in uploads]
     _store(db, paper, [image for image in images if _is_image(image)], any_case=True)
+    _refuse_growth(db, paper, before)
 
 
 class AssetNameTakenError(Exception):

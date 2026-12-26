@@ -27,6 +27,8 @@ import {
 import { fetchResearcherProfile } from "@/lib/api/profile-api";
 import { getCachedProfile, type ResearcherProfile } from "@/lib/researcher-profile";
 import type { PaperShareStatus } from "@/lib/api/share-api";
+import { figuresCopy } from "@/lib/figures-i18n";
+import { checkImagesFit, uploadBatches } from "@/lib/paper-images";
 import { useYjsShareSync } from "@/lib/use-yjs-share-sync";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { useLatexHistory } from "@/lib/use-latex-history";
@@ -75,6 +77,13 @@ export type UseEditorProjectOptions = {
 };
 
 /** What `changeFiles` does to the project, in one step. */
+type UploadOptions = {
+  /** The folder of the project the files go in. */
+  folder?: string;
+  /** Puts uploaded images in the text, when the person asks for it afterwards. */
+  insertImages?: (names: string[]) => void;
+};
+
 export type ProjectChange = {
   /** Files and images renamed or deleted. */
   changes?: FileChange[];
@@ -101,6 +110,7 @@ export function useEditorProject({
   const [projectName, setProjectName] = useState("");
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [assets, setAssets] = useState<ProjectAsset[]>([]);
+  const assetsRef = useLatestRef(assets);
   const [projectFiles, setProjectFiles] = useState<ProjectFile[]>([]);
   /** The text file being edited: `latex` is its text, also while an image covers the editor. */
   const [activeFile, setActiveFile] = useState("main.tex");
@@ -329,6 +339,14 @@ export function useEditorProject({
       setLatex(value);
     },
     [applyLocalActive, setLatex],
+  );
+  /** A change that one undo takes back. */
+  const writeStep = useCallback(
+    (value: string) => {
+      recordNow(value);
+      setLatexLive(value);
+    },
+    [recordNow, setLatexLive],
   );
   // Live text is saved by the server; there is nothing unsaved in this tab.
   useEffect(() => {
@@ -569,16 +587,13 @@ export function useEditorProject({
   /** Uploads replace what has the same name, on the server as here, and remove nothing. */
   const uploadAssets = useCallback(
     async (uploaded: ProjectAsset[]) => {
-      if (!projectId) return;
-      const batchSize = 8;
-      for (let i = 0; i < uploaded.length; i += batchSize) {
-        await addPaperAssets(projectId, uploaded.slice(i, i + batchSize));
-      }
-      if (!uploaded.length) return;
+      if (!projectId || !uploaded.length) return;
+      checkImagesFit(assetsRef.current, uploaded);
+      for (const batch of uploadBatches(uploaded)) await addPaperAssets(projectId, batch);
       setAssets((current) => mergeProjectAssets(current, uploaded));
       announce({ images: true });
     },
-    [projectId, announce],
+    [projectId, assetsRef, announce],
   );
 
   const applyImportedFiles = useCallback(
@@ -672,23 +687,30 @@ export function useEditorProject({
     [projectFiles, activeFile, latex, setLatexLive, persistProjectFiles, uploadAssets],
   );
 
-  const handleUpload = useCallback(
-    async (e: ChangeEvent<HTMLInputElement>) => {
-      const chosen = Array.from(e.target.files ?? []);
-      e.target.value = "";
+  const uploadFiles = useCallback(
+    async (chosen: File[], { folder, insertImages }: UploadOptions = {}) => {
       if (!chosen.length || !projectId) return;
 
       setUploadStatus(t.uploads.uploading);
       try {
-        const uploaded = await readUploadedFiles(chosen);
+        const uploaded = await readUploadedFiles(chosen, folder);
         const names = [...uploaded.files.map((f) => f.path), ...uploaded.assets.map((a) => a.name)];
         if (!names.length) throw new Error(importErrorsCopy(locale).nothingUsable);
-        if (uploaded.files.some((file) => isTexFile(file.path))) {
-          await applyImportedFiles(latexImportOf(uploaded));
-        } else {
-          await addToProject(uploaded);
-        }
-        toast.success(t.uploads.added(names));
+        // Text that comes with images already says where they go.
+        const hasText = uploaded.files.some((file) => isTexFile(file.path));
+        if (hasText) await applyImportedFiles(latexImportOf(uploaded));
+        else await addToProject(uploaded);
+        const images = names.filter(isImageAssetFile);
+        const canInsert = insertImages && images.length > 0 && !hasText;
+        toast.success(
+          t.uploads.added(names),
+          canInsert
+            ? {
+                duration: 10_000,
+                action: { label: figuresCopy(locale).insert, onClick: () => insertImages(images) },
+              }
+            : undefined,
+        );
       } catch (error) {
         toast.error(error instanceof Error ? error.message : t.uploads.failed);
       } finally {
@@ -750,6 +772,7 @@ export function useEditorProject({
     integrityStrictness,
     latex,
     setLatex: setLatexLive,
+    writeStep,
     recordNow,
     // Live: undo only your own changes (Y.UndoManager); a snapshot undo would revert others' too.
     undo: collab.live ? collab.undo : undo,
@@ -778,7 +801,8 @@ export function useEditorProject({
     saveProjectAfterEdit,
     retryBootLoad,
     handleRenameProject,
-    handleUpload,
+    uploadFiles,
+    uploadAssets,
     handleZipImport,
   };
 }

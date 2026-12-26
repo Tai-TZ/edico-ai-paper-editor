@@ -27,7 +27,7 @@ import {
   InsertTableDialog,
   type InsertTableRequest,
 } from "@/components/editor/insert-table-dialog";
-import { hasBooktabs, planBooktabsImport } from "@/lib/latex-table";
+import { loadsPackage, planPackageImport } from "@/lib/latex-packages";
 import { lineAfter } from "@/lib/line-diff";
 import { contentFingerprint } from "@/lib/pending-edit-utils";
 import { tableCopy } from "@/lib/table-i18n";
@@ -82,7 +82,9 @@ import { useAskActions } from "./state/useAskActions";
 import { useEditorChat, type AcceptedEditState } from "./state/useEditorChat";
 import { useEditorPreflight } from "./state/useEditorPreflight";
 import { useEditorProject, type EditorProjectBootPayload } from "./state/useEditorProject";
+import { useFigures } from "./state/useFigures";
 import { useFileActions } from "./state/useFileActions";
+import { keepDroppedFilesOut, takeChosenFiles } from "./lib/file-input";
 import { visibleLatexTextarea } from "./lib/visible-textarea";
 import { useEditorProviders } from "./state/useEditorProviders";
 import { useEditorTools, type EditorToolsChatBridge } from "./state/useEditorTools";
@@ -743,7 +745,9 @@ export function EditorWorkspace() {
       const main = project.mainFile;
       const mainContent = file === main ? content : resolveFileContent(main);
       const importPlan =
-        booktabs && !hasBooktabs(mainContent) ? planBooktabsImport(mainContent) : null;
+        booktabs && !loadsPackage(mainContent, "booktabs")
+          ? planPackageImport(mainContent, "booktabs")
+          : null;
       const docAt = content.indexOf("\\begin{document}");
       if (file === main && (docAt < 0 || pos <= docAt)) {
         // The cursor is in the preamble (or there is no body): a table there does not compile.
@@ -924,6 +928,36 @@ export function EditorWorkspace() {
     [projectFiles, resolveFileContent],
   );
 
+  const showText = useStableCallback(() => {
+    setMobileTab("editor");
+    if (project.viewingAsset) switchActiveFile(currentFile);
+  });
+  const figures = useFigures({
+    locale,
+    canEdit: project.canEdit,
+    activeFile: currentFile,
+    latex: currentLatex,
+    mainFile: project.mainFile,
+    assets: project.assets,
+    currentFiles: currentProjectText,
+    uploadAssets: project.uploadAssets,
+    uploadFiles: project.uploadFiles,
+    writeText: project.writeStep,
+    proposeLocalEdits,
+    showText,
+    editorRef: latexEditorRef,
+    placeRef: editorPlaceRef,
+  });
+  const { insertFromProject: insertImages } = figures;
+  const uploadFiles = useStableCallback((files: File[], folder?: string) => {
+    void project.uploadFiles(files, { folder, insertImages });
+  });
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const handleInsertImage = useStableCallback(() => {
+    if (figures.canInsertHere()) imageInputRef.current?.click();
+  });
+  useEffect(() => keepDroppedFilesOut(window), []);
+
   const { changeFiles } = project;
   const fileActions = useFileActions({
     paperId: projectId,
@@ -939,6 +973,8 @@ export function EditorWorkspace() {
     followFileChanges: chat.followFileChanges,
     proposeLocalEdits,
     showEditor: useCallback(() => setMobileTab("editor"), []),
+    uploadFiles,
+    insertImages,
   });
   const getCompletionSource = useStableCallback((): CompletionSource => ({
     files: currentProjectText(),
@@ -1259,7 +1295,15 @@ export function EditorWorkspace() {
             accept=".tex,.latex,.png,.jpg,.jpeg,.gif,.webp,.svg,.pdf,.eps,.cls,.bst,.sty,.bib"
             multiple
             className="hidden"
-            onChange={project.handleUpload}
+            onChange={(event) => uploadFiles(takeChosenFiles(event.target))}
+          />
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/*,.pdf"
+            multiple
+            className="hidden"
+            onChange={(event) => figures.insertChosen(takeChosenFiles(event.target))}
           />
           <input
             ref={project.folderInputRef}
@@ -1267,7 +1311,7 @@ export function EditorWorkspace() {
             multiple
             className="hidden"
             {...({ webkitdirectory: "", directory: "" } as InputHTMLAttributes<HTMLInputElement>)}
-            onChange={project.handleUpload}
+            onChange={(event) => uploadFiles(takeChosenFiles(event.target))}
           />
           {isDesktop ? (
             <div className="flex flex-1 min-h-0 overflow-hidden">
@@ -1331,6 +1375,8 @@ export function EditorWorkspace() {
                       toolsOpen={tools.toolsOpen}
                       onToggleTools={handleToggleTools}
                       onInsertTable={project.canEdit ? handleOpenTable : undefined}
+                      onInsertImage={project.canEdit ? handleInsertImage : undefined}
+                      fileTarget={figures.target}
                       onOpenSearch={handleOpenSearch}
                       searchPanel={searchPanel}
                       getCompletionSource={getCompletionSource}
@@ -1444,6 +1490,7 @@ export function EditorWorkspace() {
                         inlineSuggestion={inlineSuggestion}
                         marks={editorMarks}
                         getCompletionSource={getCompletionSource}
+                        fileTarget={figures.target}
                         placeRef={editorPlaceRef}
                       />
                       {readOnlyRole ? (
@@ -1611,7 +1658,8 @@ export function EditorWorkspace() {
               save: handleSave,
               quickEdit: openQuickEditFromPick,
               insertTable: handleOpenTable,
-              addImage: handleUploadClick,
+              insertImage: handleInsertImage,
+              uploadFiles: handleUploadClick,
               showInPdf: () => void showCaretInPdf(),
               fixCompile: handleAskDicoFixCompile,
               share: handleOpenShare,

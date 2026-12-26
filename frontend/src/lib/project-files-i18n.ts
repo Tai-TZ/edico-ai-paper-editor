@@ -6,6 +6,7 @@ export type ProjectFilesCopy = {
   upload: string;
   actionsFor: (name: string) => string;
   newFileHere: string;
+  insertImage: string;
   rename: string;
   setMain: string;
   delete: string;
@@ -45,6 +46,7 @@ const EN: ProjectFilesCopy = {
   upload: "Upload files or a folder",
   actionsFor: (name) => `Actions for ${name}`,
   newFileHere: "New file in this folder",
+  insertImage: "Insert into the text",
   rename: "Rename or move",
   setMain: "Compile from this file",
   delete: "Delete",
@@ -102,6 +104,7 @@ const VI: ProjectFilesCopy = {
   upload: "Tải tệp hoặc thư mục lên",
   actionsFor: (name) => `Thao tác với ${name}`,
   newFileHere: "Tạo tệp trong thư mục này",
+  insertImage: "Chèn vào bài",
   rename: "Đổi tên hoặc chuyển chỗ",
   setMain: "Biên dịch từ tệp này",
   delete: "Xoá",

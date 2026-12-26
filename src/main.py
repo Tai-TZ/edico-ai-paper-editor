@@ -2,8 +2,9 @@ import asyncio
 from contextlib import asynccontextmanager
 
 import inngest.fast_api
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from src.api.admin_routes import router as admin_router
 from src.api.ai_disclosure_routes import router as ai_disclosure_router
@@ -34,6 +35,7 @@ from src.inngest.functions import INNGEST_FUNCTIONS
 from src.logging_config import configure_logging
 from src.security_headers import SecurityHeadersMiddleware
 from src.services.auth_service import ensure_god_admin
+from src.services.paper_assets import MAX_TOTAL_MB, AssetsTooLargeError
 from src.services.sessions import refresh_session_store
 from src.services.template_store import ensure_template_seed
 
@@ -95,6 +97,13 @@ app = FastAPI(
 )
 
 configure_logging(app)
+
+
+@app.exception_handler(AssetsTooLargeError)
+async def _images_too_large(_request: Request, _error: AssetsTooLargeError) -> JSONResponse:
+    """Images are written by several routes; the client puts this into words."""
+    return JSONResponse({"detail": {"code": "images_too_large", "limit_mb": MAX_TOTAL_MB}}, status_code=413)
+
 
 settings = get_settings()
 app.add_middleware(TextCompressionMiddleware)

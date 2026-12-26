@@ -1,4 +1,5 @@
 import { apiErrorsCopy } from "@/lib/api-errors-i18n";
+import { importErrorsCopy } from "@/lib/import-errors-i18n";
 import type { UiLanguage } from "@/lib/locale-store";
 import { getStoredLocale } from "@/lib/locale-store";
 
@@ -112,6 +113,12 @@ function detailText(detail: unknown): string {
   return "";
 }
 
+/** The server's own limit; the client checks the same one before it sends anything. */
+function imageLimitOf(detail: unknown): number | null {
+  const { code, limit_mb: limit } = (detail ?? {}) as { code?: unknown; limit_mb?: unknown };
+  return code === "images_too_large" && typeof limit === "number" ? limit : null;
+}
+
 function mapHttpStatus(status: number, detail: unknown, locale?: UiLanguage): string {
   const m = msgs(locale);
   const detailStr = detailText(detail);
@@ -120,6 +127,9 @@ function mapHttpStatus(status: number, detail: unknown, locale?: UiLanguage): st
   // 403 is a role on a shared paper that does not allow the action, not an expired session.
   if (status === 403) return m.forbidden;
   if (status === 409) return m.conflict;
+  const imageLimit = imageLimitOf(detail);
+  if (imageLimit !== null)
+    return importErrorsCopy(resolveLocale(locale)).imagesTooLarge(imageLimit);
   if (status === 429) {
     return isLlmProviderFailure(detailStr) ? m.llm : m.rateLimit;
   }

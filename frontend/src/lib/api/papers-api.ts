@@ -15,10 +15,10 @@ import type {
 import { parseDefenseSession } from "@/lib/defense-session-storage";
 import { followAssets, type FileChange } from "@/lib/project-file-changes";
 import type { LatexImportResult } from "@/lib/latex-import";
+import { checkImagesFit, uploadBatches } from "@/lib/paper-images";
 import type { LogicAuditReport } from "@/lib/api/academic";
 
 const API_BASE = resolveApiBase();
-const ASSET_UPLOAD_BATCH = 8;
 
 type PaperSummaryResponse = {
   id: string;
@@ -449,10 +449,12 @@ export async function deletePaper(id: string): Promise<void> {
 }
 
 export async function addPaperAssets(id: string, newAssets: ProjectAsset[]): Promise<SavedPaper> {
-  return updatePaper(id, { assets: newAssets });
+  return updatePaper(id, { assets: newAssets }, { immediate: true });
 }
 
 export async function createPaperFromImport(imported: LatexImportResult): Promise<StoredProject> {
+  const assets = imported.assets ?? [];
+  checkImagesFit([], assets); // before there is a paper without its images
   const mainContent =
     imported.files.find((f) => f.path === imported.mainFile)?.content ??
     imported.files[0]?.content ??
@@ -464,10 +466,7 @@ export async function createPaperFromImport(imported: LatexImportResult): Promis
     compiler: imported.compiler,
   });
 
-  const assets = imported.assets ?? [];
-  for (let i = 0; i < assets.length; i += ASSET_UPLOAD_BATCH) {
-    await addPaperAssets(project.id, assets.slice(i, i + ASSET_UPLOAD_BATCH));
-  }
+  for (const batch of uploadBatches(assets)) await addPaperAssets(project.id, batch);
 
   invalidateFetchPrefix(`papers:${project.id}`);
   return { ...project, assets };

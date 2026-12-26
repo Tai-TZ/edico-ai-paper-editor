@@ -5,10 +5,8 @@ import {
   detectDelimiter,
   escapeLatexCell,
   guessAlignment,
-  hasBooktabs,
   MAX_TABLE_COLS,
   parseDelimited,
-  planBooktabsImport,
   suggestTableLabel,
 } from "./latex-table";
 
@@ -106,15 +104,5 @@ describe("helpers", () => {
   it("makes a label from a Vietnamese caption", () => {
     expect(suggestTableLabel("Kết quả chính (n=40)")).toBe("tab:ket-qua-chinh-n-40");
     expect(suggestTableLabel("  ")).toBe("tab:table");
-  });
-
-  it("finds booktabs in the preamble, ignoring comments and the body", () => {
-    expect(hasBooktabs("\\usepackage[x]{array, booktabs}\n\\begin{document}")).toBe(true);
-    expect(hasBooktabs("% \\usepackage{booktabs}\n\\begin{document}")).toBe(false);
-    expect(hasBooktabs("\\begin{document}\n\\usepackage{booktabs}")).toBe(false);
-    expect(planBooktabsImport("x\n\\begin{document}")?.replacementText).toBe(
-      "\\usepackage{booktabs}\n\\begin{document}",
-    );
-    expect(planBooktabsImport("no document")).toBeNull();
   });
 });

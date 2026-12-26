@@ -350,6 +350,27 @@ async def test_images_can_be_deleted_and_renamed(client, papers_db):
 
 
 @pytest.mark.asyncio
+async def test_images_over_the_limit_are_refused_in_every_way_of_saving(client, papers_db, monkeypatch):
+    monkeypatch.setattr("src.services.paper_assets.MAX_TOTAL_CHARS", len(FIGURE["dataUrl"]))
+    headers = {"Authorization": f"Bearer {await _register(client, 'room@uni.edu')}"}
+    paper_id = await _paper_with_a_figure(client, headers, stored_by="this version")
+    paper, session = f"/api/v1/papers/{paper_id}", f"/api/v1/sessions/{paper_id}"
+    two = [FIGURE, {**FIGURE, "name": "plot.png"}]
+    for method, url, body in [
+        ("PATCH", paper, {"latex": "lost", "assets": two[1:]}),
+        ("PATCH", paper, {"metadata": {"assets": two}}),
+        ("PATCH", session, {"metadata": {"assets": two}}),
+        ("POST", "/api/v1/papers", {"name": "Second", "metadata": {"assets": two}}),
+    ]:
+        refused = await client.request(method, url, headers=headers, json=body)
+        assert refused.status_code == 413, (method, url)
+        assert refused.json()["detail"]["code"] == "images_too_large"
+    stored = (await client.get(paper, headers=headers)).json()
+    assert stored["latex"] == FIGURE_TEX and stored["metadata"]["assets"] == [FIGURE]
+    assert len((await client.get("/api/v1/papers", headers=headers)).json()) == 1
+
+
+@pytest.mark.asyncio
 async def test_delete_paper_lets_the_database_cascade(client, papers_db):
     """Deleting a paper must not load its AI sessions; the FK cascades remove them."""
     from src.db.models import AiSession, Suggestion, SuggestionStatus, SuggestionType, TaskType, User
