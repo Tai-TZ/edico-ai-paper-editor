@@ -6,13 +6,13 @@ import { buildCompileAssetHashes } from "@/lib/compile-asset-hash";
 import { locateProblems, parseCompileProblems, type CompileProblem } from "@/lib/compile-problems";
 import {
   getCompilePayload,
-  normalizeAssetName,
   type LatexCompiler,
   type ProjectAsset,
   type ProjectFile,
 } from "@/lib/project-store";
 import type { LatexCodeEditorHandle } from "@/components/latex-code-editor";
-import { findWordRangeOnLine, type SynctexWordHighlight } from "@/lib/synctex-highlight";
+import type { CompiledPaper } from "@/lib/pdf-jump";
+import type { SynctexWordHighlight } from "@/lib/synctex-highlight";
 import { editorCopy } from "@/lib/editor-i18n";
 import { getStoredLocale } from "@/lib/locale-store";
 import { useLatestRef } from "@/lib/use-latest-ref";
@@ -46,6 +46,14 @@ export type UseLatexWorkspaceOptions = {
 /** Columns [start, end) on one line. */
 type LineRange = { start: number; end: number };
 
+type Reveal = { line: number; range: LineRange | null; moveCaret?: boolean };
+
+const offsetOf = (text: string, line: number, column: number) =>
+  text
+    .split("\n")
+    .slice(0, line - 1)
+    .reduce((offset, before) => offset + before.length + 1, column);
+
 export function useLatexWorkspace({
   projectId,
   projectName,
@@ -65,10 +73,10 @@ export function useLatexWorkspace({
   const [compileLog, setCompileLog] = useState<string | null>(null);
   /** Errors and unresolved references of the last compile, placed in the text it compiled. */
   const [compileProblems, setCompileProblems] = useState<CompileProblem[]>([]);
-  const [synctexBase64, setSynctexBase64] = useState<string | null>(null);
+  /** For jumping between the PDF on screen and the source; null when it cannot be looked up. */
+  const [compiled, setCompiled] = useState<CompiledPaper | null>(null);
   /** The .bbl of the last successful compile (for the arXiv source zip). */
   const [compiledBbl, setCompiledBbl] = useState<string | null>(null);
-  const [pdfBase64, setPdfBase64] = useState<string | null>(null);
   const [highlightLine, setHighlightLine] = useState<number | null>(null);
   const [synctexHighlight, setSynctexHighlight] = useState<SynctexWordHighlight | null>(null);
   const [isCompiling, setIsCompiling] = useState(false);
@@ -77,14 +85,7 @@ export function useLatexWorkspace({
   const [compileWarning, setCompileWarning] = useState<string | null>(null);
 
   const synctexFlashRef = useRef(0);
-  const pendingSynctexRef = useRef<{
-    line: number;
-    word?: string;
-    column?: number;
-    context?: string;
-    latex?: string;
-  } | null>(null);
-  const pendingRevealRef = useRef<{ line: number; range: LineRange | null } | null>(null);
+  const pendingRevealRef = useRef<Reveal | null>(null);
   /** What the PDF on screen was made from; null once a compile has failed. */
   const lastCompiledFingerprintRef = useRef<string | null>(null);
   const knownCompileAssetHashesRef = useRef<Record<string, string>>({});
@@ -138,8 +139,8 @@ export function useLatexWorkspace({
           bytes[i] = binary.charCodeAt(i);
         }
         setPdfData(bytes);
-        setPdfBase64(result.pdf_base64);
-        setSynctexBase64(result.synctex_base64?.trim() || null);
+        const synctex = result.synctex_base64?.trim();
+        setCompiled(synctex ? { synctex, files: filesWithActive } : null);
         setCompiledBbl(result.bbl?.trim() ? result.bbl : null);
         warning = result.warning?.trim() || null;
         knownCompileAssetHashesRef.current = assetHashes;
@@ -210,18 +211,26 @@ export function useLatexWorkspace({
 
   useEffect(() => cancelScheduledCompile, [cancelScheduledCompile]);
 
+  // Read when a jump is asked for: these callbacks must not change with every key.
+  const openRef = useLatestRef({ latex, activeFile });
+
   /** Scroll the open file to a line and highlight it (and the columns of `range`) for a while. */
   const flashLine = useCallback(
-    (targetLine: number, range: LineRange | null) => {
-      const highlight = range ? { line: targetLine, start: range.start, end: range.end } : null;
+    ({ line, range, moveCaret }: Reveal) => {
+      const highlight = range ? { line, start: range.start, end: range.end } : null;
       const flashToken = ++synctexFlashRef.current;
 
       setMobileTab("editor");
-      setHighlightLine(targetLine);
+      setHighlightLine(line);
       setSynctexHighlight(highlight);
 
-      const scroll = () =>
-        latexEditorRef.current?.scrollToLine(targetLine, highlight?.start, highlight?.end);
+      const scroll = () => {
+        const editor = latexEditorRef.current;
+        if (moveCaret) {
+          editor?.moveCaret(offsetOf(openRef.current.latex, line, range?.start ?? 0));
+        }
+        editor?.scrollToLine(line, highlight?.start, highlight?.end);
+      };
       requestAnimationFrame(scroll);
       window.setTimeout(scroll, 100);
 
@@ -231,35 +240,36 @@ export function useLatexWorkspace({
         setSynctexHighlight(null);
       }, synctexHighlightMs);
     },
-    [synctexHighlightMs, setMobileTab, latexEditorRef],
+    [synctexHighlightMs, setMobileTab, latexEditorRef, openRef],
   );
 
-  // Read when a jump is asked for: these callbacks must not change with every key.
-  const openRef = useLatestRef({ latex, projectFiles, activeFile });
-
-  const jumpToSynctex = useCallback(
-    (line: number, word?: string, column?: number, sourceLatex?: string) => {
-      const lineText = (sourceLatex ?? openRef.current.latex).split(/\r?\n/)[line - 1] ?? "";
-      flashLine(line, word ? findWordRangeOnLine(lineText, word, column) : null);
+  const reveal = useCallback(
+    (path: string, target: Reveal) => {
+      if (path === openRef.current.activeFile) flashLine(target);
+      else pendingRevealRef.current = target;
+      switchActiveFile(path);
     },
-    [openRef, flashLine],
+    [openRef, flashLine, switchActiveFile],
   );
 
   /** Open a project file (if another one, or an image, is open) at a line. */
   const revealInFile = useCallback(
-    (path: string, line: number, range: LineRange | null = null) => {
-      if (path === openRef.current.activeFile) flashLine(line, range);
-      else pendingRevealRef.current = { line, range };
-      switchActiveFile(path);
-    },
-    [openRef, flashLine, switchActiveFile],
+    (path: string, line: number, range: LineRange | null = null) => reveal(path, { line, range }),
+    [reveal],
+  );
+
+  /** The same for a place in the PDF, with the caret there: from it one can go back to the PDF. */
+  const openSource = useCallback(
+    (path: string, line: number, range: LineRange | null) =>
+      reveal(path, { line, range, moveCaret: true }),
+    [reveal],
   );
 
   useEffect(() => {
     const pending = pendingRevealRef.current;
     if (!pending) return;
     pendingRevealRef.current = null;
-    flashLine(pending.line, pending.range);
+    flashLine(pending);
   }, [activeFile, flashLine]);
 
   const jumpToOutlineLine = useCallback(
@@ -274,41 +284,6 @@ export function useLatexWorkspace({
     [setMobileTab, latexEditorRef],
   );
 
-  useEffect(() => {
-    const pending = pendingSynctexRef.current;
-    if (!pending) return;
-    pendingSynctexRef.current = null;
-    const timer = window.setTimeout(
-      () => jumpToSynctex(pending.line, pending.word, pending.column, pending.latex),
-      200,
-    );
-    return () => window.clearTimeout(timer);
-  }, [activeFile, jumpToSynctex]);
-
-  const handleSynctexHit = useCallback(
-    (file: string, line: number, word?: string, column?: number, context?: string) => {
-      const { projectFiles, activeFile } = openRef.current;
-      const normalized = normalizeAssetName(file.replace(/\\/g, "/"));
-      const basename = normalized.split("/").pop() ?? normalized;
-      const target =
-        projectFiles.find((f) => f.path === normalized) ??
-        projectFiles.find(
-          (f) =>
-            f.path.endsWith(`/${normalized}`) ||
-            f.path.endsWith(`/${basename}`) ||
-            f.path.split("/").pop() === basename,
-        );
-
-      if (target && target.path !== activeFile) {
-        pendingSynctexRef.current = { line, word, column, context, latex: target.content };
-      } else {
-        jumpToSynctex(line, word, column);
-      }
-      switchActiveFile(target?.path ?? activeFile);
-    },
-    [openRef, switchActiveFile, jumpToSynctex],
-  );
-
   const canAskDicoFixCompile = Boolean(compileError && isAgentFixableCompileError(compileError));
 
   const compileErrorLine = compileError ? parseCompileErrorLine(compileError) : null;
@@ -320,8 +295,7 @@ export function useLatexWorkspace({
       compileLog,
       compileProblems,
       compiledBbl,
-      synctexBase64,
-      pdfBase64,
+      compiled,
       highlightLine,
       setHighlightLine,
       synctexHighlight,
@@ -334,8 +308,8 @@ export function useLatexWorkspace({
       handleCompile,
       resetCompileCache,
       jumpToOutlineLine,
-      handleSynctexHit,
       revealInFile,
+      openSource,
       canAskDicoFixCompile,
       compileErrorLine,
     }),
@@ -343,8 +317,7 @@ export function useLatexWorkspace({
       compileLog,
       compileProblems,
       compiledBbl,
-      synctexBase64,
-      pdfBase64,
+      compiled,
       highlightLine,
       synctexHighlight,
       isCompiling,
@@ -356,8 +329,8 @@ export function useLatexWorkspace({
       handleCompile,
       resetCompileCache,
       jumpToOutlineLine,
-      handleSynctexHit,
       revealInFile,
+      openSource,
       canAskDicoFixCompile,
       compileErrorLine,
     ],

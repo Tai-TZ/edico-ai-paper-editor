@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatKeys, isPaletteShortcut } from "./shortcut";
+import { formatKeys, isPaletteShortcut, isShowInPdfShortcut } from "./shortcut";
 
 const press = (key: string, held: Partial<Record<"altKey" | "ctrlKey" | "metaKey", boolean>>) => ({
   key,
@@ -23,6 +23,15 @@ describe("isPaletteShortcut", () => {
     expect(isPaletteShortcut(press("a", { altKey: true }))).toBe(false);
     // AltGr arrives as Ctrl+Alt on Windows and types a character.
     expect(isPaletteShortcut(press("/", { altKey: true, ctrlKey: true }))).toBe(false);
+  });
+});
+
+describe("isShowInPdfShortcut", () => {
+  it("is Alt and the full stop, also as a Mac types it", () => {
+    expect(isShowInPdfShortcut(press(".", { altKey: true }))).toBe(true);
+    expect(isShowInPdfShortcut(press("≥", { altKey: true }))).toBe(true);
+    expect(isShowInPdfShortcut(press(".", {}))).toBe(false);
+    expect(isShowInPdfShortcut(press("/", { altKey: true }))).toBe(false);
   });
 });
 

@@ -4595,6 +4595,8 @@ html[lang="vi"] .hero-headline {
 
 .editor-shell .pdf-preview-page-sheet {
   position: relative;
+  /* Two taps open the source: they must not zoom the page. Two fingers still do. */
+  touch-action: manipulation;
   background: #ffffff;
   box-shadow:
     0 4px 8px rgba(0, 0, 0, 0.1),

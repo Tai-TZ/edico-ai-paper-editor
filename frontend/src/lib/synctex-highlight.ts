@@ -1,149 +1,108 @@
+/**
+ * From a double click in the PDF to the word in the source. SyncTeX only tells the line, and a
+ * paragraph is often one long line, so the word is found by the words printed around it.
+ */
+
 export type SynctexWordHighlight = {
   line: number;
   start: number;
   end: number;
 };
 
-const WORD_CHAR = /[\p{L}\p{N}_'-]/u;
+/** The word clicked on, and the words printed around it, nearest first. All in lower case. */
+export type ClickedText = { word: string; before: string[]; after: string[] };
 
-function normalizePdfWord(raw: string): string {
-  return raw
-    .replace(/[\u00AD\u200B\uFEFF]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+const WORD = /[\p{L}\p{N}]+/gu;
+const WORD_CHAR = /[\p{L}\p{N}]/u;
+/** Words of the printed text to compare with. */
+const NEIGHBOURS = 4;
+/** Words of the source to look for them in: commands stand between them. */
+const REACH = 8;
+/** Lines to search above: a slide has the line where it ends. Below, a line or two of a paragraph. */
+const LINES_ABOVE = 50;
+const LINES_BELOW = 3;
+/** What a line of distance costs, in neighbours. */
+const PER_LINE = 0.05;
 
-/** Map a PDF word + optional synctex column to a source line character range. */
-export function findWordRangeOnLine(
-  line: string,
-  word: string,
-  column?: number,
-): { start: number; end: number } | null {
-  const needle = normalizePdfWord(word);
-  if (!needle) return null;
+const wordsIn = (text: string) => text.normalize("NFC").toLowerCase().match(WORD) ?? [];
 
-  const matches: number[] = [];
-  const lowerLine = line.toLowerCase();
-  const lowerNeedle = needle.toLowerCase();
-  let pos = 0;
-  while (pos < line.length) {
-    const idx = lowerLine.indexOf(lowerNeedle, pos);
-    if (idx === -1) break;
-    matches.push(idx);
-    pos = idx + 1;
-  }
-  if (matches.length === 0) return null;
-
-  let start = matches[0];
-  if (column != null && column >= 0) {
-    start = matches.reduce((best, idx) =>
-      Math.abs(idx - column) < Math.abs(best - column) ? idx : best,
-    );
-  }
-
-  return { start, end: start + needle.length };
-}
-
-function wordFromTextNode(text: string, offset: number): string | null {
-  if (!text) return null;
+/** The word at `offset` of one of the pieces the PDF's text is in. */
+export function wordAt(pieces: string[], index: number, offset: number): ClickedText | null {
+  const text = pieces[index] ?? "";
   let start = Math.min(offset, text.length);
   let end = start;
   while (start > 0 && WORD_CHAR.test(text[start - 1])) start -= 1;
   while (end < text.length && WORD_CHAR.test(text[end])) end += 1;
-  const word = normalizePdfWord(text.slice(start, end));
-  return word || null;
-}
-
-function wordFromElementsAtPoint(
-  clientX: number,
-  clientY: number,
-  textLayer: HTMLElement,
-): string | null {
-  const elements = document.elementsFromPoint(clientX, clientY);
-  const chunks: string[] = [];
-
-  for (const el of elements) {
-    if (!textLayer.contains(el)) continue;
-    const span = el.closest("span");
-    if (!span || !textLayer.contains(span)) continue;
-    const t = span.textContent ?? "";
-    if (t.trim()) chunks.push(t);
-  }
-
-  if (chunks.length === 0) return null;
-
-  const merged = normalizePdfWord(chunks.join(""));
-  if (merged && WORD_CHAR.test(merged)) return merged;
-
-  const single = normalizePdfWord(chunks[0] ?? "");
-  return single || null;
-}
-
-/** Read the word under a PDF text-layer double-click (Overleaf-style). */
-function extractWordAtPoint(
-  clientX: number,
-  clientY: number,
-  textLayer: HTMLElement | null,
-): string | null {
-  if (!textLayer) return null;
-
-  const selection = window.getSelection();
-  const selected = normalizePdfWord(selection?.toString() ?? "");
-  if (selected && !selected.includes("\n") && selected.length > 0 && selected.length < 120) {
-    return selected;
-  }
-
-  const fromElements = wordFromElementsAtPoint(clientX, clientY, textLayer);
-  if (fromElements) return fromElements;
-
-  const target = document.elementFromPoint(clientX, clientY);
-  if (!target || !textLayer.contains(target)) return null;
-
-  const doc = document as Document & {
-    caretRangeFromPoint?: (x: number, y: number) => Range | null;
+  if (start === end) return null;
+  const near = (from: number, to: number) => pieces.slice(Math.max(0, from), to).join(" ");
+  const before = wordsIn(`${near(index - NEIGHBOURS, index)} ${text.slice(0, start)}`);
+  const after = wordsIn(`${text.slice(end)} ${near(index + 1, index + 1 + NEIGHBOURS)}`);
+  return {
+    word: text.slice(start, end).normalize("NFC").toLowerCase(),
+    before: before.slice(-NEIGHBOURS).reverse(),
+    after: after.slice(0, NEIGHBOURS),
   };
-  const range = doc.caretRangeFromPoint?.(clientX, clientY);
-  if (range && textLayer.contains(range.startContainer)) {
-    const node = range.startContainer;
-    if (node.nodeType === Node.TEXT_NODE) {
-      const word = wordFromTextNode(node.textContent ?? "", range.startOffset);
-      if (word) return word;
-    }
-  }
-
-  const spanText = normalizePdfWord(target.closest("span")?.textContent ?? "");
-  if (spanText && WORD_CHAR.test(spanText)) return spanText;
-
-  return null;
 }
 
-/** Wait for browser double-click word selection (timing varies by engine). */
-export function capturePdfClickWord(
-  clientX: number,
-  clientY: number,
-  textLayer: HTMLElement | null,
-): Promise<string | undefined> {
-  const read = () => extractWordAtPoint(clientX, clientY, textLayer) ?? undefined;
+function caretAt(x: number, y: number): { node: Node; offset: number } | null {
+  // Safari learned the standard name late.
+  if (document.caretPositionFromPoint) {
+    const caret = document.caretPositionFromPoint(x, y);
+    return caret && { node: caret.offsetNode, offset: caret.offset };
+  }
+  const range = document.caretRangeFromPoint?.(x, y);
+  return range ? { node: range.startContainer, offset: range.startOffset } : null;
+}
 
-  return new Promise((resolve) => {
-    const attempts = [0, 1, 2, 40];
-    let i = 0;
+/** What is printed at a point of the window; `layer` holds the text of the page. */
+export function clickedText(layer: HTMLElement, x: number, y: number): ClickedText | null {
+  const caret = caretAt(x, y);
+  if (!caret || caret.node.nodeType !== Node.TEXT_NODE || !layer.contains(caret.node)) return null;
+  const walker = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT);
+  const pieces: string[] = [];
+  let index = -1;
+  while (walker.nextNode()) {
+    if (walker.currentNode === caret.node) index = pieces.length;
+    pieces.push(walker.currentNode.nodeValue ?? "");
+  }
+  return wordAt(pieces, index, caret.offset);
+}
 
-    const tryRead = () => {
-      const word = read();
-      if (word || i >= attempts.length - 1) {
-        resolve(word);
-        return;
-      }
-      const delay = attempts[i];
-      i += 1;
-      if (delay <= 2) {
-        requestAnimationFrame(tryRead);
-      } else {
-        window.setTimeout(tryRead, delay);
-      }
+/** The clicked word in the source, near the line SyncTeX gave; null when TeX made it itself. */
+export function findClickedWord(
+  source: string,
+  line: number,
+  { word, before, after }: ClickedText,
+): SynctexWordHighlight | null {
+  const first = Math.max(1, line - LINES_ABOVE);
+  const tokens = source
+    .split(/\r?\n/)
+    .slice(first - 1, line + LINES_BELOW)
+    .flatMap((text, i) =>
+      Array.from(text.matchAll(WORD), (match) => ({
+        text: match[0].normalize("NFC").toLowerCase(),
+        line: first + i,
+        start: match.index,
+        end: match.index + match[0].length,
+      })),
+    );
+
+  let best: SynctexWordHighlight | null = null;
+  let bestScore = -Infinity;
+  tokens.forEach((token, i) => {
+    const whole = token.text === word;
+    // A word cut at the end of a printed line is part of the one in the source.
+    if (!whole && (word.length < 3 || !token.text.includes(word))) return;
+    const found = (words: string[], from: number, to: number) => {
+      const nearby = new Set(tokens.slice(Math.max(0, from), to).map(({ text }) => text));
+      return words.filter((neighbour) => nearby.has(neighbour)).length;
     };
-
-    tryRead();
+    const neighbours = found(before, i - REACH, i) + found(after, i + 1, i + 1 + REACH);
+    if (!neighbours && before.length + after.length) return;
+    const score = neighbours + (whole ? 1 : 0) - Math.abs(token.line - line) * PER_LINE;
+    if (score <= bestScore) return;
+    bestScore = score;
+    best = { line: token.line, start: token.start, end: token.end };
   });
+  return best;
 }

@@ -705,8 +705,6 @@ function DefensePage() {
       compileError={compileError}
       compileWarning={compileWarning}
       compileLog={compileLog}
-      mainFile={mainFile}
-      projectName={paperName}
       onCompile={handleRetryCompile}
       readOnly
       citationFocus={pdfCitationFocus}
