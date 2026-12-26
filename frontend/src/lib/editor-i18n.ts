@@ -67,7 +67,6 @@ export type EditorCopy = {
     findInPdf: string;
     search: string;
     searching: string;
-    searchNoMatches: string;
     searchMatchOf: (current: number, total: number) => string;
     searchPrev: string;
     searchNext: string;
@@ -412,7 +411,6 @@ const EN: EditorCopy = {
     findInPdf: "Find in PDF…",
     search: "Search",
     searching: "Searching…",
-    searchNoMatches: "No matches",
     searchMatchOf: (current, total) => `${current} of ${total}`,
     searchPrev: "Previous match",
     searchNext: "Next match",
@@ -792,7 +790,6 @@ const VI: EditorCopy = {
     findInPdf: "Tìm trong PDF…",
     search: "Tìm",
     searching: "Đang tìm…",
-    searchNoMatches: "Không có kết quả",
     searchMatchOf: (current, total) => `${current}/${total}`,
     searchPrev: "Kết quả trước",
     searchNext: "Kết quả sau",
