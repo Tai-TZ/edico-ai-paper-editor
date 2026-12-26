@@ -201,6 +201,12 @@ const EN = {
     words:
       "preflight, checklist, submission check, ready to submit, anonymous, double blind, final check",
   },
+  coverLetter: {
+    title: "Prepare a cover letter",
+    text: "The letter to the editor that goes with your paper, as text or a Word file.",
+    words:
+      "letter to the editor, submission letter, dear editor, cover note, covering letter, journal letter",
+  },
   downloadPdf: {
     title: "Download the PDF",
     text: "Shows a score and what to fix first, then saves the file.",
@@ -489,6 +495,11 @@ const VI: Record<PaletteToolId, ToolText> = {
     title: "Kiểm tra trước khi nộp",
     text: "Bắt tham chiếu hỏng, khai báo còn thiếu và tên bị lộ trong bài ẩn danh.",
     words: "preflight, soát lại, danh sách kiểm tra, ẩn danh, phản biện kín, sẵn sàng nộp",
+  },
+  coverLetter: {
+    title: "Soạn thư gửi tòa soạn",
+    text: "Lá thư cho biên tập viên gửi kèm bài, chép được hoặc tải thành file Word.",
+    words: "cover letter, thư cho biên tập, thư ngỏ, thư nộp bài, thư giới thiệu bài, dear editor",
   },
   downloadPdf: {
     title: "Tải PDF về",

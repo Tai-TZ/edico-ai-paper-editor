@@ -26,6 +26,9 @@ export const ToolsPanel = editorPart(() =>
 export const HistoryPanel = editorPart(() =>
   import("@/components/editor/history-panel").then((m) => m.HistoryPanel),
 );
+export const CoverLetterSection = editorPart(() =>
+  import("@/components/editor/cover-letter-section").then((m) => m.CoverLetterSection),
+);
 export const CommentsPanel = editorPart(() =>
   import("@/components/editor/comments-panel").then((m) => m.CommentsPanel),
 );
@@ -49,6 +52,7 @@ export function usePreloadedParts(paperShown: boolean) {
         ChatMarkdown,
         ToolsPanel,
         HistoryPanel,
+        CoverLetterSection,
         CommentsPanel,
         ShareLinkDialog,
         PaperScoreDownloadDialog,

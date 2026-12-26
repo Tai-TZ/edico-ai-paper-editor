@@ -83,6 +83,7 @@ export const ToolsPanel = memo(function ToolsPanel({
   onResearchSnapshotChange,
   commentsPanel = null,
   historyPanel = null,
+  coverLetterPanel = null,
   commentsLabel,
   projectFiles = [],
   projectAssets = [],
@@ -148,6 +149,8 @@ export const ToolsPanel = memo(function ToolsPanel({
   commentsPanel?: ReactNode;
   /** Document history (saved versions), shown above the AI revision log on Versions. */
   historyPanel?: ReactNode;
+  /** The letter to the editor, above the checks on Preflight (people who can edit). */
+  coverLetterPanel?: ReactNode;
   commentsLabel?: string;
   projectFiles?: ProjectFile[];
   projectAssets?: ProjectAsset[];
@@ -496,6 +499,7 @@ export const ToolsPanel = memo(function ToolsPanel({
               onChoose={() => setTab("research")}
               onClear={onTargetVenueChange ? () => onTargetVenueChange(null) : undefined}
             />
+            {coverLetterPanel}
             <PreflightPanel
               latex={latex}
               report={preflightReport}

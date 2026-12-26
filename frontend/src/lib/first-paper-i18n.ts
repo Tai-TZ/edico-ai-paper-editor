@@ -339,7 +339,7 @@ const EN: FirstPaperCopy = {
         developer: "Try your own installation steps on a clean machine.",
       },
       edico:
-        "Tools → Preflight checks the submission rules, and the export dialog checks that every reference is real and not retracted.",
+        "Tools → Preflight checks the submission rules and prepares the cover letter. The export dialog checks that every reference is real and not retracted.",
     },
     review: {
       title: "Submit and answer reviewers",
@@ -901,7 +901,7 @@ const VI: FirstPaperCopy = {
         developer: "Tự chạy lại hướng dẫn cài đặt của mình trên một máy sạch.",
       },
       edico:
-        "Công cụ → Trước khi nộp kiểm tra các quy định nộp bài. Hộp thoại xuất bài kiểm tra tài liệu có thật và không bị rút lại.",
+        "Công cụ → Trước khi nộp kiểm tra các quy định nộp bài và soạn sẵn thư gửi tòa soạn. Hộp thoại xuất bài kiểm tra tài liệu có thật và không bị rút lại.",
     },
     review: {
       title: "Nộp và trả lời phản biện",

@@ -1,4 +1,5 @@
 import { parseTargetVenue } from "@/lib/api/research-api";
+import { parseCoverLetter } from "@/lib/cover-letter";
 import { parseResearchSnapshot } from "@/lib/research";
 import { getAccessToken, logoutUser } from "@/lib/auth-store";
 import { normalizePreflightProfile } from "@/lib/preflight-panel";
@@ -107,6 +108,7 @@ function toStoredProject(paper: PaperResponse): StoredProject {
       ? normalizePreflightProfile(metadata.preflight_profile)
       : undefined;
   const targetVenue = parseTargetVenue(metadata.target_venue) ?? undefined;
+  const coverLetter = parseCoverLetter(metadata.cover_letter) ?? undefined;
   const researchSnapshot = parseResearchSnapshot(metadata.research_snapshot) ?? undefined;
   rememberVersion(paper);
   return {
@@ -115,6 +117,7 @@ function toStoredProject(paper: PaperResponse): StoredProject {
     latex: paper.latex,
     preflightProfile,
     targetVenue,
+    coverLetter,
     researchSnapshot,
     role: paper.role ?? "owner",
     version: paper.version ?? 0,

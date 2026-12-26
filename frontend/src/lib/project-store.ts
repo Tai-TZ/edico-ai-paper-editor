@@ -1,5 +1,6 @@
 import type { AskSource } from "@/lib/ask";
 import type { TargetVenue } from "@/lib/api/research-api";
+import type { CoverLetter } from "@/lib/cover-letter";
 import type { PaperPassage } from "@/lib/paper-passages";
 import type { ResearchSnapshot } from "@/lib/research";
 
@@ -84,6 +85,8 @@ export type StoredProject = {
   preflightProfile?: PreflightProfileInput;
   /** `metadata.target_venue` — the journal / conference chosen in Tools → Research. */
   targetVenue?: TargetVenue;
+  /** The letter to the editor being written for this paper. */
+  coverLetter?: CoverLetter;
   /** `metadata.research_snapshot` — the last related-work search and new-paper check. */
   researchSnapshot?: ResearchSnapshot;
   /** Your role on the paper (shared papers come from other owners). */

@@ -5,6 +5,7 @@ import { onPaperSaveConflict } from "@/lib/api/papers-api";
 import { apiErrorsCopy } from "@/lib/api-errors-i18n";
 import { canEditPaper, type PaperRole } from "@/lib/project-store";
 import type { TargetVenue } from "@/lib/api/research-api";
+import type { CoverLetter } from "@/lib/cover-letter";
 import type { ResearchSnapshot } from "@/lib/research";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import type { PreflightProfileInput } from "@/lib/api/preflight-api";
@@ -62,6 +63,8 @@ export type EditorProjectBootPayload = {
   preflightProfile: PreflightProfileInput | null;
   /** Target journal / conference saved on the paper, if any. */
   targetVenue: TargetVenue | null;
+  /** The letter to the editor saved on the paper, if any. */
+  coverLetter: CoverLetter | null;
   /** Last related-work search and new-paper check saved on the paper, if any. */
   researchSnapshot: ResearchSnapshot | null;
 };
@@ -216,6 +219,7 @@ export function useEditorProject({
         gateAuditFingerprint: gateFp,
         preflightProfile: project.preflightProfile ?? null,
         targetVenue: project.targetVenue ?? null,
+        coverLetter: project.coverLetter ?? null,
         researchSnapshot: project.researchSnapshot ?? null,
       });
 

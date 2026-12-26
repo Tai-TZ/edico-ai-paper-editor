@@ -137,7 +137,8 @@ export type UseEditorChatOptions = {
    * the accept produced: React has not re-rendered yet, so the caller's own state is still stale.
    */
   onAfterEditAccepted?: (accepted: AcceptedEditState) => void;
-  setMobileChatOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  /** Shows the chat on a phone, in front of whatever is open there. Must be stable. */
+  showMobileChat: () => void;
   scoreAuditLoading?: boolean;
   /** The paper is open in a live room, which reports every text change to `rebasePending`. */
   liveEditing: boolean;
@@ -187,7 +188,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
     compileNow,
     onCompileAfterEdit,
     onAfterEditAccepted,
-    setMobileChatOpen,
+    showMobileChat,
     scoreAuditLoading = false,
     liveEditing,
     sideEffects,
@@ -569,9 +570,9 @@ export function useEditorChat(options: UseEditorChatOptions) {
   const openChatPanel = useCallback(() => {
     setChatOpen(true);
     if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
-      setMobileChatOpen(true);
+      showMobileChat();
     }
-  }, [setMobileChatOpen]);
+  }, [showMobileChat]);
 
   const queueChatFollowUp = useCallback(
     (prefill: string) => {
