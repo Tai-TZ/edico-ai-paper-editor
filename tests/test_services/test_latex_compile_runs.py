@@ -389,3 +389,37 @@ def test_real_tex_recovers_when_the_paper_changes_its_bibliography_package(real_
     assert _compile(body, preamble=preamble, assets=assets).success
     _, body, assets = REAL_PAPERS["bibtex"]
     _assert_final(_compile(body, assets=assets))
+
+
+@needs_tex
+def test_real_tex_shows_the_figures_the_editor_writes():
+    """The text of `insertFigures` in `frontend/src/lib/figure-insert.ts`, for each kind of file it uses."""
+    import pdfplumber
+    from PIL import Image
+
+    names = ["Bieu-do_1.png", "photo.jpg", "chart.pdf"]
+    assets: dict[str, str | bytes] = {}
+    figures = []
+    for name in names:
+        content = io.BytesIO()
+        kind = {"jpg": "JPEG"}.get(name[-3:], name[-3:].upper())
+        Image.new("RGB", (80, 160), "navy").save(content, kind)
+        assets[f"figures/{name}"] = content.getvalue()
+        figures.append(
+            "\\begin{figure}[htbp]\n"
+            "  \\centering\n"
+            f"  \\includegraphics[width=0.5\\linewidth]{{figures/{name}}}\n"
+            "  \\caption{}\n"
+            f"  \\label{{fig:{name[:-4]}}}\n"
+            "\\end{figure}"
+        )
+    text = "See " + ", ".join(f"\\ref{{fig:{name[:-4]}}}" for name in names) + "."
+
+    result = _compile("\n\n".join([text, *figures]), preamble="\\usepackage{graphicx}", assets=assets)
+
+    assert result.success, result.error
+    with pdfplumber.open(io.BytesIO(base64.b64decode(result.pdf_base64))) as pdf:
+        assert "See 1, 2, 3." in pdf.pages[0].extract_text()
+        images = [image for page in pdf.pages for image in page.images]
+        column = 345  # points, in an article on letter paper at 10pt
+        assert [round(image["width"] / column, 1) for image in images] == [0.5, 0.5, 0.5]
