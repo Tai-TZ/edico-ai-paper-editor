@@ -57,7 +57,7 @@ export function LatexCompletionList({
           <span className="block truncate font-mono text-xs">{item.label}</span>
           {item.detail ? (
             <span
-              className={`block truncate text-[11px] ${i === active ? "opacity-85" : "text-muted-foreground"}`}
+              className={`block truncate text-xs ${i === active ? "opacity-85" : "text-muted-foreground"}`}
             >
               {item.detail}
             </span>

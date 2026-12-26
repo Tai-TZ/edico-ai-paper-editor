@@ -48,8 +48,8 @@ function PartDrawing({ part }: { part: PaperPart }) {
   if (part === "title") {
     return (
       <span className="flex flex-col items-center gap-1.5 py-1" aria-hidden>
-        <span className="h-2.5 w-4/5 bg-foreground" />
-        <span className="h-2.5 w-1/2 bg-foreground" />
+        <span className="h-2.5 w-4/5 bg-primary" />
+        <span className="h-2.5 w-1/2 bg-primary" />
         <span className="mt-1 h-1 w-1/3 bg-foreground/45" />
       </span>
     );
@@ -57,7 +57,7 @@ function PartDrawing({ part }: { part: PaperPart }) {
   return (
     <span className={cn("flex flex-col gap-1.5", part === "abstract" && "px-[8%]")} aria-hidden>
       {figure ? (
-        <span className="mb-1 flex h-14 items-end gap-2 border-b border-l border-foreground pl-3">
+        <span className="mb-1 flex h-14 items-end gap-2 border-b border-l border-border pl-3">
           {[38, 60, 52, 92].map((height, index) => (
             <span
               key={height}
@@ -80,8 +80,8 @@ function PartDetail({ part }: { part: PaperPart }) {
   const copy = t.parts[part];
   return (
     <>
-      <h3 className="font-serif-display text-2xl font-black tracking-tight">{copy.name}</h3>
-      <dl className="mt-4 space-y-4 font-body leading-relaxed">
+      <h3 className="font-display text-2xl font-semibold tracking-tight">{copy.name}</h3>
+      <dl className="mt-4 space-y-4 leading-relaxed">
         <div>
           <dt className="font-sans-ui text-sm font-semibold">{t.answersLabel}</dt>
           <dd className="mt-1 text-xl italic leading-snug">{copy.answers}</dd>
@@ -109,7 +109,7 @@ export function AnatomySection() {
     <GuideChapter id="paper" title={t.paperTitle} lede={t.paperLede}>
       <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
         <div>
-          <ol className="border border-foreground bg-[var(--hero-demo-surface)] py-4 pr-4 lg:pr-8">
+          <ol className="border border-border bg-card py-4 pr-4 lg:pr-8 rounded-md">
             {PAPER_PARTS.map((part) => {
               const active = part === selected;
               return (
@@ -133,17 +133,17 @@ export function AnatomySection() {
                     </span>
                     <span
                       className={cn(
-                        "col-start-2 border px-3 py-2.5 transition-colors sm:col-start-3",
+                        "col-start-2 border px-3 py-2.5 transition-colors sm:col-start-3 rounded-md",
                         active
                           ? "border-[color:var(--editorial-accent)] bg-[color:var(--editorial-accent)]/10"
-                          : "border-transparent group-hover:border-foreground/35",
+                          : "border-transparent group-hover:border-border",
                       )}
                     >
                       <PartDrawing part={part} />
                     </span>
                   </button>
                   {active ? (
-                    <div className="my-3 ml-4 border-l-4 border-[color:var(--editorial-accent)] pl-4 lg:hidden">
+                    <div className="my-3 ml-4 border-l-2 border-[color:var(--editorial-accent)] pl-4 lg:hidden">
                       <PartDetail part={part} />
                     </div>
                   ) : null}
@@ -155,15 +155,15 @@ export function AnatomySection() {
         </div>
 
         <div aria-live="polite" className="hidden lg:block">
-          <div className="sticky top-36 border-t-4 border-[color:var(--editorial-accent)] pt-5">
+          <div className="sticky top-36 border-t border-[color:var(--editorial-accent)] pt-5">
             <PartDetail part={selected} />
           </div>
         </div>
       </div>
 
-      <div className="mt-14 border-t border-foreground/20 pt-8">
-        <h3 className="font-serif-display text-2xl font-black tracking-tight">{t.reading.title}</h3>
-        <p className="mt-1 font-body text-muted-foreground">{t.reading.lede}</p>
+      <div className="mt-14 border-t border-border pt-8">
+        <h3 className="font-display text-2xl font-semibold tracking-tight">{t.reading.title}</h3>
+        <p className="mt-1 text-muted-foreground">{t.reading.lede}</p>
         <ol className="mt-6 space-y-6">
           {t.reading.passes.map((pass, index) => (
             <li key={pass.name}>
@@ -178,7 +178,7 @@ export function AnatomySection() {
                   <span className="block text-muted-foreground">{pass.time}</span>
                 </span>
               </div>
-              <p className="mt-2 max-w-2xl font-body leading-relaxed">{pass.how}</p>
+              <p className="mt-2 max-w-2xl leading-relaxed">{pass.how}</p>
             </li>
           ))}
         </ol>

@@ -33,7 +33,7 @@ type Props = {
 };
 
 const fieldClass =
-  "w-full rounded border border-border/70 bg-background px-2 py-1.5 text-xs leading-relaxed";
+  "w-full rounded border border-border/70 bg-card px-2 py-1.5 text-xs leading-relaxed";
 
 /** Paste spreadsheet cells, set a caption, preview the LaTeX, insert it behind Accept/Reject. */
 export function InsertTableDialog({ open, onOpenChange, onInsert }: Props) {
@@ -94,7 +94,7 @@ export function InsertTableDialog({ open, onOpenChange, onInsert }: Props) {
               autoFocus
             />
             {rows ? (
-              <p className="text-[11px] text-muted-foreground" aria-live="polite">
+              <p className="text-xs text-muted-foreground" aria-live="polite">
                 {t.size(rows, cols)}
                 {parsed.truncated ? ` ${t.truncated(MAX_TABLE_ROWS, MAX_TABLE_COLS)}` : ""}
               </p>
@@ -146,7 +146,7 @@ export function InsertTableDialog({ open, onOpenChange, onInsert }: Props) {
               />
               <span>
                 {t.booktabs}
-                <span className="block text-[11px] text-muted-foreground">{t.booktabsHint}</span>
+                <span className="block text-xs text-muted-foreground">{t.booktabsHint}</span>
               </span>
             </label>
             <label className="flex items-start gap-2">
@@ -158,14 +158,14 @@ export function InsertTableDialog({ open, onOpenChange, onInsert }: Props) {
               />
               <span>
                 {t.escape}
-                <span className="block text-[11px] text-muted-foreground">{t.escapeHint}</span>
+                <span className="block text-xs text-muted-foreground">{t.escapeHint}</span>
               </span>
             </label>
           </fieldset>
 
           <div className="space-y-1">
             <p className="text-xs font-medium">{t.preview}</p>
-            <pre className="max-h-56 overflow-auto rounded border border-border/70 bg-secondary/40 p-2 font-mono text-[11px] leading-relaxed">
+            <pre className="max-h-56 overflow-auto rounded border border-border/70 bg-secondary/40 p-2 font-mono text-xs leading-relaxed">
               {latex || t.empty}
             </pre>
           </div>

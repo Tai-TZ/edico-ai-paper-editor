@@ -103,20 +103,15 @@ export function ShareLinkDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="share-dialog-content max-w-[34rem] gap-0 overflow-hidden border-2 border-foreground p-0 shadow-[8px_8px_0_0_rgba(0,0,0,0.08)] sm:rounded-none [&>button.absolute]:right-4 [&>button.absolute]:top-4 [&>button.absolute]:z-10 [&>button.absolute]:rounded-md [&>button.absolute]:text-background [&>button.absolute]:opacity-90 [&>button.absolute]:hover:bg-background/15 [&>button.absolute]:hover:opacity-100">
-        <div className="share-dialog-header border-b border-background/15 bg-foreground px-6 py-5 pr-14 text-background">
-          <p className="font-sans-ui text-[10px] uppercase tracking-[0.22em] text-background/60">
-            {t.circulationDesk}
-          </p>
-          <DialogTitle className="mt-2 font-serif-display text-2xl font-bold tracking-tight text-background">
-            {t.title}
-          </DialogTitle>
-          <DialogDescription className="mt-2 max-w-sm text-sm leading-relaxed text-background/75">
+      <DialogContent className="share-dialog-content max-w-[34rem] gap-0 overflow-hidden border border-border p-0 shadow-lg">
+        <div className="share-dialog-header border-b border-border px-6 py-5 pr-14">
+          <DialogTitle className="text-xl font-semibold tracking-tight">{t.title}</DialogTitle>
+          <DialogDescription className="mt-1.5 max-w-sm text-sm leading-relaxed text-muted-foreground">
             {t.description}
           </DialogDescription>
         </div>
 
-        <div className="share-dialog-body max-h-[70vh] space-y-6 overflow-y-auto bg-background px-6 py-5">
+        <div className="share-dialog-body max-h-[70vh] space-y-6 overflow-y-auto px-6 py-5">
           {open ? <CollaboratorsSection paperId={paperId} onLeft={onLeft} /> : null}
           {!isOwner ? null : loading ? (
             <div className="flex items-center justify-center py-12 text-muted-foreground">
@@ -133,26 +128,22 @@ export function ShareLinkDialog({
               {status?.enabled && shareUrl ? (
                 <>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="share-dialog-note border border-border/70 bg-muted/20 px-3 py-3">
+                    <div className="share-dialog-note border border-border/70 bg-muted/20 px-3 py-3 rounded-md">
                       <Eye
                         className="mb-2 h-4 w-4 text-[color:var(--editorial-accent)]"
                         aria-hidden
                       />
-                      <p className="font-sans-ui text-[10px] uppercase tracking-widest text-muted-foreground">
-                        {t.viewOnly}
-                      </p>
+                      <p className="font-sans-ui text-xs text-muted-foreground">{t.viewOnly}</p>
                       <p className="mt-1 text-xs leading-relaxed text-foreground/75">
                         {t.viewOnlyHint}
                       </p>
                     </div>
-                    <div className="share-dialog-note border border-border/70 bg-muted/20 px-3 py-3">
+                    <div className="share-dialog-note border border-border/70 bg-muted/20 px-3 py-3 rounded-md">
                       <ShieldCheck
                         className="mb-2 h-4 w-4 text-[color:var(--editorial-accent)]"
                         aria-hidden
                       />
-                      <p className="font-sans-ui text-[10px] uppercase tracking-widest text-muted-foreground">
-                        {t.stableLink}
-                      </p>
+                      <p className="font-sans-ui text-xs text-muted-foreground">{t.stableLink}</p>
                       <p className="mt-1 text-xs leading-relaxed text-foreground/75">
                         {t.stableLinkHint}
                       </p>
@@ -160,23 +151,23 @@ export function ShareLinkDialog({
                   </div>
 
                   <div>
-                    <label className="mb-2 block font-sans-ui text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                    <label className="mb-2 block font-sans-ui text-xs text-muted-foreground">
                       {t.viewOnlyLink}
                     </label>
-                    <div className="share-dialog-link-box border border-foreground/20 bg-[color:var(--muted)]/40">
-                      <div className="flex items-start gap-3 border-b border-foreground/10 px-4 py-3">
+                    <div className="share-dialog-link-box border border-border bg-[color:var(--muted)]/40">
+                      <div className="flex items-start gap-3 border-b border-border px-4 py-3">
                         <Link2
                           className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--editorial-accent)]"
                           aria-hidden
                         />
-                        <p className="min-w-0 flex-1 break-all font-mono text-[12px] leading-6 text-foreground/90">
+                        <p className="min-w-0 flex-1 break-all font-mono text-xs leading-6 text-foreground/90">
                           {shareUrl}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => void handleCopy()}
-                        className="share-dialog-copy-btn flex w-full items-center justify-center gap-2 bg-foreground px-4 py-3 font-sans-ui text-[11px] uppercase tracking-[0.16em] text-background transition hover:bg-background hover:text-foreground"
+                        className="share-dialog-copy-btn flex w-full items-center justify-center gap-2 bg-primary px-4 py-3 font-sans-ui text-xs text-primary-foreground transition hover:bg-primary/90"
                       >
                         {copied ? (
                           <>
@@ -199,7 +190,7 @@ export function ShareLinkDialog({
                       type="button"
                       disabled={working}
                       onClick={() => void handleDisable()}
-                      className="font-sans-ui text-[10px] uppercase tracking-widest text-muted-foreground underline underline-offset-4 transition hover:text-[color:var(--editorial-accent)] disabled:opacity-50"
+                      className="font-sans-ui text-xs text-muted-foreground underline underline-offset-4 transition hover:text-[color:var(--editorial-accent)] disabled:opacity-50"
                     >
                       {t.disableSharing}
                     </button>
@@ -225,7 +216,7 @@ export function ShareLinkDialog({
                     type="button"
                     disabled={working}
                     onClick={() => void handleEnable()}
-                    className="inline-flex w-full items-center justify-center gap-2 border border-foreground bg-foreground px-4 py-3 font-sans-ui text-[11px] uppercase tracking-[0.16em] text-background transition hover:bg-background hover:text-foreground disabled:opacity-50"
+                    className="inline-flex w-full items-center justify-center gap-2 border border-primary bg-primary px-4 py-3 font-sans-ui text-xs text-primary-foreground transition disabled:opacity-50 rounded-md hover:bg-primary/90"
                   >
                     {working ? (
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden />

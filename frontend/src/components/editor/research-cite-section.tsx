@@ -28,7 +28,7 @@ export type CiteWorkHandler = (
 type CiteState = { status: "loading" | "done" | "error"; message?: string };
 
 const CITE_BTN =
-  "inline-flex items-center gap-1 rounded bg-primary px-2 py-0.5 text-[10px] font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50";
+  "inline-flex items-center gap-1 rounded bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50";
 
 /** "Cite this sentence": papers for the selected claim; Cite proposes the \cite and the .bib entry. */
 export function ResearchCiteSection({
@@ -116,33 +116,33 @@ export function ResearchCiteSection({
           <button
             type="button"
             onClick={onClear}
-            className="inline-flex items-center gap-1 rounded text-[11px] text-muted-foreground hover:text-foreground"
+            className="inline-flex items-center gap-1 rounded text-xs text-muted-foreground hover:text-foreground"
           >
             <X className="h-3 w-3" aria-hidden />
             {t.clear}
           </button>
         ) : null}
       </div>
-      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{t.description}</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t.description}</p>
 
       {!target ? (
-        <p className="mt-3 rounded-md border border-dashed border-border px-3 py-2 text-[11px] text-muted-foreground">
+        <p className="mt-3 rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
           {t.hint}
         </p>
       ) : (
         <div className="mt-3 space-y-3">
           <figure className="rounded-md bg-muted/40 px-3 py-2">
-            <figcaption className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            <figcaption className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
               <Quote className="h-3 w-3" aria-hidden />
               {t.sentenceLabel} · {target.file}
             </figcaption>
-            <blockquote className="mt-1 line-clamp-4 font-mono text-[11px] leading-relaxed text-foreground">
+            <blockquote className="mt-1 line-clamp-4 font-mono text-xs leading-relaxed text-foreground">
               {target.text}
             </blockquote>
           </figure>
           <div className="flex items-center justify-between gap-2">
             {result ? (
-              <p className="min-w-0 truncate text-[10px] text-muted-foreground">
+              <p className="min-w-0 truncate text-xs text-muted-foreground">
                 {t.searchedFor(result.query)}
               </p>
             ) : (
@@ -151,13 +151,13 @@ export function ResearchCiteSection({
             <YearFilter id="research-cite-year" value={fromYear} onChange={setFromYear} />
           </div>
           {loading ? (
-            <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
               {copy.running}
             </p>
           ) : null}
           {error ? (
-            <p className="text-[11px] text-destructive" role="alert">
+            <p className="text-xs text-destructive" role="alert">
               {error}
             </p>
           ) : null}
@@ -182,7 +182,7 @@ export function ResearchCiteSection({
                           : undefined
                       }
                       badge={
-                        <span className="shrink-0 rounded-full border border-border bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+                        <span className="shrink-0 rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                           {t.match(Math.round(work.similarity * 100))}
                         </span>
                       }
@@ -207,7 +207,7 @@ export function ResearchCiteSection({
                       }
                     >
                       {work.shared_terms.length ? (
-                        <p className="mt-1 text-[10px] text-muted-foreground">
+                        <p className="mt-1 text-xs text-muted-foreground">
                           {copy.related.shared}:{" "}
                           {work.shared_terms.map((term) => (
                             <span
@@ -220,7 +220,7 @@ export function ResearchCiteSection({
                         </p>
                       ) : null}
                       {work.abstract_snippet ? (
-                        <p className="mt-1 line-clamp-3 text-[10px] leading-relaxed text-muted-foreground">
+                        <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-muted-foreground">
                           {work.abstract_snippet}
                         </p>
                       ) : null}
@@ -229,7 +229,7 @@ export function ResearchCiteSection({
                 })}
               </ul>
             ) : (
-              <p className="text-[11px] text-muted-foreground">{t.empty}</p>
+              <p className="text-xs text-muted-foreground">{t.empty}</p>
             )
           ) : null}
         </div>

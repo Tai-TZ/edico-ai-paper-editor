@@ -1,19 +1,6 @@
-import { CollabPresence } from "@/components/editor/collab-presence";
-import type { CollabPeer, CollabStatus } from "../state/useCollabSync";
 import { memo, useMemo } from "react";
 import type React from "react";
-import {
-  FileOutput,
-  FileText,
-  GraduationCap,
-  ImagePlus,
-  Redo2,
-  Search,
-  Share2,
-  Table2,
-  Undo2,
-  Wrench,
-} from "lucide-react";
+import { FileText, ImagePlus, Redo2, Search, Table2, Undo2, Wrench } from "lucide-react";
 import type { FileTarget } from "@/components/editor/use-file-drop";
 import { figuresCopy } from "@/lib/figures-i18n";
 import { tableCopy } from "@/lib/table-i18n";
@@ -63,8 +50,6 @@ export const CenterPanel = memo(function CenterPanel({
   commentTitle,
   editorMarks,
   readOnlyRole = null,
-  collabStatus = "off",
-  collabPeers = [],
   onDismissSelectionToolbar,
   onQuickEditRequest,
   messages,
@@ -77,11 +62,6 @@ export const CenterPanel = memo(function CenterPanel({
   onOpenChat,
   toolsOpen,
   onToggleTools,
-  onShare,
-  onExport,
-  onDefense,
-  exportEnabled = false,
-  shareEnabled = false,
   chatEndRef,
   chatLoading,
   streamProgress,
@@ -143,8 +123,6 @@ export const CenterPanel = memo(function CenterPanel({
   editorMarks?: EditorMark[];
   /** Set for a viewer or commenter on a shared paper: the text is read-only, no edits are offered. */
   readOnlyRole?: "commenter" | "viewer" | null;
-  collabStatus?: CollabStatus;
-  collabPeers?: CollabPeer[];
   onDismissSelectionToolbar?: () => void;
   onQuickEditRequest?: (payload: {
     context: EditorSelectionContext;
@@ -160,11 +138,6 @@ export const CenterPanel = memo(function CenterPanel({
   onOpenChat: () => void;
   toolsOpen: boolean;
   onToggleTools: () => void;
-  onShare?: () => void;
-  onExport?: () => void;
-  onDefense?: () => void;
-  exportEnabled?: boolean;
-  shareEnabled?: boolean;
   chatEndRef: React.RefObject<HTMLDivElement | null>;
   chatLoading?: boolean;
   streamProgress?: ChatStreamProgressSnapshot;
@@ -215,10 +188,10 @@ export const CenterPanel = memo(function CenterPanel({
 
   return (
     <section className="editor-code-panel flex h-full min-h-0 flex-col overflow-hidden min-w-0">
-      <div className="editor-toolbar-scroll h-11 shrink-0 border-b border-border/60 bg-card/80 px-4 backdrop-blur-sm">
+      <div className="editor-toolbar-scroll h-11 shrink-0 border-b border-border px-3">
         <div className="flex h-full w-max min-w-full items-center justify-between gap-3">
           <div className="flex shrink-0 items-center gap-2">
-            <div className="editor-file-tab flex items-center gap-2 rounded-lg border border-border/80 bg-background px-3 py-1.5 text-xs font-medium whitespace-nowrap text-foreground shadow-sm">
+            <div className="editor-file-tab flex items-center gap-2 px-1 text-sm font-medium whitespace-nowrap text-foreground">
               <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span className="max-w-32 truncate" title={activeFile}>
                 {activeFile.split("/").pop()}
@@ -283,56 +256,15 @@ export const CenterPanel = memo(function CenterPanel({
               </div>
             ) : null}
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <CollabPresence status={collabStatus} peers={collabPeers} />
-            <div className="editor-toolbar-actions flex">
-              {onExport ? (
-                <button
-                  type="button"
-                  onClick={onExport}
-                  disabled={!exportEnabled}
-                  className="editor-toolbar-action"
-                  title={exportEnabled ? t.toolbar.exportPdf : t.toolbar.compileBeforeExport}
-                >
-                  <FileOutput className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  <span>{t.toolbar.score}</span>
-                </button>
-              ) : null}
-              {onShare ? (
-                <button
-                  type="button"
-                  onClick={onShare}
-                  className={`editor-toolbar-action${shareEnabled ? " editor-toolbar-action-active" : ""}`}
-                  title={t.toolbar.share}
-                >
-                  <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  <span>{t.toolbar.share}</span>
-                </button>
-              ) : null}
-              {onDefense ? (
-                <button
-                  type="button"
-                  onClick={onDefense}
-                  className="editor-toolbar-action"
-                  title={t.toolbar.defense}
-                >
-                  <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  <span>{t.toolbar.defense}</span>
-                </button>
-              ) : null}
-            </div>
-            <button
-              onClick={onToggleTools}
-              className={`flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-medium transition ${
-                toolsOpen
-                  ? "bg-primary text-primary-foreground ring-2 ring-primary/20"
-                  : "bg-primary text-primary-foreground hover:bg-primary/90"
-              }`}
-            >
-              <Wrench className="h-3 w-3" />
-              {t.toolbar.tools}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onToggleTools}
+            aria-pressed={toolsOpen}
+            className={`editor-tools-toggle${toolsOpen ? " is-active" : ""}`}
+          >
+            <Wrench aria-hidden className="h-3.5 w-3.5" strokeWidth={1.75} />
+            {t.toolbar.tools}
+          </button>
         </div>
       </div>
 
@@ -367,7 +299,7 @@ export const CenterPanel = memo(function CenterPanel({
               />
               {readOnlyRole ? (
                 <p
-                  className="absolute right-3 top-2 z-10 rounded-full border border-border bg-card/95 px-2.5 py-1 text-[11px] text-muted-foreground shadow-sm"
+                  className="absolute right-3 top-2 z-10 rounded-full border border-border bg-card/95 px-2.5 py-1 text-xs text-muted-foreground shadow-sm"
                   role="status"
                 >
                   {t.collab.readOnly[readOnlyRole]}

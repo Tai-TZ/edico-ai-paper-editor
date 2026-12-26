@@ -89,7 +89,7 @@ export const EditableProjectName = forwardRef<EditableProjectNameHandle, Editabl
     const inputClass =
       variant === "list"
         ? "projects-row-name-input min-w-0 w-full"
-        : "min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-sm outline-none ring-primary/30 focus:ring-2";
+        : "min-w-0 flex-1 rounded-md border border-border bg-card px-2 py-1 text-sm outline-none ring-primary/30 focus:ring-2";
 
     if (editing) {
       return (

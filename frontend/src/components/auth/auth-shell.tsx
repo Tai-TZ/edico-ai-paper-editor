@@ -10,80 +10,39 @@ import { commonCopy } from "@/lib/common-i18n";
 import { controlsCopy } from "@/lib/controls-i18n";
 
 export function AuthShell({
-  eyebrow,
   title,
   lede,
   children,
 }: {
-  eyebrow: string;
   title: string;
   lede: string;
   children: React.ReactNode;
 }) {
   const { locale } = useLocale();
-  const shell = useMemo(() => authPagesCopy(locale).shell, [locale]);
 
   return (
-    <div className="auth-page min-h-screen bg-background text-foreground grid lg:grid-cols-2">
-      <aside className="auth-aside hidden lg:flex flex-col justify-between border-r-4 border-foreground p-12 bg-foreground text-background">
-        <Link to="/" className="font-serif-display text-4xl font-black tracking-tight">
+    <div className="flex min-h-[100dvh] flex-col bg-background text-foreground">
+      <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <Link
+          to="/"
+          className="flex min-h-11 items-center text-2xl"
+          title={authPagesCopy(locale).shell.mobileBack}
+        >
           <EdicoWordmark />
         </Link>
-        <div>
-          <p className="font-sans-ui uppercase text-[11px] tracking-widest opacity-70 mb-4">
-            {shell.bannerEyebrow}
-          </p>
-          <p className="font-serif-display text-4xl xl:text-5xl leading-[1.05] font-bold">
-            {shell.bannerQuote}
-          </p>
-          <p className="mt-6 font-serif-body text-base opacity-80 max-w-md">{shell.bannerLede}</p>
+        <div className="flex items-center gap-2">
+          <LanguageToggle />
+          <ThemeToggle />
         </div>
-        <div className="font-mono-data text-[11px] uppercase tracking-widest opacity-60">
-          {shell.bannerFooter}
+      </header>
+      <main className="flex flex-1 items-start justify-center px-4 pt-4 pb-12 sm:items-center sm:pt-0 sm:pb-20">
+        <div className="w-full max-w-md rounded-2xl bg-card p-6 shadow-sm sm:p-9">
+          <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
+            {title}
+          </h1>
+          <p className="mt-2 text-base leading-relaxed text-muted-foreground">{lede}</p>
+          <div className="mt-7">{children}</div>
         </div>
-      </aside>
-
-      <main className="flex flex-col">
-        <header className="lg:hidden border-b-4 border-foreground px-6 py-4 flex items-center justify-between">
-          <Link to="/" className="font-serif-display text-2xl font-black tracking-tight">
-            <EdicoWordmark />
-          </Link>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <LanguageToggle compact className="masthead-language-toggle shrink-0" />
-            <ThemeToggle compact className="masthead-theme-toggle" />
-            <Link
-              to="/"
-              className="font-sans-ui uppercase text-[11px] tracking-widest underline underline-offset-4"
-            >
-              {shell.mobileBack}
-            </Link>
-          </div>
-        </header>
-
-        <div className="hidden lg:flex justify-end items-center gap-2 px-6 pt-4">
-          <LanguageToggle compact className="masthead-language-toggle shrink-0" />
-          <ThemeToggle compact className="masthead-theme-toggle" />
-        </div>
-
-        <div className="flex-1 flex items-center justify-center p-6 sm:p-12">
-          <div className="w-full max-w-lg">
-            <p className="font-sans-ui uppercase text-[11px] tracking-widest text-[color:var(--editorial-accent)] mb-3">
-              {eyebrow}
-            </p>
-            <h1 className="font-serif-display text-3xl sm:text-4xl xl:text-5xl font-bold leading-[1.08] tracking-tight text-balance">
-              {title}
-            </h1>
-            <p className="mt-4 font-serif-body text-base text-foreground/70 border-l-2 border-foreground pl-4">
-              {lede}
-            </p>
-            <div className="mt-10">{children}</div>
-          </div>
-        </div>
-
-        <footer className="border-t border-foreground/20 px-6 py-4 font-mono-data text-[11px] uppercase tracking-widest text-foreground/60 flex justify-between">
-          <span>{shell.footerCopyright}</span>
-          <span>{shell.footerTagline}</span>
-        </footer>
       </main>
     </div>
   );
@@ -122,19 +81,17 @@ export function AuthField({
 
   return (
     <div>
-      <label htmlFor={id} className="block font-sans-ui uppercase text-[11px] tracking-widest mb-2">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium">
         {label}
       </label>
       <div
-        className={`flex items-center border bg-background transition-colors focus-within:outline focus-within:outline-2 ${
+        className={`flex items-center rounded-md border bg-card transition-colors focus-within:outline-2 focus-within:-outline-offset-1 ${
           error
             ? "border-[color:var(--destructive)] focus-within:outline-[color:var(--destructive)]"
-            : "border-foreground focus-within:outline-foreground"
+            : "border-input focus-within:outline-ring"
         }`}
       >
-        {icon && (
-          <span className="px-3 border-r border-foreground/30 text-foreground/60">{icon}</span>
-        )}
+        {icon && <span className="pl-3 text-muted-foreground">{icon}</span>}
         <input
           id={id}
           type={inputType}
@@ -143,13 +100,13 @@ export function AuthField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="w-full px-3 py-3 bg-transparent font-serif-body text-base placeholder:text-foreground/40 focus:outline-none"
+          className="h-11 w-full bg-transparent px-3 text-base placeholder:text-muted-foreground focus:outline-none"
         />
         {showToggle && (
           <button
             type="button"
             onClick={() => setVisible((v) => !v)}
-            className="px-3 text-foreground/50 hover:text-foreground transition"
+            className="flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
             aria-label={visible ? controls.hidePassword : controls.showPassword}
           >
             {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -157,9 +114,9 @@ export function AuthField({
         )}
       </div>
       {error ? (
-        <p className="mt-2 font-serif-body text-xs text-[color:var(--destructive)]">{error}</p>
+        <p className="mt-1.5 text-sm text-destructive">{error}</p>
       ) : helper ? (
-        <p className="mt-2 font-serif-body text-xs text-foreground/60">{helper}</p>
+        <p className="mt-1.5 text-sm text-muted-foreground">{helper}</p>
       ) : null}
     </div>
   );
@@ -167,10 +124,10 @@ export function AuthField({
 
 export function AuthDivider({ children }: { children: React.ReactNode }) {
   return (
-    <div className="my-6 flex items-center gap-4 font-sans-ui uppercase text-[11px] tracking-widest text-foreground/50">
-      <div className="flex-1 h-px bg-foreground/30" />
+    <div className="my-6 flex items-center gap-4 text-sm text-muted-foreground">
+      <div className="h-px flex-1 bg-border" />
       <span>{children}</span>
-      <div className="flex-1 h-px bg-foreground/30" />
+      <div className="h-px flex-1 bg-border" />
     </div>
   );
 }
@@ -186,19 +143,16 @@ export function AuthDisabledAccount({
   const t = useMemo(() => commonCopy(locale).auth.disabledAccount, [locale]);
 
   return (
-    <div className="border border-foreground/30 bg-foreground/[0.03] px-5 py-6">
-      <p className="font-sans-ui uppercase text-[11px] tracking-widest text-[color:var(--destructive)]">
-        {t.eyebrow}
-      </p>
-      <h2 className="mt-2 font-serif-display text-2xl font-bold leading-tight">{t.title}</h2>
-      <p className="mt-3 font-serif-body text-sm text-foreground/75 leading-relaxed">{t.body}</p>
+    <div className="rounded-xl bg-secondary p-5">
+      <h2 className="text-lg leading-snug font-semibold">{t.title}</h2>
+      <p className="mt-3 text-sm text-foreground/75 leading-relaxed">{t.body}</p>
       {email ? (
-        <p className="mt-4 font-mono-data text-xs text-foreground/60 break-all">{email}</p>
+        <p className="mt-4 tabular-nums text-xs text-foreground/60 break-all">{email}</p>
       ) : null}
       <button
         type="button"
         onClick={onUseAnotherAccount}
-        className="mt-6 w-full inline-flex items-center justify-center border border-foreground bg-background text-foreground px-4 py-3 font-sans-ui uppercase text-xs tracking-widest hover:bg-foreground hover:text-background transition-colors min-h-[48px]"
+        className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-md border border-border bg-card px-4 text-base font-medium transition-colors hover:bg-background"
       >
         {t.useAnother}
       </button>
@@ -208,8 +162,8 @@ export function AuthDisabledAccount({
 
 export function AuthAlert({ message }: { message: string }) {
   return (
-    <div className="mb-5 border border-[color:var(--destructive)]/40 bg-[color:var(--destructive)]/5 px-4 py-3">
-      <p className="font-serif-body text-sm text-[color:var(--destructive)]">{message}</p>
+    <div className="mb-5 border border-[color:var(--destructive)]/40 bg-[color:var(--destructive)]/5 px-4 py-3 rounded-md">
+      <p className="text-sm text-[color:var(--destructive)]">{message}</p>
     </div>
   );
 }
@@ -230,7 +184,7 @@ export function AuthSubmitButton({
     <button
       type="submit"
       disabled={disabled || loading}
-      className="w-full inline-flex items-center justify-center gap-2 border border-foreground bg-foreground text-background px-4 py-3 font-sans-ui uppercase text-xs tracking-widest hover:bg-background hover:text-foreground transition-colors min-h-[48px] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-foreground disabled:hover:text-background"
+      className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-base font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
     >
       {loading ? (
         <>

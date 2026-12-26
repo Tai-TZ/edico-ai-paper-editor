@@ -56,18 +56,16 @@ export function EditorialBoardFigure({
   );
 
   return (
-    <div className="about-board-figure mt-10 border border-foreground bg-background overflow-hidden">
-      <div className="about-board-toolbar flex items-center justify-between gap-3 border-b border-foreground/20 px-4 py-2.5">
+    <div className="about-board-figure mt-10 border border-border bg-background overflow-hidden rounded-xl">
+      <div className="about-board-toolbar flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
         <div className="flex items-center gap-2">
           <span className={`about-board-live-dot ${autoPlay ? "is-live" : ""}`} aria-hidden />
-          <span className="font-mono-data text-[10px] uppercase tracking-widest text-neutral-600">
-            {autoPlay ? copy.liveDemo : copy.paused}
-          </span>
+          <span className="text-xs text-neutral-600">{autoPlay ? copy.liveDemo : copy.paused}</span>
         </div>
         <button
           type="button"
           onClick={() => setAutoPlay((v) => !v)}
-          className="about-board-play inline-flex items-center gap-1.5 border border-foreground/30 px-2.5 py-1 font-sans-ui text-[10px] uppercase tracking-widest hover:border-foreground"
+          className="about-board-play inline-flex items-center gap-1.5 border border-border px-2.5 py-1 font-sans-ui text-xs hover:border-border rounded-md"
           aria-pressed={autoPlay}
         >
           {autoPlay ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
@@ -99,7 +97,7 @@ export function EditorialBoardFigure({
             y="66"
             width="48"
             height="36"
-            fill="var(--newsprint, #F9F7F2)"
+            fill="var(--paper)"
             stroke="var(--foreground)"
             strokeWidth="1.5"
           />
@@ -170,7 +168,7 @@ export function EditorialBoardFigure({
                 cx={x}
                 cy="36"
                 r="18"
-                fill="var(--newsprint, #F9F7F2)"
+                fill="var(--paper)"
                 stroke="var(--foreground)"
                 strokeWidth="1.5"
               />
@@ -186,7 +184,7 @@ export function EditorialBoardFigure({
               <path
                 className="about-board-body"
                 d={`M ${x - 22} 110 L ${x - 16} 72 L ${x + 16} 72 L ${x + 22} 110 Z`}
-                fill="var(--newsprint, #F9F7F2)"
+                fill="var(--paper)"
                 stroke="var(--foreground)"
                 strokeWidth="1.5"
               />
@@ -231,7 +229,7 @@ export function EditorialBoardFigure({
           y="88"
           width="144"
           height="20"
-          fill="var(--newsprint, #F9F7F2)"
+          fill="var(--paper)"
           stroke="var(--foreground)"
           strokeWidth="1.5"
         />
@@ -280,11 +278,9 @@ export function EditorialBoardFigure({
         </text>
       </svg>
 
-      <div className="flex flex-col gap-1 border-t border-foreground px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="font-body italic text-sm text-neutral-500">{copy.figCaption}</p>
-        <p className="font-mono-data text-[10px] uppercase tracking-widest text-neutral-500">
-          {copy.loopHint}
-        </p>
+      <div className="flex flex-col gap-1 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="italic text-sm text-neutral-500">{copy.figCaption}</p>
+        <p className="text-xs text-neutral-500">{copy.loopHint}</p>
       </div>
     </div>
   );

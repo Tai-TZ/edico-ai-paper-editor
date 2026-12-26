@@ -24,7 +24,7 @@ function VenueTable() {
   const facts = ["reviewed", "length", "goodFor"] as const;
   return (
     <>
-      <table className="mt-10 block w-full font-body md:table">
+      <table className="mt-10 block w-full md:table">
         <thead className="sr-only md:not-sr-only md:table-header-group">
           <tr className="text-left font-sans-ui text-sm [&>th]:pb-2 [&>th]:font-semibold">
             <th scope="col">{columns.kind}</th>
@@ -36,16 +36,16 @@ function VenueTable() {
             ))}
           </tr>
         </thead>
-        <tbody className="block border-y border-foreground md:table-row-group">
+        <tbody className="block border-y border-border md:table-row-group">
           {VENUE_KINDS.map((kind) => {
             const venue = t.venues[kind];
             return (
               <tr
                 key={kind}
-                className="block border-t border-foreground/20 py-5 first:border-t-0 md:table-row md:py-0 md:[&>*]:py-5 md:[&>*]:pr-5 md:[&>*]:align-top"
+                className="block border-t border-border py-5 first:border-t-0 md:table-row md:py-0 md:[&>*]:py-5 md:[&>*]:pr-5 md:[&>*]:align-top"
               >
                 <th scope="row" className="block text-left font-normal md:table-cell md:w-[27%]">
-                  <span className="font-serif-display text-xl font-black">{venue.name}</span>
+                  <span className="font-display text-xl font-semibold">{venue.name}</span>
                   <span className="mt-1 block text-sm leading-snug text-muted-foreground">
                     {venue.what}
                   </span>
@@ -79,8 +79,8 @@ function VenuePicker() {
   const { first, then } = suggestVenue(material, goal);
 
   return (
-    <div className="mt-14 border-2 border-foreground bg-[var(--hero-demo-surface)] p-5 lg:p-8">
-      <h3 className="font-serif-display text-2xl font-black tracking-tight">{t.picker.title}</h3>
+    <div className="mt-14 border border-border bg-card p-5 lg:p-8 rounded-xl">
+      <h3 className="font-display text-2xl font-semibold tracking-tight">{t.picker.title}</h3>
       <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-12">
         <div className="space-y-6">
           <ChoiceGroup
@@ -96,16 +96,16 @@ function VenuePicker() {
             onChange={setGoal}
           />
         </div>
-        <div aria-live="polite" className="border-l-4 border-[color:var(--editorial-accent)] pl-5">
+        <div aria-live="polite" className="border-l-2 border-[color:var(--editorial-accent)] pl-5">
           <p className="font-sans-ui text-sm font-semibold">{t.picker.first}</p>
-          <p className="mt-1 font-serif-display text-4xl font-black tracking-tight">
+          <p className="mt-1 font-display text-4xl font-semibold tracking-tight">
             {t.venues[first].name}
           </p>
           <div className="mt-3">
             <VenuePath kind={first} />
           </div>
-          <p className="mt-3 font-body leading-relaxed">{t.venues[first].why}</p>
-          <p className="mt-4 font-body">
+          <p className="mt-3 leading-relaxed">{t.venues[first].why}</p>
+          <p className="mt-4">
             <span className="mr-2 font-sans-ui text-sm font-semibold">{t.picker.then}</span>
             {t.venues[then].name}
           </p>
@@ -122,12 +122,12 @@ function RankPyramid() {
   const widest = Math.max(...ICORE_SHARES.map((r) => r.share));
   return (
     <div>
-      <h3 className="font-serif-display text-2xl font-black tracking-tight">{t.title}</h3>
-      <p className="mt-1 font-body text-muted-foreground">{t.lede}</p>
+      <h3 className="font-display text-2xl font-semibold tracking-tight">{t.title}</h3>
+      <p className="mt-1 text-muted-foreground">{t.lede}</p>
       <ol className="mt-6 space-y-0.5">
         {ICORE_SHARES.map(({ rank, share }, index) => (
           <li key={rank} className="grid grid-cols-[2.5rem_1fr] items-center gap-2">
-            <span className="font-serif-display text-xl font-black">{rank}</span>
+            <span className="font-display text-xl font-semibold">{rank}</span>
             <span className="relative flex h-11 items-center justify-center">
               <span
                 aria-hidden
@@ -150,7 +150,7 @@ function RankPyramid() {
           </li>
         ))}
       </ol>
-      <p className="mt-4 font-body text-sm leading-relaxed text-muted-foreground">{t.note}</p>
+      <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{t.note}</p>
       <SourceLink ids={["icore"]} />
     </div>
   );

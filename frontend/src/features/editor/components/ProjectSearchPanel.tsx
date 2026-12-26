@@ -6,7 +6,7 @@ import { projectSearchCopy } from "@/lib/project-search-i18n";
 import { SEARCH_INPUT_ATTRIBUTE, type ProjectSearch } from "../state/useProjectSearch";
 
 const fieldClass =
-  "min-w-0 flex-1 rounded border border-border/70 bg-background px-2 py-1.5 font-mono text-xs";
+  "min-w-0 flex-1 rounded border border-border/70 bg-card px-2 py-1.5 font-mono text-xs";
 const iconClass =
   "flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted-foreground transition hover:bg-secondary hover:text-foreground disabled:opacity-40 aria-pressed:bg-primary/15 aria-pressed:text-primary";
 
@@ -122,7 +122,7 @@ export function ProjectSearchPanel({ search }: { search: ProjectSearch }) {
             </button>
           </div>
         ) : null}
-        <p className="text-[11px] text-muted-foreground" aria-live="polite">
+        <p className="text-xs text-muted-foreground" aria-live="polite">
           {!search.query || search.stale
             ? "\u00a0"
             : result.total
@@ -134,7 +134,7 @@ export function ProjectSearchPanel({ search }: { search: ProjectSearch }) {
         <div className="soft-scrollbar min-h-0 overflow-y-auto pb-1">
           {result.files.map(({ path, matches }) => (
             <div key={path}>
-              <div className="sticky top-0 flex items-center gap-2 bg-card px-2 py-1 text-[11px] font-medium">
+              <div className="sticky top-0 flex items-center gap-2 bg-card px-2 py-1 text-xs font-medium">
                 <span className="min-w-0 flex-1 truncate">{path}</span>
                 <span className="text-muted-foreground">{matches.length}</span>
                 {search.canEdit ? (
@@ -157,7 +157,7 @@ export function ProjectSearchPanel({ search }: { search: ProjectSearch }) {
                   aria-current={
                     (current?.path === path && current.start === match.start) || undefined
                   }
-                  className="flex w-full items-baseline gap-2 px-2 py-1 text-left font-mono text-[11px] transition hover:bg-secondary aria-[current=true]:bg-primary/10"
+                  className="flex w-full items-baseline gap-2 px-2 py-1 text-left font-mono text-xs transition hover:bg-secondary aria-[current=true]:bg-primary/10"
                   onClick={() => search.reveal(path, match)}
                 >
                   <span className="w-8 shrink-0 text-right text-muted-foreground">

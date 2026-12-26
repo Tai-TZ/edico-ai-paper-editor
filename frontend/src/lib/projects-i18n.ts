@@ -16,7 +16,6 @@ type ProjectsCopy = {
   newBtn: string;
   blankProject: string;
   sampleProject: string;
-  manuscriptDesk: string;
   projectCountOne: string;
   projectCountMany: string;
   loading: string;
@@ -84,7 +83,6 @@ const EN: ProjectsCopy = {
   newBtn: "New",
   blankProject: "Blank project",
   sampleProject: "Sample project",
-  manuscriptDesk: "Manuscript desk",
   projectCountOne: "project",
   projectCountMany: "projects",
   loading: "Loading your projects…",
@@ -158,7 +156,6 @@ const VI: ProjectsCopy = {
   newBtn: "Tạo mới",
   blankProject: "Dự án trống",
   sampleProject: "Dự án mẫu",
-  manuscriptDesk: "Bàn làm việc",
   projectCountOne: "dự án",
   projectCountMany: "dự án",
   loading: "Đang tải dự án…",

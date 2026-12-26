@@ -48,23 +48,17 @@ function ForgotPasswordPage() {
   };
 
   return (
-    <AuthShell eyebrow={t.eyebrow} title={t.title} lede={t.lede}>
+    <AuthShell title={t.title} lede={t.lede}>
       {error && <AuthAlert message={error} />}
 
       {submitted ? (
-        <div className="border border-foreground bg-background p-6">
-          <p className="font-sans-ui uppercase text-[11px] tracking-widest text-[color:var(--editorial-accent)] mb-3">
-            {t.noticePosted}
-          </p>
-          <h2 className="font-serif-display text-2xl font-bold mb-2">{t.checkInbox}</h2>
-          <p className="font-serif-body text-sm text-foreground/70">{notice}</p>
+        <div className="border border-border bg-card p-6 rounded-xl">
+          <h2 className="font-display text-2xl font-bold mb-2">{t.checkInbox}</h2>
+          <p className="text-sm text-foreground/70">{notice}</p>
           {devResetUrl && (
-            <p className="mt-4 font-serif-body text-xs text-foreground/60 border-t border-foreground/20 pt-4">
+            <p className="mt-4 text-xs text-foreground/60 border-t border-border pt-4">
               {t.devMode}{" "}
-              <a
-                href={devResetUrl}
-                className="underline break-all hover:text-[color:var(--editorial-accent)]"
-              >
+              <a href={devResetUrl} className="underline break-all hover:text-primary">
                 {t.openResetLink}
               </a>
             </p>
@@ -76,7 +70,7 @@ function ForgotPasswordPage() {
               setDevResetUrl(null);
               setNotice("");
             }}
-            className="mt-5 font-sans-ui uppercase text-[11px] tracking-widest underline underline-offset-4 hover:text-[color:var(--editorial-accent)]"
+            className="mt-5 font-sans-ui text-xs underline underline-offset-4 hover:text-primary"
           >
             {t.useDifferentEmail}
           </button>
@@ -95,23 +89,18 @@ function ForgotPasswordPage() {
             placeholder="name@university.edu"
           />
 
-          <AuthSubmitButton loading={loading}>
-            {t.sendReset} <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-          </AuthSubmitButton>
+          <AuthSubmitButton loading={loading}>{t.sendReset}</AuthSubmitButton>
         </form>
       )}
 
-      <div className="mt-8 flex items-center justify-between font-sans-ui uppercase text-[11px] tracking-widest">
+      <div className="mt-8 flex items-center justify-between font-sans-ui text-xs">
         <Link
           to="/signin"
-          className="inline-flex items-center gap-2 underline underline-offset-4 hover:text-[color:var(--editorial-accent)]"
+          className="inline-flex items-center gap-2 underline underline-offset-4 hover:text-primary"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} /> {t.backToSignIn}
         </Link>
-        <Link
-          to="/signup"
-          className="underline underline-offset-4 hover:text-[color:var(--editorial-accent)]"
-        >
+        <Link to="/signup" className="underline underline-offset-4 hover:text-primary">
           {t.createAccount}
         </Link>
       </div>

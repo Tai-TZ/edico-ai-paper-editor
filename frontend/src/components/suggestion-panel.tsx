@@ -34,7 +34,7 @@ export function SuggestionPanel({
           <span>
             {applyMode === "document" ? t.suggestion.documentMode : t.suggestion.selectionMode}
           </span>
-          <span className="text-[10px] font-normal text-muted-foreground">
+          <span className="text-xs font-normal text-muted-foreground">
             {t.suggestion.shortcutHint}
           </span>
         </div>
@@ -42,7 +42,7 @@ export function SuggestionPanel({
           <button
             type="button"
             onClick={onReject}
-            className="flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition hover:bg-secondary"
+            className="flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:bg-secondary"
           >
             <X className="h-3 w-3" />
             {t.suggestion.reject}
@@ -51,7 +51,7 @@ export function SuggestionPanel({
             type="button"
             onClick={onAccept}
             disabled={hasErrors || !suggestion}
-            className="flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
+            className="flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
           >
             <Check className="h-3 w-3" />
             {t.suggestion.accept}
@@ -60,7 +60,7 @@ export function SuggestionPanel({
       </div>
 
       {flags.length > 0 && (
-        <ul className="border-t border-border/40 px-3 py-2 text-[11px]">
+        <ul className="border-t border-border/40 px-3 py-2 text-xs">
           {flags.map((f, i) => (
             <li
               key={`${f.code}-${i}`}

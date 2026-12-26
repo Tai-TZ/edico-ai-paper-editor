@@ -60,7 +60,7 @@ export function MobileBottomBar({
               onClick={onUndo}
               disabled={!canUndo}
               aria-label={controlsCopy(locale).undo}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-border/50 bg-background text-muted-foreground shadow-sm transition hover:bg-secondary disabled:opacity-40"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-border/50 bg-card text-muted-foreground shadow-sm transition hover:bg-secondary disabled:opacity-40"
             >
               <Undo2 className="h-4 w-4" />
             </button>
@@ -69,7 +69,7 @@ export function MobileBottomBar({
             type="button"
             onClick={onOpenSearch}
             aria-label={projectSearchCopy(locale).title}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-border/50 bg-background text-muted-foreground shadow-sm transition hover:bg-secondary"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-border/50 bg-card text-muted-foreground shadow-sm transition hover:bg-secondary"
           >
             <Search className="h-4 w-4" />
           </button>
@@ -77,7 +77,7 @@ export function MobileBottomBar({
             type="button"
             onClick={onOpenTools}
             aria-label={t.toolbar.tools}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-border/50 bg-background text-muted-foreground shadow-sm transition hover:bg-secondary"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-border/50 bg-card text-muted-foreground shadow-sm transition hover:bg-secondary"
           >
             <MoreHorizontal className="h-4 w-4" />
           </button>

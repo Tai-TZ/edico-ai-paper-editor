@@ -31,7 +31,7 @@ export function CompileProblemList({
             <div className="min-w-0 flex-1 space-y-0.5">
               <p className="break-words font-medium text-foreground">{hint ?? problem.message}</p>
               {hint ? (
-                <p className="break-words font-mono text-[11px] text-muted-foreground">
+                <p className="break-words font-mono text-xs text-muted-foreground">
                   {problem.message}
                 </p>
               ) : null}
@@ -39,13 +39,13 @@ export function CompileProblemList({
                 <button
                   type="button"
                   title={t.goTo}
-                  className="font-mono text-[11px] text-primary underline-offset-2 hover:underline"
+                  className="font-mono text-xs text-primary underline-offset-2 hover:underline"
                   onClick={() => onOpen(problem)}
                 >
                   {place}
                 </button>
               ) : place ? (
-                <p className="font-mono text-[11px] text-muted-foreground">{place}</p>
+                <p className="font-mono text-xs text-muted-foreground">{place}</p>
               ) : null}
             </div>
           </li>

@@ -8,7 +8,7 @@ import { researchCopy } from "@/lib/research-i18n";
 import type { AddState } from "./use-research";
 
 const SECONDARY_BTN =
-  "inline-flex items-center gap-1 rounded border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-50";
+  "inline-flex items-center gap-1 rounded border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-50";
 
 type ResearchWorkCardProps = {
   work: Pick<
@@ -67,8 +67,8 @@ export function ResearchWorkCard({
         </a>
         {badge}
       </div>
-      {meta ? <p className="mt-1 text-[11px] text-muted-foreground">{meta}</p> : null}
-      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+      {meta ? <p className="mt-1 text-xs text-muted-foreground">{meta}</p> : null}
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <span>{t.cited(compactCount(work.cited_by_count, locale))}</span>
         {work.is_retracted ? (
           <span className="font-semibold text-destructive">{t.retracted}</span>
@@ -90,7 +90,7 @@ export function ResearchWorkCard({
         {primaryAction ? (
           primaryAction
         ) : inBibKey ? (
-          <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-400">
+          <span className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400">
             <BookCheck className="h-3 w-3" aria-hidden />
             {t.inBib(inBibKey)}
           </span>
@@ -123,7 +123,7 @@ export function ResearchWorkCard({
       </div>
       {addState?.message ? (
         <p
-          className={`mt-1 text-[10px] ${addState.status === "error" ? "text-destructive" : "text-muted-foreground"}`}
+          className={`mt-1 text-xs ${addState.status === "error" ? "text-destructive" : "text-muted-foreground"}`}
           role={addState.status === "error" ? "alert" : undefined}
         >
           {addState.message}

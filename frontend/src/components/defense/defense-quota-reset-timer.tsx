@@ -58,8 +58,8 @@ export function DefenseQuotaResetTimer({
       role="timer"
       aria-live="polite"
     >
-      <p className="defense-quota-reset-at font-mono-data">{resetTimeLabel}</p>
-      <p className="defense-quota-reset-countdown font-mono-data">{countdownLabel(countdown)}</p>
+      <p className="defense-quota-reset-at tabular-nums">{resetTimeLabel}</p>
+      <p className="defense-quota-reset-countdown tabular-nums">{countdownLabel(countdown)}</p>
     </div>
   );
 }

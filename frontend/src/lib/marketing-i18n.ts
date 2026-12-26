@@ -1,19 +1,40 @@
 import type { UiLanguage } from "@/lib/researcher-profile";
 
-export type HeroSuggestionCopy = {
-  id: "style" | "citation" | "logic";
+/** One proposed change on the sample paper: what stands there, what would, and why. */
+export type SampleEditCopy = {
+  id: "grammar" | "claim" | "wording";
   label: string;
-  text: string;
-  statusHint: string;
-  acceptHint: string;
-  refuseHint: string;
+  reason: string;
 };
+
+export type MarketingFeatureId =
+  "wording" | "logic" | "citations" | "literature" | "defense" | "submission";
+
+/** The sample paper itself: papers are in English whatever language the page is in. */
+export const SAMPLE_PAPER = {
+  title: "Shade Trees and the Heat People Feel on City Streets",
+  author: "A. Author",
+  abstract: "Abstract",
+  introduction: "Introduction",
+  /** The abstract, cut where a change is proposed. */
+  parts: [
+    "This paper",
+    "how street trees change the heat that people feel while walking. We compared shaded and open pavements in one city over a single summer.",
+    "planting trees along busy routes makes walking more comfortable. Older streets gained the most",
+    "their trees had already grown tall.",
+  ],
+  opening:
+    "Cities are warmer than the land around them, and people on foot notice it first. Earlier work measured the air above the street; we follow the person who walks along it.",
+  edits: {
+    grammar: { before: "study", after: "studies" },
+    claim: { before: "This proves that", after: "This suggests that" },
+    wording: { before: "due to the fact that", after: "because" },
+  } satisfies Record<SampleEditCopy["id"], { before: string; after: string }>,
+} as const;
 
 type MarketingCopy = {
   plans: {
-    sectionLabel: string;
     sectionTitle: string;
-    sectionLink: string;
     footnote: string;
     currentPlanCta: string;
     upgrading: string;
@@ -28,11 +49,9 @@ type MarketingCopy = {
       tagline: string;
       cta: string;
       features: string[];
-      locked: string[];
     };
     pro: {
       tier: string;
-      badge: string;
       price: string;
       priceSub: string;
       tagline: string;
@@ -41,73 +60,44 @@ type MarketingCopy = {
     };
   };
   hero: {
-    breaking: string;
-    deskEdition: string;
-    headline: string;
-    headlineEm: string;
-    headlineEnd: string;
+    title: string;
     lede: string;
-    fromEditor: string;
-    editorQuote: string;
-    editorByline: string;
-    uploadLatex: string;
+    start: string;
     seeWorkflow: string;
-    figCaption: string;
-    figNote: string;
-    stats: { k: string; v: string }[];
   };
-  features: {
-    sectionTitle: string;
-    sectionLink: string;
-    items: { title: string; body: string }[];
-  };
-  workflow: {
-    sectionTitle: string;
-    sectionLink: string;
-    fullLink: string;
-    steps: { n: string; t: string; b: string }[];
-    stepLabel: string;
-  };
-  integrity: {
-    policyLabel: string;
-    titleLine1: string;
-    titleLine2: string;
-    titleEm: string;
-    titleLine3: string;
-    body: string;
-    readPolicy: string;
-    guaranteesLabel: string;
-    sectionRef: string;
-    items: { n: string; title: string; body: string }[];
-  };
-  heroDemo: {
-    ariaLabel: string;
-    deskSession: string;
-    liveDemo: string;
-    pausedInteractive: string;
-    pauseDemo: string;
-    playDemo: string;
-    pause: string;
-    play: string;
-    dicoRole: string;
-    aiEditor: string;
-    thinking: string;
-    proof: string;
+  samplePaper: {
+    label: string;
+    note: string;
     accept: string;
     refuse: string;
-    sessionComplete: string;
-    loopHint: string;
-    replayDemo: string;
-    suggestions: HeroSuggestionCopy[];
+    done: string;
+    again: string;
+    progress: (current: number, total: number) => string;
+    edits: SampleEditCopy[];
   };
+  features: {
+    title: string;
+    link: string;
+    items: { id: MarketingFeatureId; title: string; body: string }[];
+  };
+  workflow: {
+    title: string;
+    link: string;
+    steps: { title: string; body: string }[];
+  };
+  integrity: {
+    title: string;
+    body: string;
+    link: string;
+    items: { title: string; body: string }[];
+  };
+  closing: { title: string; body: string };
 };
 
 const EN: MarketingCopy = {
   plans: {
-    sectionLabel: "Subscription Plans",
-    sectionTitle: "Choose Your Plan",
-    sectionLink: "Section C · Pricing →",
-    footnote: "No credit card required for Free · Cancel Pro anytime · 256-bit SSL",
+    sectionTitle: "Free to write, Pro to rehearse more",
+    footnote: "The free plan does not ask for a card.",
     currentPlanCta: "Your current plan",
     upgrading: "Processing…",
     quotaLabel: "Defense turns used",
@@ -116,200 +106,144 @@ const EN: MarketingCopy = {
     checkoutUnavailable:
       "Online payment isn't available yet. Please contact an administrator to upgrade to Pro.",
     free: {
-      tier: "FREE",
+      tier: "Free",
       price: "Free",
       priceSub: "forever",
-      tagline: "Start editing immediately",
-      cta: "Open the Desk →",
+      tagline: "Everything you need to write and submit a paper",
+      cta: "Start writing",
       features: [
-        "5 Defense Rehearsal turns / day",
-        "Unlimited LaTeX AI editing",
-        "Academic template gallery",
+        "LaTeX editor, PDF preview and export",
+        "AI suggestions, reference checks and templates",
+        "5 defense rehearsal turns a day",
+        "2 people invited to each paper",
       ],
-      locked: ["50 Defense turns / day", "Priority AI model", "Export without watermark"],
     },
     pro: {
-      tier: "PRO",
-      badge: "Most Popular",
+      tier: "Pro",
       price: "$2",
-      priceSub: "/ month",
-      tagline: "For the serious researcher",
-      cta: "Upgrade Now →",
+      priceSub: "a month",
+      tagline: "For the weeks before a defense, and for larger teams",
+      cta: "Upgrade to Pro",
       features: [
-        "50 Defense Rehearsal turns / day",
-        "Unlimited LaTeX AI editing",
-        "Academic template gallery",
-        "Priority AI model",
-        "Export without watermark",
+        "Everything in Free",
+        "50 defense rehearsal turns a day",
+        "10 people invited to each paper",
       ],
     },
   },
   hero: {
-    breaking: "Breaking",
-    deskEdition: "Manuscript Desk · LaTeX Edition",
-    headline: "Research ",
-    headlineEm: "Deserves",
-    headlineEnd: " a Fair Reading.",
-    lede: "Publishing quality international research is a major barrier, especially for non-native English speakers. Edico is an AI academic editor for LaTeX: improve prose and grammar while preserving meaning, suggest structure, check citations, and never fabricate content or results.",
-    fromEditor: "From the Editor",
-    editorQuote:
-      '"Good research is rejected for how it reads, not for its scientific merit. We help your work be read at its true value."',
-    editorByline: "The Edico Desk",
-    uploadLatex: "Upload LaTeX",
-    seeWorkflow: "See the Workflow",
-    figCaption: "Fig. 1.1",
-    figNote: "Interactive desk session: click suggestions, Accept or Refuse. Demo only, no API.",
-    stats: [
-      { k: "LaTeX", v: "Upload & edit" },
-      { k: "PDF", v: "Compile preview" },
-      { k: "0", v: "Fabricated citations" },
+    title: "Write your paper, from first draft to submission",
+    lede: "Edico is a LaTeX editor with an AI assistant that improves the wording, questions the argument and checks the references. Every change is shown to you first, and you accept it or refuse it.",
+    start: "Start writing",
+    seeWorkflow: "See how it works",
+  },
+  samplePaper: {
+    label: "A sample paper with three suggested changes",
+    note: "Try it: this is a sample, no AI is called.",
+    accept: "Accept",
+    refuse: "Refuse",
+    done: "All three are decided. The paper says what you chose.",
+    again: "Start over",
+    progress: (current, total) => `${current} of ${total}`,
+    edits: [
+      {
+        id: "grammar",
+        label: "Grammar",
+        reason: "The subject is singular, so the verb takes an s.",
+      },
+      {
+        id: "claim",
+        label: "Strength of the claim",
+        reason: "One summer in one city supports a suggestion, not a proof.",
+      },
+      {
+        id: "wording",
+        label: "Wording",
+        reason: "Shorter, and more usual in a paper. The meaning stays.",
+      },
     ],
   },
   features: {
-    sectionTitle: "The Editorial Desk",
-    sectionLink: "Section A · Features →",
+    title: "Help at every step of the paper",
+    link: "All features",
     items: [
       {
-        title: "Academic Voice",
-        body: "Improve academic prose and English grammar while preserving the author's original meaning and argument.",
+        id: "wording",
+        title: "Clearer English, same meaning",
+        body: "Select a passage and ask for a better version. You see the old and the new side by side.",
       },
       {
-        title: "Structure Guide",
-        body: "Suggestions for Abstract, Introduction, Methods, Results, Discussion aligned with international journal standards.",
+        id: "logic",
+        title: "An argument that holds",
+        body: "Find contradictions between sections, claims without support and figures nobody mentions.",
       },
       {
-        title: "Logic & Consistency",
-        body: "Check consistency and argument logic across sections to surface contradictions and gaps.",
+        id: "citations",
+        title: "References that exist",
+        body: "Each reference is looked up on Crossref, DataCite and arXiv. Missing and retracted papers are pointed out.",
       },
       {
-        title: "Citation Format",
-        body: "Support APA, IEEE, Vancouver, BibTeX formatting, with warnings for unverifiable sources.",
+        id: "literature",
+        title: "Answers from published papers",
+        body: "Ask a research question in the chat and get an answer with its sources, ready to cite.",
       },
       {
-        title: "Integrity Guard",
-        body: "Academic guardrails: expression support, never fabricate data, results, or citations.",
+        id: "defense",
+        title: "A rehearsal before the committee",
+        body: "Dico reads the paper and asks the questions a committee would ask.",
+      },
+      {
+        id: "submission",
+        title: "A last check before you submit",
+        body: "Look for what journals send papers back for, then draft the cover letter.",
       },
     ],
   },
   workflow: {
-    sectionTitle: "How the Press Runs",
-    sectionLink: "Full workflow →",
-    fullLink: "Read the full workflow",
-    stepLabel: "Step",
+    title: "From your file to the finished PDF",
+    link: "Read the full workflow",
     steps: [
       {
-        n: "01",
-        t: "Upload LaTeX",
-        b: "Import a `.tex` file and figure assets, or start from a blank or sample project.",
+        title: "Bring your paper",
+        body: "Upload a .tex file or a .zip, import Word or PDF, or start from a template.",
       },
       {
-        n: "02",
-        t: "Read the Markup",
-        b: "Chat with Dico. Suggestions appear as tracked changes with rationale.",
+        title: "Ask Dico",
+        body: "Say what you need in the chat. Suggestions appear in the text with a reason.",
       },
-      {
-        n: "03",
-        t: "Accept or Refuse",
-        b: "You remain the author. Nothing reaches your manuscript without consent.",
-      },
-      {
-        n: "04",
-        t: "Compile PDF",
-        b: "Preview the compiled PDF in the editor and save your LaTeX source.",
-      },
+      { title: "Accept or refuse", body: "Nothing reaches your paper until you say yes." },
+      { title: "Compile", body: "See the PDF beside the source, then export it." },
     ],
   },
   integrity: {
-    policyLabel: "Editorial Policy",
-    titleLine1: "AI is the editor.",
-    titleLine2: "",
-    titleEm: "You",
-    titleLine3: " are the author.",
-    body: "Edico treats your manuscript the way a thoughtful editor would, improving how the work is presented without altering what the work claims. The system is hard-wired to refuse fabrication.",
-    readPolicy: "Read editorial policy →",
-    guaranteesLabel: "Five Guarantees",
-    sectionRef: "§ 01–05",
+    title: "AI is the editor. You are the author.",
+    body: "Edico helps you say what you found. It does not decide what you found.",
+    link: "Read the integrity policy",
     items: [
       {
-        n: "01",
-        title: "No Fabrication",
-        body: "AI never invents data, results, or measurements.",
+        title: "No change without you",
+        body: "Every AI edit waits as a marked change until you accept it.",
       },
       {
-        n: "02",
-        title: "Verified Citations",
-        body: "Every reference is verified against the manuscript and the source.",
+        title: "Numbers and sources are checked",
+        body: "Edits that bring in numbers or references your paper does not have are flagged.",
       },
       {
-        n: "03",
-        title: "Meaning Preserved",
-        body: "Edits preserve the author's argument and scientific meaning.",
-      },
-      {
-        n: "04",
-        title: "Full Control",
-        body: "All suggestions are reviewable, dismissible, and auditable.",
-      },
-      {
-        n: "05",
-        title: "Your Data Stays Yours",
-        body: "Manuscript content is never used to train external models.",
+        title: "A disclosure you can use",
+        body: "Many journals ask how AI was used. Edico drafts that statement from what you did.",
       },
     ],
   },
-  heroDemo: {
-    ariaLabel: "Interactive editorial desk demo: mock session, no real AI",
-    deskSession: "Desk Session",
-    liveDemo: "Live demo",
-    pausedInteractive: "Paused · interactive",
-    pauseDemo: "Pause demo",
-    playDemo: "Play demo",
-    pause: "Pause",
-    play: "Play",
-    dicoRole: "Dico",
-    aiEditor: "AI editor",
-    thinking: "thinking…",
-    proof: "Proof",
-    accept: "Accept",
-    refuse: "Refuse",
-    sessionComplete: "Session complete. Restarting walkthrough…",
-    loopHint: "Loops automatically · click to interact",
-    replayDemo: "Replay demo",
-    suggestions: [
-      {
-        id: "style",
-        label: "Style",
-        text: "Fix subject–verb agreement in the opening sentence.",
-        statusHint: "Dico marks a grammar fix on the proof.",
-        acceptHint: "Author accepts. Sentence updated in main.tex.",
-        refuseHint: "Suggestion dismissed. Original wording kept.",
-      },
-      {
-        id: "citation",
-        label: "Citation",
-        text: "Cross-check DOI for \\cite{author2024}.",
-        statusHint: "Citation layer flags an unverified reference.",
-        acceptHint: "Reference marked verified (demo).",
-        refuseHint: "Citation flag dismissed for now.",
-      },
-      {
-        id: "logic",
-        label: "Logic",
-        text: "Methods section references missing figure.",
-        statusHint: "Logic check notes a missing figure call-out.",
-        acceptHint: "Flag acknowledged. Author will revise offline.",
-        refuseHint: "Logic note dismissed.",
-      },
-    ],
+  closing: {
+    title: "Your next draft can start here",
+    body: "The free plan is enough to write, compile and export a paper.",
   },
 };
 
 const VI: MarketingCopy = {
   plans: {
-    sectionLabel: "Gói Dịch Vụ",
-    sectionTitle: "Chọn Gói Phù Hợp",
-    sectionLink: "Mục C · Bảng giá →",
-    footnote: "Không cần thẻ tín dụng cho Free · Huỷ Pro bất cứ lúc nào · Bảo mật SSL 256-bit",
+    sectionTitle: "Viết miễn phí, lên Pro để tập dượt nhiều hơn",
+    footnote: "Gói miễn phí không cần thẻ.",
     currentPlanCta: "Gói hiện tại của bạn",
     upgrading: "Đang xử lý…",
     quotaLabel: "Lượt phản biện đã dùng",
@@ -318,192 +252,137 @@ const VI: MarketingCopy = {
     checkoutUnavailable:
       "Thanh toán trực tuyến chưa được kích hoạt. Vui lòng liên hệ quản trị viên để nâng cấp Pro.",
     free: {
-      tier: "MIỄN PHÍ",
-      price: "Free",
+      tier: "Miễn phí",
+      price: "0 ₫",
       priceSub: "mãi mãi",
-      tagline: "Bắt đầu biên tập ngay lập tức",
-      cta: "Mở bàn biên tập →",
+      tagline: "Đủ mọi thứ để viết và nộp một bài báo",
+      cta: "Bắt đầu viết",
       features: [
-        "5 lượt phản biện / ngày",
-        "Biên tập LaTeX AI không giới hạn",
-        "Thư viện template học thuật",
-      ],
-      locked: [
-        "50 lượt phản biện / ngày",
-        "Ưu tiên model AI tốc độ cao",
-        "Xuất PDF không watermark",
+        "Trình soạn LaTeX, xem trước và xuất PDF",
+        "Gợi ý của AI, kiểm tra tài liệu, mẫu bài",
+        "5 lượt tập phản biện mỗi ngày",
+        "Mời 2 người vào mỗi bài",
       ],
     },
     pro: {
-      tier: "PRO",
-      badge: "Phổ biến nhất",
+      tier: "Pro",
       price: "49.000 ₫",
-      priceSub: "/ tháng",
-      tagline: "Dành cho nhà nghiên cứu nghiêm túc",
-      cta: "Nâng cấp ngay →",
+      priceSub: "mỗi tháng",
+      tagline: "Cho những tuần trước buổi bảo vệ và nhóm đông người",
+      cta: "Nâng cấp lên Pro",
       features: [
-        "50 lượt phản biện / ngày",
-        "Biên tập LaTeX AI không giới hạn",
-        "Thư viện template học thuật",
-        "Ưu tiên model AI tốc độ cao",
-        "Xuất PDF không watermark",
+        "Mọi thứ của gói miễn phí",
+        "50 lượt tập phản biện mỗi ngày",
+        "Mời 10 người vào mỗi bài",
       ],
     },
   },
   hero: {
-    breaking: "Tin nóng",
-    deskEdition: "Bản Thảo · Phiên bản LaTeX",
-    headline: "Nghiên cứu ",
-    headlineEm: "Xứng đáng",
-    headlineEnd: " được đọc công bằng.",
-    lede: "Viết bài báo khoa học chất lượng quốc tế là rào cản lớn, đặc biệt với nhà nghiên cứu không phải người bản ngữ tiếng Anh. Edico là trợ lý AI biên tập học thuật cho LaTeX: cải thiện văn phong và ngữ pháp giữ đúng ý gốc, gợi ý cấu trúc, kiểm tra trích dẫn, không bao giờ bịa nội dung hay kết quả.",
-    fromEditor: "Từ Ban biên tập",
-    editorQuote:
-      '"Nghiên cứu tốt bị từ chối vì cách trình bày, không phải vì chất lượng khoa học. Chúng tôi giúp công trình của bạn được đọc đúng giá trị."',
-    editorByline: "Ban biên tập Edico",
-    uploadLatex: "Tải LaTeX",
-    seeWorkflow: "Xem quy trình",
-    figCaption: "Hình 1.1",
-    figNote:
-      "Phiên biên tập tương tác: bấm gợi ý, Chấp nhận hoặc Từ chối. Chỉ demo, không gọi API.",
-    stats: [
-      { k: "LaTeX", v: "Tải & chỉnh sửa" },
-      { k: "PDF", v: "Xem trước biên dịch" },
-      { k: "0", v: "Trích dẫn bịa đặt" },
+    title: "Viết bài báo khoa học, từ bản nháp đến bản nộp",
+    lede: "Edico là trình soạn LaTeX có trợ lý AI: sửa câu chữ, soi lập luận, kiểm tra tài liệu tham khảo. Mọi chỗ sửa đều hiện ra trước để bạn chấp nhận hoặc từ chối.",
+    start: "Bắt đầu viết",
+    seeWorkflow: "Xem cách làm việc",
+  },
+  samplePaper: {
+    label: "Một bài mẫu có ba chỗ được gợi ý sửa",
+    note: "Bấm thử: đây là bài mẫu, không gọi AI.",
+    accept: "Chấp nhận",
+    refuse: "Từ chối",
+    done: "Bạn đã quyết cả ba chỗ. Bài giờ đúng như bạn chọn.",
+    again: "Làm lại",
+    progress: (current, total) => `${current} trên ${total}`,
+    edits: [
+      {
+        id: "grammar",
+        label: "Ngữ pháp",
+        reason: "Chủ ngữ số ít nên động từ cần thêm s.",
+      },
+      {
+        id: "claim",
+        label: "Mức độ khẳng định",
+        reason: "Một mùa hè ở một thành phố chỉ đủ để gợi ý, chưa đủ để chứng minh.",
+      },
+      {
+        id: "wording",
+        label: "Cách diễn đạt",
+        reason: "Ngắn hơn và quen dùng hơn trong bài báo. Ý vẫn giữ nguyên.",
+      },
     ],
   },
   features: {
-    sectionTitle: "Ban Biên Tập",
-    sectionLink: "Mục A · Tính năng →",
+    title: "Hỗ trợ ở từng bước của bài báo",
+    link: "Tất cả tính năng",
     items: [
       {
-        title: "Giọng văn học thuật",
-        body: "Cải thiện văn phong học thuật và ngữ pháp tiếng Anh, giữ nguyên ý nghĩa và lập luận gốc của tác giả.",
+        id: "wording",
+        title: "Tiếng Anh rõ hơn, ý giữ nguyên",
+        body: "Bôi đen một đoạn và nhờ viết lại. Bạn thấy câu cũ và câu mới cạnh nhau.",
       },
       {
-        title: "Hướng dẫn cấu trúc",
-        body: "Gợi ý cấu trúc Abstract, Introduction, Methods, Results, Discussion theo chuẩn tạp chí quốc tế.",
+        id: "logic",
+        title: "Lập luận chặt chẽ",
+        body: "Tìm chỗ các phần mâu thuẫn nhau, khẳng định thiếu dẫn chứng, hình không được nhắc tới.",
       },
       {
-        title: "Logic & Nhất quán",
-        body: "Kiểm tra tính nhất quán và logic lập luận xuyên suốt các phần để phát hiện mâu thuẫn và lỗ hổng.",
+        id: "citations",
+        title: "Tài liệu tham khảo có thật",
+        body: "Tra từng tài liệu trên Crossref, DataCite và arXiv, báo bài không tìm thấy hoặc đã bị rút.",
       },
       {
-        title: "Định dạng trích dẫn",
-        body: "Hỗ trợ định dạng trích dẫn APA, IEEE, Vancouver, BibTeX, và cảnh báo nguồn không xác minh được.",
+        id: "literature",
+        title: "Câu trả lời từ bài báo đã đăng",
+        body: "Hỏi một câu hỏi nghiên cứu trong khung chat, nhận câu trả lời kèm nguồn để trích dẫn ngay.",
       },
       {
-        title: "Integrity Guard",
-        body: "Guardrail học thuật: hỗ trợ diễn đạt, tuyệt đối không bịa dữ liệu, kết quả hay trích dẫn.",
+        id: "defense",
+        title: "Tập dượt trước hội đồng",
+        body: "Dico đọc bài và hỏi những câu mà hội đồng có thể hỏi.",
+      },
+      {
+        id: "submission",
+        title: "Soát lần cuối trước khi nộp",
+        body: "Tìm những lỗi khiến tạp chí trả bài về, rồi soạn thư gửi ban biên tập.",
       },
     ],
   },
   workflow: {
-    sectionTitle: "Quy trình vận hành",
-    sectionLink: "Quy trình đầy đủ →",
-    fullLink: "Đọc quy trình đầy đủ",
-    stepLabel: "Bước",
+    title: "Từ tệp của bạn đến bản PDF hoàn chỉnh",
+    link: "Đọc quy trình đầy đủ",
     steps: [
       {
-        n: "01",
-        t: "Tải LaTeX",
-        b: "Nhập file `.tex` và hình minh họa, hoặc bắt đầu từ dự án trống hoặc mẫu.",
+        title: "Đưa bài vào",
+        body: "Tải tệp .tex hoặc .zip, nhập từ Word hay PDF, hoặc bắt đầu từ một mẫu.",
       },
       {
-        n: "02",
-        t: "Đọc markup",
-        b: "Trò chuyện với Dico. Gợi ý hiện dạng tracked changes kèm lý do.",
+        title: "Hỏi Dico",
+        body: "Nói điều bạn cần trong khung chat. Gợi ý hiện ngay trong bài, kèm lý do.",
       },
-      {
-        n: "03",
-        t: "Chấp nhận hoặc Từ chối",
-        b: "Bạn vẫn là tác giả. Không gì vào bản thảo nếu bạn chưa đồng ý.",
-      },
-      {
-        n: "04",
-        t: "Biên dịch PDF",
-        b: "Xem trước PDF đã biên dịch trong trình biên tập và lưu nguồn LaTeX.",
-      },
+      { title: "Chấp nhận hoặc từ chối", body: "Chưa có gì vào bài khi bạn chưa đồng ý." },
+      { title: "Biên dịch", body: "Xem PDF ngay cạnh mã nguồn, rồi xuất bản nộp." },
     ],
   },
   integrity: {
-    policyLabel: "Chính sách biên tập",
-    titleLine1: "AI là biên tập viên.",
-    titleLine2: "",
-    titleEm: "Bạn",
-    titleLine3: " là tác giả.",
-    body: "Edico xử lý bản thảo như một biên tập viên cẩn trọng, cải thiện cách trình bày mà không thay đổi nội dung khoa học. Hệ thống được thiết kế để từ chối mọi hành vi bịa đặt.",
-    readPolicy: "Đọc chính sách biên tập →",
-    guaranteesLabel: "Năm cam kết",
-    sectionRef: "§ 01–05",
+    title: "AI là biên tập viên. Bạn là tác giả.",
+    body: "Edico giúp bạn nói rõ điều bạn tìm ra. Tìm ra điều gì là việc của bạn.",
+    link: "Đọc chính sách liêm chính",
     items: [
       {
-        n: "01",
-        title: "Không bịa đặt",
-        body: "AI không bao giờ bịa dữ liệu, kết quả hay số liệu.",
+        title: "Không tự ý sửa bài",
+        body: "Mọi chỗ AI sửa đều nằm chờ, có đánh dấu, tới khi bạn chấp nhận.",
       },
       {
-        n: "02",
-        title: "Trích dẫn xác minh",
-        body: "Mọi tài liệu tham khảo được đối chiếu với bản thảo và nguồn gốc.",
+        title: "Soát số liệu và nguồn",
+        body: "Chỗ sửa thêm số liệu hay tài liệu không có trong bài của bạn sẽ bị cảnh báo.",
       },
       {
-        n: "03",
-        title: "Giữ nguyên ý nghĩa",
-        body: "Chỉnh sửa bảo toàn lập luận và ý nghĩa khoa học của tác giả.",
-      },
-      { n: "04", title: "Kiểm soát đầy đủ", body: "Mọi gợi ý có thể xem lại, bỏ qua và kiểm tra." },
-      {
-        n: "05",
-        title: "Dữ liệu thuộc về bạn",
-        body: "Nội dung bản thảo không dùng để huấn luyện mô hình bên ngoài.",
+        title: "Có sẵn lời khai báo dùng AI",
+        body: "Nhiều tạp chí hỏi bạn đã dùng AI thế nào. Edico soạn sẵn đoạn đó từ việc bạn đã làm.",
       },
     ],
   },
-  heroDemo: {
-    ariaLabel: "Demo biên tập tương tác: phiên giả lập, không có AI thật",
-    deskSession: "Phiên biên tập",
-    liveDemo: "Demo trực tiếp",
-    pausedInteractive: "Tạm dừng · tương tác",
-    pauseDemo: "Tạm dừng demo",
-    playDemo: "Phát demo",
-    pause: "Tạm dừng",
-    play: "Phát",
-    dicoRole: "Dico",
-    aiEditor: "Biên tập AI",
-    thinking: "đang suy nghĩ…",
-    proof: "Bản in",
-    accept: "Chấp nhận",
-    refuse: "Từ chối",
-    sessionComplete: "Hoàn tất phiên. Khởi động lại…",
-    loopHint: "Tự lặp · bấm để tương tác",
-    replayDemo: "Phát lại demo",
-    suggestions: [
-      {
-        id: "style",
-        label: "Văn phong",
-        text: "Sửa hòa hợp chủ ngữ–động từ trong câu mở đầu.",
-        statusHint: "Dico đánh dấu sửa ngữ pháp trên bản in.",
-        acceptHint: "Tác giả chấp nhận. Câu cập nhật trong main.tex.",
-        refuseHint: "Gợi ý bị bỏ. Giữ nguyên câu gốc.",
-      },
-      {
-        id: "citation",
-        label: "Trích dẫn",
-        text: "Đối chiếu DOI cho \\cite{author2024}.",
-        statusHint: "Lớp trích dẫn cảnh báo nguồn chưa xác minh.",
-        acceptHint: "Đánh dấu đã xác minh (demo).",
-        refuseHint: "Bỏ qua cảnh báo trích dẫn tạm thời.",
-      },
-      {
-        id: "logic",
-        label: "Logic",
-        text: "Phần Methods tham chiếu hình thiếu.",
-        statusHint: "Kiểm tra logic ghi nhận thiếu tham chiếu hình.",
-        acceptHint: "Đã ghi nhận. Tác giả sẽ sửa offline.",
-        refuseHint: "Ghi chú logic bị bỏ qua.",
-      },
-    ],
+  closing: {
+    title: "Bản nháp tiếp theo có thể bắt đầu ở đây",
+    body: "Gói miễn phí đủ để viết, biên dịch và xuất một bài báo.",
   },
 };
 

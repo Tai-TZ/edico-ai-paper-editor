@@ -392,8 +392,8 @@ function AdminPage() {
                 {t.saveDefaults}
               </button>
             ) : null}
-            <LanguageToggle compact className="admin-language-toggle" />
-            <ThemeToggle compact className="admin-theme-toggle" />
+            <LanguageToggle />
+            <ThemeToggle />
           </div>
         </header>
 

@@ -39,7 +39,7 @@ export const StatusBar = memo(function StatusBar({
   }, [files, mainFile, activeFile, latex]);
 
   return (
-    <footer className="flex h-7 shrink-0 items-center justify-between border-t border-border bg-card px-4 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+    <footer className="flex h-7 shrink-0 items-center justify-between border-t border-border bg-card px-4 text-xs tabular-nums text-muted-foreground">
       <SaveStatus state={saveState} onSave={onSave} />
       {counts ? (
         <div className="flex items-center gap-4">

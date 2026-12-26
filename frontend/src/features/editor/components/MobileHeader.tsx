@@ -26,25 +26,23 @@ export function MobileHeader({
   const { locale } = useLocale();
   const t = editorCopy(locale);
   return (
-    <header className="flex md:hidden shrink-0 items-center justify-between border-b border-border/40 bg-card px-3 py-2.5">
+    <header className="flex md:hidden shrink-0 items-center justify-between border-b border-border bg-card px-2 py-1.5">
       <Link
         to="/projects"
-        className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary transition"
+        className="flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary"
         aria-label={editorShellCopy(locale).bootError.backToProjects}
       >
         <ArrowLeft className="h-4 w-4" />
       </Link>
-      <span className="min-w-0 flex-1 truncate px-2 text-center text-sm font-medium">
-        {projectName}
-      </span>
-      <div className="flex items-center gap-1.5">
+      <span className="min-w-0 flex-1 truncate px-1 text-base font-medium">{projectName}</span>
+      <div className="flex items-center">
         {presence}
         <button
           type="button"
           onClick={onOpenPalette}
           aria-label={paletteCopy(locale).title}
           aria-haspopup="dialog"
-          className="editor-export-btn-icon"
+          className="flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary"
         >
           <Compass aria-hidden className="h-4 w-4" />
         </button>
@@ -53,7 +51,7 @@ export function MobileHeader({
             type="button"
             onClick={onExport}
             disabled={!exportEnabled}
-            className="editor-export-btn-icon md:hidden"
+            className="flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary disabled:opacity-40"
             aria-label={t.toolbar.export}
             title={exportEnabled ? t.toolbar.exportPdf : t.toolbar.compileBeforeExport}
           >
@@ -63,7 +61,7 @@ export function MobileHeader({
         {SHOW_EDITOR_IMPORT ? (
           <button
             onClick={onUpload}
-            className="rounded-full bg-foreground px-3.5 py-1.5 text-xs font-medium text-background shadow-sm transition hover:opacity-90"
+            className="h-10 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             {t.sidebar.uploadFiles}
           </button>

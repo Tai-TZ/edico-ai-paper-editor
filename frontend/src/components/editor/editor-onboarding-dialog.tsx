@@ -49,17 +49,17 @@ export function EditorOnboardingDialog({ open, onOpenChange }: EditorOnboardingD
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="editor-onboarding-dialog max-h-[min(92dvh,52rem)] max-w-3xl gap-0 overflow-hidden border-2 border-foreground p-0 shadow-[6px_6px_0_0_rgba(0,0,0,0.08)] sm:rounded-none">
-        <DialogHeader className="space-y-3 border-b border-foreground/15 px-5 py-5 text-left">
+      <DialogContent className="editor-onboarding-dialog max-h-[min(92dvh,52rem)] max-w-3xl gap-0 overflow-hidden border border-border p-0 shadow-lg sm:rounded-none">
+        <DialogHeader className="space-y-3 border-b border-border px-5 py-5 text-left">
           <div className="flex items-start gap-3">
             <span className="editor-onboarding-icon" aria-hidden>
               <BookOpen className="h-4 w-4" strokeWidth={1.5} />
             </span>
             <div className="min-w-0 space-y-2">
-              <p className="font-mono-data text-[10px] uppercase tracking-widest text-[color:var(--editorial-accent)]">
+              <p className="text-xs text-[color:var(--editorial-accent)]">
                 {g.onboarding.stepOf(index + 1, steps.length)}
               </p>
-              <DialogTitle className="font-serif-display text-xl font-bold leading-snug tracking-tight">
+              <DialogTitle className="font-display text-xl font-bold leading-snug tracking-tight">
                 {step.title}
               </DialogTitle>
               <DialogDescription className="text-sm leading-relaxed text-foreground/80">
@@ -71,7 +71,7 @@ export function EditorOnboardingDialog({ open, onOpenChange }: EditorOnboardingD
 
         <div className="editor-onboarding-body soft-scrollbar overflow-y-auto px-5 py-4">
           {step.bullets?.length ? (
-            <ul className="guide-step-bullets mb-4 space-y-1.5 font-body text-sm leading-relaxed text-muted-foreground">
+            <ul className="guide-step-bullets mb-4 space-y-1.5 text-sm leading-relaxed text-muted-foreground">
               {step.bullets.map((bullet) => (
                 <li key={bullet}>{bullet}</li>
               ))}
@@ -82,11 +82,11 @@ export function EditorOnboardingDialog({ open, onOpenChange }: EditorOnboardingD
           </div>
         </div>
 
-        <DialogFooter className="editor-onboarding-footer flex-col gap-3 border-t border-foreground/15 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <DialogFooter className="editor-onboarding-footer flex-col gap-3 border-t border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <Link
             to="/guide"
             onClick={finish}
-            className="font-sans-ui text-[11px] uppercase tracking-widest text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            className="font-sans-ui text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
           >
             {g.onboarding.fullGuide}
           </Link>

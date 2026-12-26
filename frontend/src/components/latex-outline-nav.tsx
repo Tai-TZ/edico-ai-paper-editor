@@ -24,15 +24,13 @@ export function LatexOutlineNav({
 
   if (!items.length) {
     return (
-      <p className={`text-muted-foreground ${compact ? "text-[10px]" : "text-xs"}`}>
-        {t.outlineEmpty}
-      </p>
+      <p className={`text-muted-foreground ${compact ? "text-xs" : "text-xs"}`}>{t.outlineEmpty}</p>
     );
   }
 
   return (
     <nav className={`flex flex-col ${compact ? "gap-0.5" : "gap-1"}`}>
-      {items.map((item, i) => {
+      {items.map((item) => {
         const isActive = activeLine != null && item.line === activeLine;
         return (
           <button
@@ -40,21 +38,15 @@ export function LatexOutlineNav({
             type="button"
             onClick={() => onJumpToLine?.(item.line)}
             className={`flex items-center gap-2 rounded-md text-left transition ${
-              compact ? "px-2 py-1 text-[12px]" : "rounded-lg px-3 py-2.5 text-sm"
+              compact ? "px-2 py-1 text-xs" : "rounded-lg px-3 py-2.5 text-sm"
             } ${
               isActive
                 ? "bg-sidebar-accent font-medium text-foreground"
                 : "text-foreground/80 hover:bg-sidebar-accent/50"
             }`}
+            style={{ paddingLeft: item.kind === "subsection" ? "1.5rem" : undefined }}
             title={t.jumpToLine(item.line)}
           >
-            <span
-              className={`font-mono text-muted-foreground ${
-                compact ? "w-4 text-[9px]" : "w-5 text-[10px]"
-              }`}
-            >
-              {String(i + 1).padStart(2, "0")}
-            </span>
             <span className="truncate">{item.label}</span>
           </button>
         );

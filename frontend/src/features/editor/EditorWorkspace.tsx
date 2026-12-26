@@ -1280,7 +1280,7 @@ export function EditorWorkspace() {
       />
       {project.bootState === "error" && (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-          <p className="font-serif-body text-lg font-semibold">{shellCopy.bootError.title}</p>
+          <p className="text-lg font-semibold">{shellCopy.bootError.title}</p>
           <p className="max-w-md text-sm text-muted-foreground">{project.bootError}</p>
           <div className="flex flex-wrap justify-center gap-2">
             <button
@@ -1312,7 +1312,15 @@ export function EditorWorkspace() {
           }`}
         >
           <EdicoMasthead
+            projectName={project.projectName}
+            onRenameProject={project.handleRenameProject}
             integrityStrictness={project.integrityStrictness}
+            onScore={handleOpenExport}
+            scoreEnabled={Boolean(latexWs.pdfData)}
+            onShare={handleOpenShare}
+            shareEnabled={Boolean(project.shareStatus?.enabled)}
+            onDefense={handleOpenDefense}
+            presence={<CollabPresence status={project.collabStatus} peers={project.collabPeers} />}
             onOpenPalette={() => setPaletteOpen(true)}
             className="hidden md:flex"
           />
@@ -1360,10 +1368,8 @@ export function EditorWorkspace() {
           {isDesktop ? (
             <div className="flex flex-1 min-h-0 overflow-hidden">
               <LeftSidebar
-                projectName={project.projectName}
                 outlineLatex={project.mainLatexSource}
                 highlightLine={latexWs.highlightLine}
-                onRenameProject={project.handleRenameProject}
                 onOutlineJump={handleOutlineJump}
                 files={project.projectFiles}
                 activeFile={project.shownFile}
@@ -1410,8 +1416,6 @@ export function EditorWorkspace() {
                       commentLabel={collabText.comments.toolbar}
                       commentTitle={collabText.comments.toolbarTitle}
                       editorMarks={editorMarks}
-                      collabStatus={project.collabStatus}
-                      collabPeers={project.collabPeers}
                       readOnlyRole={readOnlyRole}
                       onDismissSelectionToolbar={handleDismissSelectionToolbar}
                       onQuickEditRequest={openQuickEditFromPick}
@@ -1424,11 +1428,6 @@ export function EditorWorkspace() {
                       onOpenSearch={handleOpenSearch}
                       searchPanel={searchPanel}
                       getCompletionSource={getCompletionSource}
-                      onShare={handleOpenShare}
-                      onExport={handleOpenExport}
-                      onDefense={handleOpenDefense}
-                      exportEnabled={Boolean(latexWs.pdfData)}
-                      shareEnabled={Boolean(project.shareStatus?.enabled)}
                       pendingEdits={pendingEdits}
                       activeEditId={activeEditId}
                       onSelectEdit={handleSelectEdit}
@@ -1540,7 +1539,7 @@ export function EditorWorkspace() {
                       />
                       {readOnlyRole ? (
                         <p
-                          className="absolute right-3 top-2 z-10 rounded-full border border-border bg-card/95 px-2.5 py-1 text-[11px] text-muted-foreground shadow-sm"
+                          className="absolute right-3 top-2 z-10 rounded-full border border-border bg-card/95 px-2.5 py-1 text-xs text-muted-foreground shadow-sm"
                           role="status"
                         >
                           {t.collab.readOnly[readOnlyRole]}

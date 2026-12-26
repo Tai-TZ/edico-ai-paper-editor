@@ -153,12 +153,10 @@ function SignUpPage() {
   const shellProps =
     step === "verify"
       ? {
-          eyebrow: t.eyebrowVerify,
           title: t.titleVerify,
           lede: t.ledeVerify(email),
         }
       : {
-          eyebrow: t.eyebrowForm,
           title: t.titleForm,
           lede: t.ledeForm,
         };
@@ -170,15 +168,11 @@ function SignUpPage() {
       {step === "verify" ? (
         <form className="space-y-6" onSubmit={handleVerify} noValidate>
           {notice && (
-            <p className="font-serif-body text-sm text-foreground/70 border-l-2 border-foreground/30 pl-4">
-              {notice}
-            </p>
+            <p className="text-sm text-foreground/70 border-l-2 border-primary pl-4">{notice}</p>
           )}
 
           <div>
-            <p className="block font-sans-ui uppercase text-[11px] tracking-widest mb-3">
-              {t.verificationCode}
-            </p>
+            <p className="block font-sans-ui text-xs mb-3">{t.verificationCode}</p>
             <InputOTP
               maxLength={6}
               value={verificationCode}
@@ -188,40 +182,40 @@ function SignUpPage() {
               <InputOTPGroup className="gap-2">
                 <InputOTPSlot
                   index={0}
-                  className="h-12 w-10 border-foreground rounded-none first:rounded-none last:rounded-none font-serif-display text-lg"
+                  className="h-12 w-10 border-border rounded-none first:rounded-none last:rounded-none font-display text-lg"
                 />
                 <InputOTPSlot
                   index={1}
-                  className="h-12 w-10 border-foreground rounded-none first:rounded-none last:rounded-none font-serif-display text-lg"
+                  className="h-12 w-10 border-border rounded-none first:rounded-none last:rounded-none font-display text-lg"
                 />
                 <InputOTPSlot
                   index={2}
-                  className="h-12 w-10 border-foreground rounded-none first:rounded-none last:rounded-none font-serif-display text-lg"
+                  className="h-12 w-10 border-border rounded-none first:rounded-none last:rounded-none font-display text-lg"
                 />
               </InputOTPGroup>
               <InputOTPSeparator className="text-foreground/40" />
               <InputOTPGroup className="gap-2">
                 <InputOTPSlot
                   index={3}
-                  className="h-12 w-10 border-foreground rounded-none first:rounded-none last:rounded-none font-serif-display text-lg"
+                  className="h-12 w-10 border-border rounded-none first:rounded-none last:rounded-none font-display text-lg"
                 />
                 <InputOTPSlot
                   index={4}
-                  className="h-12 w-10 border-foreground rounded-none first:rounded-none last:rounded-none font-serif-display text-lg"
+                  className="h-12 w-10 border-border rounded-none first:rounded-none last:rounded-none font-display text-lg"
                 />
                 <InputOTPSlot
                   index={5}
-                  className="h-12 w-10 border-foreground rounded-none first:rounded-none last:rounded-none font-serif-display text-lg"
+                  className="h-12 w-10 border-border rounded-none first:rounded-none last:rounded-none font-display text-lg"
                 />
               </InputOTPGroup>
             </InputOTP>
           </div>
 
           <AuthSubmitButton loading={loading} disabled={verificationCode.length !== 6}>
-            {t.verifyAndCreate} <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+            {t.verifyAndCreate}
           </AuthSubmitButton>
 
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 font-sans-ui uppercase text-[11px] tracking-widest">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 font-sans-ui text-xs">
             <button
               type="button"
               onClick={() => {
@@ -229,7 +223,7 @@ function SignUpPage() {
                 setError("");
                 setVerificationCode("");
               }}
-              className="inline-flex items-center gap-2 underline underline-offset-4 hover:text-[color:var(--editorial-accent)]"
+              className="inline-flex items-center gap-2 underline underline-offset-4 hover:text-primary"
             >
               <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} /> {t.backToForm}
             </button>
@@ -237,7 +231,7 @@ function SignUpPage() {
               type="button"
               onClick={handleResendCode}
               disabled={loading || resendCooldown > 0}
-              className="underline underline-offset-4 hover:text-[color:var(--editorial-accent)] disabled:opacity-50"
+              className="underline underline-offset-4 hover:text-primary disabled:opacity-50"
             >
               {resendCooldown > 0 ? t.resendCooldown(resendCooldown) : t.resendCode}
             </button>
@@ -308,7 +302,7 @@ function SignUpPage() {
                     ))}
                   </div>
                   {strength.label && (
-                    <span className="font-sans-ui text-[10px] uppercase tracking-widest text-foreground/50">
+                    <span className="font-sans-ui text-xs text-foreground/50">
                       {strength.label}
                     </span>
                   )}
@@ -321,15 +315,13 @@ function SignUpPage() {
                 type="checkbox"
                 checked={accepted}
                 onChange={(e) => setAccepted(e.target.checked)}
-                className="mt-1 h-4 w-4 border border-foreground accent-foreground"
+                className="mt-1 h-4 w-4 border border-border accent-primary rounded-md"
               />
-              <span className="font-serif-body text-sm text-foreground/80">
-                {t.integrityPolicy}
-              </span>
+              <span className="text-sm text-foreground/80">{t.integrityPolicy}</span>
             </label>
 
             <AuthSubmitButton loading={loading} disabled={!accepted}>
-              {t.continue} <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+              {t.continue}
             </AuthSubmitButton>
           </form>
 
@@ -339,11 +331,11 @@ function SignUpPage() {
         </>
       )}
 
-      <p className="mt-8 text-center text-sm font-serif-body">
+      <p className="mt-8 text-center text-sm">
         {t.alreadyHave}{" "}
         <Link
           to="/signin"
-          className="underline underline-offset-4 font-semibold hover:text-[color:var(--editorial-accent)]"
+          className="underline underline-offset-4 font-semibold hover:text-primary"
         >
           {t.signIn}
         </Link>

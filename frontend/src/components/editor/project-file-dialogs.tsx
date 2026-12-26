@@ -122,7 +122,7 @@ function FileNameDialog({
       >
         <form onSubmit={submit} className="grid gap-4" noValidate>
           <DialogHeader>
-            <DialogTitle className="font-serif-display">
+            <DialogTitle className="font-display">
               {isNew ? t.newTitle : t.renameTitle(request.path)}
             </DialogTitle>
             <DialogDescription id={`${id}-hint`}>
@@ -146,7 +146,7 @@ function FileNameDialog({
               spellCheck={false}
               aria-invalid={Boolean(error)}
               aria-describedby={error ? `${id}-error` : `${id}-hint`}
-              className="h-10 w-full rounded-md border border-input bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive sm:text-sm"
+              className="h-10 w-full rounded-md border border-input bg-card px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive sm:text-sm"
             />
             <p id={`${id}-error`} role="alert" className="min-h-5 text-sm text-destructive">
               {error}

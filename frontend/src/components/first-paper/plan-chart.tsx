@@ -43,7 +43,7 @@ function Row({
         <span className="flex h-6 w-6 shrink-0 items-center justify-center">{box}</span>
         {/* On a phone the names sit above the bars, so they stop short of the deadline line. */}
         <span className="min-w-0 max-w-[74%] leading-snug lg:max-w-none">
-          <span className="font-serif-display text-lg font-black">
+          <span className="font-display text-lg font-semibold">
             {number}. {title}
           </span>
           <span className="block font-sans-ui text-sm text-muted-foreground">{when}</span>
@@ -109,7 +109,7 @@ export function PlanChart({
           .map((tick) => (
             <span
               key={tick.date}
-              className="absolute bottom-0 top-8 border-l border-foreground/15 pl-1 font-sans-ui text-xs text-muted-foreground"
+              className="absolute bottom-0 top-8 border-l border-border pl-1 font-sans-ui text-xs text-muted-foreground"
               style={{ left: `${at(tick.at)}%` }}
             >
               {show(tick.date, { day: "numeric", month })}
@@ -187,7 +187,7 @@ export function PlanChart({
             when={afterText[id]}
             bar={
               <span
-                className="absolute inset-y-0 right-0 border-2 border-r-0 border-dashed border-foreground/50"
+                className="absolute inset-y-0 right-0 border border-r-0 border-dashed border-border"
                 style={{ left: `${BEFORE + 2 + i * 7}%` }}
               />
             }

@@ -25,8 +25,8 @@ function WorkspaceGuidePage() {
 
   return (
     <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <header className="workspace-main-header flex shrink-0 items-center border-b border-foreground bg-background px-4 md:px-8">
-        <h1 className="truncate font-serif-display text-lg font-bold tracking-tight md:text-xl">
+      <header className="workspace-main-header flex shrink-0 items-center border-b border-border bg-background px-4 md:px-8">
+        <h1 className="truncate font-display text-lg font-bold tracking-tight md:text-xl">
           {g.title}
         </h1>
       </header>

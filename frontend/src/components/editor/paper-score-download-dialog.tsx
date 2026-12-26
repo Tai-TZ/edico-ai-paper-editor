@@ -96,14 +96,12 @@ function ScoreRing({ score, animate }: { score: number; animate: boolean }) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
         <span
-          className="font-serif-display text-[2.5rem] font-bold leading-none tabular-nums tracking-tight"
+          className="font-display text-[2.5rem] font-bold leading-none tabular-nums tracking-tight"
           style={{ color }}
         >
           {displayScore}
         </span>
-        <span className="mt-1 font-sans-ui text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
-          / 100
-        </span>
+        <span className="mt-1 font-sans-ui text-xs text-muted-foreground">/ 100</span>
       </div>
     </div>
   );
@@ -134,7 +132,7 @@ function DimensionCard({
   return (
     <div className="flex h-full flex-col bg-card px-4 py-3.5">
       <div className="mb-2 flex items-start justify-between gap-3">
-        <span className="text-[12px] font-medium leading-snug text-foreground">{dim.label}</span>
+        <span className="text-xs font-medium leading-snug text-foreground">{dim.label}</span>
         <span className="shrink-0 font-mono text-sm tabular-nums" style={{ color }}>
           {pending ? "…" : displayScore}
         </span>
@@ -148,14 +146,14 @@ function DimensionCard({
           }}
         />
       </div>
-      <p className="mt-2 line-clamp-3 flex-1 text-[11px] leading-relaxed text-muted-foreground">
+      <p className="mt-2 line-clamp-3 flex-1 text-xs leading-relaxed text-muted-foreground">
         {dim.hint}
       </p>
       {onAction && actionLabel ? (
         <button
           type="button"
           onClick={onAction}
-          className="mt-2 self-start font-sans-ui text-[10px] uppercase tracking-[0.12em] text-foreground/70 underline underline-offset-2 hover:text-foreground"
+          className="mt-2 self-start font-sans-ui text-xs text-foreground/70 underline underline-offset-2 hover:text-foreground"
         >
           {actionLabel}
         </button>
@@ -178,12 +176,10 @@ function ScoreSummaryPanel({
   return (
     <div className="flex flex-col items-center text-center">
       <ScoreRing score={scoreResult.overall} animate />
-      <p className="mt-4 font-sans-ui text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-        {t.totalScore}
-      </p>
+      <p className="mt-4 font-sans-ui text-xs text-muted-foreground">{t.totalScore}</p>
       <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
         <span
-          className="inline-flex items-center rounded border px-2 py-0.5 font-sans-ui text-xs font-semibold uppercase tracking-widest"
+          className="inline-flex items-center rounded border px-2 py-0.5 font-sans-ui text-xs font-medium"
           style={{ borderColor: gradeColor, color: gradeColor }}
         >
           {scoreResult.grade}
@@ -202,7 +198,7 @@ export const PaperScoreDownloadDialog = memo(function PaperScoreDownloadDialog(
 ) {
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      <DialogContent className="paper-score-dialog gap-0 overflow-hidden border-2 border-foreground p-0 shadow-[8px_8px_0_0_rgba(0,0,0,0.08)] sm:rounded-none !fixed !left-1/2 !top-1/2 !z-50 !flex !h-auto !w-[calc(100%-1.5rem)] !max-w-[56rem] !-translate-x-1/2 !-translate-y-1/2 max-h-[calc(100dvh-2rem)] flex-col [&>button.absolute]:right-4 [&>button.absolute]:top-4 [&>button.absolute]:z-10 [&>button.absolute]:rounded-md [&>button.absolute]:text-background [&>button.absolute]:opacity-90 [&>button.absolute]:hover:bg-background/15 [&>button.absolute]:hover:opacity-100">
+      <DialogContent className="paper-score-dialog gap-0 overflow-hidden border border-border p-0 shadow-lg sm:rounded-none !fixed !left-1/2 !top-1/2 !z-50 !flex !h-auto !w-[calc(100%-1.5rem)] !max-w-[56rem] !-translate-x-1/2 !-translate-y-1/2 max-h-[calc(100dvh-2rem)] flex-col [&>button.absolute]:right-4 [&>button.absolute]:top-4 [&>button.absolute]:z-10 [&>button.absolute]:rounded-md [&>button.absolute]:text-background [&>button.absolute]:opacity-90 [&>button.absolute]:hover:bg-background/15 [&>button.absolute]:hover:opacity-100">
         {/* Radix mounts the content only while the dialog is open (or animating closed), so the
             score below is no longer recomputed on every keystroke while the dialog is hidden. */}
         <PaperScoreDialogBody {...props} />
@@ -299,17 +295,12 @@ function PaperScoreDialogBody({
 
   return (
     <>
-      <div className="relative shrink-0 border-b border-background/15 bg-foreground px-6 py-5 pr-14 text-background">
-        <p className="font-sans-ui text-[10px] uppercase tracking-[0.22em] text-background/60">
-          {t.eyebrow}
-        </p>
-        <DialogTitle className="mt-2 font-serif-display text-2xl font-bold tracking-tight text-background">
-          {t.title}
-        </DialogTitle>
-        <DialogDescription className="mt-2 max-w-2xl text-sm leading-relaxed text-background/75">
+      <div className="relative shrink-0 border-b border-border px-6 py-5 pr-14">
+        <DialogTitle className="text-xl font-semibold tracking-tight">{t.title}</DialogTitle>
+        <DialogDescription className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
           {t.description}
         </DialogDescription>
-        <p className="mt-2 max-w-2xl text-[11px] leading-relaxed text-background/55">
+        <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-muted-foreground">
           {t.gatePeerReviewNote}
         </p>
       </div>
@@ -329,7 +320,7 @@ function PaperScoreDialogBody({
               <button
                 type="button"
                 onClick={onRetryAudit}
-                className="mt-2 font-sans-ui text-[10px] uppercase tracking-[0.14em] text-[color:var(--editorial-amber,#b45309)] underline underline-offset-2 hover:no-underline"
+                className="mt-2 font-sans-ui text-xs text-[color:var(--editorial-amber,#b45309)] underline underline-offset-2 hover:no-underline"
               >
                 {t.retryAudit}
               </button>
@@ -371,7 +362,7 @@ function PaperScoreDialogBody({
 
           {summaryText && !auditLoading ? (
             <div className="mb-4 rounded border border-border/70 bg-card px-4 py-3">
-              <p className="font-sans-ui text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+              <p className="font-sans-ui text-xs text-muted-foreground">
                 {auditError && !scoreResult.agentScored ? t.note : t.reviewSummary}
               </p>
               <p
@@ -393,14 +384,12 @@ function PaperScoreDialogBody({
 
           {topIssues.length > 0 ? (
             <div className="mb-4 rounded border border-border/70 bg-card px-4 py-3">
-              <p className="font-sans-ui text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                {t.topIssues}
-              </p>
+              <p className="font-sans-ui text-xs text-muted-foreground">{t.topIssues}</p>
               <ul className="mt-2 space-y-2">
                 {topIssues.map((issue) => (
                   <li key={issue.id} className="text-xs leading-relaxed text-foreground/85">
                     <span
-                      className={`mr-1.5 font-semibold uppercase ${
+                      className={`mr-1.5 font-medium ${
                         issue.severity === "critical"
                           ? "text-[color:var(--destructive)]"
                           : "text-[color:var(--editorial-amber,#b45309)]"
@@ -415,9 +404,7 @@ function PaperScoreDialogBody({
             </div>
           ) : null}
 
-          <p className="mb-3 font-sans-ui text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-            {t.criteria}
-          </p>
+          <p className="mb-3 font-sans-ui text-xs text-muted-foreground">{t.criteria}</p>
           <div className="grid grid-cols-1 gap-px overflow-hidden rounded border border-border/70 bg-border/70 sm:grid-cols-2">
             {scoreResult.dimensions.map((dim, index) => (
               <DimensionCard
@@ -481,7 +468,7 @@ function PaperScoreDialogBody({
             type="button"
             disabled={!pdfData || auditLoading || gateBlocks}
             onClick={handleDownload}
-            className="inline-flex w-full shrink-0 items-center justify-center gap-2 border border-foreground bg-foreground px-5 py-2.5 font-sans-ui text-[11px] uppercase tracking-[0.16em] text-background transition hover:bg-background hover:text-foreground disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground sm:w-auto sm:min-w-[10.5rem]"
+            className="inline-flex w-full shrink-0 items-center justify-center gap-2 border border-primary bg-primary px-5 py-2.5 font-sans-ui text-xs text-primary-foreground transition disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground sm:w-auto sm:min-w-[10.5rem] rounded-md hover:bg-primary/90"
           >
             <Download className="h-4 w-4" aria-hidden />
             {auditLoading ? t.evaluating : t.downloadBtn}

@@ -143,7 +143,7 @@ function ProfilePage() {
     <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <header className="workspace-main-header profile-sticky-header profile-page-header flex shrink-0 items-center justify-between gap-3 border-b border-border/50 bg-background/90 px-4 backdrop-blur-md md:px-8">
         <div className="profile-page-header-text min-w-0">
-          <h1 className="truncate font-serif-display text-lg font-bold tracking-tight md:text-xl">
+          <h1 className="truncate font-display text-lg font-bold tracking-tight md:text-xl">
             {t.pageTitle}
           </h1>
         </div>
@@ -156,7 +156,7 @@ function ProfilePage() {
           <button
             onClick={() => void handleSave()}
             disabled={loading || !form || !isDirty || saving}
-            className="profile-save-btn inline-flex items-center gap-2 border border-foreground bg-foreground px-3 py-2 font-sans-ui text-[10px] font-medium uppercase tracking-widest text-background transition hover:bg-background hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 md:px-4 md:text-xs"
+            className="profile-save-btn inline-flex items-center gap-2 border border-primary bg-primary px-3 py-2 font-sans-ui text-xs font-medium text-primary-foreground transition disabled:cursor-not-allowed disabled:opacity-50 md:px-4 md:text-xs rounded-md hover:bg-primary/90"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             <span className="profile-save-label md:hidden">{saving ? t.saving : t.save}</span>
@@ -182,7 +182,7 @@ function ProfilePage() {
           <p className="mb-6 text-sm text-muted-foreground">{t.pageSubtitle}</p>
           <section className="profile-hero-card mb-8">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-              <Avatar className="h-20 w-20 border-2 border-primary/20 shadow-md">
+              <Avatar className="h-20 w-20 border border-primary/20 shadow-md rounded-md">
                 {form.avatar_url ? <AvatarImage src={form.avatar_url} alt={form.name} /> : null}
                 <AvatarFallback className="bg-primary/10 text-lg font-semibold text-primary">
                   {initialsFromName(form.name)}

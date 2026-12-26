@@ -288,7 +288,7 @@ export const ToolsPanel = memo(function ToolsPanel({
         {onClose ? (
           <button
             onClick={onClose}
-            className="flex shrink-0 items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground transition hover:bg-primary/90"
+            className="flex shrink-0 items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition hover:bg-primary/90"
           >
             <X className="h-3 w-3" />
             {t.tools.close}
@@ -320,7 +320,7 @@ export const ToolsPanel = memo(function ToolsPanel({
               </div>
               <Link
                 to="/profile"
-                className="rounded-md border border-border/60 px-2.5 py-1 text-[11px] font-medium transition hover:bg-secondary"
+                className="rounded-md border border-border/60 px-2.5 py-1 text-xs font-medium transition hover:bg-secondary"
               >
                 {t.tools.open}
               </Link>
@@ -409,7 +409,7 @@ export const ToolsPanel = memo(function ToolsPanel({
             {citationResults.some((r) => r.status !== "verified") ? (
               <button
                 type="button"
-                className="mt-3 inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground transition hover:bg-primary/90"
+                className="mt-3 inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition hover:bg-primary/90"
                 onClick={() => {
                   const first = citationResults.find((r) => r.status !== "verified");
                   onAskDicoCitation(
@@ -446,7 +446,7 @@ export const ToolsPanel = memo(function ToolsPanel({
                     {r.status !== "verified" ? (
                       <button
                         type="button"
-                        className="shrink-0 rounded border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground transition hover:bg-secondary"
+                        className="shrink-0 rounded border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground transition hover:bg-secondary"
                         onClick={() =>
                           onAskDicoCitation(
                             buildCitationFixPrompt(String(r.key ?? "")),

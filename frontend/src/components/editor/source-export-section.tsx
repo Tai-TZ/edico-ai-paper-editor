@@ -75,7 +75,7 @@ export function SourceExportSection({
       <h2 id="source-export-title" className="tools-section-title mt-6">
         {t.title}
       </h2>
-      <p className="text-[11px] leading-relaxed text-muted-foreground">{t.description}</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">{t.description}</p>
       <label className="mt-2 flex items-center gap-2 text-xs">
         <input
           type="checkbox"
@@ -105,10 +105,10 @@ export function SourceExportSection({
           {t.includeBbl(bblPath)}
         </label>
       ) : usesBib ? (
-        <p className="mt-2 text-[10px] text-muted-foreground">{t.compileForBbl}</p>
+        <p className="mt-2 text-xs text-muted-foreground">{t.compileForBbl}</p>
       ) : null}
       {error ? (
-        <p className="mt-2 text-[11px] text-destructive" role="alert">
+        <p className="mt-2 text-xs text-destructive" role="alert">
           {error}
         </p>
       ) : null}

@@ -189,7 +189,7 @@ function QuotaEmptyState({
           onElapsed={onQuotaRefresh}
           className="defense-empty-reset-timer"
         />
-        <p className="defense-empty-meta font-mono-data">
+        <p className="defense-empty-meta tabular-nums">
           {copy.turnsUsed(quota.limit, quota.limit)}
         </p>
         {isFree && (

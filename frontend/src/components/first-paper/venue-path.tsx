@@ -15,7 +15,7 @@ const ROUNDS: Record<VenueKind, { rounds: number; light?: boolean; end: "talk" |
 function Page({ x, code }: { x: number; code?: boolean }) {
   return (
     <g fill="none" stroke={INK} strokeWidth={1.5}>
-      <rect x={x} y={8} width={18} height={24} fill="var(--hero-demo-surface)" />
+      <rect x={x} y={8} width={18} height={24} fill="var(--card)" />
       {code ? (
         <path d={`M${x + 7} 15 l-4 5 l4 5 M${x + 11} 15 l4 5 l-4 5`} />
       ) : (
@@ -50,9 +50,9 @@ export function VenuePath({ kind }: { kind: VenueKind }) {
         <Page x={148} />
       ) : (
         <g fill="none" stroke={INK} strokeWidth={1.5}>
-          <circle cx={157} cy={12} r={4.5} fill="var(--hero-demo-surface)" />
+          <circle cx={157} cy={12} r={4.5} fill="var(--card)" />
           <path d="M148 27 q0 -8 9 -8 t9 8" />
-          <path d="M146 28 H168 V34 H146 Z" fill="var(--hero-demo-surface)" />
+          <path d="M146 28 H168 V34 H146 Z" fill="var(--card)" />
         </g>
       )}
     </svg>

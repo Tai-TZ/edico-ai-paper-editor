@@ -27,12 +27,10 @@ export function FirstPaperPage() {
       <article className="mx-auto max-w-screen-xl px-4">
         <header className="grid gap-10 py-12 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] lg:gap-14 lg:py-16">
           <div>
-            <h1 className="marketing-page-title font-serif-display text-4xl font-black leading-[1.05] tracking-tight text-balance lg:text-6xl">
+            <h1 className="marketing-page-title font-display text-4xl font-semibold leading-[1.05] tracking-tight text-balance lg:text-6xl">
               {t.title}
             </h1>
-            <p className="mt-6 max-w-2xl font-body text-lg leading-relaxed text-muted-foreground">
-              {t.lede}
-            </p>
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">{t.lede}</p>
             <ChoiceGroup
               className="mt-8"
               label={t.roleLabel}
@@ -43,12 +41,12 @@ export function FirstPaperPage() {
           </div>
           <nav aria-label={t.jump.label} className="self-end">
             <p className="font-sans-ui text-sm font-semibold">{t.jump.label}</p>
-            <ul className="mt-2 divide-y divide-foreground/15 border-y border-foreground/15">
+            <ul className="mt-2 divide-y divide-foreground/15 border-y border-border">
               {CHAPTERS.map((id) => (
                 <li key={id}>
                   <a
                     href={`#${id}`}
-                    className="flex min-h-11 items-center font-body text-lg underline-offset-4 hover:text-[color:var(--editorial-accent)] hover:underline"
+                    className="flex min-h-11 items-center text-lg underline-offset-4 hover:text-[color:var(--editorial-accent)] hover:underline"
                   >
                     {t.jump[id]}
                   </a>
@@ -65,21 +63,18 @@ export function FirstPaperPage() {
         <ReviewSection />
         <TrustSection />
 
-        <section
-          aria-labelledby="rules-title"
-          className="border-t border-foreground py-14 lg:py-20"
-        >
+        <section aria-labelledby="rules-title" className="border-t border-border py-14 lg:py-20">
           <h2
             id="rules-title"
-            className="font-serif-display text-3xl font-black leading-tight tracking-tight lg:text-[2.75rem]"
+            className="font-display text-3xl font-semibold leading-tight tracking-tight lg:text-[2.75rem]"
           >
             {t.rulesTitle}
           </h2>
           <ul className="mt-8 grid gap-8 lg:grid-cols-3 lg:gap-10">
             {t.rules.map((rule) => (
-              <li key={rule.name} className="border-t-4 border-foreground pt-4">
-                <h3 className="font-serif-display text-xl font-black leading-tight">{rule.name}</h3>
-                <p className="mt-2 font-body leading-relaxed">{rule.body}</p>
+              <li key={rule.name} className="border-t border-border pt-4">
+                <h3 className="font-display text-xl font-semibold leading-tight">{rule.name}</h3>
+                <p className="mt-2 leading-relaxed">{rule.body}</p>
                 <SourceLink ids={[rule.source]} />
               </li>
             ))}
@@ -89,34 +84,34 @@ export function FirstPaperPage() {
         <GuideChapter id="words" title={t.wordsTitle} lede={t.wordsLede}>
           <dl className="mt-8 gap-x-14 md:columns-2">
             {t.words.map(({ term, meaning }) => (
-              <div key={term} className="break-inside-avoid border-t border-foreground/20 py-3">
-                <dt className="font-serif-display text-lg font-black">{term}</dt>
-                <dd className="font-body leading-relaxed">{meaning}</dd>
+              <div key={term} className="break-inside-avoid border-t border-border py-3">
+                <dt className="font-display text-lg font-semibold">{term}</dt>
+                <dd className="leading-relaxed">{meaning}</dd>
               </div>
             ))}
           </dl>
         </GuideChapter>
 
-        <section className="border-t-4 border-foreground py-14">
-          <h2 className="font-serif-display text-3xl font-black tracking-tight">{t.ctaTitle}</h2>
-          <p className="mt-2 font-body text-lg text-muted-foreground">{t.ctaBody}</p>
+        <section className="border-t border-border py-14">
+          <h2 className="font-display text-3xl font-semibold tracking-tight">{t.ctaTitle}</h2>
+          <p className="mt-2 text-lg text-muted-foreground">{t.ctaBody}</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
               to="/templates"
-              className="inline-flex min-h-11 items-center border border-foreground bg-foreground px-5 font-sans-ui text-sm text-background transition-colors hover:bg-[color:var(--editorial-accent)]"
+              className="inline-flex min-h-11 items-center border border-primary bg-primary px-5 font-sans-ui text-sm text-primary-foreground transition-colors rounded-md hover:bg-primary/90"
             >
               {t.ctaTemplates}
             </Link>
             <Link
               to="/projects"
-              className="inline-flex min-h-11 items-center border border-foreground px-5 font-sans-ui text-sm transition-colors hover:bg-foreground/5"
+              className="inline-flex min-h-11 items-center border border-border px-5 font-sans-ui text-sm transition-colors hover:bg-foreground/5 rounded-md"
             >
               {t.ctaProjects}
             </Link>
           </div>
         </section>
 
-        <section className="border-t border-foreground/20 py-10 font-sans-ui text-sm">
+        <section className="border-t border-border py-10 font-sans-ui text-sm">
           <h2 className="font-semibold">{t.sourcesTitle}</h2>
           <p className="mt-1 text-muted-foreground">{t.sourcesNote}</p>
           <ul className="mt-3 gap-x-10 sm:columns-2 lg:columns-3">

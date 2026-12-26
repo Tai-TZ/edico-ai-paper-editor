@@ -7,7 +7,6 @@ export type EditorCopy = {
   masthead: {
     projects: string;
     profile: string;
-    latexWorkspace: string;
     integrityGuard: string;
     integrityOn: string;
     integrityStrict: string;
@@ -153,7 +152,6 @@ export type EditorCopy = {
     citationFixAll: string;
   };
   share: {
-    circulationDesk: string;
     title: string;
     description: string;
     viewOnly: string;
@@ -224,7 +222,6 @@ export type EditorCopy = {
     chooseModel: string;
   };
   scoreGate: {
-    eyebrow: string;
     title: string;
     description: string;
     totalScore: string;
@@ -365,7 +362,6 @@ const EN: EditorCopy = {
   masthead: {
     projects: "Projects",
     profile: "Profile",
-    latexWorkspace: "LaTeX Workspace",
     integrityGuard: "Integrity Guard",
     integrityOn: "On",
     integrityStrict: "Strict",
@@ -522,7 +518,6 @@ const EN: EditorCopy = {
     citationFixAll: "Fix unverified citations",
   },
   share: {
-    circulationDesk: "Circulation desk",
     title: "Share manuscript",
     description:
       "Invite people to work on this paper, or send a view-only link: readers see the LaTeX and PDF, with no editing and no tools.",
@@ -602,7 +597,6 @@ const EN: EditorCopy = {
     chooseModel: "Choose the AI model",
   },
   scoreGate: {
-    eyebrow: "Pre-publication gate",
     title: "Score manuscript",
     description:
       "Dico evaluates your manuscript before you export PDF, combining AI peer review and technical checks. Score is indicative; final judgement belongs to the author.",
@@ -762,7 +756,6 @@ const VI: EditorCopy = {
   masthead: {
     projects: "Dự án",
     profile: "Hồ sơ",
-    latexWorkspace: "Không gian LaTeX",
     integrityGuard: "Integrity Guard",
     integrityOn: "Bật",
     integrityStrict: "Chặt",
@@ -919,7 +912,6 @@ const VI: EditorCopy = {
     citationFixAll: "Sửa trích dẫn chưa xác minh",
   },
   share: {
-    circulationDesk: "Bàn phát hành",
     title: "Chia sẻ bản thảo",
     description:
       "Mời người cùng làm bài này, hoặc gửi liên kết chỉ xem: người đọc thấy LaTeX và PDF, không chỉnh sửa, không dùng công cụ.",
@@ -999,7 +991,6 @@ const VI: EditorCopy = {
     chooseModel: "Chọn model AI",
   },
   scoreGate: {
-    eyebrow: "Pre-publication gate",
     title: "Chấm điểm bài báo",
     description:
       "Dico đánh giá bản thảo trước khi bạn xuất PDF, kết hợp phản biện AI và kiểm tra kỹ thuật. Điểm số mang tính gợi ý, quyết định cuối thuộc về tác giả.",
@@ -1157,15 +1148,6 @@ const VI: EditorCopy = {
 
 export function editorCopy(lang: UiLanguage): EditorCopy {
   return lang === "vi" ? VI : EN;
-}
-
-export function formatMastheadDate(locale: UiLanguage): string {
-  return new Date().toLocaleDateString(localeBcp47(locale), {
-    weekday: "short",
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
 }
 
 export function logicAuditModeHint(

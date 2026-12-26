@@ -58,8 +58,8 @@ export function ResearchPanel({
     <div className="tools-section space-y-6">
       <div>
         <h2 className="tools-section-title mb-1">{t.tab}</h2>
-        <p className="text-[11px] leading-relaxed text-muted-foreground">{t.intro}</p>
-        <p className="mt-1 text-[10px] text-muted-foreground">{t.source}</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">{t.intro}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{t.source}</p>
       </div>
       <ResearchCiteSection
         projectFiles={projectFiles}

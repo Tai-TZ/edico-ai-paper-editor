@@ -41,7 +41,7 @@ function FeaturesHubDiagram({
   const radius = 130;
 
   return (
-    <div className="border border-foreground bg-background p-4 sm:p-8">
+    <div className="border border-border bg-card p-4 sm:p-8 rounded-xl">
       <div className="flex flex-col lg:flex-row gap-8 items-center">
         <div className="w-full lg:w-1/2 flex justify-center">
           <svg
@@ -89,7 +89,7 @@ function FeaturesHubDiagram({
                     cx={nx}
                     cy={ny}
                     r="28"
-                    fill="var(--newsprint, #F9F7F2)"
+                    fill="var(--paper)"
                     stroke="currentColor"
                     strokeWidth="2"
                     className="text-foreground"
@@ -103,7 +103,7 @@ function FeaturesHubDiagram({
                       fontSize: "8px",
                       letterSpacing: "0.08em",
                     }}
-                    className="fill-[color:var(--editorial-accent)] uppercase"
+                    className="fill-[color:var(--editorial-accent)]"
                   >
                     {f.n}
                   </text>
@@ -136,7 +136,7 @@ function FeaturesHubDiagram({
               x={cx}
               y={cy - 12}
               textAnchor="middle"
-              fill="var(--newsprint, #F9F7F2)"
+              fill="var(--paper)"
               style={{
                 fontFamily: "ui-monospace, monospace",
                 fontSize: "9px",
@@ -149,7 +149,7 @@ function FeaturesHubDiagram({
               x={cx}
               y={cy + 8}
               textAnchor="middle"
-              fill="var(--newsprint, #F9F7F2)"
+              fill="var(--paper)"
               style={{ fontFamily: "'Fraunces', serif", fontSize: "18px", fontWeight: 900 }}
             >
               {copy.hubCenterLatex}
@@ -158,7 +158,7 @@ function FeaturesHubDiagram({
               x={cx}
               y={cy + 26}
               textAnchor="middle"
-              fill="var(--newsprint, #F9F7F2)"
+              fill="var(--paper)"
               style={{ fontFamily: "Georgia, serif", fontSize: "9px", fontStyle: "italic" }}
             >
               {copy.hubCenterSource}
@@ -172,24 +172,22 @@ function FeaturesHubDiagram({
             return (
               <article
                 key={n}
-                className="border border-foreground p-5 transition-colors hover:bg-foreground/[0.04] group"
+                className="border border-border p-5 transition-colors hover:bg-foreground/[0.04] group rounded-xl"
               >
                 <div className="flex items-center gap-3 mb-3">
-                  <div className="h-10 w-10 border border-foreground flex items-center justify-center group-hover:bg-foreground group-hover:text-background transition-colors">
+                  <div className="h-10 w-10 border border-border flex items-center justify-center group-hover:bg-secondary group-hover:text-foreground transition-colors rounded-md">
                     <Icon className="h-5 w-5" strokeWidth={1.5} />
                   </div>
-                  <span className="font-mono-data text-[10px] uppercase tracking-widest text-[color:var(--editorial-accent)]">
+                  <span className="text-xs text-[color:var(--editorial-accent)]">
                     {copy.noLabel} {n}
                   </span>
                 </div>
-                <h3 className="font-serif-display font-bold text-xl leading-tight">{title}</h3>
-                <p className="font-body text-sm text-muted-foreground mt-2 leading-relaxed">
-                  {body}
-                </p>
+                <h3 className="font-display font-bold text-xl leading-tight">{title}</h3>
+                <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{body}</p>
                 <div className="mt-4">
                   <Link
                     to={featureLearnMore[n] ?? "/workflow"}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 font-sans-ui text-[10px] uppercase tracking-widest text-muted-foreground hover:text-[color:var(--editorial-accent)] underline-offset-4 hover:underline"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 font-sans-ui text-xs text-muted-foreground hover:text-[color:var(--editorial-accent)] underline-offset-4 hover:underline"
                   >
                     {ui.learnMore}
                   </Link>
@@ -212,28 +210,26 @@ export function FeaturesPage() {
 
   return (
     <MarketingLayout>
-      <article className="border-b-4 border-foreground newsprint-texture">
+      <article className="border-b border-border">
         <div className="max-w-screen-xl mx-auto px-4 py-16 lg:py-20">
           <div>
-            <p className="font-mono-data uppercase text-xs tracking-widest text-muted-foreground">
-              {content.eyebrow}
-            </p>
-            <h1 className="marketing-page-title mt-3 max-w-5xl font-serif-display font-black text-4xl lg:text-6xl tracking-tight">
+            <p className="text-xs text-muted-foreground">{content.eyebrow}</p>
+            <h1 className="marketing-page-title mt-3 max-w-5xl font-display font-semibold text-4xl lg:text-6xl tracking-tight">
               {content.title}
             </h1>
-            <p className="mt-6 max-w-3xl font-body text-lg leading-relaxed text-muted-foreground">
+            <p className="mt-6 max-w-3xl text-lg leading-relaxed text-muted-foreground">
               {content.lede}
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3">
               <Link
                 to={entryPath}
-                className="inline-flex items-center justify-center gap-2 border border-foreground bg-foreground text-background px-6 py-3 font-sans-ui uppercase text-xs tracking-widest hover:bg-background hover:text-foreground transition-colors min-h-[44px]"
+                className="inline-flex items-center justify-center gap-2 border border-primary bg-primary text-primary-foreground px-6 py-3 font-sans-ui text-xs transition-colors min-h-[44px] rounded-md hover:bg-primary/90"
               >
                 <Upload className="h-4 w-4" strokeWidth={1.5} /> {ui.tryIt}
               </Link>
               <Link
                 to="/workflow"
-                className="inline-flex items-center justify-center gap-2 border border-foreground bg-transparent px-6 py-3 font-sans-ui uppercase text-xs tracking-widest hover:bg-foreground hover:text-background transition-colors min-h-[44px]"
+                className="inline-flex items-center justify-center gap-2 border border-border bg-transparent px-6 py-3 font-sans-ui text-xs hover:bg-secondary hover:text-foreground transition-colors min-h-[44px] rounded-md"
               >
                 {ui.learnMore} <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
               </Link>
@@ -241,27 +237,23 @@ export function FeaturesPage() {
           </div>
 
           <div className="mt-12">
-            <div className="flex items-center justify-between border-b border-foreground pb-3 mb-6">
-              <span className="font-mono-data uppercase text-xs tracking-widest">
-                {copy.figCaption}
-              </span>
-              <span className="font-mono-data uppercase text-[10px] tracking-widest text-muted-foreground hidden sm:inline">
-                {copy.figNote}
-              </span>
+            <div className="flex items-center justify-between border-b border-border pb-3 mb-6">
+              <span className="text-xs">{copy.figCaption}</span>
+              <span className="text-xs text-muted-foreground hidden sm:inline">{copy.figNote}</span>
             </div>
             <FeaturesHubDiagram copy={copy} ui={ui} />
           </div>
 
-          <div className="mt-12 pt-8 border-t border-foreground/30 flex flex-wrap gap-6">
+          <div className="mt-12 pt-8 border-t border-border flex flex-wrap gap-6">
             <Link
               to="/"
-              className="font-sans-ui uppercase text-xs tracking-widest hover:text-[color:var(--editorial-accent)] hover:underline underline-offset-4"
+              className="font-sans-ui text-xs hover:text-[color:var(--editorial-accent)] hover:underline underline-offset-4"
             >
               {ui.backToHome}
             </Link>
             <Link
               to="/workflow"
-              className="inline-flex items-center gap-2 font-sans-ui uppercase text-xs tracking-widest hover:text-[color:var(--editorial-accent)]"
+              className="inline-flex items-center gap-2 font-sans-ui text-xs hover:text-[color:var(--editorial-accent)]"
             >
               {ui.seeWorkflow} <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
             </Link>

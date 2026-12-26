@@ -11,69 +11,22 @@ import { type BillingStatus, type UserTier, createCheckout } from "@/lib/api/bil
 import { useEditorEntryPath } from "@/hooks/use-editor-entry-path";
 import { QrCheckoutDialog } from "@/components/billing/qr-checkout-dialog";
 
-type PlanFeature = { text: string; included: boolean };
-
 type PlanConfig = {
-  tier: UserTier;
-  name: string;
+  id: UserTier;
+  tier: string;
   price: string;
   priceSub: string;
   tagline: string;
   cta: string;
-  highlight: boolean;
-  features: PlanFeature[];
+  features: string[];
 };
 
 function buildPlans(locale: UiLanguage): PlanConfig[] {
-  const p = marketingCopy(locale).plans;
+  const { free, pro } = marketingCopy(locale).plans;
   return [
-    {
-      tier: "free",
-      name: p.free.tier,
-      price: p.free.price,
-      priceSub: p.free.priceSub,
-      tagline: p.free.tagline,
-      cta: p.free.cta,
-      highlight: false,
-      features: [
-        ...p.free.features.map((text) => ({ text, included: true })),
-        ...p.free.locked.map((text) => ({ text, included: false })),
-      ],
-    },
-    {
-      tier: "pro",
-      name: p.pro.tier,
-      price: p.pro.price,
-      priceSub: p.pro.priceSub,
-      tagline: p.pro.tagline,
-      cta: p.pro.cta,
-      highlight: true,
-      features: p.pro.features.map((text) => ({ text, included: true })),
-    },
+    { ...free, id: "free" },
+    { ...pro, id: "pro" },
   ];
-}
-
-function FeatureRow({ text, included }: PlanFeature) {
-  return (
-    <li className={cn("flex items-start gap-2.5", !included && "opacity-45")}>
-      {included ? (
-        <Check
-          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[color:var(--editorial-accent)]"
-          strokeWidth={2.5}
-        />
-      ) : (
-        <X className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" strokeWidth={2} />
-      )}
-      <span
-        className={cn(
-          "font-body text-sm leading-snug",
-          !included && "line-through text-muted-foreground",
-        )}
-      >
-        {text}
-      </span>
-    </li>
-  );
 }
 
 function PlanCta({
@@ -99,7 +52,7 @@ function PlanCta({
 }) {
   const entryPath = useEditorEntryPath();
   const base =
-    "inline-flex w-full items-center justify-center gap-2 px-4 py-2.5 font-sans-ui text-[11px] uppercase tracking-widest transition-all min-h-[42px]";
+    "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md px-4 text-base font-medium transition-colors";
 
   if (isCurrentPlan) {
     return (
@@ -107,10 +60,7 @@ function PlanCta({
         type="button"
         disabled
         aria-current="true"
-        className={cn(
-          base,
-          "border border-foreground bg-foreground/5 text-foreground cursor-default",
-        )}
+        className={cn(base, "cursor-default bg-secondary text-muted-foreground")}
       >
         <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
         {currentPlanCta}
@@ -126,7 +76,7 @@ function PlanCta({
         disabled={upgrading}
         className={cn(
           base,
-          "border border-foreground bg-foreground text-background hover:bg-background hover:text-foreground disabled:opacity-60",
+          "border border-primary bg-primary text-primary-foreground disabled:opacity-60 hover:bg-primary/90",
         )}
       >
         {upgrading ? (
@@ -135,10 +85,7 @@ function PlanCta({
             {upgradingLabel}
           </>
         ) : (
-          <>
-            <Zap className="h-3.5 w-3.5" strokeWidth={1.5} />
-            {cta}
-          </>
+          <>{cta}</>
         )}
       </button>
     );
@@ -150,10 +97,9 @@ function PlanCta({
         to="/signin"
         className={cn(
           base,
-          "border border-foreground bg-foreground text-background hover:bg-background hover:text-foreground",
+          "border border-primary bg-primary text-primary-foreground hover:bg-primary/90",
         )}
       >
-        <Zap className="h-3.5 w-3.5" strokeWidth={1.5} />
         {cta}
       </Link>
     );
@@ -165,7 +111,7 @@ function PlanCta({
         to={entryPath}
         className={cn(
           base,
-          "border border-foreground/60 bg-transparent hover:border-foreground hover:bg-foreground hover:text-background",
+          "border border-border bg-transparent hover:border-border hover:bg-secondary hover:text-foreground",
         )}
       >
         {cta}
@@ -177,7 +123,7 @@ function PlanCta({
     <button
       type="button"
       disabled
-      className={cn(base, "border border-foreground/25 text-muted-foreground cursor-default")}
+      className={cn(base, "border border-border text-muted-foreground cursor-default")}
     >
       {cta}
     </button>
@@ -187,7 +133,7 @@ function PlanCta({
 function QuotaUsageBarSkeleton() {
   return (
     <div
-      className="flex flex-col gap-4 border border-foreground/30 bg-foreground/[0.02] p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+      className="flex flex-col gap-4 border border-border bg-foreground/[0.02] p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 rounded-xl"
       aria-hidden
     >
       <div className="min-w-0 flex-1 space-y-2">
@@ -260,75 +206,42 @@ export function PricingCards({
           billingStatus && <QuotaUsageBar status={billingStatus} copy={planCopy} locale={locale} />
         ))}
 
-      <div className="mx-auto grid w-full max-w-2xl grid-cols-1 items-stretch gap-5 sm:grid-cols-2">
+      <div className="mx-auto grid w-full max-w-3xl items-stretch gap-5 sm:grid-cols-2">
         {plans.map((plan) => {
-          const isCurrentPlan = currentTier !== null && plan.tier === currentTier;
+          const isCurrentPlan = plan.id === currentTier;
           // When billing errored but user is authenticated, allow upgrade attempt
           // (server will reject if already Pro); never show "sign in" to a logged-in user.
           const isUpgradeable =
-            plan.tier === "pro" &&
-            (currentTier === "free" || (billingError && currentTier === null));
-          const isGuestUpgrade = plan.tier === "pro" && currentTier === null && !billingError;
-          // Pro users can still open the editor — show the link, not a disabled button.
-          const isFreeEntry = plan.tier === "free" && !isCurrentPlan;
-          const TierIcon = plan.highlight ? Zap : BookOpen;
+            plan.id === "pro" && (currentTier === "free" || (billingError && currentTier === null));
+          const isGuestUpgrade = plan.id === "pro" && currentTier === null && !billingError;
+          // Pro users can still open the editor: show the link, not a disabled button.
+          const isFreeEntry = plan.id === "free" && !isCurrentPlan;
 
           return (
             <article
-              key={plan.tier}
-              className={cn(
-                "relative flex flex-col rounded-sm border bg-background p-5 sm:p-6",
-                plan.highlight
-                  ? "border-foreground shadow-[3px_3px_0_0_var(--foreground)]"
-                  : "border-foreground/40",
-                isCurrentPlan && "border-foreground",
-              )}
+              key={plan.id}
+              className="flex flex-col rounded-xl bg-card p-6 shadow-sm sm:p-8"
             >
-              {plan.highlight && (
-                <div className="absolute top-0 right-0 bg-[color:var(--editorial-accent)] px-2.5 py-1">
-                  <span className="font-mono-data text-[10px] uppercase tracking-widest text-background">
-                    {planCopy.pro.badge}
-                  </span>
-                </div>
-              )}
-
-              <div className="mb-5">
-                <div className={cn("flex items-center gap-2.5", plan.highlight && "pr-16")}>
-                  <div
-                    className={cn(
-                      "flex h-9 w-9 shrink-0 items-center justify-center border",
-                      plan.highlight
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-foreground/60",
-                    )}
-                  >
-                    <TierIcon className="h-4 w-4" strokeWidth={1.5} />
-                  </div>
-                  <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0">
-                    <span className="font-serif-display text-3xl font-black tracking-tight leading-none">
-                      {plan.price}
-                    </span>
-                    <span className="font-mono-data text-xs text-muted-foreground">
-                      {plan.priceSub}
-                    </span>
-                  </div>
-                </div>
-                <p className="mt-2 font-body text-sm leading-snug text-muted-foreground">
-                  {plan.tagline}
-                </p>
-              </div>
-
-              <div className="mb-5 border-t border-foreground/15 pt-5">
-                <p className="mb-3 font-mono-data text-[10px] uppercase tracking-widest text-muted-foreground">
-                  {locale === "vi" ? "Bao gồm" : "Includes"}
-                </p>
-                <ul className="flex flex-col gap-2.5">
-                  {plan.features.map((f) => (
-                    <FeatureRow key={f.text} {...f} />
-                  ))}
-                </ul>
-              </div>
-
+              <h2 className="text-lg font-semibold">{plan.tier}</h2>
+              <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
+                <span className="text-4xl font-semibold tracking-tight tabular-nums">
+                  {plan.price}
+                </span>
+                <span className="text-sm text-muted-foreground">{plan.priceSub}</span>
+              </p>
+              <p className="mt-3 text-base leading-relaxed text-muted-foreground">{plan.tagline}</p>
+              <ul className="mt-6 mb-8 flex flex-col gap-3">
+                {plan.features.map((feature) => (
+                  <li key={feature} className="flex items-start gap-2.5 text-base leading-snug">
+                    <Check
+                      aria-hidden
+                      className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+                      strokeWidth={2.5}
+                    />
+                    {feature}
+                  </li>
+                ))}
+              </ul>
               <div className="mt-auto">
                 <PlanCta
                   isCurrentPlan={isCurrentPlan}
@@ -347,10 +260,7 @@ export function PricingCards({
         })}
       </div>
 
-      <p className="flex items-center justify-center gap-2 text-center font-mono-data text-[10px] uppercase tracking-widest text-muted-foreground">
-        <Shield className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-        {planCopy.footnote}
-      </p>
+      <p className="text-center text-sm text-muted-foreground">{planCopy.footnote}</p>
 
       {qrData && (
         <QrCheckoutDialog
@@ -389,25 +299,21 @@ function QuotaUsageBar({
   const remaining = status.defense_turns_limit - status.defense_turns_used;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 border border-foreground/30 bg-foreground/[0.02] p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 bg-card p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:gap-6 rounded-xl">
       <div className="min-w-0 flex-1">
-        <p className="font-mono-data text-[10px] uppercase tracking-widest text-muted-foreground">
-          {copy.quotaLabel}
-        </p>
-        <p className="mt-1 font-serif-display text-xl font-bold tracking-tight">
+        <p className="text-xs text-muted-foreground">{copy.quotaLabel}</p>
+        <p className="mt-1 font-display text-xl font-bold tracking-tight">
           {status.defense_turns_used}
-          <span className="font-mono-data text-sm font-normal text-muted-foreground">
+          <span className="tabular-nums text-sm font-normal text-muted-foreground">
             {" "}
             / {status.defense_turns_limit}
-            <span className="ml-1.5 text-[11px] uppercase tracking-widest">
-              {copy.quotaPeriodDaily}
-            </span>
+            <span className="ml-1.5 text-xs">{copy.quotaPeriodDaily}</span>
           </span>
         </p>
       </div>
 
       <div className="w-full sm:max-w-[200px] sm:flex-1">
-        <div className="mb-2 flex justify-between font-mono-data text-[10px] uppercase tracking-widest">
+        <div className="mb-2 flex justify-between text-xs">
           <span className="text-muted-foreground">{locale === "vi" ? "Đã dùng" : "Used"}</span>
           <span className={cn(isFull ? "text-destructive" : "text-muted-foreground")}>
             {isFull
@@ -423,12 +329,12 @@ function QuotaUsageBar({
           <div
             className={cn(
               "h-full rounded-full transition-all duration-500",
-              isFull ? "bg-destructive" : pct > 80 ? "bg-amber-500" : "bg-foreground",
+              isFull ? "bg-destructive" : pct > 80 ? "bg-amber-500" : "bg-primary",
             )}
             style={{ width: `${pct}%` }}
           />
         </div>
-        {isFull && <p className="mt-2 font-body text-xs text-destructive">{copy.quotaFull}</p>}
+        {isFull && <p className="mt-2 text-xs text-destructive">{copy.quotaFull}</p>}
       </div>
     </div>
   );

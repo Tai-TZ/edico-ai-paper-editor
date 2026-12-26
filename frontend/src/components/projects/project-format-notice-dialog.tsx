@@ -32,14 +32,14 @@ export function ProjectFormatNoticeDialog({
         if (!next) onOpenChange(false);
       }}
     >
-      <DialogContent className="project-format-notice-dialog max-w-md gap-0 overflow-hidden border-2 border-foreground p-0 shadow-[6px_6px_0_0_rgba(0,0,0,0.08)] sm:rounded-none">
-        <DialogHeader className="space-y-3 border-b border-foreground/15 px-5 py-5 text-left">
+      <DialogContent className="project-format-notice-dialog max-w-md gap-0 overflow-hidden border border-border p-0 shadow-lg sm:rounded-none">
+        <DialogHeader className="space-y-3 border-b border-border px-5 py-5 text-left">
           <div className="flex items-start gap-3">
             <span className="project-format-notice-icon" aria-hidden>
               <FileText className="h-4 w-4" strokeWidth={1.5} />
             </span>
             <div className="min-w-0 space-y-2">
-              <DialogTitle className="font-serif-display text-xl font-bold leading-snug tracking-tight">
+              <DialogTitle className="font-display text-xl font-bold leading-snug tracking-tight">
                 {t.formatNoticeTitle}
               </DialogTitle>
               <DialogDescription className="text-sm leading-relaxed text-foreground/80">
@@ -50,16 +50,16 @@ export function ProjectFormatNoticeDialog({
         </DialogHeader>
 
         <div className="space-y-2 px-5 py-4 text-sm leading-relaxed text-foreground/85">
-          <p className="font-sans-ui text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+          <p className="font-sans-ui text-xs font-medium text-muted-foreground">
             {t.formatNoticeImradLabel}
           </p>
           <p>{t.formatNoticeImradDetail}</p>
-          <p className="border-t border-foreground/10 pt-3 text-muted-foreground">
+          <p className="border-t border-border pt-3 text-muted-foreground">
             {t.formatNoticeImportNote}
           </p>
         </div>
 
-        <DialogFooter className="border-t border-foreground/15 px-5 py-4 sm:justify-end">
+        <DialogFooter className="border-t border-border px-5 py-4 sm:justify-end">
           <button
             type="button"
             onClick={onConfirm}

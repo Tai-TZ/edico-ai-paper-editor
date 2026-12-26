@@ -33,11 +33,11 @@ function BillingConfirmRedirectPage() {
   }, [target]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 newsprint-texture">
-      <div className="w-full max-w-sm border border-foreground/40 bg-background p-8 text-center">
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="w-full max-w-sm border border-border bg-card p-8 text-center rounded-xl">
         <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" strokeWidth={1.5} />
-        <p className="mt-5 font-serif-display text-xl font-bold tracking-tight">{t.title}</p>
-        <p className="mt-2 font-body text-sm text-muted-foreground">{t.body}</p>
+        <p className="mt-5 font-display text-xl font-bold tracking-tight">{t.title}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{t.body}</p>
       </div>
     </div>
   );

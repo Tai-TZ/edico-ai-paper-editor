@@ -27,7 +27,7 @@ type Props = {
 };
 
 const inputClass =
-  "w-full rounded-md border border-border/60 bg-background px-2 py-1.5 font-mono text-[11px] leading-relaxed";
+  "w-full rounded-md border border-border/60 bg-card px-2 py-1.5 font-mono text-xs leading-relaxed";
 
 /** Paste BibTeX, RIS or a DOI/arXiv list; see what is new; add it all as one reviewed edit. */
 export function ImportReferencesPanel({ projectFiles, onAddBibEntries }: Props) {
@@ -128,7 +128,7 @@ export function ImportReferencesPanel({ projectFiles, onAddBibEntries }: Props) 
       <h3 id="import-references-title" className="text-sm font-semibold text-foreground">
         {t.title}
       </h3>
-      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{t.description}</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t.description}</p>
       <label htmlFor="import-references-text" className="sr-only">
         {t.label}
       </label>
@@ -159,11 +159,11 @@ export function ImportReferencesPanel({ projectFiles, onAddBibEntries }: Props) 
           {progress ? t.reading(progress.done + 1, progress.total) : t.read}
         </button>
         {format && plan ? (
-          <span className="text-[11px] text-muted-foreground">{t.formats[format]}</span>
+          <span className="text-xs text-muted-foreground">{t.formats[format]}</span>
         ) : null}
       </div>
       {note ? (
-        <p className="mt-2 text-[11px] text-muted-foreground" role="status">
+        <p className="mt-2 text-xs text-muted-foreground" role="status">
           {note}
         </p>
       ) : null}
@@ -171,7 +171,7 @@ export function ImportReferencesPanel({ projectFiles, onAddBibEntries }: Props) 
       {plan && (plan.length || failures.length) ? (
         <ul className="mt-3 max-h-72 space-y-1 overflow-auto rounded-lg border border-border/50 bg-card p-2">
           {plan.map((item, index) => (
-            <li key={`${item.entry.key}-${index}`} className="flex items-start gap-2 text-[11px]">
+            <li key={`${item.entry.key}-${index}`} className="flex items-start gap-2 text-xs">
               {item.status === "new" ? (
                 <Check
                   className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600"
@@ -202,7 +202,7 @@ export function ImportReferencesPanel({ projectFiles, onAddBibEntries }: Props) 
             </li>
           ))}
           {failures.map((fail) => (
-            <li key={fail.id} className="flex items-start gap-2 text-[11px]">
+            <li key={fail.id} className="flex items-start gap-2 text-xs">
               <AlertTriangle
                 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive"
                 aria-label={t.failed}
@@ -218,10 +218,10 @@ export function ImportReferencesPanel({ projectFiles, onAddBibEntries }: Props) 
         bibFiles.length ? (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {bibFiles.length > 1 ? (
-              <label className="flex items-center gap-1 text-[11px] text-muted-foreground">
+              <label className="flex items-center gap-1 text-xs text-muted-foreground">
                 {t.target}
                 <select
-                  className="rounded border border-border/60 bg-background px-1 py-0.5 font-mono text-[11px]"
+                  className="rounded border border-border/60 bg-card px-1 py-0.5 font-mono text-xs"
                   value={path}
                   onChange={(e) => setTarget(e.target.value)}
                 >
@@ -243,7 +243,7 @@ export function ImportReferencesPanel({ projectFiles, onAddBibEntries }: Props) 
             </button>
           </div>
         ) : (
-          <p className="mt-2 text-[11px] text-muted-foreground">
+          <p className="mt-2 text-xs text-muted-foreground">
             {referencesCopy(locale).add.noBibFile}
           </p>
         )

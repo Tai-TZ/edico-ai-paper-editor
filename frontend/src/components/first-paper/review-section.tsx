@@ -30,8 +30,8 @@ function ReviewFlow() {
           <li key={node} className="relative md:pr-8 md:last:pr-0">
             <div
               className={cn(
-                "flex min-h-20 items-center justify-center border-2 border-foreground px-4 text-center font-serif-display text-lg font-black leading-tight",
-                index === 3 ? "bg-foreground text-background" : "bg-[var(--hero-demo-surface)]",
+                "flex min-h-20 items-center justify-center border border-border px-4 text-center font-display text-lg font-semibold leading-tight rounded-md",
+                index === 3 ? "bg-primary text-primary-foreground hover:bg-primary/90" : "bg-card",
               )}
             >
               {node}
@@ -54,7 +54,7 @@ function ReviewFlow() {
             ) : null}
             {index === 1 ? (
               <>
-                <p className="flex gap-2 py-3 font-body text-sm leading-snug">
+                <p className="flex gap-2 py-3 text-sm leading-snug">
                   <CornerDownRight
                     className="h-4 w-4 shrink-0 text-[color:var(--destructive)]"
                     strokeWidth={2}
@@ -73,20 +73,20 @@ function ReviewFlow() {
         ))}
       </ol>
 
-      <ul className="mt-4 grid border border-foreground/35 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="mt-4 grid border border-border sm:grid-cols-2 lg:grid-cols-4">
         {t.outcomes.map((outcome, index) => (
           <li
             key={outcome.name}
             className={cn(
               "p-4",
-              index > 0 && "border-t border-foreground/20 sm:border-t-0",
-              index % 2 === 1 && "sm:border-l sm:border-foreground/20",
-              index > 1 && "sm:border-t sm:border-foreground/20 lg:border-t-0",
+              index > 0 && "border-t border-border sm:border-t-0",
+              index % 2 === 1 && "sm:border-l sm:border-border",
+              index > 1 && "sm:border-t sm:border-border lg:border-t-0",
               index === 2 && "lg:border-l",
             )}
           >
-            <p className="font-serif-display text-lg font-black">{outcome.name}</p>
-            <p className="mt-1 font-body text-[0.95rem] leading-snug">{outcome.next}</p>
+            <p className="font-display text-lg font-semibold">{outcome.name}</p>
+            <p className="mt-1 text-[0.95rem] leading-snug">{outcome.next}</p>
             {index === 1 || index === 2 ? (
               <p className="mt-2 flex items-center gap-1.5 font-sans-ui text-xs text-muted-foreground">
                 <span
@@ -117,7 +117,7 @@ function Hundred({ name, accepted }: { name: string; accepted: number }) {
               "aspect-square border",
               index < accepted
                 ? "border-[color:var(--editorial-accent)] bg-[color:var(--editorial-accent)]"
-                : "border-foreground/30",
+                : "border-border",
             )}
           />
         ))}
@@ -138,21 +138,19 @@ export function ReviewSection() {
       <ReviewFlow />
       <div className="mt-14 grid gap-14 lg:grid-cols-2">
         <div>
-          <h3 className="font-serif-display text-2xl font-black tracking-tight">
-            {t.accepted.title}
-          </h3>
+          <h3 className="font-display text-2xl font-semibold tracking-tight">{t.accepted.title}</h3>
           <div className="mt-5 grid max-w-md grid-cols-2 gap-8">
             <Hundred name={t.accepted.nature} accepted={ACCEPTED_OF_100.nature} />
             <Hundred name={t.accepted.plos} accepted={ACCEPTED_OF_100.plos} />
           </div>
-          <p className="mt-4 max-w-md font-body text-sm leading-relaxed text-muted-foreground">
+          <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
             {t.accepted.note}
           </p>
           <SourceLink ids={["nature", "plos"]} />
         </div>
         <div>
-          <h3 className="font-serif-display text-2xl font-black tracking-tight">{t.reply.title}</h3>
-          <ul className="mt-5 divide-y divide-foreground/15 border-y border-foreground/15 font-body leading-relaxed">
+          <h3 className="font-display text-2xl font-semibold tracking-tight">{t.reply.title}</h3>
+          <ul className="mt-5 divide-y divide-foreground/15 border-y border-border leading-relaxed">
             {t.reply.tips.map((tip) => (
               <li key={tip} className="py-3">
                 {tip}

@@ -28,9 +28,9 @@ type Props = {
 };
 
 const quietButton =
-  "rounded px-2 py-1 text-[11px] text-muted-foreground transition hover:bg-secondary hover:text-foreground disabled:opacity-50";
+  "rounded px-2 py-1 text-xs text-muted-foreground transition hover:bg-secondary hover:text-foreground disabled:opacity-50";
 const primaryButton =
-  "rounded bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50";
+  "rounded bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50";
 
 function when(iso: string | null, locale: string): string {
   if (!iso) return "";
@@ -73,12 +73,12 @@ function compareFiles(then: ProjectText[], now: ProjectText[]): FileChange[] {
 }
 
 function DiffView({ changes, copy }: { changes: FileChange[]; copy: HistoryCopy }) {
-  if (!changes.length) return <p className="text-[11px] text-muted-foreground">{copy.noChanges}</p>;
+  if (!changes.length) return <p className="text-xs text-muted-foreground">{copy.noChanges}</p>;
   return (
     <div className="space-y-2">
       {changes.map((change) => (
         <div key={change.path} className="rounded border border-border/70">
-          <p className="flex items-center justify-between gap-2 border-b border-border/60 bg-secondary/40 px-2 py-1 font-mono text-[11px]">
+          <p className="flex items-center justify-between gap-2 border-b border-border/60 bg-secondary/40 px-2 py-1 font-mono text-xs">
             <span className="truncate">{change.path}</span>
             <span className="shrink-0 text-muted-foreground">
               {change.status === "changed"
@@ -89,7 +89,7 @@ function DiffView({ changes, copy }: { changes: FileChange[]; copy: HistoryCopy 
             </span>
           </p>
           {change.status === "changed" ? (
-            <div className="max-h-72 overflow-auto font-mono text-[11px] leading-relaxed">
+            <div className="max-h-72 overflow-auto font-mono text-xs leading-relaxed">
               {change.diff.hunks.map((hunk, h) => (
                 <div key={h} className={h ? "border-t border-dashed border-border/60" : ""}>
                   {hunk.lines.map((line, i) => (
@@ -154,8 +154,8 @@ function MarkedCopy({
 
   return (
     <div className="space-y-1 rounded border border-border/60 bg-secondary/30 p-2">
-      <p className="text-[11px] font-medium text-foreground">{copy.markedTitle}</p>
-      <p className="text-[11px] leading-relaxed text-muted-foreground">{copy.markedHint}</p>
+      <p className="text-xs font-medium text-foreground">{copy.markedTitle}</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">{copy.markedHint}</p>
       <div className="flex flex-wrap gap-1">
         <button
           type="button"
@@ -175,7 +175,7 @@ function MarkedCopy({
         </button>
       </div>
       {error ? (
-        <p className="text-[11px] text-destructive" role="alert">
+        <p className="text-xs text-destructive" role="alert">
           {error}
         </p>
       ) : null}
@@ -296,7 +296,7 @@ export function HistoryPanel({ paperId, currentFiles, onRestore }: Props) {
       <h2 id="history-title" className="tools-section-title">
         {copy.title}
       </h2>
-      <p className="text-[11px] leading-relaxed text-muted-foreground">{copy.intro}</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">{copy.intro}</p>
       {canSave ? (
         <form
           className="flex gap-1.5"
@@ -306,7 +306,7 @@ export function HistoryPanel({ paperId, currentFiles, onRestore }: Props) {
           }}
         >
           <input
-            className="min-w-0 flex-1 rounded border border-border/60 bg-background px-2 py-1 text-xs"
+            className="min-w-0 flex-1 rounded border border-border/60 bg-card px-2 py-1 text-xs"
             value={name}
             maxLength={200}
             placeholder={copy.namePlaceholder}
@@ -318,7 +318,7 @@ export function HistoryPanel({ paperId, currentFiles, onRestore }: Props) {
           </button>
         </form>
       ) : (
-        <p className="text-[11px] text-muted-foreground">{copy.readOnly}</p>
+        <p className="text-xs text-muted-foreground">{copy.readOnly}</p>
       )}
       {loadFailed ? (
         <p className="text-xs text-destructive" role="alert">
@@ -337,7 +337,7 @@ export function HistoryPanel({ paperId, currentFiles, onRestore }: Props) {
               className={`space-y-1.5 rounded border bg-card p-2 ${open_ ? "border-primary/60" : "border-border/70"}`}
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 text-[11px]">
+                <div className="min-w-0 text-xs">
                   <p
                     className="truncate font-medium text-foreground"
                     title={version.kind === "auto" ? copy.autoHint : undefined}
@@ -387,7 +387,7 @@ export function HistoryPanel({ paperId, currentFiles, onRestore }: Props) {
               </div>
               {open_ ? (
                 <div className="space-y-1.5 pt-1">
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {copy.comparingWith(versionLabel(version, copy, locale))}
                   </p>
                   <DiffView changes={changes} copy={copy} />

@@ -6,7 +6,7 @@ import { preflightCopy } from "@/lib/preflight-i18n";
 import { cn } from "@/lib/utils";
 
 const ACTION_BTN =
-  "inline-flex items-center justify-center gap-1.5 border border-foreground/30 px-3 py-2 font-sans-ui text-[10px] uppercase tracking-[0.14em] text-foreground transition hover:border-foreground hover:bg-foreground hover:text-background disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-1.5 border border-border px-3 py-2 font-sans-ui text-xs text-foreground transition hover:border-border hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 rounded-md";
 
 const SEVERITIES: PreflightSeverity[] = ["critical", "warning", "info"];
 
@@ -51,12 +51,10 @@ export function PreflightExportSection({
     >
       <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <p className="font-sans-ui text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-            {copy.eyebrow}
-          </p>
+          <p className="font-sans-ui text-xs text-muted-foreground">{copy.eyebrow}</p>
           <h3
             id="preflight-export-title"
-            className="mt-1 font-serif-display text-lg font-bold tracking-tight text-foreground"
+            className="mt-1 font-display text-lg font-bold tracking-tight text-foreground"
           >
             {copy.title}
           </h3>
@@ -91,7 +89,7 @@ export function PreflightExportSection({
           <dl className="flex flex-wrap gap-x-6 gap-y-2">
             {SEVERITIES.map((severity) => (
               <div key={severity} className="flex items-baseline gap-2">
-                <dt className="font-sans-ui text-[9px] uppercase tracking-[0.16em] text-muted-foreground">
+                <dt className="font-sans-ui text-xs text-muted-foreground">
                   {t.severity[severity]}
                 </dt>
                 <dd

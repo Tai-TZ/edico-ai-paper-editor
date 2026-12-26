@@ -46,8 +46,8 @@ export function JourneySheet({ step }: { step: StepId }) {
     <svg viewBox="0 0 360 440" className="h-auto w-full" aria-hidden focusable="false">
       {/* Published: copies behind the first one. */}
       <Layer show={n === 8}>
-        <rect x={42} y={34} width={280} height={390} fill="var(--hero-demo-surface)" stroke={INK} />
-        <rect x={31} y={25} width={280} height={390} fill="var(--hero-demo-surface)" stroke={INK} />
+        <rect x={42} y={34} width={280} height={390} fill="var(--card)" stroke={INK} />
+        <rect x={31} y={25} width={280} height={390} fill="var(--card)" stroke={INK} />
       </Layer>
 
       {/* References stick out of the page like bookmarks. */}
@@ -59,7 +59,7 @@ export function JourneySheet({ step }: { step: StepId }) {
               y={y}
               width={n === 8 ? 0 : 44}
               height={24}
-              fill={index === 1 ? ACCENT : "var(--hero-demo-surface)"}
+              fill={index === 1 ? ACCENT : "var(--card)"}
               stroke={index === 1 ? ACCENT : INK}
               style={{ transition: "width 320ms ease-out" }}
             />
@@ -69,7 +69,7 @@ export function JourneySheet({ step }: { step: StepId }) {
                 y={y + 16}
                 textAnchor="middle"
                 fontSize={12}
-                fontFamily="var(--font-serif-body)"
+                fontFamily="var(--font-sans-ui)"
                 fill={index === 1 ? "var(--background)" : INK}
               >
                 {`[${index + 1}]`}
@@ -84,7 +84,7 @@ export function JourneySheet({ step }: { step: StepId }) {
         y={16}
         width={280}
         height={390}
-        fill="var(--hero-demo-surface)"
+        fill="var(--card)"
         stroke={INK}
         strokeWidth={1.5}
       />
@@ -96,7 +96,7 @@ export function JourneySheet({ step }: { step: StepId }) {
           textAnchor="middle"
           fontSize={210}
           fontWeight={900}
-          fontFamily="var(--font-serif-display)"
+          fontFamily="var(--font-display)"
           fill={ACCENT}
         >
           ?
@@ -114,7 +114,7 @@ export function JourneySheet({ step }: { step: StepId }) {
       <Layer show={n === 2 || n === 3}>
         {[176, 226, 276].map((y, index) => (
           <g key={y} opacity={n === 3 ? 0 : 1} style={{ transition: "opacity 320ms ease-out" }}>
-            <text x={42} y={y + 5} fontSize={12} fontFamily="var(--font-serif-body)" fill={INK}>
+            <text x={42} y={y + 5} fontSize={12} fontFamily="var(--font-sans-ui)" fill={INK}>
               {`[${index + 1}]`}
             </text>
             <rect x={66} y={y - 4} width={170 - index * 22} height={4} fill={INK} opacity={0.5} />
@@ -185,14 +185,14 @@ export function JourneySheet({ step }: { step: StepId }) {
           <path d="M38 154 H150" />
           <path d="M288 268 v44" />
         </g>
-        <rect x={202} y={336} width={50} height={29} fill="var(--hero-demo-surface)" />
+        <rect x={202} y={336} width={50} height={29} fill="var(--card)" />
         <text
           x={210}
           y={358}
           fontSize={24}
           fontStyle="italic"
           fontWeight={700}
-          fontFamily="var(--font-serif-display)"
+          fontFamily="var(--font-display)"
           fill={RED}
         >
           ? !
@@ -207,7 +207,7 @@ export function JourneySheet({ step }: { step: StepId }) {
             y={332}
             width={120}
             height={38}
-            fill="var(--hero-demo-surface)"
+            fill="var(--card)"
             stroke={ACCENT}
             strokeWidth={2.5}
           />
@@ -218,7 +218,7 @@ export function JourneySheet({ step }: { step: StepId }) {
             fontSize={21}
             fontWeight={900}
             letterSpacing={2}
-            fontFamily="var(--font-serif-display)"
+            fontFamily="var(--font-display)"
             fill={ACCENT}
           >
             DOI

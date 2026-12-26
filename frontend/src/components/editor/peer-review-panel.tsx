@@ -44,11 +44,11 @@ const CATEGORY_CLASS: Record<ReviewCategory, string> = {
   question: "bg-violet-500/15 text-violet-800 dark:text-violet-300",
 };
 
-const CHIP = "rounded px-1.5 py-0.5 text-[10px] font-semibold";
+const CHIP = "rounded px-1.5 py-0.5 text-xs font-semibold";
 const FIELD =
-  "w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-xs leading-relaxed outline-none transition focus:border-primary/50 focus:ring-2 focus:ring-primary/15";
+  "w-full resize-y rounded-lg border border-border bg-card px-3 py-2 text-xs leading-relaxed outline-none transition focus:border-primary/50 focus:ring-2 focus:ring-primary/15";
 const SECONDARY_BTN =
-  "inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-50";
+  "inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-50";
 
 export function PeerReviewPanel({ projectId, latex, llmProvider, llmModel }: PeerReviewPanelProps) {
   const { locale } = useLocale();
@@ -69,17 +69,14 @@ export function PeerReviewPanel({ projectId, latex, llmProvider, llmModel }: Pee
     <div className="peer-review-panel flex flex-col gap-4">
       <div className="space-y-2">
         <p className="text-xs leading-relaxed text-muted-foreground">{t.intro}</p>
-        <p className="flex items-start gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] leading-snug text-emerald-900 dark:text-emerald-200">
+        <p className="flex items-start gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs leading-snug text-emerald-900 dark:text-emerald-200">
           <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>{t.humanGate}</span>
         </p>
       </div>
 
       <div className="space-y-2">
-        <label
-          htmlFor="peer-review-comments"
-          className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground"
-        >
+        <label htmlFor="peer-review-comments" className="text-xs font-medium text-muted-foreground">
           {t.commentsLabel}
         </label>
         <textarea
@@ -92,7 +89,7 @@ export function PeerReviewPanel({ projectId, latex, llmProvider, llmModel }: Pee
           disabled={review.loading}
           spellCheck={false}
         />
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
           <span
             className={cn(
               charCount > PEER_REVIEW_COMMENTS_SOFT_LIMIT && "text-amber-700 dark:text-amber-300",
@@ -104,7 +101,7 @@ export function PeerReviewPanel({ projectId, latex, llmProvider, llmModel }: Pee
           <label className="flex items-center gap-1.5">
             <span>{t.toneLabel}</span>
             <select
-              className="rounded-md border border-border bg-background px-2 py-1 text-[11px] text-foreground"
+              className="rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground"
               value={review.tone}
               onChange={(e) => review.setTone(e.target.value as ReviewTone)}
               disabled={review.loading}
@@ -156,7 +153,7 @@ export function PeerReviewPanel({ projectId, latex, llmProvider, llmModel }: Pee
       </div>
 
       {review.loading ? (
-        <p className="text-[11px] leading-snug text-muted-foreground" aria-live="polite">
+        <p className="text-xs leading-snug text-muted-foreground" aria-live="polite">
           {t.draftingHint}
         </p>
       ) : null}
@@ -173,7 +170,7 @@ export function PeerReviewPanel({ projectId, latex, llmProvider, llmModel }: Pee
       {result ? (
         <div className="space-y-4 border-t border-border/60 pt-4">
           {result.warnings.length || result.omitted_item_count ? (
-            <ul className="space-y-1 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+            <ul className="space-y-1 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
               {result.warnings.map((warning) => (
                 <li key={warning}>{t.warnings[warning]}</li>
               ))}
@@ -187,7 +184,7 @@ export function PeerReviewPanel({ projectId, latex, llmProvider, llmModel }: Pee
             <p className="text-sm text-muted-foreground">{t.noItems}</p>
           ) : (
             <>
-              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                 <span className="font-medium text-foreground">
                   {t.itemCount(result.items.length)}
                 </span>
@@ -226,7 +223,7 @@ export function PeerReviewPanel({ projectId, latex, llmProvider, llmModel }: Pee
                     {t.downloadTex}
                   </button>
                 </div>
-                <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                <label className="flex items-center gap-2 text-xs text-muted-foreground">
                   <input
                     type="checkbox"
                     className="h-3.5 w-3.5 accent-[var(--primary)]"
@@ -241,7 +238,7 @@ export function PeerReviewPanel({ projectId, latex, llmProvider, llmModel }: Pee
                 <section key={group.reviewer ?? "__general"} className="space-y-2">
                   <h3 className="flex items-baseline gap-2 text-sm font-semibold text-foreground">
                     {group.reviewer === null ? t.generalGroup : t.reviewer(group.reviewer)}
-                    <span className="text-[10px] font-normal text-muted-foreground">
+                    <span className="text-xs font-normal text-muted-foreground">
                       {t.itemCount(group.items.length)}
                     </span>
                   </h3>
@@ -335,10 +332,7 @@ function PeerReviewItemCard({
         {item.quote}
       </blockquote>
 
-      <label
-        htmlFor={responseId}
-        className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-muted-foreground"
-      >
+      <label htmlFor={responseId} className="mb-1 block text-xs font-medium text-muted-foreground">
         {t.responseLabel}
       </label>
       <textarea
@@ -351,7 +345,7 @@ function PeerReviewItemCard({
 
       <label
         htmlFor={changeId}
-        className="mb-1 mt-3 block text-[10px] font-semibold uppercase tracking-widest text-muted-foreground"
+        className="mb-1 mt-3 block text-xs font-medium text-muted-foreground"
       >
         {t.proposedChangeLabel}
       </label>
@@ -361,7 +355,7 @@ function PeerReviewItemCard({
         value={item.proposed_change}
         onChange={(e) => onEdit({ proposed_change: e.target.value })}
       />
-      <p className="mt-1 text-[10px] text-muted-foreground">{t.proposedChangeHint}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{t.proposedChangeHint}</p>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button
@@ -374,7 +368,7 @@ function PeerReviewItemCard({
           {copied ? t.copied : t.copyResponse}
         </button>
         {item.section_refs.length ? (
-          <span className="flex flex-wrap items-center gap-1 text-[10px] text-muted-foreground">
+          <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
             {t.sectionRefs}:
             {item.section_refs.map((ref) => (
               <span key={ref} className={cn(CHIP, "bg-secondary font-normal text-foreground")}>

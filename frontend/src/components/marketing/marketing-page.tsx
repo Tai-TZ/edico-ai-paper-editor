@@ -17,30 +17,28 @@ export function MarketingPage({ slug }: { slug: MarketingPageSlug }) {
 
   return (
     <MarketingLayout>
-      <article className="border-b-4 border-foreground newsprint-texture">
+      <article className="border-b border-border">
         <div className="max-w-screen-xl mx-auto px-4 py-16 lg:py-20">
           <div>
-            <p className="font-mono-data uppercase text-xs tracking-widest text-muted-foreground">
-              {content.eyebrow}
-            </p>
-            <h1 className="marketing-page-title mt-3 max-w-5xl font-serif-display font-black text-4xl lg:text-6xl tracking-tight">
+            <p className="text-xs text-muted-foreground">{content.eyebrow}</p>
+            <h1 className="marketing-page-title mt-3 max-w-5xl font-display font-semibold text-4xl lg:text-6xl tracking-tight">
               {content.title}
             </h1>
-            <p className="mt-6 max-w-3xl font-body text-lg leading-relaxed text-muted-foreground">
+            <p className="mt-6 max-w-3xl text-lg leading-relaxed text-muted-foreground">
               {content.lede}
             </p>
           </div>
 
-          <div className="mt-12 max-w-3xl space-y-10 border-t border-foreground pt-10">
+          <div className="mt-12 max-w-3xl space-y-10 border-t border-border pt-10">
             {content.sections.map((section, index) => (
               <section key={index}>
                 {section.heading ? (
-                  <h2 className="font-serif-display font-bold text-2xl mb-3">{section.heading}</h2>
+                  <h2 className="font-display font-bold text-2xl mb-3">{section.heading}</h2>
                 ) : null}
                 {section.paragraphs.map((paragraph) => (
                   <p
                     key={paragraph}
-                    className="font-body text-base leading-relaxed text-muted-foreground mb-3 last:mb-0"
+                    className="text-base leading-relaxed text-muted-foreground mb-3 last:mb-0"
                   >
                     {paragraph}
                   </p>
@@ -48,10 +46,7 @@ export function MarketingPage({ slug }: { slug: MarketingPageSlug }) {
                 {section.bullets?.length ? (
                   <ul className="mt-4 space-y-3">
                     {section.bullets.map((item) => (
-                      <li
-                        key={item}
-                        className="flex items-start gap-3 font-body text-base leading-snug"
-                      >
+                      <li key={item} className="flex items-start gap-3 text-base leading-snug">
                         <Check
                           className="h-5 w-5 mt-0.5 shrink-0 text-[color:var(--editorial-accent)]"
                           strokeWidth={2}
@@ -66,7 +61,7 @@ export function MarketingPage({ slug }: { slug: MarketingPageSlug }) {
                     href={section.link.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-4 inline-flex font-sans-ui uppercase text-xs tracking-widest underline underline-offset-4 hover:text-[color:var(--editorial-accent)]"
+                    className="mt-4 inline-flex font-sans-ui text-xs underline underline-offset-4 hover:text-[color:var(--editorial-accent)]"
                   >
                     {section.link.label} ↗
                   </a>
@@ -75,10 +70,10 @@ export function MarketingPage({ slug }: { slug: MarketingPageSlug }) {
             ))}
           </div>
 
-          <div className="mt-12 pt-8 border-t border-foreground/30">
+          <div className="mt-12 pt-8 border-t border-border">
             <Link
               to="/"
-              className="font-sans-ui uppercase text-xs tracking-widest hover:text-[color:var(--editorial-accent)] hover:underline underline-offset-4"
+              className="font-sans-ui text-xs hover:text-[color:var(--editorial-accent)] hover:underline underline-offset-4"
             >
               {ui.backToHome}
             </Link>

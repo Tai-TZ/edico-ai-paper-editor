@@ -113,7 +113,7 @@ function GoogleCallbackPage() {
 
   if (disabled) {
     return (
-      <AuthShell eyebrow={t.eyebrow} title={t.title} lede={t.lede}>
+      <AuthShell title={t.title} lede={t.lede}>
         <AuthDisabledAccount
           onUseAnotherAccount={() => navigate({ to: "/signin", replace: true })}
         />
@@ -122,14 +122,14 @@ function GoogleCallbackPage() {
   }
 
   return (
-    <AuthShell eyebrow={t.eyebrow} title={t.title} lede={t.lede}>
+    <AuthShell title={t.title} lede={t.lede}>
       <div className="flex flex-col items-center gap-4 py-8 text-center">
         {!failed ? <AppLoadingScreen variant="inline" className="min-h-0 py-0" /> : null}
-        <p className="font-serif-body text-sm text-foreground/80 max-w-sm">{message}</p>
+        <p className="text-sm text-foreground/80 max-w-sm">{message}</p>
         {failed ? (
           <Link
             to="/signin"
-            className="font-sans-ui uppercase text-xs tracking-widest underline underline-offset-4 hover:text-[color:var(--editorial-accent)]"
+            className="font-sans-ui text-xs underline underline-offset-4 hover:text-primary"
           >
             {t.backToSignIn}
           </Link>

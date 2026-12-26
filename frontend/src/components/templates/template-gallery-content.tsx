@@ -179,7 +179,7 @@ export function TemplateGalleryContent() {
 
   return (
     <article className="template-catalog-page">
-      <header className="template-catalog-masthead newsprint-texture border-b border-foreground">
+      <header className="template-catalog-masthead border-b border-border">
         <div className="template-catalog-masthead-inner">
           <div className="template-catalog-masthead-copy">
             <p className="template-catalog-eyebrow">{t.catalogueEyebrow}</p>

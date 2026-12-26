@@ -160,7 +160,7 @@ export function PaletteList({
         tabIndex={-1}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-4 outline-none max-md:group-has-[input:focus]/palette:pb-[45dvh] md:px-4"
       >
-        {lead ? <p className="px-3 pb-3 font-body text-sm text-muted-foreground">{lead}</p> : null}
+        {lead ? <p className="px-3 pb-3 text-sm text-muted-foreground">{lead}</p> : null}
         <div
           role="listbox"
           id={id}
@@ -225,14 +225,12 @@ function Block({
       {title ? (
         <div
           role="presentation"
-          className="mx-3 mb-1 flex flex-wrap items-baseline gap-x-3 border-b border-foreground/20 pb-1"
+          className="mx-3 mb-1 flex flex-wrap items-baseline gap-x-3 border-b border-border pb-1"
         >
-          <span id={id} className="font-serif-display text-lg font-bold tracking-tight">
+          <span id={id} className="font-display text-lg font-bold tracking-tight">
             {title}
           </span>
-          {reason ? (
-            <span className="font-body text-sm text-muted-foreground">{reason}</span>
-          ) : null}
+          {reason ? <span className="text-sm text-muted-foreground">{reason}</span> : null}
         </div>
       ) : null}
       {children}
@@ -280,7 +278,7 @@ function Row({
       <span className="flex items-baseline gap-2">
         <span
           className={cn(
-            "min-w-0 font-serif-display text-base font-semibold leading-snug [overflow-wrap:anywhere]",
+            "min-w-0 font-display text-base font-semibold leading-snug [overflow-wrap:anywhere]",
             need && "text-muted-foreground",
           )}
         >

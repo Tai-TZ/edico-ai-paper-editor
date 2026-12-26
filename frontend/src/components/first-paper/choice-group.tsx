@@ -27,11 +27,11 @@ export function ChoiceGroup<T extends string>({
             <label
               key={option.value}
               className={cn(
-                "flex min-h-11 cursor-pointer items-center border px-4 font-sans-ui text-sm transition-colors",
+                "flex min-h-11 cursor-pointer items-center border px-4 font-sans-ui text-sm transition-colors rounded-md",
                 "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[color:var(--editorial-accent)]",
                 checked
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-foreground/35 hover:border-foreground",
+                  ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
+                  : "border-border hover:border-border",
               )}
             >
               <input

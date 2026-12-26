@@ -730,30 +730,23 @@ function DefensePage() {
 
   return (
     <div className="editor-shell flex h-[100dvh] w-full flex-col overflow-hidden bg-background text-foreground">
-      <div className="editor-masthead flex shrink-0 items-center justify-between gap-3 border-b px-4 py-1.5 text-[10px] font-mono-data uppercase tracking-widest">
+      <div className="editor-masthead flex justify-between">
         <div className="flex min-w-0 items-center gap-3">
-          <Link
-            to="/editor"
-            search={{ projectId: projectId! }}
-            className="flex shrink-0 items-center gap-1.5 hover:text-[color:var(--editorial-accent)] transition-colors"
-          >
-            <ArrowLeft className="h-3 w-3" />
+          <Link to="/editor" search={{ projectId: projectId! }} className="editor-masthead-btn">
+            <ArrowLeft aria-hidden className="h-4 w-4" />
             {t.masthead.backToProject}
           </Link>
-          <span className="opacity-40">·</span>
-          <span className="truncate normal-case font-sans text-[11px] font-medium opacity-80">
-            {paperName}
-          </span>
+          <span className="truncate text-sm font-medium">{paperName}</span>
         </div>
         <div className="flex shrink-0 items-center gap-2.5">
           <button
             type="button"
             onClick={handleRefreshPaper}
             disabled={paperRefreshing || isStreaming}
-            className="defense-masthead-refresh inline-flex items-center gap-1 rounded px-1.5 py-0.5 normal-case font-sans text-[10px] tracking-normal transition hover:text-[color:var(--editorial-accent)] disabled:opacity-50"
+            className="editor-masthead-btn"
             title={t.masthead.refreshPaper}
           >
-            <RefreshCw className={`h-3 w-3${paperRefreshing ? " animate-spin" : ""}`} aria-hidden />
+            <RefreshCw className={`h-4 w-4${paperRefreshing ? " animate-spin" : ""}`} aria-hidden />
             {paperRefreshing ? t.masthead.refreshingPaper : t.masthead.refreshPaper}
           </button>
           {quota ? (

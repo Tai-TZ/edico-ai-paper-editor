@@ -23,7 +23,7 @@ export function DefenseMobileTabBar({ tab, onChange, copy }: Props) {
           onClick={() => onChange(item.id)}
           className={`defense-mobile-tab flex-1 py-3 text-sm font-medium transition ${
             tab === item.id
-              ? "defense-mobile-tab--active border-b-2 border-foreground text-foreground"
+              ? "defense-mobile-tab--active border-b-2 border-primary text-foreground"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >

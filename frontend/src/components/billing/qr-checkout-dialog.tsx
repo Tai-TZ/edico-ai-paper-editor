@@ -126,17 +126,17 @@ export function QrCheckoutDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="gap-0 overflow-hidden border-foreground p-0 sm:max-w-[400px] sm:rounded-sm">
-        <DialogHeader className="space-y-3 border-b border-foreground/20 px-6 pb-5 pt-6 text-left">
+      <DialogContent className="gap-0 overflow-hidden border-border p-0 sm:max-w-[400px] sm:rounded-sm">
+        <DialogHeader className="space-y-3 border-b border-border px-6 pb-5 pt-6 text-left">
           <div className="flex items-start gap-3 pr-6">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center border border-foreground bg-foreground text-background">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center border border-primary bg-primary text-primary-foreground rounded-md hover:bg-primary/90">
               <Zap className="h-4 w-4" strokeWidth={1.5} />
             </div>
             <div className="min-w-0">
-              <DialogTitle className="font-serif-display text-2xl font-black tracking-tight">
+              <DialogTitle className="font-display text-2xl font-semibold tracking-tight">
                 {t.title}
               </DialogTitle>
-              <DialogDescription className="mt-1.5 font-body text-sm leading-relaxed">
+              <DialogDescription className="mt-1.5 text-sm leading-relaxed">
                 {t.subtitle}
               </DialogDescription>
             </div>
@@ -146,31 +146,31 @@ export function QrCheckoutDialog({
         <div className="px-6 py-6">
           {confirmed ? (
             <div className="flex flex-col items-center gap-4 py-4 text-center">
-              <div className="flex h-14 w-14 items-center justify-center border border-foreground bg-foreground/[0.04]">
+              <div className="flex h-14 w-14 items-center justify-center border border-border bg-foreground/[0.04] rounded-md">
                 <Check className="h-7 w-7 text-[color:var(--editorial-accent)]" strokeWidth={2} />
               </div>
               <div>
-                <p className="font-serif-display text-xl font-bold tracking-tight">{t.success}</p>
-                <p className="mt-1 font-body text-sm text-muted-foreground">{t.successBody}</p>
+                <p className="font-display text-xl font-bold tracking-tight">{t.success}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{t.successBody}</p>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="mt-2 inline-flex w-full items-center justify-center border border-foreground bg-foreground px-4 py-2.5 font-sans-ui text-[11px] uppercase tracking-widest text-background transition-colors hover:bg-background hover:text-foreground"
+                className="mt-2 inline-flex w-full items-center justify-center border border-primary bg-primary px-4 py-2.5 font-sans-ui text-xs text-primary-foreground transition-colors rounded-md hover:bg-primary/90"
               >
                 {t.close}
               </button>
             </div>
           ) : isExpired ? (
             <div className="flex flex-col items-center gap-4 py-4 text-center">
-              <div className="flex h-14 w-14 items-center justify-center border border-foreground/40">
+              <div className="flex h-14 w-14 items-center justify-center border border-border rounded-md">
                 <Clock className="h-6 w-6 text-muted-foreground" strokeWidth={1.5} />
               </div>
-              <p className="font-body text-sm text-muted-foreground">{t.expired}</p>
+              <p className="text-sm text-muted-foreground">{t.expired}</p>
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex w-full items-center justify-center border border-foreground px-4 py-2.5 font-sans-ui text-[11px] uppercase tracking-widest transition-colors hover:bg-foreground hover:text-background"
+                className="inline-flex w-full items-center justify-center border border-border px-4 py-2.5 font-sans-ui text-xs transition-colors hover:bg-secondary hover:text-foreground rounded-md"
               >
                 {t.close}
               </button>
@@ -178,10 +178,8 @@ export function QrCheckoutDialog({
           ) : (
             <div className="flex flex-col gap-5">
               <div>
-                <p className="mb-3 font-mono-data text-[10px] uppercase tracking-widest text-muted-foreground">
-                  {t.stepScan}
-                </p>
-                <div className="flex justify-center border border-foreground/30 bg-white p-4">
+                <p className="mb-3 text-xs text-muted-foreground">{t.stepScan}</p>
+                <div className="flex justify-center border border-border bg-white p-4 rounded-xl">
                   <img
                     src={`data:image/png;base64,${qrPngB64}`}
                     alt={t.qrAlt}
@@ -196,25 +194,23 @@ export function QrCheckoutDialog({
                 href={confirmUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 font-sans-ui text-[11px] uppercase tracking-widest text-muted-foreground underline-offset-4 transition-colors hover:text-[color:var(--editorial-accent)] hover:underline"
+                className="inline-flex items-center justify-center gap-1.5 font-sans-ui text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-[color:var(--editorial-accent)] hover:underline"
               >
                 <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
                 {t.devLink}
               </a>
 
               <div>
-                <p className="mb-3 font-mono-data text-[10px] uppercase tracking-widest text-muted-foreground">
-                  {t.stepWait}
-                </p>
-                <div className="border border-foreground/30 bg-foreground/[0.02] p-4">
+                <p className="mb-3 text-xs text-muted-foreground">{t.stepWait}</p>
+                <div className="border border-border bg-foreground/[0.02] p-4 rounded-xl">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="flex min-w-0 items-center gap-2 font-body text-sm text-muted-foreground">
+                    <span className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
                       <Loader2 className="h-4 w-4 shrink-0 animate-spin" strokeWidth={1.5} />
                       <span className="truncate">{t.waiting}</span>
                     </span>
                     <span
                       className={cn(
-                        "shrink-0 font-mono-data text-xs tabular-nums",
+                        "shrink-0 tabular-nums text-xs ",
                         secondsLeft <= 60
                           ? "text-[color:var(--destructive)]"
                           : "text-muted-foreground",
@@ -225,7 +221,7 @@ export function QrCheckoutDialog({
                   </div>
                   <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-foreground/10">
                     <div
-                      className="h-full rounded-full bg-foreground transition-all duration-1000 ease-linear"
+                      className="h-full rounded-full bg-primary transition-all duration-1000 ease-linear"
                       style={{
                         width: `${Math.max(0, (secondsLeft / (expiresInMinutes * 60)) * 100)}%`,
                       }}
@@ -237,7 +233,7 @@ export function QrCheckoutDialog({
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex w-full items-center justify-center border border-foreground/40 px-4 py-2.5 font-sans-ui text-[11px] uppercase tracking-widest text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+                className="inline-flex w-full items-center justify-center border border-border px-4 py-2.5 font-sans-ui text-xs text-muted-foreground transition-colors hover:border-border hover:text-foreground rounded-md"
               >
                 {t.close}
               </button>

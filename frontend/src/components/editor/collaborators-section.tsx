@@ -18,7 +18,7 @@ import { collabCopy } from "@/lib/collab-i18n";
 
 const ROLES: CollaboratorRole[] = ["editor", "commenter", "viewer"];
 const SMALL_BTN =
-  "inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-[11px] font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-50";
+  "inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-xs font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-50";
 
 /** People on a paper: the owner manages invitations and roles; others see who is on it and can leave. */
 export function CollaboratorsSection({
@@ -149,7 +149,7 @@ export function CollaboratorsSection({
                           ),
                         )
                       }
-                      className="rounded border border-border/60 bg-background px-1.5 py-0.5 text-[11px]"
+                      className="rounded border border-border/60 bg-card px-1.5 py-0.5 text-xs"
                     >
                       {ROLES.map((r) => (
                         <option key={r} value={r}>
@@ -219,7 +219,7 @@ export function CollaboratorsSection({
               onChange={(e) => setEmail(e.target.value)}
               placeholder={t.emailPlaceholder}
               autoComplete="off"
-              className="min-w-0 flex-1 rounded border border-border/60 bg-background px-2 py-1.5 text-xs"
+              className="min-w-0 flex-1 rounded border border-border/60 bg-card px-2 py-1.5 text-xs"
             />
             <label htmlFor="invite-role" className="sr-only">
               {t.roleLabel}
@@ -228,7 +228,7 @@ export function CollaboratorsSection({
               id="invite-role"
               value={role}
               onChange={(e) => setRole(e.target.value as CollaboratorRole)}
-              className="rounded border border-border/60 bg-background px-1.5 py-1 text-xs"
+              className="rounded border border-border/60 bg-card px-1.5 py-1 text-xs"
               title={t.roleHelp[role]}
             >
               {ROLES.map((r) => (
@@ -246,7 +246,7 @@ export function CollaboratorsSection({
               {busy ? t.inviting : t.invite}
             </button>
           </div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {t.roleHelp[role]} · {t.seats(used, data.limit)}
           </p>
         </form>
@@ -265,7 +265,7 @@ export function CollaboratorsSection({
         </p>
       ) : null}
       {devLink ? (
-        <p className="break-all text-[11px] text-muted-foreground">
+        <p className="break-all text-xs text-muted-foreground">
           {t.devLink} <code className="font-mono">{devLink}</code>
         </p>
       ) : null}
