@@ -58,6 +58,7 @@ import {
 import { createSmoothStream, type SmoothStreamController } from "@/lib/smooth-stream";
 import { rebaseEdit, rebaseEdits } from "@/lib/collab/rebase-edits";
 import { deltaBetween, type TextDelta } from "@/lib/collab/text-diff";
+import { followPath, type FileChange } from "@/lib/project-file-changes";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { toast } from "sonner";
 import type { PendingEdit, PendingSuggestion, ToolsTab } from "../types";
@@ -1132,6 +1133,33 @@ export function useEditorChat(options: UseEditorChatOptions) {
     setActiveEditId(edits[0].id);
   }, []);
 
+  /**
+   * Files were renamed or deleted: what waits for review follows them, in every conversation.
+   * `outdated` holds the ids of edits that are taken back because of it.
+   */
+  const followFileChanges = useCallback((changes: FileChange[], outdated: string[] = []) => {
+    const follow = (edits: PendingEdit[]) =>
+      edits.flatMap((edit) => {
+        if (outdated.includes(edit.id)) return [];
+        const file = followPath(edit.file, changes);
+        return file === null ? [] : [file === edit.file ? edit : { ...edit, file }];
+      });
+    setPendingEdits((prev) => {
+      const next = follow(prev ?? []);
+      return next.length ? next : null;
+    });
+    setPendingSuggestion((prev) => {
+      const file = prev && followPath(prev.file, changes);
+      return file === null ? null : { ...prev!, file };
+    });
+    if (!chatThreadsRef.current.some((thread) => thread.pendingEdits)) return;
+    const threads = chatThreadsRef.current.map((thread) =>
+      thread.pendingEdits ? { ...thread, pendingEdits: follow(thread.pendingEdits) } : thread,
+    );
+    chatThreadsRef.current = threads;
+    setChatThreads(threads);
+  }, []);
+
   const applyEditToProject = useCallback(
     (
       edit: PendingEdit,
@@ -1647,6 +1675,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
     setActiveEditId,
     resolveFileContent,
     proposeLocalEdits,
+    followFileChanges,
     handleNewChat,
     handleSwitchChat,
     handleRenameChat,

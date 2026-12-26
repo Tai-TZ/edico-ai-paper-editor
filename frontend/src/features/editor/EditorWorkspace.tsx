@@ -43,7 +43,8 @@ import { editorCopy } from "@/lib/editor-i18n";
 import { editorShellCopy } from "@/lib/editor-shell-i18n";
 import { formatLogicAuditProgress } from "@/lib/logic-audit";
 import type { EditorSelectionContext, SelectionAnchor } from "@/lib/editor-selection-anchor";
-import { isImageAssetFile, type LatexCompiler } from "@/lib/project-store";
+import { isImageAssetFile, type LatexCompiler, type ProjectFile } from "@/lib/project-store";
+import type { FileChange } from "@/lib/project-file-changes";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { isOtherEditableTarget } from "@/lib/editable-target";
 import type { LatexCodeEditorHandle } from "@/components/latex-code-editor";
@@ -70,22 +71,13 @@ import { useAskActions } from "./state/useAskActions";
 import { useEditorChat, type AcceptedEditState } from "./state/useEditorChat";
 import { useEditorPreflight } from "./state/useEditorPreflight";
 import { useEditorProject, type EditorProjectBootPayload } from "./state/useEditorProject";
+import { useFileActions } from "./state/useFileActions";
+import { visibleLatexTextarea } from "./lib/visible-textarea";
 import { useEditorProviders } from "./state/useEditorProviders";
 import { useEditorTools, type EditorToolsChatBridge } from "./state/useEditorTools";
 import { useLatexWorkspace } from "./state/useLatexWorkspace";
 import { useProjectSearch } from "./state/useProjectSearch";
 import { ProjectSearchPanel } from "./components/ProjectSearchPanel";
-
-/**
- * The LaTeX textarea the user sees. Desktop and phone layouts each mount one and hide the other
- * with CSS, so the first one in the document is not always it.
- */
-function visibleLatexTextarea(): HTMLTextAreaElement | null {
-  for (const ta of document.querySelectorAll<HTMLTextAreaElement>("textarea.latex-input")) {
-    if (ta.offsetParent) return ta;
-  }
-  return null;
-}
 
 /** Pending edits made from a comment's suggestion: `<prefix><thread id>`. */
 const SUGGESTION_EDIT_PREFIX = "comment-suggestion-";
@@ -124,6 +116,7 @@ export function EditorWorkspace() {
   const latexEditorRef = useRef<LatexCodeEditorHandle>(null);
   const persistActiveThreadNowRef = useRef<() => void>(() => {});
   const resetCompileCacheRef = useRef<() => void>(() => {});
+  const followFileChangesRef = useRef<(changes: FileChange[]) => void>(() => {});
   const chatHydratedForProjectRef = useRef<string | null>(null);
 
   const resetCompileOnImport = useCallback(() => {
@@ -136,6 +129,10 @@ export function EditorWorkspace() {
     locale,
     onBootReady: setBootAudit,
     onImportComplete: resetCompileOnImport,
+    onRemoteMoves: useCallback(
+      (changes: FileChange[]) => followFileChangesRef.current(changes),
+      [],
+    ),
   });
 
   const providersState = useEditorProviders();
@@ -285,6 +282,7 @@ export function EditorWorkspace() {
   // Live editing: pending AI edits follow their passage while anyone types (design §7.1).
   const { subscribeCollabText } = project;
   const { rebasePending } = chat;
+  followFileChangesRef.current = chat.followFileChanges;
   useEffect(() => subscribeCollabText(rebasePending), [subscribeCollabText, rebasePending]);
 
   const {
@@ -907,7 +905,22 @@ export function EditorWorkspace() {
     [projectFiles, resolveFileContent],
   );
 
-  const { assets: projectAssets } = project;
+  const { assets: projectAssets, changeFiles } = project;
+  const fileActions = useFileActions({
+    paperId: projectId,
+    locale,
+    canEdit: project.canEdit,
+    shared: project.paperShared,
+    mainFile: project.mainFile,
+    activeFile: currentFile,
+    assets: projectAssets,
+    currentFiles: currentProjectText,
+    changeFiles,
+    pendingEdits: chat.pendingEdits,
+    followFileChanges: chat.followFileChanges,
+    proposeLocalEdits,
+    showEditor: useCallback(() => setMobileTab("editor"), []),
+  });
   const getCompletionSource = useCallback(
     (): CompletionSource => ({
       files: currentProjectText(),
@@ -957,18 +970,18 @@ export function EditorWorkspace() {
   /**
    * Restore a version: every file whose text differs becomes a whole-file pending edit, reviewed
    * and accepted like any other change. The text now is saved as a version first, so a restore can
-   * itself be undone. Files deleted since the version are reported, not recreated.
+   * itself be undone. A file deleted since then comes back right away: it replaces nothing.
    */
   const handleRestoreVersion = useCallback(
     async (version: SnapshotDetail, label: string) => {
       const copy = historyCopy(locale);
       if (!projectId) return;
       const paths = new Set(projectFiles.map((file) => file.path));
-      const missing: string[] = [];
+      const deleted: ProjectFile[] = [];
       const edits: PendingEdit[] = [];
       for (const file of version.files) {
         if (!paths.has(file.path)) {
-          missing.push(file.path);
+          deleted.push({ path: file.path, content: file.content });
           continue;
         }
         const current = resolveFileContent(file.path);
@@ -986,9 +999,8 @@ export function EditorWorkspace() {
           sourceFingerprint: contentFingerprint(current),
         });
       }
-      const missingNote = missing.length ? copy.restoreMissing(missing.join(", ")) : undefined;
-      if (!edits.length) {
-        toast.info(copy.restoreNothing, { description: missingNote });
+      if (!edits.length && !deleted.length) {
+        toast.info(copy.restoreNothing);
         return;
       }
       try {
@@ -997,9 +1009,18 @@ export function EditorWorkspace() {
         // Not fatal: the restore is still reviewed edit by edit, and the next save checkpoints.
         toast.warning(historyCopy(locale).failed);
       }
+      const recreated = copy.restoreRecreated(deleted.map((file) => file.path).join(", "));
+      if (!edits.length) {
+        changeFiles({ added: deleted });
+        toast.success(recreated);
+        return;
+      }
       proposeLocalEdits(edits);
-      if (!edits.some((edit) => edit.file === currentFile)) switchActiveFile(edits[0]!.file);
-      toast.success(copy.restoreQueued(edits.length), { description: missingNote });
+      const inOpenFile = edits.some((edit) => edit.file === currentFile);
+      changeFiles({ added: deleted, open: inOpenFile ? currentFile : edits[0]!.file });
+      toast.success(copy.restoreQueued(edits.length), {
+        description: deleted.length ? recreated : undefined,
+      });
     },
     [
       locale,
@@ -1008,7 +1029,7 @@ export function EditorWorkspace() {
       resolveFileContent,
       proposeLocalEdits,
       currentFile,
-      switchActiveFile,
+      changeFiles,
     ],
   );
 
@@ -1235,6 +1256,7 @@ export function EditorWorkspace() {
               onUploadZip={handleUploadZipClick}
               isDirty={project.isDirty}
               activity={fileActivity}
+              fileActions={fileActions}
               chatThreads={chatThreads}
               activeChatId={activeChatId}
               onNewChat={handleNewChat}
@@ -1343,6 +1365,7 @@ export function EditorWorkspace() {
                 onUploadZip={() => project.zipInputRef.current?.click()}
                 isDirty={project.isDirty}
                 activity={fileActivity}
+                fileActions={fileActions}
                 chatThreads={chatThreads}
                 activeChatId={activeChatId}
                 onNewChat={handleNewChat}

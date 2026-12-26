@@ -6416,17 +6416,11 @@ html[lang="vi"] .hero-headline {
   display: flex;
   width: 100%;
   align-items: center;
-  gap: 0.3rem;
-  border: 0;
   border-left: 2px solid transparent;
   border-radius: 0.25rem;
-  background: transparent;
-  padding: 0.28rem 0.35rem 0.28rem 0;
-  text-align: left;
   font-size: 0.78rem;
   line-height: 1.2;
   color: var(--foreground);
-  cursor: pointer;
   transition:
     background 0.12s ease,
     border-color 0.12s ease;
@@ -6443,8 +6437,62 @@ html[lang="vi"] .hero-headline {
 }
 
 .editor-shell .project-file-tree-row.is-asset {
-  cursor: default;
   color: var(--muted-foreground);
+}
+
+.editor-shell .project-file-tree-open {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 0.3rem;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  padding: 0.28rem 0.35rem 0.28rem 0;
+  text-align: left;
+  font-weight: inherit;
+  cursor: pointer;
+}
+
+.editor-shell .project-file-tree-menu {
+  display: inline-flex;
+  height: 1.4rem;
+  width: 1.4rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.editor-shell .project-file-tree-menu:hover {
+  background: var(--sidebar-accent);
+  color: var(--foreground);
+}
+
+.editor-shell .project-file-tree-row:hover .project-file-tree-menu,
+.editor-shell .project-file-tree-row:focus-within .project-file-tree-menu,
+.editor-shell .project-file-tree-menu[data-state="open"] {
+  opacity: 1;
+}
+
+/* No pointer to hover with: the menus are always there, and big enough for a finger. */
+@media (hover: none) {
+  .editor-shell .project-file-tree-menu {
+    height: 2.25rem;
+    width: 2.25rem;
+    opacity: 1;
+  }
+
+  .editor-shell .project-file-tree-tool {
+    height: 2.25rem;
+    width: 2.25rem;
+  }
 }
 
 .editor-shell .project-file-tree-chevron {
@@ -6526,8 +6574,11 @@ html[lang="vi"] .hero-headline {
 
 .editor-shell .project-file-tree.is-compact .project-file-tree-row {
   font-size: 0.82rem;
-  padding-top: 0.38rem;
-  padding-bottom: 0.38rem;
+}
+
+.editor-shell .project-file-tree.is-compact .project-file-tree-open {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
 }
 
 .editor-shell .project-asset-preview {

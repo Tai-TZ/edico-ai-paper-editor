@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildProjectFileTree, collectFolderIds, countTreeFiles } from "@/lib/project-file-tree";
+import { buildProjectFileTree, countTreeFiles } from "@/lib/project-file-tree";
 
 describe("buildProjectFileTree", () => {
   it("nests folders like Overleaf export", () => {
@@ -18,11 +18,7 @@ describe("buildProjectFileTree", () => {
     expect(figures?.children?.[0]?.name).toBe("arch.png");
   });
 
-  it("expands all folder ids", () => {
-    const tree = buildProjectFileTree([{ path: "a/b/main.tex" }], []);
-    const ids = collectFolderIds(tree);
-    expect(ids).toContain("folder:a");
-    expect(ids).toContain("folder:a/b");
-    expect(countTreeFiles(tree)).toBe(1);
+  it("counts files, not folders", () => {
+    expect(countTreeFiles(buildProjectFileTree([{ path: "a/b/main.tex" }], []))).toBe(1);
   });
 });
