@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import type { ProjectAsset, ProjectFile } from "@/lib/project-store";
 import { useLocale } from "@/components/locale-context";
+import { controlsCopy } from "@/lib/controls-i18n";
 import { editorCopy } from "@/lib/editor-i18n";
 import type { LLMProvider, LogicAuditReport, RevisionRecord } from "@/lib/api/academic";
 import type {
@@ -157,7 +158,7 @@ export function MobileToolsSheet({
           type="button"
           onClick={onClose}
           className="flex h-9 w-9 items-center justify-center rounded-full border border-border/50 text-muted-foreground transition hover:bg-secondary"
-          aria-label={t.chatDock.closeChat}
+          aria-label={controlsCopy(locale).close}
         >
           <X className="h-4 w-4" />
         </button>
@@ -210,7 +211,6 @@ export function MobileToolsSheet({
           onAskDicoLogic={onAskDicoLogic}
           canJumpToLogicIssue={canJumpToLogicIssue}
           onCitationsUpdated={onCitationsUpdated}
-          onClose={onClose}
           llmProvider={llmProvider}
           llmModel={llmModel}
           preflightReport={preflightReport}

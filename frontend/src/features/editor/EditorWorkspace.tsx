@@ -1467,6 +1467,8 @@ export function EditorWorkspace() {
               handleOpenSearch();
             }}
             onOpenChat={() => setMobileChatOpen(true)}
+            onUndo={mobileTab === "editor" && project.canEdit ? undo : undefined}
+            canUndo={project.canUndo && !project.viewingAsset}
             isDirty={project.isDirty}
             saveState={project.saveState}
             onSave={handleSave}

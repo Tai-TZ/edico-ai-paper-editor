@@ -137,7 +137,7 @@ const EN: CommonCopy = {
     "From draft to proof",
     "AI academic writing & editing assistant",
     "LaTeX upload · edit · compile · preview",
-    "Expression support — never invent data or results",
+    "Helps with wording, never invents data or results",
     "For researchers who are not native English speakers",
   ],
   workspace: {
@@ -229,7 +229,7 @@ const VI: CommonCopy = {
     "Từ bản thảo đến bản in",
     "Trợ lý AI viết & biên tập học thuật",
     "LaTeX tải lên · chỉnh sửa · biên dịch · xem trước",
-    "Hỗ trợ diễn đạt — không bao giờ bịa dữ liệu hay kết quả",
+    "Hỗ trợ diễn đạt, không bao giờ bịa dữ liệu hay kết quả",
     "Dành cho nhà nghiên cứu không phải người bản ngữ tiếng Anh",
   ],
   workspace: {
