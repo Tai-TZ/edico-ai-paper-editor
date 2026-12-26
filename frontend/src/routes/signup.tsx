@@ -283,7 +283,7 @@ function SignUpPage() {
                 required
                 value={password}
                 onChange={setPassword}
-                placeholder={t.passwordPlaceholder}
+                helper={password ? undefined : t.passwordRule}
                 showToggle
                 error={passwordHint ?? undefined}
               />

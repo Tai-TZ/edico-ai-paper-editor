@@ -157,10 +157,7 @@ function ProfilePage() {
             className="profile-save-btn inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            <span className="profile-save-label md:hidden">{saving ? t.saving : t.save}</span>
-            <span className="profile-save-label hidden md:inline">
-              {saving ? t.saving : t.save}
-            </span>
+            {saving ? t.saving : t.save}
           </button>
         </div>
       </header>

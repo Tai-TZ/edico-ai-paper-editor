@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { Check, ExternalLink } from "lucide-react";
-import type { ReactNode } from "react";
 import { MarketingLayout } from "@/components/marketing/marketing-layout";
 import { useLocale } from "@/components/locale-context";
 import { useEditorEntryPath } from "@/hooks/use-editor-entry-path";
@@ -60,7 +59,7 @@ function SectionBody({ section }: { section: MarketingSection }) {
 }
 
 /** Every text page of the public site: a title, a sentence, and sections with their names on the left. */
-export function MarketingPage({ slug, figure }: { slug: MarketingPageSlug; figure?: ReactNode }) {
+export function MarketingPage({ slug }: { slug: MarketingPageSlug }) {
   const { locale } = useLocale();
   const content = marketingPageContent(locale, slug);
   const { hero } = marketingCopy(locale);
@@ -76,7 +75,6 @@ export function MarketingPage({ slug, figure }: { slug: MarketingPageSlug; figur
         <p className="mt-5 max-w-[60ch] text-lg leading-relaxed text-muted-foreground">
           {content.lede}
         </p>
-        {figure ? <div className="mt-12 max-w-2xl">{figure}</div> : null}
 
         <div className="mt-12 lg:mt-16">
           {content.sections.map((section, index) => (

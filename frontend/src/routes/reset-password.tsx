@@ -93,7 +93,7 @@ function ResetPasswordPage() {
             required
             value={password}
             onChange={setPassword}
-            placeholder={t.newPasswordPlaceholder}
+            helper={password ? undefined : t.passwordRule}
             showToggle
             error={passwordHint ?? undefined}
           />

@@ -247,7 +247,7 @@ export function CollaboratorsSection({
             </button>
           </div>
           <p className="text-xs text-muted-foreground">
-            {t.roleHelp[role]}, {t.seats(used, data.limit)}
+            {t.roleHelp[role]}. {t.seats(used, data.limit)}.
           </p>
         </form>
       ) : null}

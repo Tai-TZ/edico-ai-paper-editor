@@ -32,7 +32,7 @@ type AuthPagesCopy = {
     title: string;
     lede: string;
     newPassword: string;
-    newPasswordPlaceholder: string;
+    passwordRule: string;
     confirmPassword: string;
     confirmPlaceholder: string;
     mismatch: string;
@@ -62,7 +62,7 @@ type AuthPagesCopy = {
     emailLabel: string;
     emailPlaceholder: string;
     passwordLabel: string;
-    passwordPlaceholder: string;
+    passwordRule: string;
     integrityPolicy: string;
     continue: string;
     acceptPolicyError: string;
@@ -128,7 +128,7 @@ const EN: AuthPagesCopy = {
     title: "Set a new password",
     lede: "Choose a strong password you have not used on Edico before. This link works once and expires in 30 minutes.",
     newPassword: "New password",
-    newPasswordPlaceholder: "At least 8 characters, 1 letter and 1 number",
+    passwordRule: "At least 8 characters, 1 letter and 1 number",
     confirmPassword: "Confirm password",
     confirmPlaceholder: "Repeat password",
     mismatch: "Passwords do not match.",
@@ -160,7 +160,7 @@ const EN: AuthPagesCopy = {
     emailLabel: "Academic email",
     emailPlaceholder: "name@university.edu",
     passwordLabel: "Password",
-    passwordPlaceholder: "At least 8 characters, 1 letter and 1 number",
+    passwordRule: "At least 8 characters, 1 letter and 1 number",
     integrityPolicy:
       "I agree to Edico's editorial integrity policy: AI assists with language and structure; the author remains responsible for the science.",
     continue: "Continue",
@@ -229,7 +229,7 @@ const VI: AuthPagesCopy = {
     title: "Đặt mật khẩu mới",
     lede: "Chọn mật khẩu mạnh mà bạn chưa từng dùng trên Edico. Liên kết chỉ dùng một lần và hết hạn sau 30 phút.",
     newPassword: "Mật khẩu mới",
-    newPasswordPlaceholder: "Tối thiểu 8 ký tự, 1 chữ cái và 1 số",
+    passwordRule: "Tối thiểu 8 ký tự, 1 chữ cái và 1 số",
     confirmPassword: "Xác nhận mật khẩu",
     confirmPlaceholder: "Nhập lại mật khẩu",
     mismatch: "Mật khẩu không khớp.",
@@ -261,7 +261,7 @@ const VI: AuthPagesCopy = {
     emailLabel: "Email học thuật",
     emailPlaceholder: "name@university.edu",
     passwordLabel: "Mật khẩu",
-    passwordPlaceholder: "Tối thiểu 8 ký tự, 1 chữ cái và 1 số",
+    passwordRule: "Tối thiểu 8 ký tự, 1 chữ cái và 1 số",
     integrityPolicy:
       "Tôi đồng ý với chính sách trung thực biên tập của Edico: AI hỗ trợ ngôn ngữ và cấu trúc; tác giả vẫn chịu trách nhiệm về khoa học.",
     continue: "Tiếp tục",

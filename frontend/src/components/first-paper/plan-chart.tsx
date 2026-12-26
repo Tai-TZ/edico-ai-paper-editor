@@ -120,7 +120,7 @@ export function PlanChart({
           className="absolute inset-y-0 w-0.5 bg-[color:var(--editorial-accent)]"
           style={{ left: `${BEFORE}%` }}
         >
-          <span className="absolute right-0 top-0 whitespace-nowrap bg-[color:var(--editorial-accent)] px-2 py-1 font-sans-ui text-xs font-semibold text-background">
+          <span className="absolute right-0 top-0 whitespace-nowrap rounded-md rounded-br-none bg-[color:var(--editorial-accent)] px-2 py-1 font-sans-ui text-xs font-semibold text-background">
             {t.submit} {date(deadline)}
           </span>
           <span className="absolute left-2 top-8 whitespace-nowrap font-sans-ui text-xs text-muted-foreground">
@@ -153,8 +153,8 @@ export function PlanChart({
                   <>
                     <span
                       className={cn(
-                        "absolute inset-y-0 min-w-1 transition-[left,width] duration-300 motion-reduce:transition-none",
-                        step === plan.steps[0] ? "text-foreground" : "text-foreground/45",
+                        "absolute inset-y-0 min-w-1 overflow-hidden rounded-sm transition-[left,width] duration-300 motion-reduce:transition-none",
+                        step === plan.steps[0] ? "text-primary" : "text-primary/45",
                       )}
                       style={{
                         left: `${at(step.from)}%`,
@@ -165,7 +165,7 @@ export function PlanChart({
                     />
                     {step === lastStep && plan.spare > 0 ? (
                       <span
-                        className="absolute inset-y-0 text-foreground/60"
+                        className="absolute inset-y-0 text-primary/60"
                         style={{
                           left: `${at(step.to)}%`,
                           width: `${at(plan.spare)}%`,

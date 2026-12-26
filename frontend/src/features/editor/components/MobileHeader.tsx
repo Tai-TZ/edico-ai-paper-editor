@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { ArrowLeft, Compass, FileOutput } from "lucide-react";
+import { ArrowLeft, Compass, FileOutput, FileUp } from "lucide-react";
 import { SHOW_EDITOR_IMPORT } from "@/components/workspace/workspace-layout";
 import { useLocale } from "@/components/locale-context";
 import { editorCopy } from "@/lib/editor-i18n";
@@ -60,14 +60,15 @@ export function MobileHeader({
         ) : null}
         {SHOW_EDITOR_IMPORT ? (
           <button
+            type="button"
             onClick={onUpload}
-            className="h-10 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            aria-label={t.sidebar.uploadFiles}
+            title={t.sidebar.uploadFiles}
+            className="flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary"
           >
-            {t.sidebar.uploadFiles}
+            <FileUp aria-hidden className="h-4 w-4" />
           </button>
-        ) : (
-          <div className="w-9 shrink-0" aria-hidden />
-        )}
+        ) : null}
       </div>
     </header>
   );
