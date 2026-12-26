@@ -76,7 +76,7 @@ const VI_PAGES: Record<MarketingPageSlug, MarketingPageContent> = {
     slug: "features",
     title: "Ban Biên Tập",
     eyebrow: "Mục A · Tính năng",
-    lede: "Công cụ giúp nhà nghiên cứu trình bày khoa học mạnh một cách rõ ràng — không bịa dữ liệu hay kết quả.",
+    lede: "Công cụ giúp nhà nghiên cứu trình bày khoa học mạnh một cách rõ ràng, không bịa dữ liệu hay kết quả.",
     sections: [
       {
         heading: "Giọng văn học thuật",
@@ -87,7 +87,7 @@ const VI_PAGES: Record<MarketingPageSlug, MarketingPageContent> = {
       {
         heading: "Hướng dẫn cấu trúc",
         paragraphs: [
-          "Gợi ý các phần IMRAD — abstract, introduction, methods, results và discussion.",
+          "Gợi ý các phần IMRAD: abstract, introduction, methods, results và discussion.",
         ],
       },
       {
@@ -108,7 +108,7 @@ const VI_PAGES: Record<MarketingPageSlug, MarketingPageContent> = {
     slug: "integrity",
     title: "AI là biên tập viên. Bạn là tác\u00A0giả.",
     eyebrow: "Chính sách biên tập",
-    lede: "Edico cải thiện cách trình bày — không thay đổi nội dung khoa học cốt lõi.",
+    lede: "Edico cải thiện cách trình bày, không thay đổi nội dung khoa học cốt lõi.",
     sections: [
       {
         paragraphs: [],
@@ -158,7 +158,7 @@ const VI_PAGES: Record<MarketingPageSlug, MarketingPageContent> = {
     slug: "about",
     title: "Giới thiệu Edico",
     eyebrow: "Văn phòng",
-    lede: "Trợ lý AI biên tập dành cho nhà nghiên cứu cần một lần đọc công bằng — không phải viết lại khoa học của họ.",
+    lede: "Trợ lý AI biên tập dành cho nhà nghiên cứu cần một lần đọc công bằng, không phải viết lại khoa học của họ.",
     sections: [
       {
         paragraphs: [
@@ -298,7 +298,7 @@ const EN_UI: MarketingPageUiCopy = {
   seeWorkflow: "See workflow",
   openEditor: "Open Editor",
   stepLabel: "Step",
-  authorGate: "Author gate — no auto-apply",
+  authorGate: "Author gate: no auto-apply",
 };
 
 const VI_UI: MarketingPageUiCopy = {
@@ -308,7 +308,7 @@ const VI_UI: MarketingPageUiCopy = {
   seeWorkflow: "Xem quy trình",
   openEditor: "Mở Trình biên tập",
   stepLabel: "Bước",
-  authorGate: "Cổng tác giả — không tự áp dụng",
+  authorGate: "Cổng tác giả: không tự áp dụng",
 };
 
 const EN_FEATURES: FeaturesPageCopy = {
@@ -332,7 +332,7 @@ const EN_FEATURES: FeaturesPageCopy = {
       n: "02",
       title: "Structure Guide",
       hubLabel: "Structure",
-      body: "IMRAD sections — abstract through discussion.",
+      body: "IMRAD sections, abstract through discussion.",
       angle: 72,
     },
     {
@@ -379,7 +379,7 @@ const VI_FEATURES: FeaturesPageCopy = {
       n: "02",
       title: "Hướng dẫn cấu trúc",
       hubLabel: "Cấu trúc",
-      body: "Các phần IMRAD — từ abstract đến discussion.",
+      body: "Các phần IMRAD, từ abstract đến discussion.",
       angle: 72,
     },
     {
@@ -412,7 +412,7 @@ const EN_WORKFLOW: WorkflowPageCopy = {
   steps: [
     { n: "01", title: "Upload LaTeX", detail: "Import `.tex` + figures, or start blank / sample" },
     { n: "02", title: "Chat with Dico", detail: "Style, structure & citation suggestions" },
-    { n: "03", title: "Accept or Refuse", detail: "Tracked changes — you keep authorship" },
+    { n: "03", title: "Accept or Refuse", detail: "Tracked changes: you keep authorship" },
     { n: "04", title: "Compile PDF", detail: "Preview & save LaTeX to your account" },
   ],
   legend: [
@@ -427,7 +427,7 @@ const VI_WORKFLOW: WorkflowPageCopy = {
   steps: [
     { n: "01", title: "Tải LaTeX", detail: "Nhập `.tex` + hình, hoặc bắt đầu trống / mẫu" },
     { n: "02", title: "Trò chuyện với Dico", detail: "Gợi ý văn phong, cấu trúc & trích dẫn" },
-    { n: "03", title: "Chấp nhận hoặc Từ chối", detail: "Tracked changes — bạn giữ quyền tác giả" },
+    { n: "03", title: "Chấp nhận hoặc Từ chối", detail: "Tracked changes: bạn giữ quyền tác giả" },
     { n: "04", title: "Biên dịch PDF", detail: "Xem trước & lưu LaTeX vào tài khoản" },
   ],
   legend: [
@@ -442,9 +442,9 @@ const EN_ABOUT: AboutPageCopy = {
   teamSubtitle: "Founder & Engineer · From draft to proof",
   mastheadTitle: "The Masthead",
   membersLabel: (count) => `${count} ${count === 1 ? "member" : "members"}`,
-  figCaption: "Fig. 3.1 — The Edico editorial desk.",
+  figCaption: "Fig. 3.1. The Edico editorial desk.",
   illustrationAria:
-    "Interactive illustration of the Edico editorial desk — three editors at a shared desk",
+    "Interactive illustration of the Edico editorial desk: three editors at a shared desk",
   manuscriptLabel: "LaTeX Manuscript",
   liveDemo: "Live",
   paused: "Paused · interactive",
@@ -460,9 +460,9 @@ const VI_ABOUT: AboutPageCopy = {
   teamSubtitle: "Founder & Engineer · Từ bản thảo đến bản in",
   mastheadTitle: "Ban biên tập",
   membersLabel: (count) => `${count} thành viên`,
-  figCaption: "Hình 3.1 — Bàn biên tập Edico.",
+  figCaption: "Hình 3.1. Bàn biên tập Edico.",
   illustrationAria:
-    "Minh họa tương tác bàn biên tập Edico — ba biên tập viên tại bàn biên tập chung",
+    "Minh họa tương tác bàn biên tập Edico: ba biên tập viên tại bàn biên tập chung",
   manuscriptLabel: "Bản thảo LaTeX",
   liveDemo: "Trực tiếp",
   paused: "Tạm dừng · tương tác",

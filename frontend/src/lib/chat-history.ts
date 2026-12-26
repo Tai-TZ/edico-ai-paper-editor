@@ -5,13 +5,22 @@ export type ChatHistoryTurn = {
   content: string;
 };
 
-const WELCOME_PREFIX = "Xin chào — tôi là Dico";
+/** The dash in greetings saved before the wording changed. */
+const OLD_DASH = "\u2014";
+/** How Dico's greeting starts, in both languages. */
+const WELCOME_PREFIXES = [
+  "Hi, I'm Dico",
+  "Xin chào, tôi là Dico",
+  `Hi ${OLD_DASH} I'm Dico`,
+  `Xin chào ${OLD_DASH} tôi là Dico`,
+];
 const MAX_TURN_CONTENT = 4000;
 const DEFAULT_MAX_TURNS = 6;
 
 function isWelcomeAssistant(message: ChatMessage, index: number, all: ChatMessage[]): boolean {
   if (message.role !== "assistant") return false;
-  if (!message.content.trim().startsWith(WELCOME_PREFIX)) return false;
+  const text = message.content.trim();
+  if (!WELCOME_PREFIXES.some((prefix) => text.startsWith(prefix))) return false;
   return !all.slice(0, index).some((m) => m.role === "user");
 }
 

@@ -68,7 +68,7 @@ type ProjectsCopy = {
 };
 
 const EN: ProjectsCopy = {
-  pageTitle: "Your Projects — Edico",
+  pageTitle: "Your Projects - Edico",
   pageDescription:
     "Write IMRaD scientific papers with IEEE, Springer or Elsevier templates, or import an existing project.",
   headerTitle: "Your Projects",
@@ -135,14 +135,14 @@ const EN: ProjectsCopy = {
     "Edico works best with IMRaD scientific papers built on a journal template: IEEE (IEEEtran), Springer LNCS or Elsevier (elsarticle).",
   formatNoticeImradLabel: "IMRaD sections",
   formatNoticeImradDetail:
-    "Introduction · Methods · Results · Discussion — plus Abstract and keywords.",
+    "Introduction · Methods · Results · Discussion, plus Abstract and keywords.",
   formatNoticeImportNote:
-    "Blank and sample projects start from the IEEE template — pick another journal in the template gallery. Imported projects work best when they already follow an IMRaD structure.",
+    "Blank and sample projects start from the IEEE template. Pick another journal in the template gallery. Imported projects work best when they already follow an IMRaD structure.",
   formatNoticeConfirm: "Got it",
 };
 
 const VI: ProjectsCopy = {
-  pageTitle: "Dự án của bạn — Edico",
+  pageTitle: "Dự án của bạn - Edico",
   pageDescription:
     "Viết bài báo khoa học theo IMRaD với mẫu IEEE, Springer hoặc Elsevier, hoặc nhập dự án có sẵn.",
   headerTitle: "Dự án của bạn",
@@ -167,8 +167,8 @@ const VI: ProjectsCopy = {
   emptyStartTitle: "Viết bài báo khoa học",
   emptyStartBody:
     "Theo khung IMRaD (Giới thiệu, Phương pháp, Kết quả, Thảo luận) và định dạng tạp chí IEEE. Chọn dự án mẫu để bắt đầu.",
-  emptyBlankHint: "Khung bài báo trống — các mục IMRaD sẵn sàng để bạn điền nội dung.",
-  emptySampleHint: "Bản mẫu có nội dung minh họa — thay bằng nghiên cứu của bạn.",
+  emptyBlankHint: "Khung bài báo trống, các mục IMRaD sẵn sàng để bạn điền nội dung.",
+  emptySampleHint: "Bản mẫu có nội dung minh họa. Thay bằng nghiên cứu của bạn.",
   created: "Tạo lúc",
   updated: "Cập nhật",
   colName: "Tên",
@@ -209,9 +209,9 @@ const VI: ProjectsCopy = {
     "Edico hoạt động tốt nhất với bài báo khoa học theo cấu trúc IMRaD, dựng trên một mẫu tạp chí: IEEE (IEEEtran), Springer LNCS hoặc Elsevier (elsarticle).",
   formatNoticeImradLabel: "Các phần IMRaD",
   formatNoticeImradDetail:
-    "Giới thiệu · Phương pháp · Kết quả · Thảo luận — kèm Tóm tắt (Abstract) và từ khóa.",
+    "Giới thiệu · Phương pháp · Kết quả · Thảo luận, kèm Tóm tắt (Abstract) và từ khóa.",
   formatNoticeImportNote:
-    "Dự án trống và dự án mẫu bắt đầu từ mẫu IEEE — chọn tạp chí khác trong thư viện mẫu. Dự án nhập vào hoạt động tốt nhất khi đã theo cấu trúc IMRaD.",
+    "Dự án trống và dự án mẫu bắt đầu từ mẫu IEEE. Chọn tạp chí khác trong thư viện mẫu. Dự án nhập vào hoạt động tốt nhất khi đã theo cấu trúc IMRaD.",
   formatNoticeConfirm: "Đã hiểu",
 };
 

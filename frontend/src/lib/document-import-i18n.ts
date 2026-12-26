@@ -44,7 +44,7 @@ const EN: DocumentImportCopy = {
   importing: "Converting document…",
   importingDetailDocx: "Turning your Word document into LaTeX: headings, lists, tables and images.",
   importingDetailPdf: "Extracting text from your PDF. Images, tables and layout are not preserved.",
-  warningsTitle: "Imported with notes — please review",
+  warningsTitle: "Imported with notes. Please review",
   errors: {
     unsupported: "Unsupported file. Choose a Word (.docx) or PDF (.pdf) file.",
     legacyDoc: "Legacy .doc files are not supported. Save the file as .docx in Word and try again.",
@@ -66,10 +66,10 @@ const EN: DocumentImportCopy = {
     pdfTextOnly: "PDF import is text-only: images, tables, equations and layout are not preserved.",
     pdfPagesTruncated: (pages) =>
       `Only the first pages were imported (the PDF has ${pages} pages).`,
-    pdfNoHeadings: "No headings detected — the text was imported as plain paragraphs.",
+    pdfNoHeadings: "No headings detected. The text was imported as plain paragraphs.",
     pdfUnmappedGlyphs: (count) => `${count} unreadable character(s) were removed.`,
     docxEquationsSkipped: (count) =>
-      `${count} equation(s) could not be converted — search for “[equation omitted]”.`,
+      `${count} equation(s) could not be converted. Search for “[equation omitted]”.`,
     docxFootnotesSkipped: (count) => `${count} footnote(s) were dropped.`,
     docxImagesUnsupported: (count) =>
       `${count} image(s) in unsupported formats (e.g. EMF/WMF) were skipped.`,
@@ -87,7 +87,7 @@ const VI: DocumentImportCopy = {
     "Đang chuyển tài liệu Word sang LaTeX: tiêu đề, danh sách, bảng và hình ảnh.",
   importingDetailPdf:
     "Đang trích xuất văn bản từ PDF. Hình ảnh, bảng và bố cục sẽ không được giữ lại.",
-  warningsTitle: "Đã nhập kèm lưu ý — hãy kiểm tra lại",
+  warningsTitle: "Đã nhập kèm lưu ý. Hãy kiểm tra lại",
   errors: {
     unsupported: "Tệp không được hỗ trợ. Hãy chọn tệp Word (.docx) hoặc PDF (.pdf).",
     legacyDoc: "Không hỗ trợ định dạng .doc cũ. Hãy lưu lại thành .docx trong Word rồi thử lại.",
@@ -101,7 +101,7 @@ const VI: DocumentImportCopy = {
     pdfEncrypted: "PDF được bảo vệ bằng mật khẩu. Hãy gỡ mật khẩu rồi thử lại.",
     pdfInvalid: "Không đọc được PDF. Tệp có thể bị hỏng.",
     pdfNoText:
-      "Không tìm thấy văn bản trong PDF. PDF dạng ảnh quét cần OCR — hiện chưa được hỗ trợ.",
+      "Không tìm thấy văn bản trong PDF. PDF dạng ảnh quét cần OCR, hiện chưa được hỗ trợ.",
     conversionFailed: "Không thể chuyển đổi tài liệu.",
     invalidResponse: "Máy chủ trả về kết quả nhập không hợp lệ.",
     generic: "Nhập tài liệu thất bại.",
@@ -110,10 +110,10 @@ const VI: DocumentImportCopy = {
     pdfTextOnly:
       "Nhập PDF chỉ lấy văn bản: hình ảnh, bảng, công thức và bố cục không được giữ lại.",
     pdfPagesTruncated: (pages) => `Chỉ nhập những trang đầu (PDF có ${pages} trang).`,
-    pdfNoHeadings: "Không phát hiện tiêu đề mục — văn bản được nhập thành các đoạn thường.",
+    pdfNoHeadings: "Không phát hiện tiêu đề mục. Văn bản được nhập thành các đoạn thường.",
     pdfUnmappedGlyphs: (count) => `Đã loại bỏ ${count} ký tự không đọc được.`,
     docxEquationsSkipped: (count) =>
-      `${count} công thức không chuyển đổi được — hãy tìm “[equation omitted]”.`,
+      `${count} công thức không chuyển đổi được. Hãy tìm “[equation omitted]”.`,
     docxFootnotesSkipped: (count) => `Đã bỏ qua ${count} chú thích cuối trang.`,
     docxImagesUnsupported: (count) =>
       `Đã bỏ qua ${count} hình ở định dạng không hỗ trợ (ví dụ EMF/WMF).`,

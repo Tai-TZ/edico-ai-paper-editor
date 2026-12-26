@@ -10,7 +10,7 @@ import { authToast } from "@/lib/auth-toast";
 export const Route = createFileRoute("/forgot-password")({
   head: () => ({
     meta: [
-      { title: "Reset Password — Edico" },
+      { title: "Reset Password - Edico" },
       { name: "description", content: "Request a password reset link for your Edico account." },
     ],
   }),

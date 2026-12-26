@@ -13,6 +13,7 @@ import { flushSync } from "react-dom";
 
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { useStableCallback } from "@/lib/use-stable-callback";
+import { offsetAfter } from "@/lib/line-diff";
 import { HighlightedLatexLine } from "@/lib/latex-syntax";
 import {
   buildInlineSuggestionView,
@@ -73,6 +74,8 @@ export type EditorPlace = {
   /** The line the editor had last been asked to show. */
   askedLine: number | null;
 };
+
+const NOT_PLACED: EditorPlace["selection"] = [0, 0, "none"];
 
 /**
  * Select in the field and leave the focus where it is: Safari moves it to the field, which would
@@ -227,6 +230,15 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const measureProbeRef = useRef<HTMLSpanElement | null>(null);
     const scrolledRef = useRef({ topLine: 0, scrollLeft: 0 });
+    /** The last selection in the text itself, not in a preview of a change. */
+    const selectionRef = useRef<{ file?: string; selection: EditorPlace["selection"] } | null>(
+      null,
+    );
+    const underPreviewRef = useRef<{
+      file: string | undefined;
+      latex: string;
+      selection: EditorPlace["selection"];
+    } | null>(null);
 
     const [view, setView] = useState(FIRST_VIEW);
     // The text can get shorter than the view before the scroll position has followed.
@@ -426,6 +438,23 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
       scrollToLineRef,
     ]);
 
+    // A preview puts another text in the field, which sends the caret to the end. Once the change is
+    // rejected the selection is back; once it is accepted, the caret is where the selection ended.
+    // In a file opened to show the change, nobody has placed the caret yet: it stays at the start.
+    useLayoutEffect(() => {
+      const kept = underPreviewRef.current?.file === file ? underPreviewRef.current : null;
+      const placed = selectionRef.current?.file === file ? selectionRef.current : null;
+      let selection = (kept ?? placed)?.selection ?? NOT_PLACED;
+      if (kept && kept.latex !== latex) {
+        const caret = offsetAfter(kept.latex, latex, selection[1]);
+        selection = [caret, caret, "none"];
+      }
+      underPreviewRef.current = showingSuggestion ? { file, latex, selection } : null;
+      if (kept && !showingSuggestion && textareaRef.current) {
+        selectOnly(textareaRef.current, ...selection);
+      }
+    }, [showingSuggestion, latex, file]);
+
     const askedLine = suggestionStartLine ?? highlightLine;
     const readPlace = useStableCallback((ta: HTMLTextAreaElement): EditorPlace => ({
       ...scrolledRef.current,
@@ -610,7 +639,14 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
               e.preventDefault();
               onQuickEditRequest(picked);
             }}
-            onSelect={() => {
+            onSelect={(e) => {
+              const { selectionStart, selectionEnd, selectionDirection } = e.currentTarget;
+              if (!showingSuggestion) {
+                selectionRef.current = {
+                  file,
+                  selection: [selectionStart, selectionEnd, selectionDirection],
+                };
+              }
               publishSelection();
               completion.onCaretMove();
             }}

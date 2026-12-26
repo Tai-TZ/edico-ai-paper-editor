@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { isOtherEditableTarget } from "@/lib/editable-target";
 import { flushSync } from "react-dom";
 import type { ChatMessage } from "@/components/chat-overlay";
 import { editorCopy } from "@/lib/editor-i18n";
@@ -67,6 +66,7 @@ import {
   applyEditToProjectFiles,
   suggestionToPendingEdit,
 } from "../lib/editor-edit-apply";
+import { offersRedo } from "../lib/edit-redo";
 import {
   buildChatLatexPayload,
   nextChatLatexSync,
@@ -582,6 +582,19 @@ export function useEditorChat(options: UseEditorChatOptions) {
     [openChatPanel],
   );
 
+  const chatInputRef = useLatestRef(chatInput);
+  const offeredRedoRef = useRef("");
+  /** Offer in the chat to try `rejected` again; false when there is nothing to offer. */
+  const offerRedo = useCallback(
+    (rejected: Pick<PendingEdit, "local">[], prompt: string): boolean => {
+      if (!offersRedo(rejected, chatInputRef.current, offeredRedoRef.current)) return false;
+      offeredRedoRef.current = prompt;
+      queueChatFollowUp(prompt);
+      return true;
+    },
+    [chatInputRef, queueChatFollowUp],
+  );
+
   const handleClearChatSelectionContext = useCallback(() => {
     setChatSelectionContext(null);
     setChatComposerMode("normal");
@@ -807,7 +820,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
               aiSteps,
               streamLabel:
                 state.status === "active" && state.detail
-                  ? `${state.label} — ${state.detail}`
+                  ? `${state.label}: ${state.detail}`
                   : (active?.label ?? state.label),
               streamElapsedSec:
                 typeof state.elapsed_sec === "number" ? state.elapsed_sec : msg.streamElapsedSec,
@@ -1122,14 +1135,16 @@ export function useEditorChat(options: UseEditorChatOptions) {
   );
 
   /**
-   * Queue edits built on the client (deterministic, no LLM, no server revision) behind the same
-   * Human Gate as agent edits: they show in the pending-edits diff and only apply on Accept.
+   * Queue edits built on the client behind the same Human Gate as agent edits: they show in the
+   * pending-edits diff and only apply on Accept. One the model wrote (a Related Work draft) has a
+   * server revision; the others are marked `local`.
    * Edits with an id already pending are replaced, everything else pending is kept.
    */
   const proposeLocalEdits = useCallback((edits: PendingEdit[]) => {
     if (!edits.length) return;
     const ids = new Set(edits.map((e) => e.id));
-    setPendingEdits((prev) => [...(prev ?? []).filter((e) => !ids.has(e.id)), ...edits]);
+    const queued = edits.map((edit) => (edit.revisionId ? edit : { ...edit, local: true }));
+    setPendingEdits((prev) => [...(prev ?? []).filter((e) => !ids.has(e.id)), ...queued]);
     setActiveEditId(edits[0].id);
   }, []);
 
@@ -1285,7 +1300,9 @@ export function useEditorChat(options: UseEditorChatOptions) {
   );
 
   const handleAcceptSuggestion = useCallback(() => {
-    if (!pendingSuggestion) return;
+    // The rule of the Accept button, for the keys too: an empty answer would delete the passage.
+    if (!pendingSuggestion?.suggestion || hasBlockingIntegrityFlags(pendingSuggestion.flags))
+      return;
     const fileContent = resolveFileContent(pendingSuggestion.file || mainFile);
     if (
       pendingSuggestion.sourceFingerprint &&
@@ -1351,13 +1368,15 @@ export function useEditorChat(options: UseEditorChatOptions) {
       pendingSuggestion?.applyMode === "document" ? t.chatStream.rejectScopeDocument : undefined;
     setPendingSuggestion(null);
     reportRevisionAction(revisionId, "rejected");
-    queueChatFollowUp(
+    const offered = offerRedo(
+      [{}],
       buildEditRedoPrompt({
         section,
         scope: t.chatStream.rejectScopeStyle,
         locale,
       }),
     );
+    if (!offered) return;
     setMessages((prev) => [
       ...prev,
       {
@@ -1369,7 +1388,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
   }, [
     pendingSuggestion,
     reportRevisionAction,
-    queueChatFollowUp,
+    offerRedo,
     locale,
     t.chatStream.rejectScopeDocument,
     t.chatStream.rejectScopeStyle,
@@ -1434,7 +1453,8 @@ export function useEditorChat(options: UseEditorChatOptions) {
       setActiveEditId(remaining[0]?.id ?? null);
       reportRevisionAction(edit?.revisionId, "rejected");
       if (edit) {
-        queueChatFollowUp(
+        offerRedo(
+          [edit],
           buildEditRedoPrompt({
             section: edit.section,
             description: edit.description,
@@ -1443,7 +1463,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
         );
       }
     },
-    [pendingEdits, reportRevisionAction, queueChatFollowUp, locale],
+    [pendingEdits, reportRevisionAction, offerRedo, locale],
   );
 
   const handleAcceptAllEdits = useCallback(() => {
@@ -1505,19 +1525,14 @@ export function useEditorChat(options: UseEditorChatOptions) {
     }
     setPendingEdits(null);
     setActiveEditId(null);
-    queueChatFollowUp(
+    offerRedo(
+      pendingEdits ?? [],
       buildEditRedoPrompt({
         scope: t.chatStream.rejectScopeAllEdits,
         locale,
       }),
     );
-  }, [
-    locale,
-    pendingEdits,
-    queueChatFollowUp,
-    reportRevisionAction,
-    t.chatStream.rejectScopeAllEdits,
-  ]);
+  }, [locale, pendingEdits, offerRedo, reportRevisionAction, t.chatStream.rejectScopeAllEdits]);
 
   const hydrateChatFromProject = useCallback(
     (rawThreads: ChatThread[] | undefined): ChatThread[] => {
@@ -1564,24 +1579,6 @@ export function useEditorChat(options: UseEditorChatOptions) {
     flushPendingEditsToThread,
     onChatPersistError,
   ]);
-
-  useEffect(() => {
-    if (!pendingSuggestion) return;
-    const onKey = (e: KeyboardEvent) => {
-      // Keys typed in the chat box, a comment or a dialog belong there: Cmd+Enter that sends a
-      // message must not also accept the diff (that would apply AI text the user never reviewed).
-      if (e.defaultPrevented || isOtherEditableTarget(e.target)) return;
-      if (e.key === "Escape") {
-        e.preventDefault();
-        handleRejectSuggestion();
-      } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        handleAcceptSuggestion();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [pendingSuggestion, handleAcceptSuggestion, handleRejectSuggestion]);
 
   const handleProviderChange = useCallback(
     (p: LLMProvider) => {

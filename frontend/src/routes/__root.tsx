@@ -34,14 +34,14 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Edico — From draft to proof" },
+      { title: "Edico: From draft to proof" },
       {
         name: "description",
         content:
-          "AI editorial assistant for scientific manuscripts. Improve language, structure, citations, and reviewer responses — without inventing data.",
+          "AI editorial assistant for scientific manuscripts. Improve language, structure, citations, and reviewer responses, without inventing data.",
       },
       { name: "author", content: "Tai Thanh Nguyen" },
-      { property: "og:title", content: "Edico — From draft to proof" },
+      { property: "og:title", content: "Edico: From draft to proof" },
       { property: "og:description", content: "AI editorial assistant for scientific manuscripts." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -398,7 +398,7 @@ export function PreflightPanel({
                       className="rounded-md border border-dashed border-border/60 px-3 py-2 text-[11px] text-muted-foreground"
                     >
                       <span className="font-medium text-foreground">{groupLabelFor(t, group)}</span>{" "}
-                      — {skippedReasonFor(t, group)}
+                      {skippedReasonFor(t, group)}
                     </li>
                   ))}
                 </ul>
@@ -432,7 +432,7 @@ export function PreflightPanel({
                               : preflightCrossFileCauseFiles(cause, report);
                           return (
                             <span key={cause}>
-                              — {t.suppressedReason[cause]}
+                              {t.suppressedReason[cause]}
                               {files.length ? ` (${files.join(", ")})` : ""}{" "}
                             </span>
                           );

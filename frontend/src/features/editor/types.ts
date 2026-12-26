@@ -35,6 +35,8 @@ export type PendingEdit = {
   sourceFingerprint?: string;
   /** Rebased during live editing: replace exactly the range, no clamping (see rebase-edits). */
   exact?: boolean;
+  /** Built in the browser (a table, "Replace all", an older version), not written by the model. */
+  local?: boolean;
 };
 
 export const TOOLS_TABS = [

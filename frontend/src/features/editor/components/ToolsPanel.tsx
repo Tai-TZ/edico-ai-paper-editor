@@ -168,7 +168,8 @@ export const ToolsPanel = memo(function ToolsPanel({
   onAskDicoLogic?: (prefill: string, sectionName: string, excerpt?: string) => void;
   canJumpToLogicIssue?: (sectionName: string, excerpt?: string) => boolean;
   onCitationsUpdated: (results: Record<string, unknown>[], summary: string) => void;
-  onClose: () => void;
+  /** Left out on a phone, where the sheet around the panel has its own close button. */
+  onClose?: () => void;
   llmProvider?: LLMProvider;
   llmModel?: string;
   preflightReport: PreflightReport | null;
@@ -281,13 +282,15 @@ export const ToolsPanel = memo(function ToolsPanel({
             </button>
           ))}
         </nav>
-        <button
-          onClick={onClose}
-          className="flex shrink-0 items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground transition hover:bg-primary/90"
-        >
-          <X className="h-3 w-3" />
-          {t.tools.close}
-        </button>
+        {onClose ? (
+          <button
+            onClick={onClose}
+            className="flex shrink-0 items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground transition hover:bg-primary/90"
+          >
+            <X className="h-3 w-3" />
+            {t.tools.close}
+          </button>
+        ) : null}
       </div>
 
       <div className="soft-scrollbar flex-1 overflow-y-auto p-4 md:p-5">
@@ -435,7 +438,7 @@ export const ToolsPanel = memo(function ToolsPanel({
                           : "text-destructive font-medium"
                       }
                     >
-                      {String(r.status)} — {String(r.key ?? "")}
+                      {String(r.status)}: {String(r.key ?? "")}
                     </span>
                     {r.status !== "verified" ? (
                       <button

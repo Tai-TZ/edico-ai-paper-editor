@@ -89,7 +89,7 @@ export function AiLoadingState({
     if (activities.length > 0) return activities;
     return displaySteps
       .filter((step) => step.status === "done")
-      .map((step) => (step.detail ? `✓ ${step.label} — ${step.detail}` : `✓ ${step.label}`));
+      .map((step) => (step.detail ? `✓ ${step.label}: ${step.detail}` : `✓ ${step.label}`));
   }, [activities, displaySteps]);
   const progress = useMemo(() => computeProgress(steps), [steps]);
   const status = resolveStatus(displaySteps, activity, t.working);

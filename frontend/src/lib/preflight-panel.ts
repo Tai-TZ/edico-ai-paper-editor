@@ -125,7 +125,7 @@ export function savePreflightProfile(paperId: string, profile: PreflightProfileI
   }
 }
 
-/** 1-based line count — same `split(/\r?\n/)` convention as `latex-outline.ts`'s `lineAtOffset`; never 0. */
+/** 1-based line count — same convention as the line numbers of `latex-outline.ts`; never 0. */
 export function preflightLineCount(content: string): number {
   return content.split(/\r?\n/).length;
 }

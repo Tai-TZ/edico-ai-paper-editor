@@ -5,7 +5,7 @@ import { FeaturesPage } from "@/components/marketing/features-page";
 export const Route = createFileRoute("/features")({
   head: () => ({
     meta: [
-      { title: "Features — Edico" },
+      { title: "Features - Edico" },
       {
         name: "description",
         content:

@@ -10205,7 +10205,7 @@ html[lang="vi"] .hero-headline {
 }
 
 .guide-step-bullets li::before {
-  content: "—";
+  content: "•";
   position: absolute;
   left: 0;
   color: var(--editorial-accent);

@@ -73,7 +73,7 @@ export function pushChatStreamState(state: ChatAiStatePayload): void {
     return;
   }
 
-  const activityText = state.detail ? `${state.label} — ${state.detail}` : state.label;
+  const activityText = state.detail ? `${state.label}: ${state.detail}` : state.label;
   const nextSteps = applyAiState(snapshot.steps, state);
   commit({
     ...snapshot,

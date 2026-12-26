@@ -11,7 +11,7 @@ import { marketingCopy } from "@/lib/marketing-i18n";
 export const Route = createFileRoute("/_workspace/plan")({
   head: () => ({
     meta: [
-      { title: "Plan — Edico" },
+      { title: "Plan - Edico" },
       { name: "description", content: "Manage your Edico subscription plan." },
     ],
   }),

@@ -23,6 +23,19 @@ const oneLanguageText = [
   },
 ];
 
+// Copy uses commas, colons and full stops. A dash on its own ("—") still marks an empty value.
+const LONG_DASH = "\\u2014";
+const LONG_DASH_BY_WORDS = `/${LONG_DASH}.*[A-Za-z]|[A-Za-z].*${LONG_DASH}/`;
+const longDash = [
+  `Literal[value=${LONG_DASH_BY_WORDS}]`,
+  `TemplateElement[value.raw=${LONG_DASH_BY_WORDS}]`,
+  `TemplateElement[value.raw=/^ ${LONG_DASH} $/]`,
+  `JSXText[value=/${LONG_DASH}/]`,
+].map((selector) => ({
+  selector,
+  message: "No long dash in copy: use a comma, a colon or a new sentence",
+}));
+
 export default tseslint.config(
   { ignores: ["dist", ".output", ".vinxi"] },
   {
@@ -75,13 +88,23 @@ export default tseslint.config(
     rules: { "no-restricted-imports": "off" },
   },
   {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/**/*.test.{ts,tsx}",
+      // Requests written for the AI model, not for readers.
+      "src/lib/citation-prompts.ts",
+      "src/lib/logic-audit.ts",
+    ],
+    rules: { "no-restricted-syntax": ["error", ...longDash] },
+  },
+  {
     files: ["src/**/*.tsx"],
     ignores: [
       // The sample manuscript drawn on the landing page, and example values in the admin form.
       "src/components/marketing/hero-figure.tsx",
       "src/components/admin/admin-templates-panel.tsx",
     ],
-    rules: { "no-restricted-syntax": ["error", ...oneLanguageText] },
+    rules: { "no-restricted-syntax": ["error", ...oneLanguageText, ...longDash] },
   },
   eslintPluginPrettier,
 );

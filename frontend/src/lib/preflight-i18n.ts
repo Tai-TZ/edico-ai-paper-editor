@@ -101,37 +101,37 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
     tab: "Preflight",
     run: "Run preflight check",
     running: "Running preflight check…",
-    beforeRun: "Nothing checked yet — declare your submission profile above, then run the check.",
+    beforeRun: "Nothing checked yet. Declare your submission profile above, then run the check.",
     clean:
-      "No issues found. This is a mechanical check, not a guarantee of acceptance — always read your venue's call for papers too.",
+      "No issues found. This is a mechanical check, not a guarantee of acceptance. Always read your venue's call for papers too.",
     approximate:
-      "This word count is only an estimate — every venue counts words differently, so it may not match the number your venue's own system reports.",
+      "This word count is only an estimate. Every venue counts words differently, so it may not match the number your venue's own system reports.",
     goToLine: "Go to line",
     severity: {
       critical: "Critical",
       warning: "Warning",
       info: "Info",
     },
-    skippedGroup: "Not checked — this group wasn't enabled for this submission.",
+    skippedGroup: "Not checked: this group wasn't enabled for this submission.",
     skippedGroupHeading: "Not checked",
     suppressedRuleHeading: "Suppressed rules",
     suppressedReason: {
       unresolved_includes:
-        "Turned off for this report — it depends on a \\input file that could not be found, so the result would not be reliable. Add the file to the project, or delete the \\input line asking for it, then run the check again.",
+        "Turned off for this report: it depends on a \\input file that could not be found, so the result would not be reliable. Add the file to the project, or delete the \\input line asking for it, then run the check again.",
       unexamined_files:
-        "Turned off for this report — your project has a .tex file that the main file never pulls in with \\input or \\include, so nothing read its labels or citations and the result would not be reliable. Either \\input it from the main file, or delete it if it is left over, then run the check again.",
+        "Turned off for this report: your project has a .tex file that the main file never pulls in with \\input or \\include, so nothing read its labels or citations and the result would not be reliable. Either \\input it from the main file, or delete it if it is left over, then run the check again.",
       double_blind_conflict:
-        "Turned off for this report — your venue wants this statement in the camera-ready version, not in a blinded submission, so requiring it here would be contradictory advice.",
+        "Turned off for this report: your venue wants this statement in the camera-ready version, not in a blinded submission, so requiring it here would be contradictory advice.",
     },
     noContent:
-      "Nothing to check yet. The draft is still empty or just the template — every check was skipped for that reason, not because it was turned off.",
+      "Nothing to check yet. The draft is still empty or just the template. Every check was skipped for that reason, not because it was turned off.",
     placeholderTemplate:
-      "This draft still reads like an unfinished template — mostly placeholder text and TODOs, not written content yet. You can still run the check, but most findings would just point back at things you haven't written. Consider filling in the draft first.",
+      "This draft still reads like an unfinished template: mostly placeholder text and TODOs, not written content yet. You can still run the check, but most findings would just point back at things you haven't written. Consider filling in the draft first.",
     profile: {
       title: "Submission profile",
       doubleBlindLabel: "Double-blind submission",
       doubleBlindHint:
-        "Turn this on if your venue requires an anonymous submission — it enables checks for author names, emails, affiliations, and other identity leaks.",
+        "Turn this on if your venue requires an anonymous submission. It enables checks for author names, emails, affiliations, and other identity leaks.",
       wordLimitLabel: "Word limit (optional)",
       wordLimitHint:
         "Enter your venue's word limit to flag an estimated overrun. Leave blank to skip the length check.",
@@ -189,10 +189,10 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       writing: "Writing",
     },
     skippedReason: {
-      anon: "Not checked — declare this as a double-blind submission above to enable identity-leak checks.",
-      length: "Not checked — enter a word or page limit above to enable the length check.",
+      anon: "Not checked. Declare this as a double-blind submission above to enable identity-leak checks.",
+      length: "Not checked. Enter a word or page limit above to enable the length check.",
       report:
-        "Not checked — pick a reporting guideline above (CONSORT, PRISMA or ARRIVE) to check its key items.",
+        "Not checked. Pick a reporting guideline above (CONSORT, PRISMA or ARRIVE) to check its key items.",
     },
     rules: {
       "crossref.undefined_ref": {
@@ -205,7 +205,7 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       },
       "crossref.unused_label": {
         title: "Label never referenced",
-        hint: "This label is defined but no \\ref in the document points to it — likely harmless, but worth a check.",
+        hint: "This label is defined but no \\ref in the document points to it. Likely harmless, but worth a check.",
       },
       "crossref.duplicate_label": {
         title: "Duplicate label",
@@ -225,7 +225,7 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       },
       "bib.missing_doi": {
         title: "Reference has no DOI",
-        hint: "This entry has no doi field. Many venues now expect one where it exists — add it if the source has one.",
+        hint: "This entry has no doi field. Many venues now expect one where it exists. Add it if the source has one.",
       },
       "bib.uncited_entry": {
         title: "Bibliography entry never cited",
@@ -233,7 +233,7 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       },
       "bib.doi_malformed": {
         title: "DOI looks malformed",
-        hint: "This entry's doi field does not have the shape of a DOI (10.xxxx/…). It will not resolve — copy the DOI again from the publisher's page.",
+        hint: "This entry's doi field does not have the shape of a DOI (10.xxxx/…). It will not resolve. Copy the DOI again from the publisher's page.",
       },
       "statement.data_availability_missing": {
         title: "Data availability statement missing",
@@ -257,19 +257,19 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       },
       "format.compressed_leading": {
         title: "Line spacing compressed below normal",
-        hint: "The source overrides line spacing to something tighter than the template default — a common way to sneak extra content past a page limit. Reviewers and editors check for this, and some venues treat it as a formatting violation.",
+        hint: "The source overrides line spacing to something tighter than the template default, a common way to sneak extra content past a page limit. Reviewers and editors check for this, and some venues treat it as a formatting violation.",
       },
       "format.margin_override": {
         title: "Page margins overridden",
-        hint: "The source changes the page margins away from the template's defaults — often used to fit more text per page. Check this is allowed by your venue.",
+        hint: "The source changes the page margins away from the template's defaults, often used to fit more text per page. Check this is allowed by your venue.",
       },
       "format.large_negative_vspace": {
         title: "Large negative vertical space",
-        hint: "A large negative \\vspace pulls content upward, shrinking a gap the template normally leaves — another common way to squeeze in extra content.",
+        hint: "A large negative \\vspace pulls content upward, shrinking a gap the template normally leaves. This is another common way to squeeze in extra content.",
       },
       "format.font_size_override": {
         title: "Font size overridden",
-        hint: "The source sets a font size smaller than the template's default — another way text can be squeezed past a page or word limit.",
+        hint: "The source sets a font size smaller than the template's default, another way text can be squeezed past a page or word limit.",
       },
       "anon.author_populated": {
         title: "Author names are visible",
@@ -281,7 +281,7 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       },
       "anon.email_present": {
         title: "Email address found",
-        hint: "An email address appears in the source. Emails almost always identify an author or their institution — remove it for double-blind review.",
+        hint: "An email address appears in the source. Emails almost always identify an author or their institution. Remove it for double-blind review.",
       },
       "anon.orcid_present": {
         title: "ORCID identifier found",
@@ -289,11 +289,11 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       },
       "anon.thanks_present": {
         title: "Author footnote (\\thanks) found",
-        hint: "A \\thanks footnote is present — these commonly carry funding or contact details tied to a specific author and can break anonymity.",
+        hint: "A \\thanks footnote is present. These commonly carry funding or contact details tied to a specific author and can break anonymity.",
       },
       "anon.acknowledgements_present": {
         title: "Acknowledgements section found",
-        hint: "An acknowledgements section is present. It often names people, labs, or grants that can identify the authors — save it for the camera-ready version.",
+        hint: "An acknowledgements section is present. It often names people, labs, or grants that can identify the authors. Save it for the camera-ready version.",
       },
       "anon.funding_identifiers": {
         title: "Funding or grant identifier found",
@@ -301,7 +301,7 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       },
       "anon.self_reference": {
         title: "Possible self-identifying reference",
-        hint: 'A phrase like "our previous work" next to a citation can point reviewers straight to the authors — consider rephrasing in the third person for review.',
+        hint: 'A phrase like "our previous work" next to a citation can point reviewers straight to the authors. Consider rephrasing in the third person for review.',
       },
       "anon.repository_link": {
         title: "Non-anonymous repository link",
@@ -317,7 +317,7 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       },
       "length.near_limit": {
         title: "Close to the word limit",
-        hint: "The estimated word count is close to the limit you set — leave some room in case the final count runs a little higher.",
+        hint: "The estimated word count is close to the limit you set. Leave some room in case the final count runs a little higher.",
       },
       "length.page_over_limit": {
         title: "Over the page limit",
@@ -449,37 +449,37 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
     tab: "Trước khi nộp",
     run: "Chạy kiểm tra trước khi nộp",
     running: "Đang kiểm tra…",
-    beforeRun: "Chưa kiểm tra gì — hãy khai báo hồ sơ nộp bài ở trên rồi chạy kiểm tra.",
+    beforeRun: "Chưa kiểm tra gì. Hãy khai báo hồ sơ nộp bài ở trên rồi chạy kiểm tra.",
     clean:
-      "Không phát hiện vấn đề nào. Đây là kiểm tra tự động, không phải lời cam kết bài sẽ được chấp nhận — hãy luôn đọc kỹ thông báo mời bài (call for papers) của tạp chí/hội nghị.",
+      "Không phát hiện vấn đề nào. Đây là kiểm tra tự động, không phải lời cam kết bài sẽ được chấp nhận. Hãy luôn đọc kỹ thông báo mời bài (call for papers) của tạp chí/hội nghị.",
     approximate:
-      "Số từ này chỉ là ước tính — mỗi tạp chí/hội nghị tính số từ theo cách khác nhau, nên có thể không khớp với số liệu mà hệ thống của họ đưa ra.",
+      "Số từ này chỉ là ước tính. Mỗi tạp chí/hội nghị tính số từ theo cách khác nhau, nên có thể không khớp với số liệu mà hệ thống của họ đưa ra.",
     goToLine: "Tới dòng",
     severity: {
       critical: "Nghiêm trọng",
       warning: "Cảnh báo",
       info: "Gợi ý",
     },
-    skippedGroup: "Chưa kiểm tra — nhóm này chưa được bật cho lần nộp này.",
+    skippedGroup: "Chưa kiểm tra: nhóm này chưa được bật cho lần nộp này.",
     skippedGroupHeading: "Chưa kiểm tra",
     suppressedRuleHeading: "Quy tắc đã tắt",
     suppressedReason: {
       unresolved_includes:
-        "Đã tắt cho báo cáo này — mục này phụ thuộc vào một tệp \\input chưa tìm thấy, nên kết quả sẽ không đáng tin cậy. Hãy thêm tệp đó vào dự án, hoặc xoá dòng \\input đang gọi nó, rồi kiểm tra lại.",
+        "Đã tắt cho báo cáo này: mục này phụ thuộc vào một tệp \\input chưa tìm thấy, nên kết quả sẽ không đáng tin cậy. Hãy thêm tệp đó vào dự án, hoặc xoá dòng \\input đang gọi nó, rồi kiểm tra lại.",
       unexamined_files:
-        "Đã tắt cho báo cáo này — trong dự án có tệp .tex mà tệp chính không nạp qua \\input hay \\include, nên chưa có gì đọc các nhãn và trích dẫn trong đó, kết quả sẽ không đáng tin cậy. Hãy \\input tệp đó từ tệp chính, hoặc xoá nó nếu là tệp còn sót lại, rồi kiểm tra lại.",
+        "Đã tắt cho báo cáo này: trong dự án có tệp .tex mà tệp chính không nạp qua \\input hay \\include, nên chưa có gì đọc các nhãn và trích dẫn trong đó, kết quả sẽ không đáng tin cậy. Hãy \\input tệp đó từ tệp chính, hoặc xoá nó nếu là tệp còn sót lại, rồi kiểm tra lại.",
       double_blind_conflict:
-        "Đã tắt cho báo cáo này — tạp chí/hội nghị muốn tuyên bố này xuất hiện ở bản camera-ready, không phải ở bài nộp phản biện kín, nên yêu cầu tuyên bố này ở đây sẽ là lời khuyên mâu thuẫn.",
+        "Đã tắt cho báo cáo này: tạp chí/hội nghị muốn tuyên bố này xuất hiện ở bản camera-ready, không phải ở bài nộp phản biện kín, nên yêu cầu tuyên bố này ở đây sẽ là lời khuyên mâu thuẫn.",
     },
     noContent:
-      "Chưa có gì để kiểm tra. Bản thảo vẫn còn trống hoặc mới chỉ là mẫu — mọi mục kiểm tra bị bỏ qua vì lý do này, không phải vì bị tắt.",
+      "Chưa có gì để kiểm tra. Bản thảo vẫn còn trống hoặc mới chỉ là mẫu. Mọi mục kiểm tra bị bỏ qua vì lý do này, không phải vì bị tắt.",
     placeholderTemplate:
-      "Bản thảo này vẫn giống một mẫu chưa hoàn thiện — phần lớn là chỗ trống và ghi chú TODO, chưa có nội dung thật. Bạn vẫn có thể chạy kiểm tra, nhưng hầu hết kết quả sẽ chỉ nhắc lại những phần bạn chưa viết. Nên hoàn thiện bản thảo trước.",
+      "Bản thảo này vẫn giống một mẫu chưa hoàn thiện: phần lớn là chỗ trống và ghi chú TODO, chưa có nội dung thật. Bạn vẫn có thể chạy kiểm tra, nhưng hầu hết kết quả sẽ chỉ nhắc lại những phần bạn chưa viết. Nên hoàn thiện bản thảo trước.",
     profile: {
       title: "Hồ sơ nộp bài",
       doubleBlindLabel: "Nộp bài phản biện kín (double-blind)",
       doubleBlindHint:
-        "Bật nếu tạp chí/hội nghị yêu cầu nộp bài ẩn danh — sẽ kích hoạt các kiểm tra về tên tác giả, email, đơn vị công tác và các dấu hiệu để lộ danh tính khác.",
+        "Bật nếu tạp chí/hội nghị yêu cầu nộp bài ẩn danh. Lựa chọn này sẽ kích hoạt các kiểm tra về tên tác giả, email, đơn vị công tác và các dấu hiệu để lộ danh tính khác.",
       wordLimitLabel: "Giới hạn số từ (không bắt buộc)",
       wordLimitHint:
         "Nhập giới hạn số từ của tạp chí/hội nghị để cảnh báo khi vượt quá ước tính. Để trống nếu muốn bỏ qua kiểm tra độ dài.",
@@ -537,11 +537,10 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       writing: "Văn phong",
     },
     skippedReason: {
-      anon: "Chưa kiểm tra — hãy khai báo đây là bài nộp phản biện kín ở trên để bật kiểm tra lộ danh tính.",
-      length:
-        "Chưa kiểm tra — hãy nhập giới hạn số từ hoặc số trang ở trên để bật kiểm tra độ dài.",
+      anon: "Chưa kiểm tra. Hãy khai báo đây là bài nộp phản biện kín ở trên để bật kiểm tra lộ danh tính.",
+      length: "Chưa kiểm tra. Hãy nhập giới hạn số từ hoặc số trang ở trên để bật kiểm tra độ dài.",
       report:
-        "Chưa kiểm tra — hãy chọn chuẩn báo cáo ở trên (CONSORT, PRISMA hoặc ARRIVE) để kiểm tra các mục chính.",
+        "Chưa kiểm tra. Hãy chọn chuẩn báo cáo ở trên (CONSORT, PRISMA hoặc ARRIVE) để kiểm tra các mục chính.",
     },
     rules: {
       "crossref.undefined_ref": {
@@ -554,7 +553,7 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       },
       "crossref.unused_label": {
         title: "Label không được tham chiếu",
-        hint: "Label này đã được định nghĩa nhưng không có \\ref nào trong bài trỏ tới — thường không nghiêm trọng, nhưng nên kiểm tra lại.",
+        hint: "Label này đã được định nghĩa nhưng không có \\ref nào trong bài trỏ tới. Thường không nghiêm trọng, nhưng nên kiểm tra lại.",
       },
       "crossref.duplicate_label": {
         title: "Label bị trùng",
@@ -574,7 +573,7 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       },
       "bib.missing_doi": {
         title: "Tài liệu tham khảo chưa có DOI",
-        hint: "Mục này chưa có trường doi. Nhiều tạp chí hiện yêu cầu DOI nếu nguồn có — hãy bổ sung nếu có.",
+        hint: "Mục này chưa có trường doi. Nhiều tạp chí hiện yêu cầu DOI nếu nguồn có. Hãy bổ sung nếu có.",
       },
       "bib.uncited_entry": {
         title: "Tài liệu tham khảo không được trích dẫn",
@@ -582,7 +581,7 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       },
       "bib.doi_malformed": {
         title: "DOI có vẻ sai định dạng",
-        hint: "Trường doi của mục này không có dạng của một DOI (10.xxxx/…) nên sẽ không tra cứu được — hãy sao chép lại DOI từ trang của nhà xuất bản.",
+        hint: "Trường doi của mục này không có dạng của một DOI (10.xxxx/…) nên sẽ không tra cứu được. Hãy sao chép lại DOI từ trang của nhà xuất bản.",
       },
       "statement.data_availability_missing": {
         title: "Thiếu tuyên bố về khả năng truy cập dữ liệu",
@@ -606,19 +605,19 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       },
       "format.compressed_leading": {
         title: "Giãn dòng bị thu hẹp bất thường",
-        hint: "Mã nguồn ghi đè khoảng giãn dòng xuống thấp hơn mức mặc định của mẫu — một cách thường dùng để nhồi thêm nội dung vượt giới hạn số trang. Phản biện và biên tập viên thường kiểm tra việc này, và một số tạp chí coi đây là vi phạm định dạng.",
+        hint: "Mã nguồn ghi đè khoảng giãn dòng xuống thấp hơn mức mặc định của mẫu, một cách thường dùng để nhồi thêm nội dung vượt giới hạn số trang. Phản biện và biên tập viên thường kiểm tra việc này, và một số tạp chí coi đây là vi phạm định dạng.",
       },
       "format.margin_override": {
         title: "Lề trang bị thay đổi",
-        hint: "Mã nguồn thay đổi lề trang khác với mặc định của mẫu — thường nhằm nhồi thêm nội dung trên mỗi trang. Hãy kiểm tra lại xem tạp chí có cho phép việc này.",
+        hint: "Mã nguồn thay đổi lề trang khác với mặc định của mẫu, thường nhằm nhồi thêm nội dung trên mỗi trang. Hãy kiểm tra lại xem tạp chí có cho phép việc này.",
       },
       "format.large_negative_vspace": {
         title: "Khoảng cách dọc âm quá lớn",
-        hint: "Một lệnh \\vspace âm lớn kéo nội dung lên trên, thu hẹp khoảng trống mà mẫu quy định — một cách khác thường dùng để nhồi thêm nội dung.",
+        hint: "Một lệnh \\vspace âm lớn kéo nội dung lên trên, thu hẹp khoảng trống mà mẫu quy định, một cách khác thường dùng để nhồi thêm nội dung.",
       },
       "format.font_size_override": {
         title: "Cỡ chữ bị thay đổi",
-        hint: "Mã nguồn đặt cỡ chữ nhỏ hơn mặc định của mẫu — một cách khác để nhồi thêm nội dung vượt giới hạn trang hoặc số từ.",
+        hint: "Mã nguồn đặt cỡ chữ nhỏ hơn mặc định của mẫu, một cách khác để nhồi thêm nội dung vượt giới hạn trang hoặc số từ.",
       },
       "anon.author_populated": {
         title: "Tên tác giả vẫn hiển thị",
@@ -630,7 +629,7 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       },
       "anon.email_present": {
         title: "Phát hiện địa chỉ email",
-        hint: "Có địa chỉ email trong mã nguồn. Email hầu như luôn để lộ danh tính tác giả hoặc đơn vị công tác — hãy xóa để đảm bảo phản biện kín.",
+        hint: "Có địa chỉ email trong mã nguồn. Email hầu như luôn để lộ danh tính tác giả hoặc đơn vị công tác. Hãy xóa để đảm bảo phản biện kín.",
       },
       "anon.orcid_present": {
         title: "Phát hiện mã ORCID",
@@ -638,11 +637,11 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       },
       "anon.thanks_present": {
         title: "Phát hiện chú thích tác giả (\\thanks)",
-        hint: "Có chú thích \\thanks trong bài — loại chú thích này thường chứa thông tin tài trợ hoặc liên hệ gắn với một tác giả cụ thể, có thể làm lộ danh tính.",
+        hint: "Có chú thích \\thanks trong bài. Loại chú thích này thường chứa thông tin tài trợ hoặc liên hệ gắn với một tác giả cụ thể, có thể làm lộ danh tính.",
       },
       "anon.acknowledgements_present": {
         title: "Phát hiện mục lời cảm ơn",
-        hint: "Có mục lời cảm ơn trong bài. Mục này thường nêu tên người, phòng thí nghiệm hoặc đề tài tài trợ có thể để lộ danh tính tác giả — hãy để lại cho bản camera-ready.",
+        hint: "Có mục lời cảm ơn trong bài. Mục này thường nêu tên người, phòng thí nghiệm hoặc đề tài tài trợ có thể để lộ danh tính tác giả. Hãy để lại cho bản camera-ready.",
       },
       "anon.funding_identifiers": {
         title: "Phát hiện mã số tài trợ/đề tài",
@@ -650,7 +649,7 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       },
       "anon.self_reference": {
         title: "Câu văn có thể tự để lộ danh tính",
-        hint: 'Cụm từ như "công trình trước đây của chúng tôi" đi kèm một trích dẫn có thể giúp phản biện suy ra ngay tác giả — nên viết lại ở ngôi thứ ba khi nộp phản biện kín.',
+        hint: 'Cụm từ như "công trình trước đây của chúng tôi" đi kèm một trích dẫn có thể giúp phản biện suy ra ngay tác giả. Nên viết lại ở ngôi thứ ba khi nộp phản biện kín.',
       },
       "anon.repository_link": {
         title: "Liên kết mã nguồn/dữ liệu chưa được ẩn danh",
@@ -666,7 +665,7 @@ const COPY: Record<UiLanguage, PreflightCopy> = {
       },
       "length.near_limit": {
         title: "Gần đạt giới hạn số từ",
-        hint: "Số từ ước tính đang gần chạm giới hạn bạn đặt — nên để dư một chút phòng khi số từ cuối cùng cao hơn.",
+        hint: "Số từ ước tính đang gần chạm giới hạn bạn đặt. Nên để dư một chút phòng khi số từ cuối cùng cao hơn.",
       },
       "length.page_over_limit": {
         title: "Vượt quá giới hạn số trang",

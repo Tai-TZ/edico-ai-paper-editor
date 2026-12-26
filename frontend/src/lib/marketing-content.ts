@@ -52,7 +52,7 @@ export const featuresContent: MarketingPageContent = {
   slug: "features",
   title: "The Editorial Desk",
   eyebrow: "Section A · Features",
-  lede: "Tools that help researchers present strong science clearly — without inventing data or results.",
+  lede: "Tools that help researchers present strong science clearly, without inventing data or results.",
   sections: [
     {
       heading: "Academic Voice",
@@ -63,7 +63,7 @@ export const featuresContent: MarketingPageContent = {
     {
       heading: "Structure Guide",
       paragraphs: [
-        "Get guidance on IMRAD sections — abstract, introduction, methods, results, and discussion.",
+        "Get guidance on IMRAD sections: abstract, introduction, methods, results, and discussion.",
       ],
     },
     {
@@ -85,7 +85,7 @@ export const integrityContent: MarketingPageContent = {
   slug: "integrity",
   title: "AI is the editor. You are the author.",
   eyebrow: "Editorial Policy",
-  lede: "Edico improves presentation — never the underlying scientific claims.",
+  lede: "Edico improves presentation, never the underlying scientific claims.",
   sections: [
     {
       paragraphs: [],
@@ -137,7 +137,7 @@ export const aboutContent: MarketingPageContent = {
   slug: "about",
   title: "About Edico",
   eyebrow: "Bureau",
-  lede: "An AI editorial assistant built for researchers who need a fair reading — not a rewrite of their science.",
+  lede: "An AI editorial assistant built for researchers who need a fair reading, not a rewrite of their science.",
   sections: [
     {
       paragraphs: [

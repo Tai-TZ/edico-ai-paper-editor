@@ -137,7 +137,7 @@ const EN: CommonCopy = {
     "From draft to proof",
     "AI academic writing & editing assistant",
     "LaTeX upload · edit · compile · preview",
-    "Expression support — never invent data or results",
+    "Helps with wording, never invents data or results",
     "For researchers who are not native English speakers",
   ],
   workspace: {
@@ -176,7 +176,7 @@ const EN: CommonCopy = {
       eyebrow: "Missing manuscript",
       title: "This page is not in our catalogue.",
       body: "The address may be mistyped, expired, or the page may have moved. Return to the desk and continue from there.",
-      asideQuote: "“Not every draft finds its folder — but every good paper finds its way.”",
+      asideQuote: "“Not every draft finds its folder, but every good paper finds its way.”",
       asideFooter: "Vol. I · No. 01 · Errata",
       home: "Back to home",
       projects: "Open projects",
@@ -229,7 +229,7 @@ const VI: CommonCopy = {
     "Từ bản thảo đến bản in",
     "Trợ lý AI viết & biên tập học thuật",
     "LaTeX tải lên · chỉnh sửa · biên dịch · xem trước",
-    "Hỗ trợ diễn đạt — không bao giờ bịa dữ liệu hay kết quả",
+    "Hỗ trợ diễn đạt, không bao giờ bịa dữ liệu hay kết quả",
     "Dành cho nhà nghiên cứu không phải người bản ngữ tiếng Anh",
   ],
   workspace: {
@@ -269,7 +269,7 @@ const VI: CommonCopy = {
       title: "Trang này không có trong mục lục.",
       body: "Địa chỉ có thể sai, hết hạn, hoặc trang đã được chuyển đi. Quay lại bàn biên tập và tiếp tục từ đó.",
       asideQuote:
-        "“Không phải bản thảo nào cũng nằm đúng ngăn — nhưng bài tốt luôn tìm được lối ra.”",
+        "“Không phải bản thảo nào cũng nằm đúng ngăn, nhưng bài tốt luôn tìm được lối ra.”",
       asideFooter: "Tập I · Số 01 · Đính chính",
       home: "Về trang chủ",
       projects: "Mở dự án",

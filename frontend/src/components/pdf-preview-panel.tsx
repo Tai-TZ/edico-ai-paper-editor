@@ -715,12 +715,14 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
               {readOnly ? t.pdf.readOnlyEmptyHint : t.pdf.emptyHint}
             </p>
             {engineReady === false && !compileError && (
-              <p className="mt-3 max-w-md text-xs text-amber-800">
+              <p className="mt-3 max-w-md text-xs text-amber-800 dark:text-amber-300">
                 {import.meta.env.DEV ? t.pdf.engineMissingDev : t.pdf.engineUnavailable}
               </p>
             )}
             {engineReady === null && !compileError && (
-              <p className="mt-3 max-w-md text-xs text-[#888]">{t.pdf.engineChecking}</p>
+              <p className="pdf-preview-toolbar-muted mt-3 max-w-md text-xs">
+                {t.pdf.engineChecking}
+              </p>
             )}
             {(compileError || loadError) && (
               <div className="mt-4 flex max-w-full flex-col items-center gap-3">

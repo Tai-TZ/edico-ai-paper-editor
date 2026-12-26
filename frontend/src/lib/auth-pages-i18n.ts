@@ -114,7 +114,7 @@ const EN: AuthPagesCopy = {
     bannerEyebrow: "The Editor's Desk",
     bannerQuote: "“Good writing is rewriting. We just make the second pass faster.”",
     bannerLede:
-      "Edico reads like a copy-editor and questions like a reviewer — never inventing data, always citing the source.",
+      "Edico reads like a copy-editor and questions like a reviewer, never inventing data, always citing the source.",
     bannerFooter: "Vol. I · No. 01 · International Edition",
     mobileBack: "Back",
     footerCopyright: "© Edico Press",
@@ -123,7 +123,7 @@ const EN: AuthPagesCopy = {
   signin: {
     eyebrow: "The Reading Room",
     title: "Sign in to continue.",
-    lede: "Pick up where you left the margins — your drafts, marks and reviewer replies are waiting.",
+    lede: "Pick up where you left the margins: your drafts, marks and reviewer replies are waiting.",
     emailLabel: "Email address",
     passwordLabel: "Password",
     remember: "Remember me",
@@ -136,7 +136,7 @@ const EN: AuthPagesCopy = {
   forgotPassword: {
     eyebrow: "Errata & Corrections",
     title: "Forgot your password?",
-    lede: "Send us the email on file. We'll mail back a one-time link to set a new one — no questions, no fanfare.",
+    lede: "Send us the email on file. We'll mail back a one-time link to set a new one. No questions, no fanfare.",
     noticePosted: "Notice posted",
     checkInbox: "Check your inbox.",
     devMode: "Dev mode:",
@@ -167,11 +167,11 @@ const EN: AuthPagesCopy = {
     eyebrowVerify: "Proof of address",
     titleVerify: "Verify your email.",
     ledeVerifyDev: (email) =>
-      `Development mode — no email is sent to ${email}. Enter the code shown below.`,
+      `Development mode: no email is sent to ${email}. Enter the code shown below.`,
     ledeVerify: (email) =>
       `We sent a 6-digit code to ${email}. Enter it below to finish creating your account.`,
     verificationCode: "Verification code",
-    devNoEmailSent: "Development — no email sent",
+    devNoEmailSent: "Development: no email sent",
     yourCodeIs: "Your verification code is",
     verifyAndCreate: "Verify & create account",
     backToForm: "Back to form",
@@ -189,7 +189,7 @@ const EN: AuthPagesCopy = {
     passwordLabel: "Password",
     passwordPlaceholder: "At least 8 characters, 1 letter & 1 number",
     integrityPolicy:
-      "I agree to Edico's editorial integrity policy — AI assists with language and structure; the author remains responsible for the science.",
+      "I agree to Edico's editorial integrity policy: AI assists with language and structure; the author remains responsible for the science.",
     continue: "Continue",
     acceptPolicyError: "Please accept the editorial integrity policy to continue.",
     passwordTooShort: "Password must be at least 8 characters.",
@@ -205,7 +205,7 @@ const EN: AuthPagesCopy = {
     continueWithGoogle: "Continue with Google",
   },
   googleCallback: {
-    pageTitle: "Signing in — Edico",
+    pageTitle: "Signing in - Edico",
     eyebrow: "Single Sign-On",
     title: "One moment.",
     lede: "We are verifying your Google account and opening your editorial desk.",
@@ -230,7 +230,7 @@ const VI: AuthPagesCopy = {
     bannerEyebrow: "Bàn biên tập",
     bannerQuote: "“Viết hay là viết lại. Chúng tôi giúp vòng hai nhanh hơn.”",
     bannerLede:
-      "Edico đọc như biên tập viên và hỏi như phản biện — không bịa dữ liệu, luôn trích nguồn rõ ràng.",
+      "Edico đọc như biên tập viên và hỏi như phản biện, không bịa dữ liệu, luôn trích nguồn rõ ràng.",
     bannerFooter: "Tập I · Số 01 · Ấn bản quốc tế",
     mobileBack: "Quay lại",
     footerCopyright: "© Edico Press",
@@ -239,7 +239,7 @@ const VI: AuthPagesCopy = {
   signin: {
     eyebrow: "Phòng đọc",
     title: "Đăng nhập để tiếp\u00A0tục.",
-    lede: "Tiếp tục nơi bạn đã dừng — bản thảo, ghi chú và phản hồi phản biện đang chờ bạn.",
+    lede: "Tiếp tục nơi bạn đã dừng: bản thảo, ghi chú và phản hồi phản biện đang chờ bạn.",
     emailLabel: "Email",
     passwordLabel: "Mật khẩu",
     remember: "Ghi nhớ đăng nhập",
@@ -252,7 +252,7 @@ const VI: AuthPagesCopy = {
   forgotPassword: {
     eyebrow: "Đính chính",
     title: "Quên mật khẩu?",
-    lede: "Nhập email đã đăng ký. Chúng tôi sẽ gửi một liên kết dùng một lần để đặt lại mật khẩu — nhanh gọn, không rườm rà.",
+    lede: "Nhập email đã đăng ký. Chúng tôi sẽ gửi một liên kết dùng một lần để đặt lại mật khẩu: nhanh gọn, không rườm rà.",
     noticePosted: "Thông báo đã gửi",
     checkInbox: "Kiểm tra hộp thư.",
     devMode: "Dev mode:",
@@ -283,11 +283,11 @@ const VI: AuthPagesCopy = {
     eyebrowVerify: "Xác minh địa chỉ",
     titleVerify: "Xác minh email.",
     ledeVerifyDev: (email) =>
-      `Chế độ dev — không gửi email tới ${email}. Nhập mã hiển thị bên dưới.`,
+      `Chế độ dev: không gửi email tới ${email}. Nhập mã hiển thị bên dưới.`,
     ledeVerify: (email) =>
       `Chúng tôi đã gửi mã 6 chữ số tới ${email}. Nhập mã để hoàn tất tạo tài khoản.`,
     verificationCode: "Mã xác minh",
-    devNoEmailSent: "Development — không gửi email",
+    devNoEmailSent: "Development: không gửi email",
     yourCodeIs: "Mã xác minh của bạn là",
     verifyAndCreate: "Xác minh & tạo tài khoản",
     backToForm: "Quay lại form",
@@ -305,7 +305,7 @@ const VI: AuthPagesCopy = {
     passwordLabel: "Mật khẩu",
     passwordPlaceholder: "Tối thiểu 8 ký tự, 1 chữ cái & 1 số",
     integrityPolicy:
-      "Tôi đồng ý với chính sách trung thực biên tập của Edico — AI hỗ trợ ngôn ngữ và cấu trúc; tác giả vẫn chịu trách nhiệm về khoa học.",
+      "Tôi đồng ý với chính sách trung thực biên tập của Edico: AI hỗ trợ ngôn ngữ và cấu trúc; tác giả vẫn chịu trách nhiệm về khoa học.",
     continue: "Tiếp tục",
     acceptPolicyError: "Vui lòng chấp nhận chính sách trung thực biên tập để tiếp tục.",
     passwordTooShort: "Mật khẩu phải có ít nhất 8 ký tự.",
@@ -321,7 +321,7 @@ const VI: AuthPagesCopy = {
     continueWithGoogle: "Tiếp tục với Google",
   },
   googleCallback: {
-    pageTitle: "Đang đăng nhập — Edico",
+    pageTitle: "Đang đăng nhập - Edico",
     eyebrow: "Đăng nhập một lần",
     title: "Chờ một chút.",
     lede: "Chúng tôi đang xác minh tài khoản Google và mở bàn biên tập của bạn.",

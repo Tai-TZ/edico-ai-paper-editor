@@ -91,9 +91,9 @@ const EN: GuidePageContent = {
     profile: "Profile",
     slashChrome: "Dico chat · slash commands",
     slashInput: "/logic",
-    slashMenuLogic: "/logic — quick claim–evidence scan",
-    slashMenuLogicFull: "/logic full — full manuscript scan",
-    slashMenuEdit: "/edit — change a section",
+    slashMenuLogic: "/logic: quick claim–evidence scan",
+    slashMenuLogicFull: "/logic full: full manuscript scan",
+    slashMenuEdit: "/edit: change a section",
     toolsChrome: "Tools panel",
     toolsTabInfo: "Info",
     toolsTabStructure: "Structure",
@@ -110,7 +110,7 @@ const EN: GuidePageContent = {
   },
   intro: {
     title: "Getting started",
-    lede: "Six steps to use Edico — Projects, the editor desk, and the workspace sidebar.",
+    lede: "Six steps to use Edico: Projects, the editor desk, and the workspace sidebar.",
     steps: [
       {
         id: "projects",
@@ -131,7 +131,7 @@ const EN: GuidePageContent = {
         step: "03",
         title: "Chat with Dico · Accept or Refuse",
         description:
-          "Ask Dico to polish style, check citations, or review logic. Style edits show as a diff — nothing is saved until you Accept. Refuse to dismiss.",
+          "Ask Dico to polish style, check citations, or review logic. Style edits show as a diff. Nothing is saved until you Accept. Refuse to dismiss.",
       },
       {
         id: "compile",
@@ -152,7 +152,7 @@ const EN: GuidePageContent = {
         step: "06",
         title: "Profile & plan",
         description:
-          "Profile — name, affiliation, research field, and LLM preferences. Plan — view quota and upgrade to Pro. Language and theme toggles live in the sidebar footer.",
+          "Profile: name, affiliation, research field, and LLM preferences. Plan: view quota and upgrade to Pro. Language and theme toggles live in the sidebar footer.",
       },
     ],
   },
@@ -165,14 +165,14 @@ const EN: GuidePageContent = {
         step: "01",
         title: "Slash commands in chat",
         description:
-          "In the Dico chat box, type / to open the command palette. Pick a command or keep typing to filter — e.g. /logic full, /edit shorten the abstract.",
+          "In the Dico chat box, type / to open the command palette. Pick a command or keep typing to filter, e.g. /logic full, /edit shorten the abstract.",
         bullets: [
-          "/logic — quick claim–evidence scan on 2–3 IMRAD sections (Gemini 2.5 Flash)",
-          "/logic full — full manuscript scan (Gemini 3.5 Flash, up to 20 sections, Tools → Logic)",
-          "/structure — IMRAD outline check; results also appear in Tools → Structure",
-          "/citation — match \\cite{...} keys to your bibliography",
-          "/edit <instruction> — targeted rewrite; highlight LaTeX first to scope the edit",
-          "/chat — Q&A only; does not modify the manuscript",
+          "/logic: quick claim–evidence scan on 2–3 IMRAD sections (Gemini 2.5 Flash)",
+          "/logic full: full manuscript scan (Gemini 3.5 Flash, up to 20 sections, Tools → Logic)",
+          "/structure: IMRAD outline check; results also appear in Tools → Structure",
+          "/citation: match \\cite{...} keys to your bibliography",
+          "/edit <instruction>: targeted rewrite; highlight LaTeX first to scope the edit",
+          "/chat: Q&A only; does not modify the manuscript",
         ],
       },
       {
@@ -182,11 +182,11 @@ const EN: GuidePageContent = {
         description:
           "Open Tools from the editor toolbar (wrench icon). Five tabs keep project stats, structure hints, logic audit, citations, and AI revision history in one place.",
         bullets: [
-          "Info — word/figure/math counts, auto-compile toggle, link to researcher profile",
-          "Structure — missing or reordered IMRAD sections; jump to source or ask Dico to fix",
-          "Logic — run Quick audit, track progress, jump to flagged lines, ask Dico per issue",
-          "Citations — verify keys against metadata; fix one key or ask Dico to fix all gaps",
-          "Versions — accepted/refused AI edits with diff stats and timestamps",
+          "Info: word/figure/math counts, auto-compile toggle, link to researcher profile",
+          "Structure: missing or reordered IMRAD sections; jump to source or ask Dico to fix",
+          "Logic: run Quick audit, track progress, jump to flagged lines, ask Dico per issue",
+          "Citations: verify keys against metadata; fix one key or ask Dico to fix all gaps",
+          "Versions: accepted/refused AI edits with diff stats and timestamps",
           "Cannot find something? Press Alt+/ (Option+/ on a Mac) or the compass button at the top, then type what you want to do",
         ],
       },
@@ -197,11 +197,11 @@ const EN: GuidePageContent = {
         description:
           "Compile builds your manuscript on the server (TeX Live). The PDF panel updates when the build succeeds; enable auto-compile in Tools → Info to rebuild after each save.",
         bullets: [
-          "Toolbar Compile — full PDF build; status and log appear in the preview header",
+          "Toolbar Compile: full PDF build; status and log appear in the preview header",
           "From the PDF to the source: double-click a word to open its LaTeX line. The other way: Alt+. (Option+. on a Mac) shows the cursor's line in the PDF",
-          "Compiler auto-detect — pdflatex or xelatex from your preamble",
-          "Find in PDF — search text inside the preview panel",
-          "Export — download PDF; if no fresh build exists you are prompted to compile first",
+          "Compiler auto-detect: pdflatex or xelatex from your preamble",
+          "Find in PDF: search text inside the preview panel",
+          "Export: download PDF; if no fresh build exists you are prompted to compile first",
         ],
       },
       {
@@ -209,13 +209,13 @@ const EN: GuidePageContent = {
         step: "04",
         title: "Publication readiness score",
         description:
-          "Export or the Score button opens a gate that scores your manuscript before download. An agent skim may run when enabled — wait for the audit animation to finish.",
+          "Export or the Score button opens a gate that scores your manuscript before download. An agent skim may run when enabled. Wait for the audit animation to finish.",
         bullets: [
-          "Overall ring — 0–100 with grade band (green / amber / red)",
-          "Structure — IMRAD completeness and section fill",
-          "Logic — uses your latest logic audit when available",
-          "Citations — verified vs missing bibliography keys",
-          "Peer review — optional agent dimension when audit completes",
+          "Overall ring: 0–100 with grade band (green / amber / red)",
+          "Structure: IMRAD completeness and section fill",
+          "Logic: uses your latest logic audit when available",
+          "Citations: verified vs missing bibliography keys",
+          "Peer review: optional agent dimension when audit completes",
           "Placeholder/template manuscripts score low until real research content replaces sample text",
         ],
       },
@@ -224,14 +224,14 @@ const EN: GuidePageContent = {
         step: "05",
         title: "Defense council agent",
         description:
-          "Defense opens a split view: council chat on one side, your compiled paper PDF on the other. The agent plays examiners — ask follow-ups, cite passages, or restart the session.",
+          "Defense opens a split view: council chat on one side, your compiled paper PDF on the other. The agent plays examiners. Ask follow-ups, cite passages, or restart the session.",
         bullets: [
-          "Start session — proactive opening questions from the council, or type your own",
-          "PDF sync — Refresh paper pulls the latest compile from the editor",
-          "Turn quota — Free and Pro plans have daily limits; timer shows next reset",
-          "Stop / send — interrupt a long reply or continue the dialogue",
-          "Resume — return to a previous defense thread or start fresh",
-          "Mobile — switch between Council and PDF tabs",
+          "Start session: proactive opening questions from the council, or type your own",
+          "PDF sync: Refresh paper pulls the latest compile from the editor",
+          "Turn quota: Free and Pro plans have daily limits; timer shows next reset",
+          "Stop / send: interrupt a long reply or continue the dialogue",
+          "Resume: return to a previous defense thread or start fresh",
+          "Mobile: switch between Council and PDF tabs",
         ],
       },
     ],
@@ -269,9 +269,9 @@ const VI: GuidePageContent = {
     profile: "Hồ sơ",
     slashChrome: "Chat Dico · lệnh slash",
     slashInput: "/logic",
-    slashMenuLogic: "/logic — quét nhanh claim–evidence",
-    slashMenuLogicFull: "/logic full — quét toàn bộ bài",
-    slashMenuEdit: "/edit — sửa một phần cụ thể",
+    slashMenuLogic: "/logic: quét nhanh claim–evidence",
+    slashMenuLogicFull: "/logic full: quét toàn bộ bài",
+    slashMenuEdit: "/edit: sửa một phần cụ thể",
     toolsChrome: "Panel Tools",
     toolsTabInfo: "Thông tin",
     toolsTabStructure: "Cấu trúc",
@@ -288,7 +288,7 @@ const VI: GuidePageContent = {
   },
   intro: {
     title: "Bắt đầu",
-    lede: "Sáu bước dùng Edico — Dự án, bàn editor và sidebar workspace.",
+    lede: "Sáu bước dùng Edico: Dự án, bàn editor và sidebar workspace.",
     steps: [
       {
         id: "projects",
@@ -309,7 +309,7 @@ const VI: GuidePageContent = {
         step: "03",
         title: "Chat Dico · Accept hoặc Refuse",
         description:
-          "Nhờ Dico chỉnh văn phong, kiểm tra trích dẫn hoặc logic. Style edit hiện diff — chỉ lưu khi bạn Accept. Refuse để bỏ qua.",
+          "Nhờ Dico chỉnh văn phong, kiểm tra trích dẫn hoặc logic. Style edit hiện diff, chỉ lưu khi bạn Accept. Refuse để bỏ qua.",
       },
       {
         id: "compile",
@@ -330,7 +330,7 @@ const VI: GuidePageContent = {
         step: "06",
         title: "Hồ sơ & gói",
         description:
-          "Hồ sơ — tên, đơn vị, lĩnh vực, tùy chọn LLM. Gói — xem quota và nâng cấp Pro. Chuyển ngôn ngữ và giao diện ở footer sidebar.",
+          "Hồ sơ: tên, đơn vị, lĩnh vực, tùy chọn LLM. Gói: xem quota và nâng cấp Pro. Chuyển ngôn ngữ và giao diện ở footer sidebar.",
       },
     ],
   },
@@ -343,14 +343,14 @@ const VI: GuidePageContent = {
         step: "01",
         title: "Lệnh nhanh slash (/) trong chat",
         description:
-          "Trong ô chat Dico, gõ / để mở bảng lệnh. Chọn lệnh hoặc gõ tiếp để lọc — ví dụ /logic full, /edit rút gọn abstract.",
+          "Trong ô chat Dico, gõ / để mở bảng lệnh. Chọn lệnh hoặc gõ tiếp để lọc, ví dụ /logic full, /edit rút gọn abstract.",
         bullets: [
-          "/logic — quét nhanh claim–evidence 2–3 phần IMRAD (Gemini 2.5 Flash)",
-          "/logic full — quét toàn bộ bài (Gemini 3.5 Flash, tối đa 20 section, Tools → Logic)",
-          "/structure — kiểm tra outline IMRAD; kết quả cũng ở Tools → Cấu trúc",
-          "/citation — đối chiếu \\cite{...} với bibliography",
-          "/edit <yêu cầu> — sửa có mục tiêu; bôi đen LaTeX trước để giới hạn vùng sửa",
-          "/chat — hỏi đáp thuần; không tự sửa bản thảo",
+          "/logic: quét nhanh claim–evidence 2–3 phần IMRAD (Gemini 2.5 Flash)",
+          "/logic full: quét toàn bộ bài (Gemini 3.5 Flash, tối đa 20 section, Tools → Logic)",
+          "/structure: kiểm tra outline IMRAD; kết quả cũng ở Tools → Cấu trúc",
+          "/citation: đối chiếu \\cite{...} với bibliography",
+          "/edit <yêu cầu>: sửa có mục tiêu; bôi đen LaTeX trước để giới hạn vùng sửa",
+          "/chat: hỏi đáp thuần; không tự sửa bản thảo",
         ],
       },
       {
@@ -360,11 +360,11 @@ const VI: GuidePageContent = {
         description:
           "Mở Tools trên toolbar editor (icon cờ lê). Năm tab gom thống kê dự án, gợi ý cấu trúc, logic audit, trích dẫn và lịch sử chỉnh sửa AI.",
         bullets: [
-          "Thông tin — đếm từ/hình/công thức, bật tự biên dịch, link hồ sơ researcher",
-          "Cấu trúc — section IMRAD thiếu/sai thứ tự; nhảy tới nguồn hoặc nhờ Dico sửa",
-          "Logic — chạy Quick audit, theo dõi tiến độ, nhảy tới dòng lỗi, hỏi Dico từng issue",
-          "Trích dẫn — xác minh key với metadata; sửa từng key hoặc nhờ Dico sửa hết",
-          "Phiên bản — các edit AI đã Accept/Refuse kèm diff và thời gian",
+          "Thông tin: đếm từ/hình/công thức, bật tự biên dịch, link hồ sơ researcher",
+          "Cấu trúc: section IMRAD thiếu/sai thứ tự; nhảy tới nguồn hoặc nhờ Dico sửa",
+          "Logic: chạy Quick audit, theo dõi tiến độ, nhảy tới dòng lỗi, hỏi Dico từng issue",
+          "Trích dẫn: xác minh key với metadata; sửa từng key hoặc nhờ Dico sửa hết",
+          "Phiên bản: các edit AI đã Accept/Refuse kèm diff và thời gian",
           "Không biết một công cụ nằm ở đâu? Bấm Alt+/ (Option+/ trên Mac) hoặc nút la bàn ở trên cùng, rồi gõ điều bạn muốn làm",
         ],
       },
@@ -375,11 +375,11 @@ const VI: GuidePageContent = {
         description:
           "Biên dịch build bản thảo trên server (TeX Live). Panel PDF cập nhật khi build thành công; bật tự biên dịch ở Tools → Thông tin để rebuild sau mỗi lần lưu.",
         bullets: [
-          "Biên dịch trên toolbar — build PDF đầy đủ; trạng thái và log ở header preview",
+          "Biên dịch trên toolbar: build PDF đầy đủ; trạng thái và log ở header preview",
           "Từ PDF về mã nguồn: nhấp đúp vào một từ để mở dòng LaTeX của nó. Ngược lại: Alt+. (Option+. trên máy Mac) cho xem dòng con trỏ đang đứng trong PDF",
-          "Tự nhận compiler — pdflatex hoặc xelatex từ preamble",
-          "Tìm trong PDF — search nội dung trong panel preview",
-          "Xuất — tải PDF; nếu chưa build mới sẽ được nhắc biên dịch trước",
+          "Tự nhận compiler: pdflatex hoặc xelatex từ preamble",
+          "Tìm trong PDF: search nội dung trong panel preview",
+          "Xuất: tải PDF; nếu chưa build mới sẽ được nhắc biên dịch trước",
         ],
       },
       {
@@ -387,13 +387,13 @@ const VI: GuidePageContent = {
         step: "04",
         title: "Chấm điểm sẵn sàng xuất bản",
         description:
-          "Xuất hoặc nút Điểm mở cổng chấm điểm trước khi tải. Agent skim có thể chạy khi bật — đợi animation audit hoàn tất.",
+          "Xuất hoặc nút Điểm mở cổng chấm điểm trước khi tải. Agent skim có thể chạy khi bật. Đợi animation audit hoàn tất.",
         bullets: [
-          "Vòng tổng — 0–100 với mức màu (xanh / vàng / đỏ)",
-          "Cấu trúc — độ đủ IMRAD và mức độ hoàn thiện section",
-          "Logic — dùng logic audit mới nhất nếu có",
-          "Trích dẫn — key đã xác minh vs thiếu trong bibliography",
-          "Phản biện — chiều agent tùy chọn khi audit xong",
+          "Vòng tổng: 0–100 với mức màu (xanh / vàng / đỏ)",
+          "Cấu trúc: độ đủ IMRAD và mức độ hoàn thiện section",
+          "Logic: dùng logic audit mới nhất nếu có",
+          "Trích dẫn: key đã xác minh vs thiếu trong bibliography",
+          "Phản biện: chiều agent tùy chọn khi audit xong",
           "Bản mẫu/placeholder điểm thấp cho đến khi thay bằng nội dung nghiên cứu thật",
         ],
       },
@@ -402,14 +402,14 @@ const VI: GuidePageContent = {
         step: "05",
         title: "Agent hội đồng phản biện",
         description:
-          "Bảo vệ mở giao diện chia đôi: chat hội đồng một bên, PDF bài đã biên dịch bên kia. Agent đóng vai giám khảo — hỏi tiếp, trích đoạn, hoặc bắt đầu lại phiên.",
+          "Bảo vệ mở giao diện chia đôi: chat hội đồng một bên, PDF bài đã biên dịch bên kia. Agent đóng vai giám khảo. Hỏi tiếp, trích đoạn, hoặc bắt đầu lại phiên.",
         bullets: [
-          "Bắt đầu phiên — câu hỏi mở đầu chủ động từ hội đồng, hoặc tự nhập",
-          "Đồng bộ PDF — Làm mới bài kéo bản compile mới nhất từ editor",
-          "Quota lượt — gói Free/Pro có giới hạn ngày; đồng hồ hiện lúc reset",
-          "Dừng / gửi — ngắt câu trả lời dài hoặc tiếp tục hội thoại",
-          "Tiếp tục — quay lại thread cũ hoặc phiên mới",
-          "Mobile — chuyển tab Hội đồng và PDF",
+          "Bắt đầu phiên: câu hỏi mở đầu chủ động từ hội đồng, hoặc tự nhập",
+          "Đồng bộ PDF: Làm mới bài kéo bản compile mới nhất từ editor",
+          "Quota lượt: gói Free/Pro có giới hạn ngày; đồng hồ hiện lúc reset",
+          "Dừng / gửi: ngắt câu trả lời dài hoặc tiếp tục hội thoại",
+          "Tiếp tục: quay lại thread cũ hoặc phiên mới",
+          "Mobile: chuyển tab Hội đồng và PDF",
         ],
       },
     ],

@@ -53,7 +53,7 @@ async function authFetch<T>(path: string, init?: RequestInit, timeoutMs = 30_000
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") {
-      throw new Error("Request timed out. The server may be busy — try again in a moment.", {
+      throw new Error("Request timed out. The server may be busy. Try again in a moment.", {
         cause: e,
       });
     }
@@ -156,7 +156,7 @@ export async function apiLogin(
     if (e instanceof DOMException && e.name === "AbortError") {
       return {
         ok: false,
-        error: "Request timed out. The server may be busy — try again in a moment.",
+        error: "Request timed out. The server may be busy. Try again in a moment.",
       };
     }
     return { ok: false, error: unreachableServerMessage("check that the backend is running") };
