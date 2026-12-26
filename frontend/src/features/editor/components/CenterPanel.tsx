@@ -332,6 +332,7 @@ export const CenterPanel = memo(function CenterPanel({
                 editorRef={editorRef}
                 placeRef={editorPlaceRef}
                 latex={latex}
+                file={activeFile}
                 onLatexChange={onLatexChange}
                 onSelectionChange={onSelectionChange}
                 onSelectionContextChange={onSelectionContextChange}

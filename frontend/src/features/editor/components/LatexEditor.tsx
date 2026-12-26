@@ -13,6 +13,7 @@ import type { CompletionSource } from "@/lib/latex-completion";
 
 export const LatexEditor = memo(function LatexEditor({
   latex,
+  file,
   onLatexChange,
   onSelectionChange,
   onSelectionContextChange,
@@ -28,6 +29,7 @@ export const LatexEditor = memo(function LatexEditor({
   placeRef,
 }: {
   latex: string;
+  file: string;
   onLatexChange: (v: string) => void;
   onSelectionChange?: (v: string) => void;
   onSelectionContextChange?: (
@@ -53,6 +55,7 @@ export const LatexEditor = memo(function LatexEditor({
     <LatexCodeEditor
       ref={editorRef}
       latex={latex}
+      file={file}
       onLatexChange={onLatexChange}
       onSelectionChange={onSelectionChange}
       onSelectionContextChange={onSelectionContextChange}

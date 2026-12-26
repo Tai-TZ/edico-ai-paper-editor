@@ -60,6 +60,8 @@ export type LatexCodeEditorHandle = {
 
 /** What to find again when the editor is mounted anew: in the other layout, or back on its tab. */
 export type EditorPlace = {
+  /** A place in one file means nothing in another. */
+  file: string | undefined;
   selection: [start: number, end: number, direction: HTMLTextAreaElement["selectionDirection"]];
   focused: boolean;
   /** In lines, not pixels: a line is less tall on a phone. */
@@ -71,6 +73,8 @@ export type EditorPlace = {
 
 type LatexCodeEditorProps = {
   latex: string;
+  /** Path of the file `latex` is the text of. */
+  file?: string;
   onLatexChange: (v: string) => void;
   onSelectionChange?: (v: string) => void;
   onSelectionContextChange?: (
@@ -172,6 +176,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
   function LatexCodeEditor(
     {
       latex,
+      file,
       onLatexChange,
       onSelectionChange,
       onSelectionContextChange,
@@ -401,11 +406,13 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
     const askedLine = suggestionStartLine ?? highlightLine;
     const readPlace = useStableCallback((ta: HTMLTextAreaElement): EditorPlace => ({
       ...scrolledRef.current,
+      file,
       selection: [ta.selectionStart, ta.selectionEnd, ta.selectionDirection],
       focused: document.activeElement === ta,
       askedLine,
     }));
     const restorePlace = useStableCallback((ta: HTMLTextAreaElement, place: EditorPlace) => {
+      if (place.file !== file) return;
       ta.setSelectionRange(...place.selection);
       // Safari focuses a field whose selection is set, which would open the keyboard of a phone.
       if (place.focused) ta.focus({ preventScroll: true });

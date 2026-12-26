@@ -138,11 +138,6 @@ export function EditorWorkspace() {
     onImportComplete: resetCompileOnImport,
   });
 
-  // A place in one file means nothing in another.
-  useEffect(() => {
-    editorPlaceRef.current = null;
-  }, [project.activeFile]);
-
   // The project's version saves the text being left, so it changes with every key.
   const switchActiveFile = useStableCallback(project.switchActiveFile);
 
@@ -157,8 +152,6 @@ export function EditorWorkspace() {
     mainFile: project.mainFile,
     compiler: project.compiler,
     assets: project.assets,
-    persistActiveFile: project.persistActiveFile,
-    persistableFile: project.persistableFile,
     switchActiveFile,
     latexEditorRef,
     synctexHighlightMs: project.synctexHighlightMs,
@@ -190,7 +183,6 @@ export function EditorWorkspace() {
     locale,
     mainLatexSource: project.mainLatexSource,
     mainFile: project.mainFile,
-    activeFile: project.activeFile,
     integrityStrictness: project.integrityStrictness,
     llmProvider: providersState.llmProvider,
     llmModel: providersState.llmModel,
@@ -248,7 +240,6 @@ export function EditorWorkspace() {
     projectId,
     locale,
     mainFile: project.mainFile,
-    activeFile: project.activeFile,
     projectFiles: project.projectFiles,
     switchActiveFile,
     jumpToOutlineLine: latexWs.jumpToOutlineLine,
@@ -365,7 +356,12 @@ export function EditorWorkspace() {
     openFile: switchActiveFile,
   };
 
-  const { undo: projectUndo, redo: projectRedo, setCompiler: setProjectCompiler } = project;
+  const {
+    undo: projectUndo,
+    redo: projectRedo,
+    viewingAsset,
+    setCompiler: setProjectCompiler,
+  } = project;
   const { tryStartScoreGateAudit } = tools;
 
   // Desktop and mobile PDF panels share one handler so the choice is always persisted.
@@ -449,6 +445,8 @@ export function EditorWorkspace() {
         return;
       }
       if (isOtherEditableTarget(e.target)) return;
+      // Nobody sees what an undo changes while an image covers the text.
+      if (viewingAsset) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         if (e.shiftKey) projectRedo();
@@ -462,14 +460,28 @@ export function EditorWorkspace() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleSave, projectUndo, projectRedo]);
+  }, [handleSave, projectUndo, projectRedo, viewingAsset]);
 
-  const openProjectFile = useStableCallback((path: string) => {
-    project.openProjectFile(path);
-    if (isImageAssetFile(path)) {
-      setMobileTab("editor");
-    }
-  });
+  const openProjectFile = useCallback(
+    (path: string) => {
+      switchActiveFile(path);
+      if (isImageAssetFile(path)) {
+        setMobileTab("editor");
+      }
+    },
+    [switchActiveFile],
+  );
+
+  // The outline is the main file's, whichever file is open.
+  const { mainFile } = project;
+  const { jumpToOutlineLine } = latexWs;
+  const handleOutlineJump = useCallback(
+    (line: number) => {
+      switchActiveFile(mainFile);
+      jumpToOutlineLine(line);
+    },
+    [mainFile, switchActiveFile, jumpToOutlineLine],
+  );
 
   const handleSelectionContextChange = useCallback(
     (payload: { context: EditorSelectionContext; anchor: SelectionAnchor } | null) => {
@@ -628,7 +640,7 @@ export function EditorWorkspace() {
   const { activeFile: currentFile, latex: currentLatex } = project;
   const handleJumpToComment = useStableCallback(
     (thread: { file: string }, range: { start: number; end: number } | null) => {
-      if (thread.file !== currentFile) {
+      if (thread.file !== currentFile || viewingAsset) {
         switchActiveFile(thread.file);
         return;
       }
@@ -1170,9 +1182,9 @@ export function EditorWorkspace() {
                 outlineLatex={project.mainLatexSource}
                 highlightLine={latexWs.highlightLine}
                 onRenameProject={project.handleRenameProject}
-                onOutlineJump={latexWs.jumpToOutlineLine}
+                onOutlineJump={handleOutlineJump}
                 files={project.projectFiles}
-                activeFile={project.activeFile}
+                activeFile={project.shownFile}
                 mainFile={project.mainFile}
                 assets={project.assets}
                 tab={sidebarTab}
@@ -1198,7 +1210,7 @@ export function EditorWorkspace() {
                   <AskContext.Provider value={ask}>
                     <CenterPanel
                       latex={project.latex}
-                      activeFile={project.activeFile}
+                      activeFile={project.shownFile}
                       activeAsset={project.activeAsset}
                       viewingAsset={project.viewingAsset}
                       highlightLine={latexWs.highlightLine}
@@ -1287,9 +1299,9 @@ export function EditorWorkspace() {
                   outlineLatex={project.mainLatexSource}
                   highlightLine={latexWs.highlightLine}
                   onRenameProject={project.handleRenameProject}
-                  onOutlineJump={latexWs.jumpToOutlineLine}
+                  onOutlineJump={handleOutlineJump}
                   files={project.projectFiles}
-                  activeFile={project.activeFile}
+                  activeFile={project.shownFile}
                   mainFile={project.mainFile}
                   assets={project.assets}
                   onSelectFile={openProjectFile}
@@ -1314,7 +1326,7 @@ export function EditorWorkspace() {
                   {searchPanel}
                   {project.viewingAsset ? (
                     project.activeAsset ? (
-                      <ProjectAssetPreview path={project.activeFile} asset={project.activeAsset} />
+                      <ProjectAssetPreview path={project.shownFile} asset={project.activeAsset} />
                     ) : (
                       <div className="project-asset-preview-missing p-6 text-sm text-muted-foreground">
                         {editorCopy(locale).assetPreview.missing}
@@ -1326,6 +1338,7 @@ export function EditorWorkspace() {
                         editorRef={latexEditorRef}
                         readOnly={!project.canEdit}
                         latex={project.latex}
+                        file={project.activeFile}
                         onLatexChange={project.setLatex}
                         onSelectionChange={setSelection}
                         onSelectionContextChange={handleSelectionContextChange}
@@ -1405,7 +1418,7 @@ export function EditorWorkspace() {
           )}
 
           <MobileBottomBar
-            activeFile={project.activeFile}
+            activeFile={project.shownFile}
             onOpenFiles={() => setMobileTab("files")}
             onOpenTools={() => setMobileToolsOpen(true)}
             onOpenSearch={() => {
