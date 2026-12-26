@@ -21,6 +21,7 @@ import {
   isAgentFixableCompileError,
 } from "../lib/editor-compile";
 import { parseCompileErrorLine } from "../lib/editor-project-stats";
+import { withOpenFile } from "../lib/open-file";
 
 export type UseLatexWorkspaceOptions = {
   projectId: string | undefined;
@@ -31,12 +32,6 @@ export type UseLatexWorkspaceOptions = {
   mainFile: string;
   compiler: LatexCompiler;
   assets: ProjectAsset[];
-  persistActiveFile: (
-    content: string,
-    files: ProjectFile[],
-    currentActive: string,
-  ) => ProjectFile[];
-  persistableFile: (files: ProjectFile[], currentActive: string) => string;
   switchActiveFile: (path: string) => void;
   latexEditorRef: React.RefObject<LatexCodeEditorHandle | null>;
   synctexHighlightMs: number;
@@ -57,8 +52,6 @@ export function useLatexWorkspace({
   mainFile,
   compiler,
   assets,
-  persistActiveFile,
-  persistableFile,
   switchActiveFile,
   latexEditorRef,
   synctexHighlightMs,
@@ -131,11 +124,7 @@ export function useLatexWorkspace({
         return;
       }
 
-      const filesWithActive = persistActiveFile(
-        latexOverride ?? latex,
-        projectFiles,
-        persistableFile(projectFiles, activeFile),
-      );
+      const filesWithActive = withOpenFile(projectFiles, activeFile, latexOverride ?? latex);
       const payload = getCompilePayload({
         id: projectId ?? "",
         name: projectName,
@@ -237,8 +226,6 @@ export function useLatexWorkspace({
       compiler,
       projectId,
       projectName,
-      persistActiveFile,
-      persistableFile,
       compileAfterEditOk,
       compileAfterEditFail,
     ],
@@ -317,14 +304,11 @@ export function useLatexWorkspace({
     [latex, flashLine],
   );
 
-  /** Open a project file (if another one is open) at a line. */
+  /** Open a project file (if another one, or an image, is open) at a line. */
   const revealInFile = useCallback(
     (path: string, line: number, range: LineRange | null = null) => {
-      if (path === activeFile) {
-        flashLine(line, range);
-        return;
-      }
-      pendingRevealRef.current = { line, range };
+      if (path === activeFile) flashLine(line, range);
+      else pendingRevealRef.current = { line, range };
       switchActiveFile(path);
     },
     [activeFile, flashLine, switchActiveFile],
@@ -375,11 +359,10 @@ export function useLatexWorkspace({
 
       if (target && target.path !== activeFile) {
         pendingSynctexRef.current = { line, word, column, context, latex: target.content };
-        switchActiveFile(target.path);
-        return;
+      } else {
+        jumpToSynctex(line, word, column);
       }
-
-      jumpToSynctex(line, word, column);
+      switchActiveFile(target?.path ?? activeFile);
     },
     [projectFiles, activeFile, switchActiveFile, jumpToSynctex],
   );
