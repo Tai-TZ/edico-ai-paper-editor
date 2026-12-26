@@ -300,7 +300,7 @@ class CompileRequest(BaseModel):
     )
     mode: CompileMode = Field(
         default="full",
-        description="fast: skip synctex and use lighter compile passes for preview.",
+        description="fast: for the automatic preview, stops a little earlier when page numbers keep moving.",
     )
 
     @field_validator("main_file", mode="before")

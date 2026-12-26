@@ -24,7 +24,6 @@ export type UseEditorPreflightOptions = {
   projectId: string | undefined;
   locale: UiLanguage;
   mainFile: string;
-  activeFile: string;
   projectFiles: ProjectFile[];
   switchActiveFile: (path: string) => void;
   /** 1-based — see `useLatexWorkspace.ts:299`. */
@@ -46,7 +45,6 @@ export function useEditorPreflight({
   projectId,
   locale,
   mainFile,
-  activeFile,
   projectFiles,
   switchActiveFile,
   jumpToOutlineLine,
@@ -158,14 +156,12 @@ export function useEditorPreflight({
 
   const jumpToFinding = useCallback(
     (finding: PreflightFinding) => {
-      if (finding.file && finding.file !== activeFile) {
-        switchActiveFile(finding.file);
-      }
+      if (finding.file) switchActiveFile(finding.file);
       if (finding.line != null && canJumpToPreflightFinding(finding, projectFiles)) {
         jumpToOutlineLine(finding.line);
       }
     },
-    [activeFile, switchActiveFile, projectFiles, jumpToOutlineLine],
+    [switchActiveFile, projectFiles, jumpToOutlineLine],
   );
 
   return {

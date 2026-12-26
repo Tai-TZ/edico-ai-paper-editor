@@ -359,10 +359,14 @@ async def edit_node(state: AgentState) -> dict:
         query,
         outline,
         has_selection=bool(selection),
-        provider=_provider(state),
-        model=_model(state),
         conversation_history=_conversation_history(state),
     )
+    if plan is None:
+        return {
+            "edits": [],
+            "response": VAGUE_EDIT_GUIDANCE,
+            "analysis": "Edit blocked: unknown scope.",
+        }
     resolved = resolve_edit_plan(
         latex_full,
         plan,

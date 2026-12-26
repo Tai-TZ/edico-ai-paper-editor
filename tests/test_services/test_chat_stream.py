@@ -9,19 +9,15 @@ import pytest
 from src.models.schemas import ChatRequest
 from src.services.agent_timeouts import AGENT_TASK_TIMEOUT_SEC
 from src.services.chat_stream import (
-    CONTENT_RESYNC_CODE,
     AgentTaskTimeoutError,
-    ContentResyncRequiredError,
     _agent_timeout_message,
-    _content_hash,
     _localize_agent_response,
     _merge_agent_into_done,
     _monitor_long_task,
-    _resolve_active_file_content,
     _scope_detail,
-    _validate_main_latex_cache,
     stream_chat,
 )
+from src.services.chat_texts import CONTENT_RESYNC_CODE
 from src.services.intent_rules import IntentResult
 from src.services.quota_policy import QuotaExceededError
 from src.services.stream_i18n import _STATE, _TASK_LABELS
@@ -419,55 +415,6 @@ async def test_stream_logic_audit_rejects_concurrent_session(monkeypatch):
     assert "đang chạy" in error["message"].lower()
 
 
-def test_validate_main_latex_cache_rejects_empty_session_with_hash():
-    request = ChatRequest(
-        message="hello",
-        session_id="hash-only-test",
-        latex_content="",
-        latex_content_hash="abc123",
-    )
-    with pytest.raises(ContentResyncRequiredError) as exc:
-        _validate_main_latex_cache(request, "")
-    assert exc.value.reason == "main_cache_miss"
-
-
-def test_validate_main_latex_cache_rejects_stale_hash():
-    latex = r"\begin{document}old\end{document}"
-    request = ChatRequest(
-        message="hello",
-        session_id="stale-hash-test",
-        latex_content="",
-        latex_content_hash="deadbeef",
-    )
-    with pytest.raises(ContentResyncRequiredError) as exc:
-        _validate_main_latex_cache(request, latex)
-    assert exc.value.reason == "main_hash_mismatch"
-
-
-def test_validate_main_latex_cache_accepts_matching_hash():
-    latex = r"\begin{document}ok\end{document}"
-    request = ChatRequest(
-        message="hello",
-        session_id="good-hash-test",
-        latex_content="",
-        latex_content_hash=_content_hash(latex),
-    )
-    _validate_main_latex_cache(request, latex)
-
-
-def test_resolve_active_file_raises_when_aux_cache_missing():
-    request = ChatRequest(
-        message="/edit fix intro",
-        session_id="aux-miss-test",
-        active_file="chapters/intro.tex",
-        main_file="main.tex",
-        active_file_content_hash="abc123",
-    )
-    with pytest.raises(ContentResyncRequiredError) as exc:
-        _resolve_active_file_content(request, "aux-miss-test", r"\begin{document}\end{document}")
-    assert exc.value.reason == "active_cache_miss"
-
-
 @pytest.mark.asyncio
 async def test_stream_hash_only_empty_session_emits_resync(monkeypatch):
     monkeypatch.setattr(
@@ -485,3 +432,41 @@ async def test_stream_hash_only_empty_session_emits_resync(monkeypatch):
     error = next((data for name, data in events if name == "error"), None)
     assert error is not None
     assert error.get("code") == CONTENT_RESYNC_CODE
+
+
+@pytest.mark.asyncio
+async def test_a_message_sent_again_for_its_text_counts_once(monkeypatch):
+    checks: list[str] = []
+    monkeypatch.setattr(
+        "src.services.chat_stream.enforce_llm_quota_for_paper", lambda paper, **_kwargs: checks.append(paper)
+    )
+    unchanged = ChatRequest(message="hello", session_id="counted-once", latex_content_hash="abc123")
+
+    events = await _collect_stream(unchanged)
+
+    assert [data["code"] for name, data in events if name == "error"] == [CONTENT_RESYNC_CODE]
+    assert checks == []
+
+
+@pytest.mark.asyncio
+async def test_editing_an_empty_file_does_not_touch_the_main_file(monkeypatch):
+    monkeypatch.setattr("src.services.chat_stream.enforce_llm_quota_for_paper", lambda *_args, **_kwargs: None)
+
+    events = await _collect_stream(
+        ChatRequest(
+            message="Shorten the introduction",
+            task="edit",
+            session_id="empty-file",
+            latex_content="\\section{Introduction}\nThe main file.",
+            latex_content_hash="m1",
+            main_file="main.tex",
+            active_file="new.tex",
+            active_file_content="",
+            active_file_content_hash="1505",
+            locale="en",
+        )
+    )
+
+    done = next(data for name, data in events if name == "done")
+    assert done["response"] == "No LaTeX source available to edit."
+    assert not done["suggestion"]

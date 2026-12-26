@@ -65,7 +65,8 @@ def record_ai_usage(
 
     try:
         with get_db() as db:
-            paper = db.query(Paper).filter(Paper.id == pid).first()
+            # Not the whole row: a paper carries its text and every image it uses.
+            paper = db.query(Paper.user_id).filter(Paper.id == pid).first()
             if not paper:
                 return
             # Raw task name: TaskType has no EDIT member, so "edit" would otherwise be stored as CHAT.

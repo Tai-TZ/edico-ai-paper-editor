@@ -16,6 +16,7 @@ from src.db import engine as engine_mod
 from src.db.engine import get_db, init_db, reset_db_state
 from src.db.models import AiSession, Paper, PaperAsset, Suggestion, TaskType, User
 from src.db.paper_repository import DatabaseSessionStore, _citation_to_registry_row, _status_to_action
+from src.services.paper_access import current_actor
 from src.services.sessions import PaperSession, RevisionRecord
 from src.services.usage_tracking import record_ai_usage
 
@@ -304,3 +305,21 @@ def test_usage_rows_carry_owner_user_id(store):
     with get_db() as db:
         rows = db.query(AiSession.user_id).filter(AiSession.paper_id == uuid.UUID(pid)).all()
     assert rows == [(uid,)]
+
+
+def test_usage_on_a_paper_whose_owner_left_is_charged_to_the_person_using_it(store):
+    with get_db() as db:
+        user = User(email="coauthor@test.local", full_name="Coauthor")
+        paper = Paper(user_id=None, title="Orphan")
+        db.add_all([user, paper])
+        db.flush()
+        pid, uid = str(paper.id), user.id
+
+    acting = current_actor.set(uid)
+    try:
+        record_ai_usage(paper_id=pid, task_type="chat", user_input="hi", ai_output="there")
+    finally:
+        current_actor.reset(acting)
+
+    with get_db() as db:
+        assert db.query(AiSession.user_id).filter(AiSession.paper_id == uuid.UUID(pid)).all() == [(uid,)]

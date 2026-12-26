@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import asyncio
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
-from src.config import LLMProvider, get_settings
+from src.config import get_settings
 from src.services.chat_context import prepend_conversation_history
 from src.services.editor_llm import resolve_editor_aux_llm
 from src.services.latex_outline import ManuscriptOutline
@@ -27,7 +27,8 @@ _AUTHOR_HINTS = re.compile(
     re.IGNORECASE,
 )
 _DOCUMENT_HINTS = re.compile(
-    r"toàn\s*bộ|cả\s*bài|whole\s*document|entire\s*(file|document|manuscript)|main\.tex",
+    r"toàn\s*b(?:ộ|ài)|cả\s*bài|khắp\s*bài|everywhere|main\.tex|"
+    r"(?:whole|entire|full)\s*(?:file|document|manuscript|paper|text|article|thesis)",
     re.IGNORECASE,
 )
 _VAGUE_EDIT_RE = re.compile(
@@ -236,10 +237,9 @@ async def plan_edit(
     outline: ManuscriptOutline,
     *,
     has_selection: bool,
-    provider: LLMProvider | None = None,
-    model: str | None = None,
     conversation_history: list | None = None,
-) -> EditPlan:
+) -> EditPlan | None:
+    """Where the request wants its change; None when neither its words nor the model can say."""
     from langchain_core.messages import HumanMessage, SystemMessage
 
     from src.services.llm import extract_llm_text, get_llm
@@ -248,25 +248,9 @@ async def plan_edit(
     if ruled:
         return ruled
 
-    settings = get_settings()
-    if settings.app_env == "test":
-        return ruled or EditPlan(
-            target_type="latex_command",
-            target_id="title",
-            operation="replace_snippet",
-            confidence=0.5,
-            label="Tiêu đề · \\title{...}",
-        )
-
     system = build_system_prompt("edit_planner")
-    if not system.strip():
-        return ruled or EditPlan(
-            target_type="latex_command",
-            target_id="title",
-            operation="replace_snippet",
-            confidence=0.5,
-            label="Tiêu đề · \\title{...}",
-        )
+    if get_settings().app_env == "test" or not system.strip():
+        return None
 
     context = render_user_prompt(
         "edit_planner",
@@ -281,74 +265,21 @@ async def plan_edit(
             f"Manuscript outline:\n{outline.to_planner_json()}"
         )
     context = prepend_conversation_history(context, conversation_history or [])
+    messages = [SystemMessage(content=system), HumanMessage(content=context)]
 
-    router_provider, planner_model = resolve_editor_aux_llm()
-
-    llm = get_llm(provider=router_provider, model=planner_model, temperature=0)
-    response = None
-    for attempt in range(2):
+    provider, model = resolve_editor_aux_llm()
+    llm = get_llm(provider=provider, model=model, temperature=0)
+    try:
+        response = await asyncio.wait_for(llm.ainvoke(messages), timeout=PLANNER_TIMEOUT_SEC)
+    except Exception:
+        await asyncio.sleep(2.0)
         try:
-            response = await asyncio.wait_for(
-                llm.ainvoke(
-                    [
-                        SystemMessage(content=system),
-                        HumanMessage(content=context),
-                    ]
-                ),
-                timeout=PLANNER_TIMEOUT_SEC,
-            )
-            break
+            response = await asyncio.wait_for(llm.ainvoke(messages), timeout=PLANNER_TIMEOUT_SEC)
         except Exception:
-            if attempt == 0:
-                await asyncio.sleep(2.0)
-                continue
-            return ruled or EditPlan(
-                target_type="latex_command",
-                target_id="title",
-                operation="replace_snippet",
-                confidence=0.5,
-                label="Tiêu đề · \\title{...}",
-            )
+            return None
 
-    if response is None:
-        return ruled or EditPlan(
-            target_type="latex_command",
-            target_id="title",
-            operation="replace_snippet",
-            confidence=0.5,
-            label="Tiêu đề · \\title{...}",
-        )
-
-    parsed = parse_edit_plan_payload(extract_llm_text(response))
-    if parsed and parsed.confidence >= 0.5:
-        if parsed.target_type == "document" and not _DOCUMENT_HINTS.search(query):
-            parsed = None
-    if parsed and parsed.confidence >= 0.5:
-        if _TITLE_HINTS.search(query) and parsed.target_type == "document":
-            return ruled or EditPlan(
-                target_type="latex_command",
-                target_id="title",
-                operation="replace_snippet",
-                confidence=0.9,
-                label="Tiêu đề · \\title{...}",
-            )
-        if not parsed.label:
-            return EditPlan(
-                target_type=parsed.target_type,
-                target_id=parsed.target_id,
-                operation=parsed.operation,
-                find=parsed.find,
-                replace=parsed.replace,
-                new_body=parsed.new_body,
-                confidence=parsed.confidence,
-                label=parsed.scope_label(),
-            )
-        return parsed
-
-    return ruled or EditPlan(
-        target_type="latex_command",
-        target_id="title",
-        operation="replace_snippet",
-        confidence=0.5,
-        label="Tiêu đề · \\title{...}",
-    )
+    plan = parse_edit_plan_payload(extract_llm_text(response))
+    # The rules above already took every request for the whole file: here "document" is a guess.
+    if plan is None or plan.confidence < 0.5 or plan.target_type == "document":
+        return None
+    return plan if plan.label else replace(plan, label=plan.scope_label())

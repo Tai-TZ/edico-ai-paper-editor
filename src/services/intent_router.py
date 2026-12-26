@@ -1,25 +1,16 @@
 from __future__ import annotations
 
 import asyncio
-import re
 from typing import Literal
 
 from src.config import LLMProvider, get_settings
 from src.services.editor_llm import resolve_editor_aux_llm
 from src.services.intent_rules import (
-    _CITATION_RE,
-    _LOGIC_RE,
-    _RENAME_EDIT_RE,
-    _STRUCTURE_RE,
-    _STYLE_RE,
-    _TEMPLATE_RE,
-    _TITLE_EDIT_RE,
     IntentResult,
     fallback_intent,
     infer_followup_intent,
     is_casual_chat,
-    looks_like_edit_followup,
-    looks_like_manuscript_edit_request,
+    rule_intent,
 )
 from src.services.llm_json import extract_llm_json
 from src.services.prompts import (
@@ -56,35 +47,6 @@ def parse_intent_payload(raw: str) -> IntentResult | None:
     return IntentResult(action=action, scope=scope)  # type: ignore[arg-type]
 
 
-def _should_use_fast_intent(
-    query: str,
-    has_latex: bool,
-    conversation_history: list | None = None,
-) -> bool:
-    if not has_latex:
-        return True
-    if is_casual_chat(query):
-        return True
-    if looks_like_edit_followup(query, conversation_history):
-        return True
-    q = query.strip().lower()
-    if q.endswith("?"):
-        return True
-    if (
-        _STYLE_RE.search(q)
-        or _STRUCTURE_RE.search(q)
-        or _LOGIC_RE.search(q)
-        or _CITATION_RE.search(q)
-        or _TEMPLATE_RE.search(q)
-    ):
-        return True
-    if _TITLE_EDIT_RE.search(q):
-        return True
-    if looks_like_manuscript_edit_request(query):
-        return True
-    return bool(_RENAME_EDIT_RE.search(q) or re.search(r"chỉnh\s*sửa", q, re.IGNORECASE))
-
-
 async def classify_intent(
     query: str,
     *,
@@ -116,15 +78,12 @@ async def classify_intent(
     if followup:
         return followup
 
-    settings = get_settings()
-    if settings.app_env == "test":
-        return fallback_intent(query, has_latex, has_selection)
-
-    if _should_use_fast_intent(query, has_latex, conversation_history):
-        return fallback_intent(query, has_latex, has_selection)
+    known = rule_intent(query, has_latex, has_selection)
+    if known:
+        return known
 
     system = build_router_system_prompt()
-    if not system.strip():
+    if get_settings().app_env == "test" or not system.strip():
         return fallback_intent(query, has_latex, has_selection)
 
     history_block = format_conversation_history_for_router(conversation_history or [])
@@ -163,8 +122,6 @@ async def classify_intent(
 
     parsed = parse_intent_payload(extract_llm_text(response))
     if parsed:
-        if parsed.action in ("edit", "style", "template") and not has_latex:
-            return IntentResult(action="chat")
         if parsed.scope == "selection" and not has_selection:
             return IntentResult(action=parsed.action, scope="document")
         return parsed
