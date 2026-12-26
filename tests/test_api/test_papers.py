@@ -260,3 +260,21 @@ async def test_delete_paper_lets_the_database_cascade(client, papers_db):
         pid = uuid.UUID(paper_id)
         assert db.scalar(select(func.count()).select_from(AiSession).where(AiSession.paper_id == pid)) == 0
         assert db.scalar(select(func.count()).select_from(Suggestion)) == 0
+
+
+@pytest.mark.asyncio
+async def test_a_new_paper_cannot_take_over_a_share_link(client, papers_db):
+    owner = {"Authorization": f"Bearer {await _register(client, 'owner@uni.edu')}"}
+    stranger = {"Authorization": f"Bearer {await _register(client, 'stranger@uni.edu')}"}
+    paper = (await client.post("/api/v1/papers", headers=owner, json={"name": "Mine", "latex": "x"})).json()
+    token = (await client.post(f"/api/v1/papers/{paper['id']}/share", headers=owner)).json()["token"]
+    copy = {
+        "name": "Theirs",
+        "latex": "y",
+        "metadata": {"share": {"token": token, "enabled": True}, "mainFile": "a.tex"},
+    }
+    made = await client.post("/api/v1/papers", headers=stranger, json=copy)
+    assert made.status_code == 201 and made.json()["metadata"]["mainFile"] == "a.tex"
+
+    await client.delete(f"/api/v1/papers/{paper['id']}/share", headers=owner)
+    assert (await client.get(f"/api/v1/share/{token}")).status_code == 404

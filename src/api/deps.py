@@ -3,22 +3,18 @@ from __future__ import annotations
 from fastapi import Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
-from src.db.engine import db_error_detail, db_is_ready, get_db, is_db_enabled
+from src.db.engine import db_is_ready, get_db, is_db_enabled
 from src.db.models import User
 from src.services.auth_service import decode_access_token, is_god_admin, user_for_token
 
 
-def _require_db() -> None:
+def require_db() -> None:
     if not db_is_ready():
         if not is_db_enabled():
             detail = "Authentication requires a database connection. Set DIRECT_DATABASE_URL."
         else:
-            err = db_error_detail()
-            detail = (
-                f"Authentication requires a database connection. Database init failed: {err}"
-                if err
-                else "Authentication requires a database connection. Database is not ready."
-            )
+            # Why it is not ready is in the server log: the driver's message names the host and the user.
+            detail = "Authentication requires a database connection. Database is not ready."
         raise HTTPException(
             status_code=503,
             detail=detail,
@@ -26,7 +22,7 @@ def _require_db() -> None:
 
 
 def get_db_session():
-    _require_db()
+    require_db()
     with get_db() as db:
         yield db
 

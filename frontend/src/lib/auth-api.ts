@@ -103,14 +103,18 @@ export async function apiSendSignupCode(input: {
   }
 }
 
-export async function apiVerifySignup(email: string, code: string): Promise<AuthResult> {
+export async function apiVerifySignup(
+  email: string,
+  code: string,
+  password: string,
+): Promise<AuthResult> {
   try {
     const data = await authFetch<{
       access_token: string;
       user: AuthUser;
     }>("/auth/register/verify", {
       method: "POST",
-      body: JSON.stringify({ email, code }),
+      body: JSON.stringify({ email, code, password }),
     });
     return { ok: true, user: data.user, accessToken: data.access_token };
   } catch (e) {

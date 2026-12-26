@@ -105,7 +105,8 @@ async def create_user_paper(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db_session),
 ):
-    paper = create_paper(db, user.id, name=body.name, latex=body.latex, metadata=body.metadata)
+    metadata = {key: value for key, value in (body.metadata or {}).items() if key not in PROTECTED_KEYS}
+    paper = create_paper(db, user.id, name=body.name, latex=body.latex, metadata=metadata)
     return _to_response(db, paper, "owner", user.id)
 
 

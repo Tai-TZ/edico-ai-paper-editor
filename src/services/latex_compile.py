@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import base64
 import filecmp
 import hashlib
@@ -8,16 +9,20 @@ import math
 import os
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
 import time
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Literal, NamedTuple
+from functools import lru_cache
+from pathlib import Path, PurePosixPath
+from typing import BinaryIO, Literal, NamedTuple
 from weakref import WeakValueDictionary
+from xml.etree import ElementTree
 
 from src.config import get_settings
 from src.models.schemas import (
@@ -53,6 +58,9 @@ _WINDOWS_MIKTEX_BIN = (
     Path.home() / "AppData" / "Local" / "Programs" / "MiKTeX" / "miktex" / "bin" / "x64",
 )
 _LOG_LIMIT = 200_000
+# A paper can make TeX print without end: how much of a log is read, and how large any file may grow.
+_LOG_READ_BYTES = 2_000_000
+_MAX_WRITTEN_FILE_BYTES = 256 * 1024 * 1024
 MAX_BBL_CHARS = 2_000_000
 _WORKSPACE_TTL_SEC = 2 * 60 * 60
 _WORKSPACE_MAX = 24
@@ -148,6 +156,18 @@ def find_bibtex() -> str | None:
     return _find_executable("bibtex")
 
 
+def find_compiler_engine(compiler: str) -> str | None:
+    """The engine for ``compiler``, when this server may run it.
+
+    LuaTeX runs Lua with the server's own rights: ``io.open`` ignores ``openin_any`` / ``openout_any``, so a
+    paper could read the server's secrets or write over its code. ``/compile`` takes papers from anyone, so
+    it stays off unless the operator turns it on.
+    """
+    if compiler == "lualatex" and not get_settings().compile_allow_lualatex:
+        return None
+    return find_tex_engine(compiler)
+
+
 def find_biber() -> str | None:
     return _find_executable("biber")
 
@@ -166,7 +186,7 @@ def _engines_info() -> CompileEnginesInfo:
     return CompileEnginesInfo(
         pdflatex=find_pdflatex(),
         xelatex=find_tex_engine("xelatex"),
-        lualatex=find_tex_engine("lualatex"),
+        lualatex=find_compiler_engine("lualatex"),
         latex=find_tex_engine("latex"),
         latexmk=find_latexmk(),
         biber=find_biber(),
@@ -202,12 +222,15 @@ def detect_compiler(latex: str, requested: LatexCompiler) -> str:
     if "fontspec" in packages or "\\setmainfont" in latex or "\\setmainlanguage" in latex:
         if find_tex_engine("xelatex"):
             return "xelatex"
-        if find_tex_engine("lualatex"):
+        if find_compiler_engine("lualatex"):
             return "lualatex"
     if "polyglossia" in packages and find_tex_engine("xelatex"):
         return "xelatex"
-    if "unicode-math" in packages and find_tex_engine("lualatex"):
-        return "lualatex"
+    if "unicode-math" in packages:
+        if find_compiler_engine("lualatex"):
+            return "lualatex"
+        if find_tex_engine("xelatex"):
+            return "xelatex"
     return "pdflatex"
 
 
@@ -508,13 +531,17 @@ def _read_old_files(work_dir: Path, jobname: str) -> bool:
 def _workspace_content_digest(
     work_dir: Path,
     *,
+    owner_key: str,
     latex: str,
     compiler: str,
     main_file: str,
     generated: list[Path],
 ) -> str:
-    """Digest of everything a compile starts from: the source and every file that no run wrote."""
-    digest = hashlib.sha256()
+    """Digest of everything a compile starts from: the source and every file that no run wrote.
+
+    With the caller in it: whoever knows someone's source must not get their compiled PDF from the cache.
+    """
+    digest = hashlib.sha256(_hash_owner_key(owner_key).encode("ascii"))
     digest.update(compiler.encode("utf-8"))
     digest.update(main_file.encode("utf-8"))
     digest.update(latex.encode("utf-8"))
@@ -691,7 +718,7 @@ def _normalize_bib_base(name: str) -> str | None:
 def _extract_bib_files(latex: str) -> list[str]:
     cleaned = _strip_latex_comments(latex)
     names: list[str] = []
-    for match in re.finditer(r"\\bibliography\{([^}]+)\}", cleaned):
+    for match in re.finditer(r"\\bibliography\{([^}]{1,2000})\}", cleaned):
         for part in match.group(1).split(","):
             base = _normalize_bib_base(part)
             if base and base not in names:
@@ -746,11 +773,11 @@ def _repair_latex_syntax(latex: str) -> tuple[str, list[str]]:
         latex = re.sub(r"\\textbfface\b", r"\\textbf", latex, flags=re.I)
         warnings.append("Fixed typo `\\textbfface` → `\\textbf`.")
 
-    if re.search(r"\\textbf\s*\{Introduction\}\s*In\s", latex, re.I) and not re.search(
+    if re.search(r"\\textbf\s{0,20}\{Introduction\}\s{0,20}In\s", latex, re.I) and not re.search(
         r"\\section\*?\{Introduction\}", latex, re.I
     ):
         latex = re.sub(
-            r"\{?\s*\\textbf\s*\{Introduction\}\s*(?=In\s)",
+            r"\{?\s{0,20}\\textbf\s{0,20}\{Introduction\}\s{0,20}(?=In\s)",
             lambda match: _on_same_lines(match, r"\section{Introduction} "),
             latex,
             count=1,
@@ -759,7 +786,7 @@ def _repair_latex_syntax(latex: str) -> tuple[str, list[str]]:
         warnings.append("Restored `\\section{Introduction}` from corrupted heading.")
 
     latex, n = re.subn(
-        r"(\\(?:sub)*section\*?(?:\[[^\]]*\])?\{(?:[^{}]|\{[^{}]*\})*\})\s*\\+(?=\s*(?:\n|\\[a-zA-Z]|$))",
+        r"(\\(?:sub)*section\*?(?:\[[^\]]{0,500}\])?\{(?:[^{}]|\{[^{}]*\})*\})\s*\\+(?=\s*(?:\n|\\[a-zA-Z]|$))",
         lambda match: _on_same_lines(match, match.group(1)),
         latex,
     )
@@ -899,19 +926,56 @@ def _run_subprocess(
     allow_package_install: bool = True,
 ) -> tuple[int, str]:
     _assert_compile_budget()
-    result = subprocess.run(
-        cmd,
-        cwd=work_dir,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=timeout,
-        check=False,
-        env=_tex_subprocess_env(allow_package_install=allow_package_install),
-    )
-    log = (result.stdout or "") + (result.stderr or "")
-    return result.returncode, log
+    with tempfile.TemporaryFile() as output:
+        process = subprocess.Popen(
+            _with_resource_limits(cmd, timeout),
+            cwd=work_dir,
+            stdin=subprocess.DEVNULL,
+            stdout=output,
+            stderr=subprocess.STDOUT,
+            env=_tex_subprocess_env(allow_package_install=allow_package_install),
+            start_new_session=True,
+        )
+        try:
+            code = process.wait(timeout=timeout)
+        except BaseException:
+            _stop_process_group(process)
+            raise
+        return code, _read_ends(output)
+
+
+def _with_resource_limits(cmd: list[str], timeout: int) -> list[str]:
+    """`cmd` under limits on CPU time and on the size of any file it writes.
+
+    Set by a shell rather than ``preexec_fn``, which can deadlock in a process that has threads.
+    """
+    if os.name == "nt":
+        return cmd
+    limits = f"ulimit -t {timeout + 10}; ulimit -f {_MAX_WRITTEN_FILE_BYTES // 512}"
+    return ["/bin/sh", "-c", f'{limits}; exec "$@"', "sh", *cmd]
+
+
+def _stop_process_group(process: subprocess.Popen) -> None:
+    """End `process` and everything it started: latexmk leaves its TeX running when it alone is killed."""
+    if os.name == "nt":
+        process.kill()
+    else:
+        with suppress(ProcessLookupError, PermissionError):
+            os.killpg(process.pid, signal.SIGKILL)
+    process.wait()
+
+
+def _read_ends(file: BinaryIO) -> str:
+    """The text of `file`; of a very long one its start (the first errors) and its end (the last run)."""
+    size = file.seek(0, os.SEEK_END)
+    file.seek(0)
+    if size <= 2 * _LOG_READ_BYTES:
+        data = file.read()
+    else:
+        data = file.read(_LOG_READ_BYTES) + b"\n[...]\n"
+        file.seek(-_LOG_READ_BYTES, os.SEEK_END)
+        data += file.read()
+    return data.decode("utf-8", errors="replace")
 
 
 def _latexmk_compiler_flag(compiler: str) -> list[str]:
@@ -941,6 +1005,8 @@ def _run_latexmk(
         # Never read latexmkrc files: they are Perl, and one in the workspace (an uploaded asset or a
         # file TeX wrote) would run outside the TeX sandbox.
         "-norc",
+        # Nor run biber by itself: `_run_biber` checks what it would read first.
+        "-bibtex-",
         *_latexmk_compiler_flag(compiler),
         f"-interaction={_LATEX_INTERACTION}",
         _FILE_LINE_ERROR,
@@ -998,17 +1064,47 @@ def _run_biber(
     biber = find_biber()
     if not biber:
         return -1, "biblatex detected but biber is not installed."
+    if refused := _source_outside_paper(work_dir / f"{jobname}.bcf"):
+        return -1, f"Biber was not run: {refused}"
     return _run_subprocess(
-        [biber, jobname],
+        [biber, "--noconf", jobname],
         work_dir,
         timeout=180,
         allow_package_install=allow_package_install,
     )
 
 
+def _source_outside_paper(control_file: Path) -> str | None:
+    """Why biber must not run on `control_file`, if it names a bibliography that is not a file of the paper.
+
+    Biber fetches ``\\addbibresource[location=remote]{http://...}`` itself and opens absolute paths, whatever
+    ``openin_any`` says, so a paper could make the server read its own network and disk. The control file is
+    what biber reads, however the source spelled it.
+    """
+    try:
+        text = control_file.read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        return "its control file cannot be read."
+    if "<!DOCTYPE" in text or "<!ENTITY" in text:
+        return "its control file is not one that biblatex writes."
+    try:
+        root = ElementTree.fromstring(text)
+    except ElementTree.ParseError:
+        return "its control file is not one that biblatex writes."
+    for element in root.iter():
+        if element.tag.rpartition("}")[2] != "datasource":
+            continue
+        name = "".join(element.itertext()).strip()
+        path = PurePosixPath(name.replace("\\", "/"))
+        if ":" in name or name.startswith("~") or path.is_absolute() or ".." in path.parts:
+            return f"`{name}` is not a file of this paper. Upload the .bib file and use its name."
+    return None
+
+
 def _read_log(path: Path) -> str:
     try:
-        return path.read_text(encoding="utf-8", errors="replace")
+        with path.open("rb") as file:
+            return _read_ends(file)
     except OSError:
         return ""
 
@@ -1209,7 +1305,7 @@ def _collect_all_tex_sources(main_latex: str, work_dir: Path, main_file: str) ->
     """Merge main + \\input/\\include .tex files for citation/bib detection."""
     combined = [main_latex]
     root = work_dir.resolve()
-    for match in re.finditer(r"\\(?:input|include)\{([^}]+)\}", main_latex):
+    for match in re.finditer(r"\\(?:input|include)\{([^}]{1,300})\}", main_latex):
         rel = match.group(1).strip()
         if not rel.endswith((".tex", ".latex")):
             rel = f"{rel}.tex"
@@ -1229,9 +1325,17 @@ def _run_compile(
     allow_package_install: bool,
 ) -> _TexRuns:
     if compiler == "latex":
-        # This engine writes a .dvi: latexmk runs the whole chain, BibTeX included, and converts it.
+        # This engine writes a .dvi: latexmk runs it as often as needed and converts the result.
         _, log = _run_latexmk(compiler, work_dir, main_file, allow_package_install=allow_package_install)
-        return _TexRuns([log], settled=True)
+        logs = [log]
+        jobname = _jobname(main_file)
+        if bibliography := _bibliography_of_last_run(work_dir, jobname):
+            logs.append(
+                _make_bibliography(bibliography, work_dir, jobname, allow_package_install=allow_package_install)
+            )
+            _, log = _run_latexmk(compiler, work_dir, main_file, allow_package_install=allow_package_install)
+            logs.append(log)
+        return _TexRuns(logs, settled=True)
     return _run_tex_until_settled(
         compiler,
         work_dir,
@@ -1239,6 +1343,17 @@ def _run_compile(
         max_runs=_MAX_TEX_RUNS[mode],
         allow_package_install=allow_package_install,
     )
+
+
+@lru_cache
+def _compile_pool() -> ThreadPoolExecutor:
+    """Threads of its own: TeX runs for seconds, and in the shared pool a few compiles would leave no
+    thread for saves and chats. Its size is also how many compiles run at once; others wait their turn."""
+    return ThreadPoolExecutor(get_settings().compile_max_parallel, thread_name_prefix="compile")
+
+
+async def in_compile_pool(work: Callable[[], CompileResponse]) -> CompileResponse:
+    return await asyncio.get_running_loop().run_in_executor(_compile_pool(), work)
 
 
 def compile_latex(request: CompileRequest, *, owner_key: str = "") -> CompileResponse:
@@ -1276,7 +1391,11 @@ def _only_compile_in(workspace_key: str) -> Iterator[None]:
 def _compile_latex_impl(request: CompileRequest, *, assets_key: str, owner_key: str) -> CompileResponse:
     main_file = request.main_file.strip() or "main.tex"
     compiler = detect_compiler(request.latex, request.compiler)
-    engine_path = find_tex_engine(compiler)
+    warnings: list[str] = []
+    if compiler == "lualatex" and not find_compiler_engine("lualatex") and find_tex_engine("xelatex"):
+        compiler = "xelatex"
+        warnings.append("LuaLaTeX is switched off on this server, so the paper was compiled with XeLaTeX.")
+    engine_path = find_compiler_engine(compiler)
 
     if not engine_path:
         return CompileResponse(
@@ -1289,7 +1408,6 @@ def _compile_latex_impl(request: CompileRequest, *, assets_key: str, owner_key: 
             compiler=compiler,
         )
 
-    warnings: list[str] = []
     jobname = _jobname(main_file)
 
     work_dir, fresh_workspace = _acquire_workspace(
@@ -1327,6 +1445,7 @@ def _compile_latex_impl(request: CompileRequest, *, assets_key: str, owner_key: 
     generated = _generated_files(work_dir, jobname, request.assets)
     pdf_cache_key = _workspace_content_digest(
         work_dir,
+        owner_key=owner_key,
         latex=prepared,
         compiler=compiler,
         main_file=main_file,
@@ -1462,6 +1581,8 @@ _COMMAND_WITH_ARG_RE = re.compile(r"\\[a-zA-Z*]{1,64}\{([^}]{0,256})\}")
 _COMMAND_TOKEN_RE = re.compile(r"\\[a-zA-Z*]{1,64}")
 _BRACE_RE = re.compile(r"[{}]")
 _WHITESPACE_RUN_RE = re.compile(r"\s+")
+# Every run of these words is looked for, longest first: twice as many words is four times the work.
+_MAX_CONTEXT_WORDS = 40
 
 
 def _normalize_match_text(text: str) -> str:
@@ -1482,8 +1603,9 @@ def _resolve_line_by_context(
         return None
 
     needle = word.strip().lower()
-    words = ctx.split()
-    lines = latex.splitlines()
+    words = ctx.split()[:_MAX_CONTEXT_WORDS]
+    lines = [_normalize_match_text(line) for line in latex.splitlines()]
+    text = "\n".join(lines)
 
     for length in range(len(words), 1, -1):
         for start in range(0, len(words) - length + 1):
@@ -1492,8 +1614,10 @@ def _resolve_line_by_context(
                 continue
             if needle and needle not in phrase:
                 continue
+            if phrase not in text:
+                continue
 
-            hits = [index + 1 for index, line in enumerate(lines) if phrase in _normalize_match_text(line)]
+            hits = [index + 1 for index, line in enumerate(lines) if phrase in line]
             if len(hits) == 1:
                 return hits[0]
             if len(hits) > 1:

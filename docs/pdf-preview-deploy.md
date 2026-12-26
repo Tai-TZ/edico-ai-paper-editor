@@ -86,7 +86,8 @@ Docker image size increases by ~800 MB–1.5 GB due to TeX Live.
 
 | Feature | Supported |
 |---------|-----------|
-| pdfLaTeX / XeLaTeX / LuaLaTeX | Yes — compiler dropdown in PDF panel |
+| pdfLaTeX / XeLaTeX | Yes — compiler dropdown in PDF panel |
+| LuaLaTeX | Off by default (`COMPILE_ALLOW_LUALATEX`): its Lua can read and write any file the server can, and `/compile` takes papers from anyone |
 | latexmk multi-pass build | Yes — when `latexmk` is on PATH |
 | BibTeX + Biber (biblatex) | Yes |
 | Multi-file projects (`\input`, `\include`) | Yes — file tree + `.tex` assets |

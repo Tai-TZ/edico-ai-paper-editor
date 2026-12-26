@@ -24,6 +24,7 @@ from src.api.routes import router
 from src.api.share_routes import router as share_router
 from src.api.snapshot_routes import router as snapshot_router
 from src.api.template_routes import router as template_router
+from src.body_limit import BodyLimitMiddleware
 from src.config import get_settings, validate_production_settings
 from src.cors_config import build_cors_middleware_kwargs
 from src.db.engine import db_is_ready, get_db, init_db, is_db_enabled
@@ -95,6 +96,7 @@ app = FastAPI(
 configure_logging(app)
 
 settings = get_settings()
+app.add_middleware(BodyLimitMiddleware)
 app.add_middleware(CORSMiddleware, **build_cors_middleware_kwargs(settings))
 # Added last = outermost, so CORS preflights and error responses get the headers too.
 app.add_middleware(SecurityHeadersMiddleware, hsts=settings.app_env == "production")

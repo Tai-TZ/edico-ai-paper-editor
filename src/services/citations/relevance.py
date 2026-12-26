@@ -258,7 +258,7 @@ async def run_citation_relevance(
         usage=usage,
     )
 
-    if usage and request.session_id:
+    if usage:
         prompt_text = "\n\n".join(prompt for prompt, _ in usage)
         output_text = "\n".join(output for _, output in usage)
         record_ai_usage(

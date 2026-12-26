@@ -79,6 +79,8 @@ jobs:
           # TeX Live must be usable inside the image for PDF compile
           curl -fsS http://localhost:8000/api/v1/compile/status | tee status.json
           grep -q '"available":true' status.json
+          # Papers are compiled by the same user: it must not be able to change the code
+          docker exec api sh -c '! touch src/main.py 2>/dev/null && touch data/probe && rm data/probe'
           # License notices must travel with the image
           docker exec api sh -c 'test -f LICENSE && test -f THIRD_PARTY_NOTICES.md && test -f LICENSES/MIT.txt'
 

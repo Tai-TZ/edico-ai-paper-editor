@@ -34,11 +34,14 @@ RUN useradd -m appuser
 COPY --from=builder /root/.local /home/appuser/.local
 ENV PATH=/home/appuser/.local/bin:$PATH
 
+# A production image unless told otherwise: development shows reset links and sign-up codes on the page.
+ENV APP_ENV=production
+
 # Copy application code (includes frontend/public/latex-stubs for IEEEtran fallback)
 COPY . .
 
-# Create data directory with correct ownership
-RUN mkdir -p /app/data && chown -R appuser:appuser /app /home/appuser/.local
+# The server writes only to data/. TeX runs papers from anyone as the same user, so the code stays root's.
+RUN mkdir -p /app/data && chown -R appuser:appuser /app/data
 
 USER appuser
 

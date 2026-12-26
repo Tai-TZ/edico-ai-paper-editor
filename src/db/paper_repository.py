@@ -17,6 +17,7 @@ from src.db.models import (
     SuggestionType,
     TaskType,
 )
+from src.services.paper_access import current_actor
 from src.services.sessions import PaperSession, RevisionRecord
 
 
@@ -184,6 +185,7 @@ class DatabaseSessionStore:
 
             paper = Paper(
                 id=paper_id,
+                user_id=current_actor.get(),
                 title=name,
                 raw_latex=latex_content,
                 metadata_=metadata or {},

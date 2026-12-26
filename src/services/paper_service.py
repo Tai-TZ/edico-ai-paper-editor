@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from sqlalchemy.orm import Session, load_only
 
 from src.db.models import AiSession, Paper, PaperStatus, TaskType
+from src.services.usage_tracking import keep_usage_of
 
 
 def _utcnow() -> datetime:
@@ -169,6 +170,7 @@ def delete_paper(db: Session, user_id: uuid.UUID, paper_id: uuid.UUID) -> bool:
     paper = get_paper(db, user_id, paper_id)
     if not paper:
         return False
+    keep_usage_of(db, paper_id)
     db.delete(paper)
     db.flush()
     return True
