@@ -2,7 +2,7 @@
 report shape.
 
 ``get_current_user`` requires a live DB connection before it even looks at the Authorization
-header (``src/api/deps.py``'s ``_require_db``), and ``tests/conftest.py`` strips
+header (``src/api/deps.py``'s ``require_db``), and ``tests/conftest.py`` strips
 ``DATABASE_URL``/``DIRECT_DATABASE_URL`` before importing the app. Rather than overriding the
 dependency (no precedent anywhere in this repo — ``grep -rn dependency_overrides tests/`` has no
 other hits), these tests follow the repo's actual pattern for an endpoint gated only by

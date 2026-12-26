@@ -5,7 +5,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from src.api.deps import get_current_user, get_db_session
+from src.api.deps import DB_SESSION, get_current_user
 from src.db.models import User
 from src.models.ai_disclosure_schemas import AiDisclosureReport
 from src.services.ai_disclosure import build_ai_disclosure_report, collect_ai_disclosure_inputs
@@ -18,7 +18,7 @@ router = APIRouter(tags=["ai-disclosure"])
 def read_ai_disclosure_report(
     paper_id: str,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     """Deterministic AI Contribution Report for the owner's paper (read-only; inserts nothing)."""
     try:

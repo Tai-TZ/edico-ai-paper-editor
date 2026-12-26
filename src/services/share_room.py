@@ -64,7 +64,7 @@ def _remember_update(room: ShareRoom, data: bytes) -> None:
 def _release(token: str, room: ShareRoom, websocket: WebSocket) -> None:
     room.clients.discard(websocket)
     if not room.clients and _rooms.get(token) is room:
-        del _rooms[token]
+        _rooms.pop(token, None)  # revoking the link, in a thread, may have been faster
 
 
 async def relay_share_websocket(websocket: WebSocket, token: str) -> None:

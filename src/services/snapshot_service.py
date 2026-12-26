@@ -22,7 +22,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import delete, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 
 from src.db.models import Paper, PaperSnapshot, User
 from src.services.paper_access import PaperAccess
@@ -132,6 +132,7 @@ def checkpoint_before_change(db: Session, paper: Paper) -> None:
     try:
         newest = db.scalars(
             select(PaperSnapshot)
+            .options(defer(PaperSnapshot.files))  # almost every save stops at the date
             .where(PaperSnapshot.paper_id == paper.id)
             .order_by(PaperSnapshot.created_at.desc())
             .limit(1)

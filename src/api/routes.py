@@ -186,38 +186,37 @@ def _writable_session_metadata(metadata: dict | None) -> dict | None:
 
 
 @router.post("/sessions", response_model=SessionResponse)
-async def create_session(
+def create_session(
     body: SessionCreate,
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
     role = assert_paper_session_access(body.id, user_id, minimum="viewer")
-    existing = session_store.get(body.id) if body.id else None
-    if existing:
-        # Creating an existing paper must not reset its title or content.
-        return _session_to_response(existing, role, user_id)
-    session = session_store.create(
-        session_id=body.id,
-        name=body.name,
-        latex_content=body.latex_content,
-        metadata=_writable_session_metadata(body.metadata),
-    )
+    session = session_store.get(body.id, with_assets=True) if body.id else None
+    if not session:  # creating an existing paper must not reset its title or content
+        created = session_store.create(
+            session_id=body.id,
+            name=body.name,
+            latex_content=body.latex_content,
+            metadata=_writable_session_metadata(body.metadata),
+        )
+        session = session_store.get(created.id, with_assets=True)
     return _session_to_response(session, role, user_id)
 
 
 @router.get("/sessions/{session_id}", response_model=SessionResponse)
-async def get_session(
+def get_session(
     session_id: str,
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
     role = assert_paper_session_access(session_id, user_id, minimum="viewer")
-    session = session_store.get(session_id)
+    session = session_store.get(session_id, with_assets=True)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
     return _session_to_response(session, role, user_id)
 
 
 @router.patch("/sessions/{session_id}", response_model=SessionResponse)
-async def update_session(
+def update_session(
     session_id: str,
     body: SessionUpdate,
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
@@ -227,49 +226,34 @@ async def update_session(
     # because the editor sends the current name with every content sync.
     name = body.name if role in (None, "owner") else None
     metadata = _writable_session_metadata(body.metadata)
-    session = session_store.get(session_id)
-    if not session:
-        session = session_store.get_or_create(
-            session_id,
-            name=name or "Untitled",
-            latex_content=body.latex_content or "",
-            metadata=metadata,
+    if not session_store.update(session_id, name=name, latex_content=body.latex_content, metadata=metadata):
+        session_store.create(
+            session_id, name=name or "Untitled", latex_content=body.latex_content or "", metadata=metadata
         )
-    else:
-        updated = session_store.update(
-            session_id,
-            name=name,
-            latex_content=body.latex_content,
-            metadata=metadata,
-        )
-        session = updated or session
-    return _session_to_response(session, role, user_id)
+    return _session_to_response(session_store.get(session_id, with_assets=True), role, user_id)
 
 
 @router.get("/sessions/{session_id}/revisions", response_model=RevisionsListResponse)
-async def list_session_revisions(
+def list_session_revisions(
     session_id: str,
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
     assert_paper_session_access(session_id, user_id, minimum="viewer")
-    session = session_store.get(session_id)
-    if not session:
+    revisions = session_store.get_revisions(session_id)
+    if revisions is None:
         raise HTTPException(status_code=404, detail="Session not found")
-    return RevisionsListResponse(
-        revisions=[_revision_to_response(r) for r in session.revision_history],
-    )
+    return RevisionsListResponse(revisions=[_revision_to_response(r) for r in revisions])
 
 
 @router.get("/sessions/{session_id}/citations", response_model=CitationVerifyResponse)
-async def get_session_citations(
+def get_session_citations(
     session_id: str,
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
     assert_paper_session_access(session_id, user_id, minimum="viewer")
-    session = session_store.get(session_id)
-    if not session:
+    results = session_store.get_citation_registry(session_id)
+    if results is None:
         raise HTTPException(status_code=404, detail="Session not found")
-    results = session.citation_registry or []
     verified = sum(1 for r in results if r.get("status") == "verified")
     summary = f"Verified {verified}/{len(results)} citations." if results else "No citation verification on file."
     return CitationVerifyResponse(results=results, summary=summary)
@@ -361,11 +345,10 @@ async def chat(
     await _enforce_llm_quota(request.session_id, user_id)
     try:
         if request.session_id and request.latex_content:
-            session_store.get_or_create(
-                request.session_id,
-                latex_content=request.latex_content,
+            await asyncio.to_thread(
+                session_store.get_or_create, request.session_id, latex_content=request.latex_content
             )
-            session_store.update(request.session_id, latex_content=request.latex_content)
+            await asyncio.to_thread(session_store.update, request.session_id, latex_content=request.latex_content)
 
         result = await agent.ainvoke(
             _agent_input(
@@ -404,9 +387,7 @@ async def edit_style(
     assert_paper_session_access(request.session_id, user_id, minimum="editor")
     await _enforce_llm_quota(request.session_id, user_id)
     try:
-        session = session_store.get_or_create(request.session_id)
-        session_store.update(request.session_id, latex_content=session.latex_content)
-
+        session = await asyncio.to_thread(session_store.get_or_create, request.session_id)
         result = await agent.ainvoke(
             _agent_input(
                 task="style",
@@ -465,7 +446,7 @@ async def verify_session_citations(
 ):
     assert_paper_session_access(request.session_id, user_id, minimum="commenter")
     _limit_outbound(_CITATION_VERIFY_LIMIT, user_id)
-    session = session_store.get_or_create(request.session_id)
+    session = await asyncio.to_thread(session_store.get_or_create, request.session_id)
     latex = session.latex_content
     bib = extract_bib_content(latex, request.bib_content)
     cite_keys = extract_cite_keys(latex)
@@ -489,7 +470,7 @@ async def verify_session_citations(
         semantic_scholar_api_key=settings.semantic_scholar_api_key,
         openalex_mailto=settings.openalex_mailto,
     )
-    session_store.set_citation_registry(request.session_id, results)
+    await asyncio.to_thread(session_store.set_citation_registry, request.session_id, results)
     verified = sum(1 for r in results if r.get("status") == "verified")
     return CitationVerifyResponse(
         results=results,
@@ -735,7 +716,7 @@ async def synctex_lookup(body: SyncTeXLookupRequest, request: Request):
 
 
 @router.post("/revisions/{session_id}/{revision_id}")
-async def revision_action(
+def revision_action(
     session_id: str,
     revision_id: str,
     body: RevisionAction,

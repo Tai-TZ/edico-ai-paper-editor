@@ -26,7 +26,6 @@ export const LeftSidebar = memo(function LeftSidebar({
   onUpload,
   onUploadFolder,
   onUploadZip,
-  onUploadAsset,
   isDirty = false,
   activity,
   chatThreads,
@@ -53,7 +52,6 @@ export const LeftSidebar = memo(function LeftSidebar({
   onUpload: () => void;
   onUploadFolder: () => void;
   onUploadZip: () => void;
-  onUploadAsset: () => void;
   isDirty?: boolean;
   /** Shared paper: who has each file open and its open comment threads. */
   activity?: FileActivityMap;
