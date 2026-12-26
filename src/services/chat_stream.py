@@ -343,7 +343,7 @@ async def stream_chat(
         await tracker.stage("request_received")
 
         try:
-            texts = read_chat_texts(request, user_id)
+            texts = await asyncio.to_thread(read_chat_texts, request, user_id)
         except ContentResyncRequiredError as exc:
             await tracker.fail(exc.message)
             yield _sse("error", {"message": exc.message, "code": CONTENT_RESYNC_CODE})
@@ -1057,11 +1057,12 @@ async def stream_chat(
                     section_concurrency=logic_flags["section_concurrency"],
                 )
 
-                def _persist_logic_report(report: dict) -> None:
+                async def _persist_logic_report(report: dict) -> None:
                     if not request.session_id:
                         return
                     fp = request.latex_content_hash if logic_mode == "gate" else None
-                    session_store.set_logic_audit_report(
+                    await asyncio.to_thread(
+                        session_store.set_logic_audit_report,
                         request.session_id,
                         report,
                         latex_fingerprint=fp,
@@ -1081,11 +1082,11 @@ async def stream_chat(
                 while logic_result is None:
                     if persist_pending_report and persist_debounce > 0 and time.perf_counter() >= persist_after:
                         if request.session_id:
-                            _persist_logic_report(persist_pending_report)
+                            await _persist_logic_report(persist_pending_report)
                         persist_pending_report = None
                         persist_after = 0.0
                     elif persist_pending_report and persist_debounce <= 0 and request.session_id:
-                        _persist_logic_report(persist_pending_report)
+                        await _persist_logic_report(persist_pending_report)
                         persist_pending_report = None
                     if _cancelled():
                         audit_task.cancel()
@@ -1144,7 +1145,7 @@ async def stream_chat(
                                         persist_pending_report = partial_report
                                         persist_after = time.perf_counter() + persist_debounce
                                     else:
-                                        _persist_logic_report(partial_report)
+                                        await _persist_logic_report(partial_report)
                             yield _sse("logic_section", {"section": item[1]})
                             continue
                         _, step_id, label, detail, status = item
@@ -1181,7 +1182,7 @@ async def stream_chat(
 
                 logic_result = logic_result or {}
                 if persist_pending_report and request.session_id:
-                    _persist_logic_report(persist_pending_report)
+                    await _persist_logic_report(persist_pending_report)
                     persist_pending_report = None
                 conflict_count = sum(
                     len(sec.get("conflicts") or [])
@@ -1202,7 +1203,7 @@ async def stream_chat(
                 if request.session_id:
                     report = logic_result.get("logic_audit_report")
                     if isinstance(report, dict) and report:
-                        _persist_logic_report(report)
+                        await _persist_logic_report(report)
             finally:
                 if session_key:
                     await _release_logic_audit_slot(session_key)

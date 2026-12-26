@@ -7,6 +7,7 @@ message never has to write to the paper.
 
 from __future__ import annotations
 
+import threading
 import uuid
 from collections import OrderedDict
 from typing import NamedTuple
@@ -39,30 +40,34 @@ class ContentResyncRequiredError(Exception):
 
 
 class _KeptTexts:
-    """The most recently used texts, up to a total size."""
+    """The most recently used texts, up to a total size. Chat requests read and add them from threads."""
 
     def __init__(self, max_chars: int) -> None:
         self._max_chars = max_chars
         self._chars = 0
+        self._lock = threading.Lock()
         self._texts: OrderedDict[_Key, tuple[str, str]] = OrderedDict()
 
     def keep(self, key: _Key, content_hash: str, text: str) -> None:
-        self._drop(key)
-        self._texts[key] = (content_hash, text)
-        self._chars += len(text)
-        while self._chars > self._max_chars:
-            self._drop(next(iter(self._texts)))
+        with self._lock:
+            self._drop(key)
+            self._texts[key] = (content_hash, text)
+            self._chars += len(text)
+            while self._chars > self._max_chars:
+                self._drop(next(iter(self._texts)))
 
     def find(self, key: _Key, content_hash: str) -> str | None:
-        kept_hash, text = self._texts.get(key, (None, None))
-        if kept_hash != content_hash:
-            return None
-        self._texts.move_to_end(key)
-        return text
+        with self._lock:
+            kept_hash, text = self._texts.get(key, (None, None))
+            if kept_hash != content_hash:
+                return None
+            self._texts.move_to_end(key)
+            return text
 
     def clear(self) -> None:
-        self._texts.clear()
-        self._chars = 0
+        with self._lock:
+            self._texts.clear()
+            self._chars = 0
 
     def _drop(self, key: _Key) -> None:
         _, text = self._texts.pop(key, ("", ""))

@@ -47,6 +47,16 @@ erDiagram
     timestamp updated_at
   }
 
+  paper_assets {
+    uuid id PK
+    uuid paper_id FK
+    string name UK "per paper"
+    text mime_type "nullable"
+    text data_url "base64"
+    int position
+    timestamp created_at
+  }
+
   paper_sections {
     uuid id PK
     uuid paper_id FK
@@ -151,6 +161,7 @@ erDiagram
   users ||--o{ audit_logs : tracked_in
 
   papers ||--o{ paper_sections : contains
+  papers ||--o{ paper_assets : shows
   papers ||--o{ ai_sessions : has
   papers ||--o{ citations : includes
   papers ||--o{ reviewer_comments : receives
@@ -188,7 +199,8 @@ erDiagram
 | Thay đổi | Lý do |
 |----------|-------|
 | `papers.raw_latex` | Editor hiện lưu full LaTeX blob, chưa tách section |
-| `papers.metadata` | JSON linh hoạt (journal template, LLM prefs) |
+| `papers.metadata` | JSON linh hoạt (file nguồn, chat, journal template, LLM prefs) |
+| `paper_assets` | Ảnh và file tải lên, tách khỏi `papers.metadata` để mỗi lần lưu chữ không phải đọc và ghi lại ảnh. Bài lưu từ trước tự chuyển ảnh sang đây ở lần ghi tiếp theo; API vẫn trả về trong `metadata.assets` |
 | `suggestions.section_label` + `diff` | Khớp Human Gate / diff view |
 | `citations.verification_*` | Lưu kết quả 4-layer citation verifier |
 | `user_id` nullable | Chưa có auth — paper vẫn tạo được |
