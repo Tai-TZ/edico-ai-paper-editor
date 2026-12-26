@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { figurePlace, insertFigures, newFigurePaths } from "./figure-insert";
 
+const unmarked = (text: string) => text.split("|").join("");
+
 /** `|` marks the cursor, before and after. */
 function insert(marked: string, ...paths: string[]): string | null {
   const [left = "", right = ""] = marked.split("|");
@@ -42,7 +44,7 @@ describe("where a figure goes", () => {
 
   it("leaves an equation in its paragraph", () => {
     const text = "We | have\n\\begin{equation}\n  x\n\\end{equation}\nwhere $x$ is one.";
-    expect(insert(`${text}\n\nNext.`)).toBe(`${text.replace("|", "")}\n\n${PLOT}\n\nNext.`);
+    expect(insert(`${text}\n\nNext.`)).toBe(`${unmarked(text)}\n\n${PLOT}\n\nNext.`);
   });
 
   it.each([
@@ -55,12 +57,12 @@ describe("where a figure goes", () => {
     ["an abstract", "\\begin{abstract}\nShort.|\n\\end{abstract}"],
     ["the authors", "\\author{A. Author|\\\\\n  Some University}"],
   ])("goes below %s", (_name, text) => {
-    expect(insert(`${text}\n\nNext.`)).toBe(`${text.replace("|", "")}\n\n${PLOT}\n\nNext.`);
+    expect(insert(`${text}\n\nNext.`)).toBe(`${unmarked(text)}\n\n${PLOT}\n\nNext.`);
   });
 
   it("does not take a commented command for one", () => {
     const text = "% \\begin{itemize}\nHalf | is 50\\% of it.";
-    expect(insert(text)).toBe(`${text.replace("|", "")}\n\n${PLOT}\n`);
+    expect(insert(text)).toBe(`${unmarked(text)}\n\n${PLOT}\n`);
   });
 
   it("stays inside the document", () => {
