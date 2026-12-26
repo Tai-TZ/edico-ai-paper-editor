@@ -75,6 +75,8 @@ export type EditorPlace = {
   askedLine: number | null;
 };
 
+const NOT_PLACED: EditorPlace["selection"] = [0, 0, "none"];
+
 /**
  * Select in the field and leave the focus where it is: Safari moves it to the field, which would
  * open the keyboard of a phone.
@@ -228,8 +230,10 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const measureProbeRef = useRef<HTMLSpanElement | null>(null);
     const scrolledRef = useRef({ topLine: 0, scrollLeft: 0 });
-    /** The selection in the text itself, not in a preview of a change. */
-    const selectionRef = useRef<EditorPlace["selection"]>([0, 0, "none"]);
+    /** The last selection in the text itself, not in a preview of a change. */
+    const selectionRef = useRef<{ file?: string; selection: EditorPlace["selection"] } | null>(
+      null,
+    );
     const underPreviewRef = useRef<{
       file: string | undefined;
       latex: string;
@@ -436,9 +440,11 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
 
     // A preview puts another text in the field, which sends the caret to the end. Once the change is
     // rejected the selection is back; once it is accepted, the caret is where the selection ended.
+    // In a file opened to show the change, nobody has placed the caret yet: it stays at the start.
     useLayoutEffect(() => {
       const kept = underPreviewRef.current?.file === file ? underPreviewRef.current : null;
-      let selection = kept?.selection ?? selectionRef.current;
+      const placed = selectionRef.current?.file === file ? selectionRef.current : null;
+      let selection = (kept ?? placed)?.selection ?? NOT_PLACED;
       if (kept && kept.latex !== latex) {
         const caret = transformPosition(selection[1], deltaBetween(kept.latex, latex));
         selection = [caret, caret, "none"];
@@ -636,7 +642,10 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
             onSelect={(e) => {
               const { selectionStart, selectionEnd, selectionDirection } = e.currentTarget;
               if (!showingSuggestion) {
-                selectionRef.current = [selectionStart, selectionEnd, selectionDirection];
+                selectionRef.current = {
+                  file,
+                  selection: [selectionStart, selectionEnd, selectionDirection],
+                };
               }
               publishSelection();
               completion.onCaretMove();
