@@ -38,6 +38,8 @@ type Options = {
   placeRef: RefObject<EditorPlace | null>;
 };
 
+type Asked = { file: string; latex: string; offset: number; caret: number | undefined };
+
 /**
  * Images put into the text, by paste, drop or button. They go in at once, without Accept: the person
  * did it, nothing was made up, and one undo takes it back.
@@ -45,8 +47,8 @@ type Options = {
 export function useFigures(options: Options) {
   const { locale, activeFile, latex, mainFile, assets, canEdit } = options;
   const copy = figuresCopy(locale);
-  /** Names given to images that are still on their way to the server. */
-  const reserved = useRef(new Set<string>());
+  /** Names given to images, also while these are on their way to the server. */
+  const taken = useRef(new Set<string>());
 
   /** The cursor, also when the field is not on screen. Null when nothing can be inserted there. */
   const findCaret = (): number | null => {
@@ -66,10 +68,19 @@ export function useFigures(options: Options) {
     return null;
   };
 
+  /** Where someone asked for images, and the text and cursor of that moment. */
+  const placeAsked = (offset: number): Asked => ({
+    file: activeFile,
+    latex,
+    offset,
+    caret: visibleLatexTextarea()?.selectionEnd,
+  });
+
   /** False when there is no place for them. */
-  const write = (figures: Figure[], offset: number): boolean => {
+  const write = (figures: Figure[], offset: number, keepCaret = false): boolean => {
     const place = figurePlace(latex, offset);
-    if (!place || !canEdit || visibleLatexTextarea()?.readOnly) return false;
+    const field = visibleLatexTextarea();
+    if (!place || !canEdit || field?.readOnly) return false;
     let { latex: text, caret } = insertFigures(latex, place, figures);
 
     const files = options.currentFiles();
@@ -86,11 +97,13 @@ export function useFigures(options: Options) {
       caret += load.replacementText.length - load.originalText.length;
     }
 
+    if (keepCaret && field) caret = offsetAfter(latex, text, field.selectionEnd);
+
     flushSync(() => {
       options.writeText(text);
       options.showText();
     });
-    options.editorRef.current?.moveCaret(caret, { focus: true });
+    options.editorRef.current?.moveCaret(caret, { focus: !keepCaret });
 
     // A change in a file that is not on screen waits for a yes, like every other one.
     if (load && activeFile !== mainFile) {
@@ -111,16 +124,21 @@ export function useFigures(options: Options) {
     return true;
   };
 
-  /** At the place asked for, which moved along with what was typed since. */
-  const writeLater = useStableCallback(
-    (figures: Figure[], asked: { file: string; latex: string; offset: number }): boolean =>
-      asked.file === activeFile && write(figures, offsetAfter(asked.latex, latex, asked.offset)),
-  );
+  /**
+   * At the place asked for, which moved along with what was typed since. The cursor goes to the
+   * caption, unless the person went on writing elsewhere.
+   */
+  const writeLater = useStableCallback((figures: Figure[], asked: Asked): boolean => {
+    const now = placeAsked(asked.offset);
+    if (asked.file !== now.file) return false;
+    const hasMoved = asked.latex !== now.latex || asked.caret !== now.caret;
+    return write(figures, offsetAfter(asked.latex, latex, asked.offset), hasMoved);
+  });
 
   const pathsNow = useStableCallback(() => [
     ...options.currentFiles().map((file) => file.path),
     ...assets.map((asset) => asset.name),
-    ...reserved.current,
+    ...taken.current,
   ]);
 
   const insertNow = useStableCallback((figures: Figure[]) => {
@@ -128,72 +146,80 @@ export function useFigures(options: Options) {
     if (caret !== null) write(figures, caret);
   });
 
-  const addImages = async (images: File[], offset: number) => {
-    const asked = { file: activeFile, latex, offset };
-    const id = toast.loading(copy.adding(images.length));
-    const paths: string[] = [];
-    try {
-      const read = await Promise.allSettled(images.map(readFigure));
-      const unreadable = images.filter((_, i) => read[i]!.status === "rejected");
-      if (unreadable.length) toast.error(copy.unreadable(unreadable.map((file) => file.name)));
-      const figures = read.flatMap((result) => (result.status === "fulfilled" ? result.value : []));
-      if (!figures.length) return void toast.dismiss(id);
+  /** Adds images to the project, as files LaTeX can read. Says which ones cannot be read at all. */
+  const upload = async (images: File[]): Promise<Figure[]> => {
+    const read = await Promise.allSettled(images.map(readFigure));
+    const unreadable = images.filter((_, i) => read[i]!.status === "rejected");
+    if (unreadable.length) toast.error(copy.unreadable(unreadable.map((file) => file.name)));
+    const figures = read.flatMap((result) => (result.status === "fulfilled" ? result.value : []));
 
-      const names = figures.map(({ file }) => file.name);
-      paths.push(...newFigurePaths(names, pathsNow()));
-      paths.forEach((path) => reserved.current.add(path));
+    const names = figures.map(({ file }) => file.name);
+    const paths = newFigurePaths(names, pathsNow());
+    paths.forEach((path) => taken.current.add(path));
+    try {
       const contents = await Promise.all(figures.map(({ file }) => readFileAsDataUrl(file)));
       await options.uploadAssets(contents.map((asset, i) => ({ ...asset, name: paths[i]! })));
+    } catch (error) {
+      paths.forEach((path) => taken.current.delete(path));
+      throw error;
+    }
+    return figures.map(({ scale }, i) => ({ path: paths[i]!, scale }));
+  };
 
-      const added = figures.map(({ scale }, i) => ({ path: paths[i]!, scale }));
-      if (writeLater(added, asked)) {
+  const insertWhenReady = async (offset: number, count: number, ready: Promise<Figure[]>) => {
+    const asked = placeAsked(offset);
+    const id = toast.loading(copy.adding(count));
+    try {
+      const figures = await ready;
+      if (!figures.length) return void toast.dismiss(id);
+      const paths = figures.map(({ path }) => path);
+      if (writeLater(figures, asked)) {
         toast.success(copy.inserted(paths), { id });
       } else {
         toast.success(copy.added(paths), {
           id,
           duration: 10_000,
-          action: { label: copy.insert, onClick: () => insertNow(added) },
+          action: { label: copy.insert, onClick: () => insertNow(figures) },
         });
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : copy.failed, { id });
-    } finally {
-      paths.forEach((path) => reserved.current.delete(path));
     }
+  };
+  const addImages = (images: File[], offset: number) =>
+    void insertWhenReady(offset, images.length, upload(images));
+
+  const projectFigures = async (chosen: ProjectAsset[]): Promise<Figure[]> => {
+    const readable = chosen.filter((asset) => isReadByLatex(asset.name));
+    const others = chosen.filter((asset) => !isReadByLatex(asset.name));
+    const figures = readable.map(async ({ name, dataUrl }) => ({
+      path: name,
+      scale: await scaleOf(name, dataUrl),
+    }));
+    const files = others.map(async ({ name, dataUrl, mimeType }) => {
+      const content = await (await fetch(dataUrl)).blob();
+      return new File([content], name.slice(name.lastIndexOf("/") + 1), { type: mimeType });
+    });
+    const copies = files.length ? await upload(await Promise.all(files)) : [];
+    return [...(await Promise.all(figures)), ...copies];
   };
 
   /** Images of the project, by name. One LaTeX cannot read goes in as a copy that it can. */
-  const insertFromProject = useStableCallback(async (names: string[]) => {
+  const insertFromProject = useStableCallback((names: string[]) => {
     const caret = findCaret();
     if (caret === null) return;
-    const asked = { file: activeFile, latex, offset: caret };
     const chosen = assets.filter((asset) => names.includes(asset.name));
-    const readable = chosen.filter((asset) => isReadByLatex(asset.name));
-    const others = chosen.filter((asset) => !isReadByLatex(asset.name));
-    if (readable.length) {
-      const scales = await Promise.all(readable.map((a) => scaleOf(a.name, a.dataUrl)));
-      writeLater(
-        readable.map(({ name }, i) => ({ path: name, scale: scales[i]! })),
-        asked,
-      );
-    }
-    if (others.length) {
-      const files = others.map(async ({ name, dataUrl, mimeType }) => {
-        const content = await (await fetch(dataUrl)).blob();
-        return new File([content], name.slice(name.lastIndexOf("/") + 1), { type: mimeType });
-      });
-      await addImages(await Promise.all(files), caret);
-    }
+    void insertWhenReady(caret, chosen.length, projectFigures(chosen));
   });
 
   const target: FileTarget = {
-    paste: useStableCallback((images: File[], offset: number) => void addImages(images, offset)),
+    paste: useStableCallback((images: File[], offset: number) => addImages(images, offset)),
     drop: useStableCallback((data: DataTransfer, offset: number) => {
       const { files, hasFolder } = droppedFiles(data);
       if (hasFolder) toast.error(copy.folder);
       const images = files.filter(isFigureFile);
       const others = files.filter((file) => !isFigureFile(file));
-      if (images.length) void addImages(images, offset);
+      if (images.length) addImages(images, offset);
       if (others.length) void options.uploadFiles(others);
     }),
   };
@@ -208,7 +234,7 @@ export function useFigures(options: Options) {
     /** Images just chosen from the disk, at the cursor. */
     insertChosen: useStableCallback((images: File[]) => {
       const caret = findCaret();
-      if (caret !== null && images.length) void addImages(images, caret);
+      if (caret !== null && images.length) addImages(images, caret);
     }),
   };
 }

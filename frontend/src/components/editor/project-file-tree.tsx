@@ -142,7 +142,14 @@ function RowMenu({ node, tree }: { node: ProjectTreeNode; tree: TreeProps }) {
           <Ellipsis className="h-3.5 w-3.5" strokeWidth={2} />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-[12rem]">
+      <DropdownMenuContent
+        align="end"
+        className="min-w-[12rem]"
+        onCloseAutoFocus={(event) => {
+          // Not back to the menu's button when the cursor waits in the caption of a new figure.
+          if (document.activeElement instanceof HTMLTextAreaElement) event.preventDefault();
+        }}
+      >
         {isFolder ? (
           <DropdownMenuItem onSelect={() => onRequest({ kind: "create", folder: node.path })}>
             <FilePlus className="h-3.5 w-3.5" />

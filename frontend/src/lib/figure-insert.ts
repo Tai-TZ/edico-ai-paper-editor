@@ -90,6 +90,7 @@ export function figurePlace(latex: string, offset: number): FigurePlace | null {
 
   const open: string[] = [];
   let braces = 0;
+  let hasCaption = false;
   let lineStart = bodyStart;
   while (lineStart <= bodyEnd) {
     const lineEnd = Math.min(lineBreakAt(latex, lineStart), bodyEnd);
@@ -101,13 +102,21 @@ export function figurePlace(latex: string, offset: number): FigurePlace | null {
       else if (token === "}") braces = Math.max(0, braces - 1);
       else if (name === undefined) continue;
       else if (token.startsWith("\\begin")) open.push(name);
-      else if (open.includes(name)) open.length = open.lastIndexOf(name);
+      else if (open.includes(name)) {
+        open.length = open.lastIndexOf(name);
+        if (FIGURES.has(name)) hasCaption = false;
+      }
     }
+    const inFigure = open.some((name) => FIGURES.has(name));
+    if (inFigure && line.includes("\\caption")) hasCaption = true;
     if (lineEnd >= offset && braces === 0) {
-      if (open.some((name) => FIGURES.has(name))) return { kind: "image", at: lineEnd };
+      // From its caption on a figure is finished: the next image is one of its own.
+      if (inFigure && !hasCaption) return { kind: "image", at: lineEnd };
       const next = latex.slice(lineEnd + 1, lineBreakAt(latex, lineEnd + 1));
       const isOver = !line.trim() || lineEnd >= bodyEnd - 1 || startsNewBlock(next);
-      if (isOver && !open.some((name) => CLOSED.has(name))) return { kind: "figure", at: lineEnd };
+      if (isOver && !inFigure && !open.some((name) => CLOSED.has(name))) {
+        return { kind: "figure", at: lineEnd };
+      }
     }
     lineStart = lineEnd + 1;
   }

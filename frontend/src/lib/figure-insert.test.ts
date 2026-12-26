@@ -97,6 +97,22 @@ describe("inside a figure", () => {
   });
 });
 
+describe("below a figure", () => {
+  it("goes the next image, from the caption of the last one", () => {
+    expect(insert(figure("a", "|"))).toBe(`${figure("a")}\n\n${PLOT}\n`);
+    expect(insert(`${figure("a", "Text")}|\n\nNext.`)).toBe(
+      `${figure("a", "Text")}\n\n${PLOT}\n\nNext.`,
+    );
+  });
+
+  it("but not between two parts of one", () => {
+    const part = "  \\begin{subfigure}{0.5\\linewidth}\n    \\caption{A}\n  \\end{subfigure}";
+    expect(insert(`\\begin{figure}\n${part}|\n\\end{figure}`)).toBe(
+      `\\begin{figure}\n${part}\n  \\includegraphics[width=\\linewidth]{figures/plot.png}|\n\\end{figure}`,
+    );
+  });
+});
+
 describe("the text of a figure", () => {
   it("puts several images in figures of their own, with labels nobody else has", () => {
     const text = "See \\ref{fig:a}.\\label{fig:a}";

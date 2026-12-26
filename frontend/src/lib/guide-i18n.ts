@@ -124,7 +124,7 @@ const EN: GuidePageContent = {
         step: "02",
         title: "Edit in the desk layout",
         description:
-          "The file tree is on the left: its New file button adds a section or a reference list, and the menu on each file renames, moves or deletes it. The LaTeX source is in the center, the PDF on the right after Compile, and the Dico chat below the source.",
+          "The file tree is on the left: its New file button adds a section or a reference list, and the menu on each file renames, moves or deletes it. The LaTeX source is in the center, the PDF on the right after Compile, and the Dico chat below the source. To add a figure, paste an image into the source or drop it on the line where it should go: Edico writes the LaTeX, and you write the caption.",
       },
       {
         id: "chat",
@@ -302,7 +302,7 @@ const VI: GuidePageContent = {
         step: "02",
         title: "Biên tập trên bàn làm việc",
         description:
-          "Cây tệp ở bên trái: nút Tạo tệp mới thêm một phần hoặc danh sách tài liệu tham khảo, còn menu ở mỗi tệp để đổi tên, chuyển chỗ hoặc xoá. Nguồn LaTeX ở giữa, PDF ở bên phải sau khi Biên dịch, và khung chat Dico nằm dưới phần nguồn.",
+          "Cây tệp ở bên trái: nút Tạo tệp mới thêm một phần hoặc danh sách tài liệu tham khảo, còn menu ở mỗi tệp để đổi tên, chuyển chỗ hoặc xoá. Nguồn LaTeX ở giữa, PDF ở bên phải sau khi Biên dịch, và khung chat Dico nằm dưới phần nguồn. Muốn thêm hình, dán ảnh vào phần nguồn hoặc thả ảnh vào dòng muốn đặt: Edico viết phần LaTeX, bạn viết chú thích.",
       },
       {
         id: "chat",
