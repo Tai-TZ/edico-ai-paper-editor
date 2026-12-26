@@ -277,6 +277,14 @@ async def test_the_main_file_is_renamed_but_never_deleted(client, papers_db):
 
 
 @pytest.mark.asyncio
+async def test_choosing_another_main_file_changes_the_papers_text(client, papers_db):
+    headers = {"Authorization": f"Bearer {await _register(client, 'other@uni.edu')}"}
+    paper = await _thesis(client, headers)
+    await client.patch(paper, headers=headers, json={"metadata": {"mainFile": "chapters/intro.tex"}})
+    assert (await client.get(paper, headers=headers)).json()["latex"] == "Introduction"
+
+
+@pytest.mark.asyncio
 async def test_a_new_file_does_not_hide_the_text_of_a_paper_without_a_file_list(client, papers_db):
     headers = {"Authorization": f"Bearer {await _register(client, 'nolist@uni.edu')}"}
     created = await client.post("/api/v1/papers", headers=headers, json={"latex": "my text"})

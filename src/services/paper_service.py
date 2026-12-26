@@ -144,6 +144,10 @@ def apply_paper_update(
         paper.raw_latex = latex
     if metadata is not None:
         merge_metadata(db, paper, metadata)
+        if latex is None and "mainFile" in metadata:  # ``raw_latex`` is the main file's text
+            for item in _changed_files(paper, [], set(), ""):
+                if item["path"] == metadata["mainFile"]:
+                    paper.raw_latex = str(item.get("content") or "")
     if asset_changes:
         change_assets(db, paper, asset_changes)
     if assets is not None:
