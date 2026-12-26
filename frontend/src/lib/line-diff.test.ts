@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { diffFile, diffLines } from "./line-diff";
+import { diffFile, diffLines, lineAfter } from "./line-diff";
 
 describe("diffLines", () => {
   it("marks changed lines and keeps line numbers on both sides", () => {
@@ -44,5 +44,31 @@ describe("diffFile", () => {
 
   it("finds no hunks when nothing changed", () => {
     expect(diffFile("a\nb", "a\nb").hunks).toEqual([]);
+  });
+});
+
+describe("lineAfter", () => {
+  const before = ["one", "two", "three", "four", "five"].join("\n");
+  const move = (after: string[], line: number) => lineAfter(before, after.join("\n"), line);
+
+  it("follows a line past what was written or taken out above it", () => {
+    expect(lineAfter(before, before, 4)).toBe(4);
+    expect(move(["zero", "one", "two", "three", "four", "five"], 4)).toBe(5);
+    expect(move(["one", "four", "five"], 4)).toBe(2);
+    expect(move(["one", "two", "new", "three", "four", "five"], 2)).toBe(2);
+  });
+
+  it("gives the line that came instead of a changed one", () => {
+    expect(move(["one", "two", "3", "four", "five"], 3)).toBe(3);
+    expect(move(["one", "2", "3", "4", "five"], 4)).toBe(4);
+    expect(move(["one", "two", "three", "four", "5"], 5)).toBe(5);
+  });
+
+  it("stays among the lines around one that is gone", () => {
+    expect(move(["one", "2", "five"], 4)).toBe(2);
+    expect(move(["one", "five"], 3)).toBe(1);
+    expect(move(["two", "three", "four", "five"], 1)).toBe(1);
+    expect(move(["one", "two"], 5)).toBe(2);
+    expect(move([], 3)).toBe(1);
   });
 });

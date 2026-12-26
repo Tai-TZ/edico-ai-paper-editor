@@ -28,6 +28,7 @@ import {
   type InsertTableRequest,
 } from "@/components/editor/insert-table-dialog";
 import { hasBooktabs, planBooktabsImport } from "@/lib/latex-table";
+import { lineAfter } from "@/lib/line-diff";
 import { contentFingerprint } from "@/lib/pending-edit-utils";
 import { tableCopy } from "@/lib/table-i18n";
 import { toast } from "sonner";
@@ -86,6 +87,7 @@ import { visibleLatexTextarea } from "./lib/visible-textarea";
 import { useEditorProviders } from "./state/useEditorProviders";
 import { useEditorTools, type EditorToolsChatBridge } from "./state/useEditorTools";
 import { useLatexWorkspace } from "./state/useLatexWorkspace";
+import { usePdfJumps } from "./state/usePdfJumps";
 import { useProjectSearch } from "./state/useProjectSearch";
 import { useProposalKeys } from "./state/useProposalKeys";
 import { ProjectSearchPanel } from "./components/ProjectSearchPanel";
@@ -1061,7 +1063,29 @@ export function EditorWorkspace() {
     () => (projectId ? () => void navigate({ to: "/defense", search: { projectId } }) : undefined),
     [navigate, projectId],
   );
-  const getMainLatexSource = useStableCallback(() => project.mainLatexSource);
+  const { placeAsked, forgetPlaceAsked, showCaretInPdf, openClicked } = usePdfJumps({
+    locale,
+    compiled: latexWs.compiled,
+    activeFile: currentFile,
+    currentFiles: currentProjectText,
+    caretLine: () => {
+      const field = visibleLatexTextarea();
+      const kept = editorPlaceRef.current;
+      const [text, caret] = field
+        ? [field.value, field.selectionStart]
+        : [currentLatex, kept?.file === currentFile ? kept.selection[0] : null];
+      if (caret === null) return null;
+      // While a proposed edit is shown, the field has its lines too.
+      return lineAfter(text, currentLatex, text.slice(0, caret).split("\n").length);
+    },
+    openSource: latexWs.openSource,
+    showPdf: () => {
+      setMobileToolsOpen(false);
+      setMobileChatOpen(false);
+      if (isDesktop) setToolsOpen(false);
+      else setMobileTab("preview");
+    },
+  });
   const pdfPreviewProps = useMemo(
     () => ({
       pdfData: latexWs.pdfData,
@@ -1072,25 +1096,22 @@ export function EditorWorkspace() {
       compileProblems: latexWs.compileProblems,
       canOpenProblem,
       onOpenProblem: handleOpenProblem,
-      synctexBase64: latexWs.synctexBase64,
-      pdfBase64: latexWs.pdfBase64,
-      mainFile: project.mainFile,
       compiler: project.compiler,
-      onSynctexHit: latexWs.handleSynctexHit,
+      onSourceClick: latexWs.compiled ? openClicked : undefined,
+      onShowCaret: showCaretInPdf,
+      placeAsked,
+      onPlaceShown: forgetPlaceAsked,
       onCompile: latexWs.handleCompile,
       onAskDicoFix: latexWs.canAskDicoFixCompile ? handleAskDicoFixCompile : undefined,
-      compileCacheId: projectId,
-      projectName: project.projectName,
-      getLatexSource: getMainLatexSource,
       viewRef: pdfViewRef,
     }),
     [
       latexWs,
-      projectId,
-      project.mainFile,
       project.compiler,
-      project.projectName,
-      getMainLatexSource,
+      openClicked,
+      showCaretInPdf,
+      placeAsked,
+      forgetPlaceAsked,
       handleAskDicoFixCompile,
       canOpenProblem,
       handleOpenProblem,
@@ -1591,6 +1612,7 @@ export function EditorWorkspace() {
               quickEdit: openQuickEditFromPick,
               insertTable: handleOpenTable,
               addImage: handleUploadClick,
+              showInPdf: () => void showCaretInPdf(),
               fixCompile: handleAskDicoFixCompile,
               share: handleOpenShare,
               download: handleOpenExport,

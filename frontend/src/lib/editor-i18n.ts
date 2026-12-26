@@ -81,9 +81,16 @@ export type EditorCopy = {
     askDicoFix: string;
     /** SyncTeX: double-clicking the PDF jumps to the source line. */
     synctexIdle: string;
+    synctexIdleTouch: string;
     synctexBusy: string;
     synctexJumped: (place: string) => string;
     synctexNoLine: string;
+    synctexOutside: (file: string) => string;
+    /** And the other way: from the line with the cursor to the PDF. */
+    showCaret: string;
+    jumpNoPdf: string;
+    jumpNoCaret: string;
+    jumpNotPrinted: string;
   };
   tools: {
     projectInfo: string;
@@ -440,9 +447,15 @@ const EN: EditorCopy = {
     loadFailed: "Could not open the PDF.",
     askDicoFix: "Ask Dico to fix",
     synctexIdle: "Double-click the PDF to jump to its source",
+    synctexIdleTouch: "Double-tap the PDF to jump to its source",
     synctexBusy: "Finding the source line…",
     synctexJumped: (place) => `Jumped to ${place}`,
-    synctexNoLine: "No source line here. Compile again, then double-click directly on the text.",
+    synctexNoLine: "No source line here. Double-click directly on the text.",
+    synctexOutside: (file) => `This part comes from ${file}, which is not a file of this project.`,
+    showCaret: "Show the cursor's line in the PDF",
+    jumpNoPdf: "Compile the paper first. Then you can look up a line in the PDF.",
+    jumpNoCaret: "First put the cursor on the line you want to see in the PDF.",
+    jumpNotPrinted: "This line is not in the PDF. If you have just written it, compile again.",
   },
   tools: {
     projectInfo: "Project Info",
@@ -831,9 +844,15 @@ const VI: EditorCopy = {
     loadFailed: "Không mở được PDF.",
     askDicoFix: "Nhờ Dico sửa",
     synctexIdle: "Nhấp đúp vào PDF để tới dòng mã nguồn",
+    synctexIdleTouch: "Chạm hai lần vào PDF để tới dòng mã nguồn",
     synctexBusy: "Đang tìm dòng mã nguồn…",
     synctexJumped: (place) => `Đã tới ${place}`,
-    synctexNoLine: "Chỗ này không có dòng mã nguồn. Biên dịch lại rồi nhấp đúp ngay trên chữ.",
+    synctexNoLine: "Chỗ này không có dòng mã nguồn. Hãy nhấp đúp ngay trên chữ.",
+    synctexOutside: (file) => `Phần này lấy từ ${file}, không phải file trong dự án.`,
+    showCaret: "Xem dòng con trỏ đang đứng trong PDF",
+    jumpNoPdf: "Hãy biên dịch bài trước, rồi mới xem được dòng nằm ở đâu trong PDF.",
+    jumpNoCaret: "Trước tiên hãy đặt con trỏ vào dòng muốn xem trong PDF.",
+    jumpNotPrinted: "Dòng này không có trong PDF. Nếu bạn vừa viết nó, hãy biên dịch lại.",
   },
   tools: {
     projectInfo: "Thông tin dự án",

@@ -817,49 +817,6 @@ export async function fetchCompileStatus(): Promise<CompileStatus> {
   return fetchDedupe("compile:status", () => apiFetch<CompileStatus>("/compile/status"), 60_000);
 }
 
-export type SyncTeXHit = {
-  file: string;
-  line: number;
-  synctex_line?: number;
-  column: number;
-  page: number;
-  found: boolean;
-};
-
-export async function lookupSynctexInverse(
-  synctexBase64: string,
-  pdfBase64: string,
-  page: number,
-  x: number,
-  y: number,
-  jobname = "main",
-  word = "",
-  latex = "",
-  context = "",
-  options?: { cacheId?: string },
-): Promise<SyncTeXHit> {
-  const cacheId = options?.cacheId?.trim();
-  const body: Record<string, unknown> = {
-    page,
-    x,
-    y,
-    jobname,
-    word: word ?? "",
-    context: context ?? "",
-  };
-  if (cacheId) {
-    body.cache_id = cacheId;
-  } else {
-    body.synctex_base64 = synctexBase64;
-    body.pdf_base64 = pdfBase64;
-    body.latex = latex ?? "";
-  }
-  return apiFetch("/compile/synctex", {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
-}
-
 export async function revisionAction(
   sessionId: string,
   revisionId: string,

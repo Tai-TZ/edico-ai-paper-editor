@@ -150,6 +150,7 @@ const ACTIONS: Record<ActionToolId, (context: ActionContext) => void> = {
     else editor.tools.setToolsOpen(false);
     editor.workspace.handleCompile();
   },
+  showInPdf: ({ editor }) => editor.showInPdf(),
   fixCompile: ({ editor }) => editor.fixCompile(),
   commentSelection: ({ editor, selection }) => {
     if (!selection) return;

@@ -9,17 +9,12 @@ import {
 } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
+import type { PdfClick } from "@/lib/pdf-jump";
 import type { PageBox, PageSize, PdfRect } from "@/lib/pdf-layout";
 import type { PdfLinkService } from "@/lib/pdf-link-service";
-import {
-  clearDrawing,
-  drawPage,
-  extractPdfWordContext,
-  layOverPage,
-  resolveSynctexPdfPoint,
-} from "@/lib/pdf-renderer";
+import { clearDrawing, drawPage, layOverPage } from "@/lib/pdf-renderer";
 import { matchPlace, type PdfMatch } from "@/lib/pdf-text";
-import { capturePdfClickWord } from "@/lib/synctex-highlight";
+import { clickedText } from "@/lib/synctex-highlight";
 
 type PdfPageLayersProps = {
   pdf: PDFDocumentProxy;
@@ -112,7 +107,8 @@ type PdfPageViewProps = PdfPageLayersProps & {
   matches: PdfMatch[];
   /** The place the reader was sent to, if it is on this page. */
   place?: PdfRect[];
-  onPageClick?: (pageNumber: number, x: number, y: number, word?: string, context?: string) => void;
+  /** Double-clicked, or tapped twice. */
+  onSourceClick?: (click: PdfClick) => void;
 };
 
 /** One page. Kept mounted across zooms, compiles and scrolling: only what fills it comes and goes. */
@@ -122,10 +118,10 @@ export const PdfPageView = memo(function PdfPageView({
   drawn,
   matches,
   place,
-  onPageClick,
+  onSourceClick,
   ...layers
 }: PdfPageViewProps) {
-  const { pdf, pageNumber, scale } = layers;
+  const { pageNumber, scale } = layers;
   const textRef = useRef<HTMLDivElement>(null);
   const found = useMemo(
     () =>
@@ -137,28 +133,18 @@ export const PdfPageView = memo(function PdfPageView({
     [drawn, matches, pageNumber],
   );
 
-  const findSource = async (event: MouseEvent<HTMLDivElement>) => {
-    if (!onPageClick) return;
-    event.preventDefault();
-    event.stopPropagation();
+  const findSource = (event: MouseEvent<HTMLDivElement>) => {
     const { clientX, clientY } = event;
     const sheet = event.currentTarget.getBoundingClientRect();
-    const text = textRef.current;
-    let word = await capturePdfClickWord(clientX, clientY, text);
+    const text = textRef.current && clickedText(textRef.current, clientX, clientY);
+    // The browser has selected the word.
     window.getSelection()?.removeAllRanges();
-    const page = await pdf.getPage(pageNumber);
-    const [x, y] = await resolveSynctexPdfPoint(
-      page,
-      page.getViewport({ scale: 1 }),
-      sheet,
-      clientX,
-      clientY,
+    onSourceClick?.({
+      page: pageNumber,
+      x: ((clientX - sheet.left) * size.width) / sheet.width,
+      y: ((clientY - sheet.top) * size.height) / sheet.height,
       text,
-      word,
-    );
-    const around = await extractPdfWordContext(page, x, y, word);
-    word ||= around?.word;
-    onPageClick(pageNumber, x, y, word, around?.context ?? "");
+    });
   };
 
   return (
@@ -166,7 +152,7 @@ export const PdfPageView = memo(function PdfPageView({
       data-page={pageNumber}
       className="pdf-preview-page-sheet"
       style={{ width: box.width, height: box.height, "--scale-factor": scale } as CSSProperties}
-      onDoubleClick={(event) => void findSource(event)}
+      onDoubleClick={onSourceClick && findSource}
     >
       {drawn ? <PdfPageLayers {...layers} textRef={textRef} /> : null}
       {found.map((rect, index) => (

@@ -95,7 +95,7 @@ Docker image size increases by ~800 MB–1.5 GB due to TeX Live.
 | Multi-file projects (`\input`, `\include`) | Yes — file tree + `.tex` assets |
 | Overleaf ZIP import | Yes — Projects → Import → Overleaf ZIP |
 | Full compile log | Yes — **Log** button in PDF panel |
-| SyncTeX (PDF click → source line) | Yes — click PDF after compile |
+| SyncTeX (PDF ↔ source line) | Yes: double-click the PDF for the source, Alt+. in the editor for the PDF. Read in the browser from `synctex_base64`; no request |
 | IEEEtran stubs | `IEEEtran.cls` + `IEEEtran.bst` bundled |
 
 ## Custom Overleaf classes

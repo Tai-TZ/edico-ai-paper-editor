@@ -198,7 +198,7 @@ const EN: GuidePageContent = {
           "Compile builds your manuscript on the server (TeX Live). The PDF panel updates when the build succeeds; enable auto-compile in Tools → Info to rebuild after each save.",
         bullets: [
           "Toolbar Compile: full PDF build; status and log appear in the preview header",
-          "SyncTeX: double-click a word in the PDF to jump to the matching LaTeX line",
+          "From the PDF to the source: double-click a word to open its LaTeX line. The other way: Alt+. (Option+. on a Mac) shows the cursor's line in the PDF",
           "Compiler auto-detect: pdflatex or xelatex from your preamble",
           "Find in PDF: search text inside the preview panel",
           "Export: download PDF; if no fresh build exists you are prompted to compile first",
@@ -376,7 +376,7 @@ const VI: GuidePageContent = {
           "Biên dịch build bản thảo trên server (TeX Live). Panel PDF cập nhật khi build thành công; bật tự biên dịch ở Tools → Thông tin để rebuild sau mỗi lần lưu.",
         bullets: [
           "Biên dịch trên toolbar: build PDF đầy đủ; trạng thái và log ở header preview",
-          "SyncTeX: double-click từ trong PDF để nhảy tới dòng LaTeX tương ứng",
+          "Từ PDF về mã nguồn: nhấp đúp vào một từ để mở dòng LaTeX của nó. Ngược lại: Alt+. (Option+. trên máy Mac) cho xem dòng con trỏ đang đứng trong PDF",
           "Tự nhận compiler: pdflatex hoặc xelatex từ preamble",
           "Tìm trong PDF: search nội dung trong panel preview",
           "Xuất: tải PDF; nếu chưa build mới sẽ được nhắc biên dịch trước",

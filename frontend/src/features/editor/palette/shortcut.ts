@@ -4,13 +4,17 @@
  */
 export const PALETTE_KEYS = "alt+/";
 
-/** Option+/ types "÷" on a Mac. */
-export function isPaletteShortcut(
-  event: Pick<KeyboardEvent, "key" | "altKey" | "ctrlKey" | "metaKey">,
-): boolean {
-  if (!event.altKey || event.ctrlKey || event.metaKey) return false;
-  return event.key === "/" || event.key === "÷";
-}
+/** The key beside it: the line being written, in the PDF. */
+export const SHOW_IN_PDF_KEYS = "alt+.";
+
+type KeyPress = Pick<KeyboardEvent, "key" | "altKey" | "ctrlKey" | "metaKey">;
+
+/** Alt and a key, or the character that Option and the key type on a Mac. */
+const isAltAnd = (event: KeyPress, ...keys: string[]) =>
+  event.altKey && !event.ctrlKey && !event.metaKey && keys.includes(event.key);
+
+export const isPaletteShortcut = (event: KeyPress) => isAltAnd(event, "/", "÷");
+export const isShowInPdfShortcut = (event: KeyPress) => isAltAnd(event, ".", "≥");
 
 export const isMac = () => /mac|iphone|ipad/i.test(navigator.platform);
 

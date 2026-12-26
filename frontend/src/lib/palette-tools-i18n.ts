@@ -67,6 +67,12 @@ const EN = {
     text: "Turn the LaTeX text into a PDF you can read.",
     words: "make a pdf, build, render, preview, see the result, run latex, pdflatex, xelatex",
   },
+  showInPdf: {
+    title: "Show this line in the PDF",
+    text: "Go to the place in the PDF where the cursor's line is printed.",
+    words:
+      "synctex, find in pdf, jump to pdf, source to pdf, where is this printed, forward search",
+  },
   fixCompile: {
     title: "Fix the compile error with AI",
     text: "Puts the error in the chat box so Dico can suggest a fix.",
@@ -348,6 +354,11 @@ const VI: Record<PaletteToolId, ToolText> = {
     title: "Biên dịch bài",
     text: "Biến phần chữ LaTeX thành file PDF để đọc.",
     words: "tạo pdf, dựng pdf, xem trước, xem kết quả, chạy latex",
+  },
+  showInPdf: {
+    title: "Xem dòng này trong PDF",
+    text: "Tới đúng chỗ trong PDF in ra dòng con trỏ đang đứng.",
+    words: "synctex, tìm trong pdf, nhảy tới pdf, từ mã nguồn sang pdf, dòng này nằm đâu",
   },
   fixCompile: {
     title: "Sửa lỗi biên dịch bằng AI",

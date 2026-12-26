@@ -48,8 +48,6 @@ function ShareViewerPage() {
   const [latex, setLatex] = useState("");
   const [initialLatex, setInitialLatex] = useState("");
   const [pdfData, setPdfData] = useState<Uint8Array | null>(null);
-  const [pdfBase64, setPdfBase64] = useState<string | null>(null);
-  const [synctexBase64, setSynctexBase64] = useState<string | null>(null);
   const [isCompiling, setIsCompiling] = useState(false);
   const [compileError, setCompileError] = useState<string | null>(null);
   const [compileWarning, setCompileWarning] = useState<string | null>(null);
@@ -156,8 +154,6 @@ function ShareViewerPage() {
           bytes[i] = binary.charCodeAt(i);
         }
         setPdfData(bytes);
-        setPdfBase64(result.pdf_base64);
-        setSynctexBase64(result.synctex_base64?.trim() || null);
         setCompileWarning(result.warning?.trim() || null);
       } else {
         const detail = [result.error, result.log?.slice(-4000)].filter(Boolean).join("\n\n");
@@ -276,12 +272,8 @@ function ShareViewerPage() {
               compileError={compileError}
               compileWarning={compileWarning}
               compileLog={compileLog}
-              synctexBase64={synctexBase64}
-              pdfBase64={pdfBase64}
-              mainFile={mainFile}
               compiler={compiler}
               onCompile={() => void handleCompile()}
-              projectName={projectName}
               readOnly
             />
           }

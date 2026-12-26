@@ -85,6 +85,26 @@ export function diffLines(before: string, after: string): DiffLine[] {
   return out;
 }
 
+/**
+ * The line of `after` that line `line` of `before` has become. A line that was changed or taken out
+ * gives the one now in its place.
+ */
+export function lineAfter(before: string, after: string, line: number): number {
+  if (before === after) return line;
+  let above = { oldNo: 0, newNo: 0 };
+  let lastLine = splitLines(after).length;
+  for (const { oldNo, newNo } of diffLines(before, after)) {
+    if (!oldNo || !newNo) continue;
+    if (oldNo === line) return newNo;
+    if (oldNo > line) {
+      lastLine = newNo - 1;
+      break;
+    }
+    above = { oldNo, newNo };
+  }
+  return Math.max(1, Math.min(above.newNo + line - above.oldNo, lastLine));
+}
+
 /** The changes with `context` unchanged lines around each, and the line counts. */
 export function diffFile(before: string, after: string, context = 3): FileDiff {
   const lines = diffLines(before, after);
