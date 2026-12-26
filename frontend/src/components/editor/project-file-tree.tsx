@@ -1,20 +1,23 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   BookOpen,
   ChevronDown,
   ChevronRight,
+  Ellipsis,
   File,
   FilePlus,
   FileText,
   Folder,
   Image as ImageIcon,
   MessageSquare,
+  Pencil,
+  Play,
+  Trash2,
   Upload,
 } from "lucide-react";
 import type { ProjectAsset, ProjectFile } from "@/lib/project-store";
 import {
   buildProjectFileTree,
-  collectFolderIds,
   countTreeFiles,
   type ProjectTreeNode,
 } from "@/lib/project-file-tree";
@@ -29,6 +32,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ProjectFileDialogs, type FileRequest } from "@/components/editor/project-file-dialogs";
+import type { ProjectFileActions } from "@/features/editor/state/useFileActions";
+import { projectFilesCopy, type ProjectFilesCopy } from "@/lib/project-files-i18n";
 
 type ProjectFileTreeProps = {
   files: ProjectFile[];
@@ -41,6 +47,8 @@ type ProjectFileTreeProps = {
   onUploadFolder?: () => void;
   onUploadZip?: () => void;
   compact?: boolean;
+  /** Creating, renaming and deleting; left out for people who may not edit the paper. */
+  actions?: ProjectFileActions;
   /** Shared paper: who has each file open and its open comment threads. */
   activity?: FileActivityMap;
 };
@@ -100,35 +108,71 @@ function TreeIcon({ node }: { node: ProjectTreeNode }) {
   }
 }
 
-function TreeRow({
-  node,
-  depth,
-  activeFile,
-  mainFile,
-  mainBadge,
-  isDirty,
-  expanded,
-  onToggleFolder,
-  onSelectFile,
-  activity,
-  copy,
-}: {
-  node: ProjectTreeNode;
-  depth: number;
-  activeFile: string;
-  mainFile: string;
+/** What every row of one tree has in common. */
+type TreeProps = Pick<
+  ProjectFileTreeProps,
+  "activeFile" | "mainFile" | "isDirty" | "onSelectFile" | "activity" | "actions"
+> & {
   mainBadge: string;
-  isDirty?: boolean;
-  expanded: Set<string>;
+  collapsed: Set<string>;
   onToggleFolder: (id: string) => void;
-  onSelectFile: (path: string) => void;
-  activity?: FileActivityMap;
-  copy: CollabCopy;
-}) {
+  onRequest: (request: FileRequest) => void;
+  copy: ProjectFilesCopy;
+  collab: CollabCopy;
+};
+
+function RowMenu({ node, tree }: { node: ProjectTreeNode; tree: TreeProps }) {
+  const { actions, mainFile, onRequest, copy } = tree;
   const isFolder = node.kind === "folder";
-  const isOpen = isFolder && expanded.has(node.id);
-  const isActive = !isFolder && node.path === activeFile;
-  const paddingLeft = 8 + depth * 14;
+  const holdsMain = isFolder ? mainFile.startsWith(`${node.path}/`) : node.path === mainFile;
+  const ask = (kind: "rename" | "delete") => onRequest({ kind, path: node.path, isFolder });
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className="project-file-tree-menu"
+          aria-label={copy.actionsFor(node.name)}
+          title={copy.actionsFor(node.name)}
+        >
+          <Ellipsis className="h-3.5 w-3.5" strokeWidth={2} />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-[12rem]">
+        {isFolder ? (
+          <DropdownMenuItem onSelect={() => onRequest({ kind: "create", folder: node.path })}>
+            <FilePlus className="h-3.5 w-3.5" />
+            {copy.newFileHere}
+          </DropdownMenuItem>
+        ) : null}
+        {node.kind === "tex" && !holdsMain ? (
+          <DropdownMenuItem onSelect={() => actions?.setMain(node.path)}>
+            <Play className="h-3.5 w-3.5" />
+            {copy.setMain}
+          </DropdownMenuItem>
+        ) : null}
+        <DropdownMenuItem onSelect={() => ask("rename")}>
+          <Pencil className="h-3.5 w-3.5" />
+          {copy.rename}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={holdsMain}
+          onSelect={() => ask("delete")}
+          className="text-destructive focus:text-destructive"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+          {holdsMain ? copy.mainStays : copy.delete}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function TreeRow({ node, depth, tree }: { node: ProjectTreeNode; depth: number; tree: TreeProps }) {
+  const { activity } = tree;
+  const isFolder = node.kind === "folder";
+  const isOpen = isFolder && !tree.collapsed.has(node.id);
+  const isActive = !isFolder && node.path === tree.activeFile;
   // An open folder shows its files' badges; a collapsed one sums them up.
   const rowActivity = !activity
     ? null
@@ -139,55 +183,48 @@ function TreeRow({
       : (activity.get(node.path) ?? null);
 
   const handleClick = () => {
-    if (isFolder) {
-      onToggleFolder(node.id);
-      return;
-    }
-    if (node.editable || node.kind === "image") onSelectFile(node.path);
+    if (isFolder) tree.onToggleFolder(node.id);
+    else if (node.editable || node.kind === "image") tree.onSelectFile(node.path);
   };
 
   return (
     <>
-      <button
-        type="button"
-        onClick={handleClick}
+      <div
         className={`project-file-tree-row${isActive ? " is-active" : ""}${!node.editable ? " is-asset" : ""}`}
-        style={{ paddingLeft }}
-        title={node.path}
       >
-        <span className="project-file-tree-chevron" aria-hidden>
-          {isFolder ? (
-            isOpen ? (
-              <ChevronDown className="h-3 w-3" strokeWidth={2} />
-            ) : (
-              <ChevronRight className="h-3 w-3" strokeWidth={2} />
-            )
+        <button
+          type="button"
+          onClick={handleClick}
+          className="project-file-tree-open"
+          style={{ paddingLeft: 8 + depth * 14 }}
+          title={node.path}
+          aria-expanded={isFolder ? isOpen : undefined}
+          aria-current={isActive ? "true" : undefined}
+        >
+          <span className="project-file-tree-chevron" aria-hidden>
+            {isFolder ? (
+              isOpen ? (
+                <ChevronDown className="h-3 w-3" strokeWidth={2} />
+              ) : (
+                <ChevronRight className="h-3 w-3" strokeWidth={2} />
+              )
+            ) : null}
+          </span>
+          <TreeIcon node={node} />
+          <span className="project-file-tree-label">{node.name}</span>
+          {node.path === tree.mainFile && node.kind === "tex" ? (
+            <span className="project-file-tree-badge">{tree.mainBadge}</span>
           ) : null}
-        </span>
-        <TreeIcon node={node} />
-        <span className="project-file-tree-label">{node.name}</span>
-        {node.path === mainFile && node.kind === "tex" ? (
-          <span className="project-file-tree-badge">{mainBadge}</span>
-        ) : null}
-        {isActive && isDirty && node.editable ? <span className="file-dirty-mark">*</span> : null}
-        {rowActivity ? <ActivityBadge activity={rowActivity} copy={copy} /> : null}
-      </button>
-      {isFolder && isOpen
+          {isActive && tree.isDirty && node.editable ? (
+            <span className="file-dirty-mark">*</span>
+          ) : null}
+          {rowActivity ? <ActivityBadge activity={rowActivity} copy={tree.collab} /> : null}
+        </button>
+        {tree.actions ? <RowMenu node={node} tree={tree} /> : null}
+      </div>
+      {isOpen
         ? (node.children ?? []).map((child) => (
-            <TreeRow
-              key={child.id}
-              node={child}
-              depth={depth + 1}
-              activeFile={activeFile}
-              mainFile={mainFile}
-              mainBadge={mainBadge}
-              isDirty={isDirty}
-              expanded={expanded}
-              onToggleFolder={onToggleFolder}
-              onSelectFile={onSelectFile}
-              activity={activity}
-              copy={copy}
-            />
+            <TreeRow key={child.id} node={child} depth={depth + 1} tree={tree} />
           ))
         : null}
     </>
@@ -206,21 +243,20 @@ export function ProjectFileTree({
   onUploadZip,
   compact = false,
   activity,
+  actions,
 }: ProjectFileTreeProps) {
   const { locale } = useLocale();
   const t = editorCopy(locale);
-  const collab = collabCopy(locale);
+  const copy = projectFilesCopy(locale);
   const tree = useMemo(() => buildProjectFileTree(files, assets), [files, assets]);
   const fileCount = useMemo(() => countTreeFiles(tree), [tree]);
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  // The closed folders, not the open ones: a new folder shows what is in it.
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [treeOpen, setTreeOpen] = useState(true);
-
-  useEffect(() => {
-    setExpanded(new Set(collectFolderIds(tree)));
-  }, [tree]);
+  const [request, setRequest] = useState<FileRequest | null>(null);
 
   const toggleFolder = (id: string) => {
-    setExpanded((prev) => {
+    setCollapsed((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -245,19 +281,29 @@ export function ProjectFileTree({
           <span>{t.sidebar.fileTree}</span>
           <span className="project-file-tree-count">{fileCount}</span>
         </button>
-        {SHOW_EDITOR_IMPORT ? (
+        {actions ? (
           <div
             className="project-file-tree-toolbar"
             role="toolbar"
             aria-label={t.sidebar.fileActions}
           >
-            {onUpload && onUploadFolder ? (
+            <button
+              type="button"
+              className="project-file-tree-tool"
+              title={copy.newFile}
+              aria-label={copy.newFile}
+              onClick={() => setRequest({ kind: "create", folder: "" })}
+            >
+              <FilePlus className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
+            {SHOW_EDITOR_IMPORT && onUpload && onUploadFolder ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
                     className="project-file-tree-tool"
-                    title={`${t.sidebar.uploadFiles} / ${t.sidebar.uploadFolder}`}
+                    title={copy.upload}
+                    aria-label={copy.upload}
                   >
                     <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
                   </button>
@@ -294,19 +340,34 @@ export function ProjectFileTree({
                 key={node.id}
                 node={node}
                 depth={0}
-                activeFile={activeFile}
-                mainFile={mainFile}
-                mainBadge={t.sidebar.mainBadge}
-                isDirty={isDirty}
-                expanded={expanded}
-                onToggleFolder={toggleFolder}
-                onSelectFile={onSelectFile}
-                activity={activity}
-                copy={collab}
+                tree={{
+                  activeFile,
+                  mainFile,
+                  isDirty,
+                  onSelectFile,
+                  activity,
+                  actions,
+                  mainBadge: t.sidebar.mainBadge,
+                  collapsed,
+                  onToggleFolder: toggleFolder,
+                  onRequest: setRequest,
+                  copy,
+                  collab: collabCopy(locale),
+                }}
               />
             ))
           )}
         </div>
+      ) : null}
+
+      {actions && request ? (
+        <ProjectFileDialogs
+          request={request}
+          onClose={() => setRequest(null)}
+          actions={actions}
+          mainFile={mainFile}
+          paths={[...files.map((file) => file.path), ...assets.map((asset) => asset.name)]}
+        />
       ) : null}
     </div>
   );

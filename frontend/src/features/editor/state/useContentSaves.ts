@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { isPaperSaveConflict, isTransientSaveError, updatePaper } from "@/lib/api/papers-api";
+import {
+  isPaperSaveConflict,
+  isTransientSaveError,
+  updatePaper,
+  type ContentPatch,
+} from "@/lib/api/papers-api";
 import { useLatestRef } from "@/lib/use-latest-ref";
-import type { ProjectFile } from "@/lib/project-store";
 
 /** A failed save is sent again by itself after this long, or as soon as the connection is back. */
 const RETRY_AFTER_MS = 10_000;
@@ -57,10 +61,7 @@ export function useContentSaves({
   useEffect(() => clearFailure(), [projectId, clearFailure]);
 
   const send = useCallback(
-    async (
-      patch: { latex?: string; files?: ProjectFile[] },
-      options: { immediate: boolean },
-    ): Promise<boolean> => {
+    async (patch: ContentPatch, options: { immediate: boolean }): Promise<boolean> => {
       if (!projectId) return false;
       const toastId = `paper-save-${projectId}`;
       try {

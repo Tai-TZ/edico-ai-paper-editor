@@ -1,4 +1,4 @@
-import { useCollabSync } from "./useCollabSync";
+import { useCollabSync, type PaperChange } from "./useCollabSync";
 import { getSession } from "@/lib/auth-store";
 import { useContentSaves } from "./useContentSaves";
 import { onPaperSaveConflict } from "@/lib/api/papers-api";
@@ -11,7 +11,7 @@ import type { PreflightProfileInput } from "@/lib/api/preflight-api";
 import type { NavigateOptions } from "@tanstack/react-router";
 import { toast } from "sonner";
 
-import { addPaperAssets, fetchPaper, updatePaper } from "@/lib/api/papers-api";
+import { addPaperAssets, fetchPaper, updatePaper, type ContentPatch } from "@/lib/api/papers-api";
 import { fetchDedupe, invalidateFetchKey } from "@/lib/api/fetch-dedupe";
 import { editorCopy } from "@/lib/editor-i18n";
 import { importErrorsCopy } from "@/lib/import-errors-i18n";
@@ -47,6 +47,8 @@ import { logicAuditFingerprint } from "@/lib/paper-score-audit";
 import { editorShellCopy } from "@/lib/editor-shell-i18n";
 import { contentPatch, withOpenFile } from "../lib/open-file";
 import { getStoredLocale } from "@/lib/locale-store";
+import { followAssets, followFiles, followPath, type FileChange } from "@/lib/project-file-changes";
+import { projectFilesCopy } from "@/lib/project-files-i18n";
 
 export type EditorProjectBootPayload = {
   chatThreads: ChatThread[];
@@ -68,6 +70,19 @@ export type UseEditorProjectOptions = {
   locale: UiLanguage;
   onBootReady?: (payload: EditorProjectBootPayload) => void;
   onImportComplete?: () => void;
+  /** Someone else renamed or deleted files while the paper is edited live. */
+  onRemoteMoves?: (changes: FileChange[]) => void;
+};
+
+/** What `changeFiles` does to the project, in one step. */
+export type ProjectChange = {
+  /** Files and images renamed or deleted. */
+  changes?: FileChange[];
+  /** New text files. */
+  added?: ProjectFile[];
+  mainFile?: string;
+  /** The text file to show afterwards; else the one being edited stays open. */
+  open?: string;
 };
 
 export function useEditorProject({
@@ -76,6 +91,7 @@ export function useEditorProject({
   locale,
   onBootReady,
   onImportComplete,
+  onRemoteMoves,
 }: UseEditorProjectOptions) {
   const t = useMemo(() => editorCopy(locale), [locale]);
 
@@ -245,6 +261,44 @@ export function useEditorProject({
     const session = getSession();
     return session ? { id: session.id, name: session.name || session.email } : null;
   }, []);
+  const showText = useCallback(
+    (path: string, content: string) => {
+      setActiveFile(path);
+      resetHistory(content);
+      setSavedLatex(content);
+    },
+    [resetHistory],
+  );
+  const handleRemoteMoves = useCallback(
+    (changes: FileChange[]) => {
+      const main = followPath(mainFile, changes) ?? mainFile;
+      setMainFile(main);
+      const open = followPath(activeFile, changes);
+      if (open) {
+        setActiveFile(open);
+      } else {
+        showText(main, projectFiles.find((file) => file.path === mainFile)?.content ?? "");
+        toast.info(projectFilesCopy(locale).deletedByOther(activeFile));
+      }
+      onRemoteMoves?.(changes);
+    },
+    [mainFile, activeFile, projectFiles, showText, locale, onRemoteMoves],
+  );
+  const handleRemotePaper = useCallback(
+    ({ mainFile: main, images }: PaperChange) => {
+      if (main) setMainFile(main);
+      if (!images || !projectId) return;
+      invalidateFetchKey(`papers:${projectId}`);
+      fetchPaper(projectId)
+        .then(({ assets: images = [] }) => {
+          const names = images.map((image) => normalizeAssetName(image.name));
+          setAssets(images);
+          setViewedAsset((shown) => (shown && names.includes(shown) ? shown : null));
+        })
+        .catch(() => {}); // the old images stay until the next change or reload
+    },
+    [projectId],
+  );
   const collab = useCollabSync({
     paperId: projectId,
     enabled: paperShared,
@@ -255,7 +309,10 @@ export function useEditorProject({
     projectFiles,
     onRemoteFiles: setProjectFiles,
     onRemoteActive: setLatex,
+    onRemoteMoves: handleRemoteMoves,
+    onRemotePaper: handleRemotePaper,
   });
+  const { announce } = collab;
   // The public share link (read-only viewers). While the paper is edited live, the owner's other tabs
   // already follow through the collab room, so the share room is only pushed to, never read back.
   useYjsShareSync({
@@ -288,6 +345,14 @@ export function useEditorProject({
       }
       setViewedAsset(null);
       if (nextPath === activeFile) return;
+      if (
+        !projectFiles.some((file) => file.path === nextPath) &&
+        !assets.some((asset) => normalizeAssetName(asset.name) === nextPath)
+      ) {
+        // An old comment or chat can point to a file that was deleted since.
+        toast.info(projectFilesCopy(locale).missing(nextPath));
+        return;
+      }
 
       const files = withOpenFile(projectFiles, activeFile, latex);
       setProjectFiles(files);
@@ -295,8 +360,6 @@ export function useEditorProject({
       if (projectId && canEdit && !collab.live && latex !== savedLatex) {
         void send(contentPatch(files, mainFile, activeFile), { immediate: true });
       }
-
-      setActiveFile(nextPath);
 
       const nextFile = files.find((f) => f.path === nextPath);
       let content = nextFile?.content;
@@ -316,8 +379,7 @@ export function useEditorProject({
         }
       }
 
-      resetHistory(content ?? "");
-      setSavedLatex(content ?? "");
+      showText(nextPath, content ?? "");
     },
     [
       activeFile,
@@ -325,18 +387,34 @@ export function useEditorProject({
       latex,
       savedLatex,
       projectFiles,
-      resetHistory,
+      showText,
       projectId,
       canEdit,
       collab.live,
       mainFile,
       send,
+      locale,
     ],
   );
 
   const activeAsset = useMemo(
     () => (viewedAsset ? findProjectAsset(viewedAsset, assets) : null),
     [viewedAsset, assets],
+  );
+
+  /** Sends content, then marks what arrived as saved. */
+  const deliver = useCallback(
+    async (
+      patch: ContentPatch,
+      sent: { openFile: string; openText: string; unsentPaths: string[] },
+      immediate: boolean,
+    ) => {
+      if (!(await send(patch, { immediate }))) return;
+      announce({ mainFile: patch.mainFile, images: Boolean(patch.assetChanges) });
+      if (activeFileRef.current === sent.openFile) setSavedLatex(sent.openText);
+      setUnsentPaths((paths) => (paths === sent.unsentPaths ? [] : paths));
+    },
+    [send, announce, activeFileRef],
   );
 
   const persistProjectFiles = useCallback(
@@ -359,26 +437,76 @@ export function useEditorProject({
       );
       setProjectFiles(files);
       const alsoChanged = [...unsentPaths, ...(options?.accepted?.changedPaths ?? [])];
-      void send(contentPatch(files, mainFile, activeFile, alsoChanged), {
-        immediate: options?.immediate ?? false,
-      }).then((arrived) => {
-        if (!arrived) return;
-        if (activeFileRef.current === activeFile) setSavedLatex(currentLatex);
-        setUnsentPaths((paths) => (paths === unsentPaths ? [] : paths));
-      });
+      void deliver(
+        contentPatch(files, mainFile, activeFile, alsoChanged),
+        { openFile: activeFile, openText: currentLatex, unsentPaths },
+        options?.immediate ?? false,
+      );
     },
     [
       projectId,
       latex,
       projectFiles,
       activeFile,
-      activeFileRef,
       mainFile,
       unsentPaths,
-      send,
+      deliver,
       canEdit,
       collab.live,
     ],
+  );
+
+  const applyProjectChange = ({ changes = [], added = [], ...next }: ProjectChange) => {
+    if (!projectId || !canEdit) return;
+    const files = [
+      ...followFiles(withOpenFile(projectFiles, activeFile, latex), changes),
+      ...added,
+    ];
+    const nextMain = next.mainFile ?? followPath(mainFile, changes) ?? mainFile;
+    const stillOpen = followPath(activeFile, changes);
+    const openFile = next.open ?? stillOpen ?? nextMain;
+    const openText = files.find((file) => file.path === openFile)?.content ?? "";
+    const nextUnsent = unsentPaths.flatMap((path) => followPath(path, changes) ?? []);
+
+    collab.changeFiles(changes, added);
+    setProjectFiles(files);
+    setAssets((current) => followAssets(current, changes));
+    setMainFile(nextMain);
+    setUnsentPaths(nextUnsent);
+    setViewedAsset((image) => (next.open || !image ? null : followPath(image, changes)));
+    if (openFile === stillOpen) setActiveFile(openFile);
+    else showText(openFile, openText);
+
+    const isText = (path: string) => projectFiles.some((file) => file.path === path);
+    const images = changes.filter(({ from }) => assets.some((asset) => asset.name === from));
+    // A live room writes the text back itself, and refuses it from here.
+    const text: ContentPatch = collab.live
+      ? {}
+      : {
+          ...contentPatch(files, nextMain, openFile, [
+            ...nextUnsent,
+            ...(stillOpen ? [stillOpen] : []),
+            ...changes.flatMap(({ from, to }) => (to && isText(from) ? to : [])),
+            ...added.map((file) => file.path),
+          ]),
+          removedFiles: changes.map(({ from }) => from).filter(isText),
+        };
+    const patch: ContentPatch = {
+      ...text,
+      ...(images.length && { assetChanges: images }),
+      ...(nextMain !== mainFile && { mainFile: nextMain }),
+    };
+    if (!Object.keys(patch).length) return;
+    void deliver(patch, { openFile, openText, unsentPaths: nextUnsent }, true);
+  };
+  const applyProjectChangeRef = useLatestRef(applyProjectChange);
+  /**
+   * Adds, renames and deletes files, or chooses the main one, and saves the paper. The function
+   * stays the same between renders and acts on the newest text, so it can be called after a wait.
+   */
+  const changeFiles = useCallback(
+    (change: ProjectChange) => applyProjectChangeRef.current(change),
+    [applyProjectChangeRef],
   );
 
   // A collaborator saved first: this tab's save was refused (409). Say so and offer a reload.
@@ -446,9 +574,11 @@ export function useEditorProject({
       for (let i = 0; i < uploaded.length; i += batchSize) {
         await addPaperAssets(projectId, uploaded.slice(i, i + batchSize));
       }
-      if (uploaded.length) setAssets((current) => mergeProjectAssets(current, uploaded));
+      if (!uploaded.length) return;
+      setAssets((current) => mergeProjectAssets(current, uploaded));
+      announce({ images: true });
     },
-    [projectId],
+    [projectId, announce],
   );
 
   const applyImportedFiles = useCallback(
@@ -472,7 +602,9 @@ export function useEditorProject({
         mergedFiles.find((f) => f.path === nextMain)?.content ??
         "";
       const mainContent = mergedFiles.find((f) => f.path === nextMain)?.content ?? openContent;
-      const nextName = replaceProject ? imported.name : projectName;
+      // Only the owner names a paper.
+      const nextName = replaceProject && paperRole === "owner" ? imported.name : null;
+      const kept = new Set(mergedFiles.map((file) => file.path));
       const nextCompiler =
         replaceProject || imported.compiler !== "auto" ? imported.compiler : compiler;
 
@@ -484,15 +616,20 @@ export function useEditorProject({
       resetHistory(openContent);
       setSavedLatex(openContent);
       setUnsentPaths([]);
-      if (replaceProject) setProjectName(imported.name);
+      if (nextName) setProjectName(nextName);
 
       await updatePaper(projectId, {
-        name: nextName,
-        latex: mainContent,
-        files: mergedFiles,
+        ...(nextName && { name: nextName }),
+        // In a live room the text goes to the others first, and the room saves it.
+        ...(!collab.live && {
+          latex: mainContent,
+          files: mergedFiles,
+          removedFiles: projectFiles.map((file) => file.path).filter((path) => !kept.has(path)),
+        }),
         mainFile: nextMain,
         compiler: nextCompiler,
       });
+      announce({ mainFile: nextMain });
       await uploadAssets(imported.assets);
 
       onImportComplete?.();
@@ -503,9 +640,11 @@ export function useEditorProject({
       projectFiles,
       activeFile,
       mainFile,
-      projectName,
+      paperRole,
       compiler,
+      collab.live,
       resetHistory,
+      announce,
       uploadAssets,
       onImportComplete,
     ],
@@ -632,6 +771,7 @@ export function useEditorProject({
     folderInputRef,
     zipInputRef,
     switchActiveFile,
+    changeFiles,
     activeAsset,
     viewingAsset: viewedAsset !== null,
     persistProjectFiles,

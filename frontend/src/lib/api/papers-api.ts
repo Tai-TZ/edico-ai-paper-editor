@@ -13,6 +13,7 @@ import type {
   StoredProject,
 } from "@/lib/project-store";
 import { parseDefenseSession } from "@/lib/defense-session-storage";
+import { followAssets, type FileChange } from "@/lib/project-file-changes";
 import type { LatexImportResult } from "@/lib/latex-import";
 import type { LogicAuditReport } from "@/lib/api/academic";
 
@@ -237,8 +238,18 @@ type PaperPatch = Partial<
   Pick<StoredProject, "name" | "latex" | "files" | "mainFile" | "compiler" | "chatThreads">
 > & {
   assets?: ProjectAsset[];
+  /** Text files taken out of the paper: `files` only adds and replaces. */
+  removedFiles?: string[];
+  /** Images renamed or deleted, in this order, before `assets` are added. */
+  assetChanges?: FileChange[];
   metadata?: Record<string, unknown>;
 };
+
+/** The part of a patch that changes what the paper is made of. */
+export type ContentPatch = Pick<
+  PaperPatch,
+  "latex" | "files" | "mainFile" | "removedFiles" | "assetChanges"
+>;
 
 type PaperPatchOptions = {
   /** Flush immediately (e.g. Ctrl+S) instead of debouncing. */
@@ -267,20 +278,23 @@ function mergePaperPatch(base: PaperPatch, next: PaperPatch): PaperPatch {
   if (base.metadata || next.metadata) {
     merged.metadata = { ...(base.metadata ?? {}), ...(next.metadata ?? {}) };
   }
-  if (base.files?.length && next.files?.length) {
-    const byPath = new Map(base.files.map((f) => [f.path, f]));
-    for (const f of next.files) {
-      byPath.set(f.path, f);
-    }
-    merged.files = Array.from(byPath.values());
+  if (base.files) {
+    const removed = new Set(next.removedFiles);
+    const files = [...base.files.filter((f) => !removed.has(f.path)), ...(next.files ?? [])];
+    merged.files = [...new Map(files.map((f) => [f.path, f])).values()];
   }
-  // The server appends assets by name, so two queued uploads must both survive the merge.
-  if (base.assets?.length && next.assets?.length) {
-    const byName = new Map(base.assets.map((a) => [a.name, a]));
-    for (const a of next.assets) {
-      byName.set(a.name, a);
-    }
-    merged.assets = Array.from(byName.values());
+  // A file in both lists is replaced, so one written again after its removal may stay in this one.
+  if (base.removedFiles && next.removedFiles) {
+    merged.removedFiles = [...new Set([...base.removedFiles, ...next.removedFiles])];
+  }
+  // The server appends assets by name, so two queued uploads must both survive the merge. The changes
+  // go first there: an upload still waiting here takes its new name now.
+  if (base.assets) {
+    const assets = [...followAssets(base.assets, next.assetChanges ?? []), ...(next.assets ?? [])];
+    merged.assets = [...new Map(assets.map((a) => [a.name, a])).values()];
+  }
+  if (base.assetChanges && next.assetChanges) {
+    merged.assetChanges = [...base.assetChanges, ...next.assetChanges];
   }
   return merged;
 }
@@ -290,6 +304,10 @@ function buildPaperPatchBody(patch: PaperPatch): Record<string, unknown> {
   if (patch.name !== undefined) body.name = patch.name;
   if (patch.latex !== undefined) body.latex = patch.latex;
   if (patch.assets !== undefined) body.assets = patch.assets;
+  if (patch.removedFiles?.length) body.removed_files = patch.removedFiles;
+  if (patch.assetChanges?.length) {
+    body.asset_changes = patch.assetChanges.map(({ from, to }) => ({ name: from, new_name: to }));
+  }
   if (
     patch.metadata !== undefined ||
     patch.files !== undefined ||
@@ -316,6 +334,7 @@ async function executePaperPatch(id: string, patch: PaperPatch, attempt = 0): Pr
     const changesContent =
       patch.latex !== undefined ||
       patch.files !== undefined ||
+      Boolean(patch.removedFiles?.length) ||
       Boolean((patch.metadata as { files?: unknown } | undefined)?.files);
     // A shared paper's content save names the version it starts from: a collaborator's newer save
     // then gets a 409 instead of being overwritten.

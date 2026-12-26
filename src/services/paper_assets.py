@@ -15,10 +15,11 @@ the same images at once would collide.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
 from sqlalchemy import delete, select
-from sqlalchemy.orm import Session, defer
+from sqlalchemy.orm import Session, defer, load_only
 
 from src.db.models import Paper, PaperAsset
 
@@ -83,6 +84,33 @@ def add_assets(db: Session, paper: Paper, uploads: list[dict]) -> None:
     merge_metadata(db, paper, {})  # an older paper's images first, or the replaced one would stay in there
     images = [{**upload, "name": _clean_name(upload.get("name"))} for upload in uploads]
     _store(db, paper, [image for image in images if _is_image(image)], any_case=True)
+
+
+class AssetNameTakenError(Exception):
+    """An image would get the name of another one."""
+
+
+def change_assets(db: Session, paper: Paper, changes: Iterable[tuple[str, str | None]]) -> None:
+    """Rename (``(name, new name)``) or delete (``(name, None)``) images, in order. An image the paper does
+    not have is passed over: someone else may have deleted it."""
+    merge_metadata(db, paper, {})  # an older paper's images first, as above
+    columns = load_only(PaperAsset.name)
+    rows = {
+        _clean_name(row.name): row
+        for row in db.scalars(select(PaperAsset).options(columns).where(PaperAsset.paper_id == paper.id))
+    }
+    for name, new_name in changes:
+        row = rows.pop(_clean_name(name), None)
+        if row is None:
+            continue
+        if new_name is None:
+            db.delete(row)
+        else:
+            row.name = _clean_name(new_name)
+            if not row.name or any(row.name.lower() == other.lower() for other in rows):
+                raise AssetNameTakenError
+            rows[row.name] = row
+        db.flush()  # one at a time: a name may be given up by one image and taken by the next
 
 
 def _store(db: Session, paper: Paper, images: list[dict], *, any_case: bool = False) -> None:
