@@ -19,6 +19,7 @@ from src.main import app
 from src.models.schemas import CompileResponse
 from src.services.changes_export import MarkedUpSource
 from src.services.collab_room import _write_back
+from src.services.paper_service import apply_paper_update
 from tests.test_api.auth_helpers import register_user_via_verification
 
 
@@ -516,6 +517,48 @@ async def test_every_writer_of_the_metadata_locks_the_paper_first(client, papers
 
 
 MINIMAL = {"Prefer": "return=minimal"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("url", "body", "saved"),
+    [
+        pytest.param(
+            "/chat/stream",
+            {"message": "Hi", "latex_content": "typed", "latex_content_hash": "1", "active_file_content": "typed"},
+            lambda paper: paper.metadata_["files"][0]["content"],
+            id="chat",
+        ),
+        pytest.param("/edit/style", {"text": "A sentence."}, lambda paper: paper.raw_latex, id="edit style"),
+    ],
+)
+async def test_a_question_to_dico_keeps_what_was_saved_meanwhile(client, papers_db, monkeypatch, url, body, saved):
+    """It reads the paper first, and a co-author can save before it writes."""
+
+    async def no_model(*_args, **_kwargs):
+        return {}
+
+    monkeypatch.setattr("src.services.chat_stream.classify_intent", no_model)  # ends the message, after its saves
+    monkeypatch.setattr("src.api.routes.agent.ainvoke", no_model)
+    headers = {"Authorization": f"Bearer {await _register(client, 'meanwhile@uni.edu')}"}
+    texts = ["text 0"]
+    paper = {"latex": texts[0], "metadata": {"files": [{"path": "main.tex", "content": texts[0]}]}}
+    paper_id = (await client.post("/api/v1/papers", headers=headers, json=paper)).json()["id"]
+    read = DatabaseSessionStore.get
+
+    def read_and_then_someone_saves(self, *args, **kwargs):
+        session = read(self, *args, **kwargs)
+        texts.append(f"text {len(texts)}")
+        with get_db() as db:
+            files = [{"path": "main.tex", "content": texts[-1]}]
+            apply_paper_update(db, db.query(Paper).one(), latex=texts[-1], metadata={"files": files})
+        return session
+
+    monkeypatch.setattr(DatabaseSessionStore, "get", read_and_then_someone_saves)
+    answer = await client.post(f"/api/v1{url}", headers=headers, json={"session_id": paper_id, **body})
+    assert answer.is_success
+    with get_db() as db:
+        assert saved(db.query(Paper).one()) == texts[-1]
 
 
 @pytest.mark.asyncio

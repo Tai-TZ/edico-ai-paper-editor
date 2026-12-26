@@ -87,7 +87,8 @@ async def _verify_citations(client):
 
 
 async def _logic_stream(_client):
-    request = ChatRequest(message="/logic", task="logic", session_id=PAPER, latex_content=LATEX)
+    open_file = {"active_file": "method.tex", "active_file_content": TEXT}
+    request = ChatRequest(message="/logic", task="logic", session_id=PAPER, latex_content=LATEX, **open_file)
     async for _event in stream_chat(request):
         pass
 
@@ -103,7 +104,7 @@ async def _logic_stream(_client):
         pytest.param(lambda _: nodes.logic_node(STATE), {"set_logic_audit_report"}, id="logic"),
         pytest.param(_logic_stream, {"set_logic_audit_report"}, id="logic stream"),
         pytest.param(_post("/chat", message="Hello", latex_content=LATEX), {"create", "update"}, id="chat"),
-        pytest.param(_post("/edit/style", text=TEXT), {"create", "update"}, id="edit style"),
+        pytest.param(_post("/edit/style", text=TEXT), {"create"}, id="edit style"),
         pytest.param(_verify_citations, {"set_citation_registry"}, id="verify citations"),
         pytest.param(_post("/citations/relevance"), {"create"}, id="citation relevance"),
     ],
@@ -111,4 +112,4 @@ async def _logic_stream(_client):
 async def test_async_code_saves_in_a_thread(client, saves, run, made):
     await run(client)
     assert made <= {name for name, _ in saves}
-    assert not made & {name for name, on_the_loop in saves if on_the_loop}
+    assert [name for name, on_the_loop in saves if on_the_loop] == []

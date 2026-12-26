@@ -3,7 +3,8 @@
 -- metadata is written (src/services/paper_assets.py). So nothing is locked for long, and a server still
 -- running the previous version keeps working; it only does not show the images this one has moved.
 --
--- Going back to that version: it reads papers.metadata.assets only, so first put the moved images back.
+-- Going back to that version: it reads papers.metadata.assets only. Stop the servers of this version,
+-- which would move the images again, put the images back, then start the previous one.
 --   WITH moved AS (DELETE FROM paper_assets RETURNING *),
 --   lists AS (
 --     SELECT paper_id, jsonb_agg(jsonb_strip_nulls(jsonb_build_object(

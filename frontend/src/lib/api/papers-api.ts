@@ -327,7 +327,9 @@ async function executePaperPatch(id: string, patch: PaperPatch, attempt = 0): Pr
       body: JSON.stringify(body),
     });
     invalidateFetchPrefix("papers:");
-    rememberVersion(saved);
+    // Only a content save raises the version. After any other save a newer one is a collaborator's,
+    // and this tab still shows the text of the version it knew.
+    rememberVersion(known && !changesContent ? { ...saved, version: known.version } : saved);
     return { updatedAt: parseApiDate(saved.updated_at) };
   } catch (err) {
     if (err instanceof PapersRequestError && err.status === 409) {

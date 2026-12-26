@@ -355,7 +355,7 @@ async def stream_chat(
         await tracker.stage("request_received")
 
         try:
-            texts = read_chat_texts(request, user_id)
+            texts = await asyncio.to_thread(read_chat_texts, request, user_id)
         except ContentResyncRequiredError as exc:
             await tracker.fail(exc.message)
             yield _sse("error", {"message": exc.message, "code": CONTENT_RESYNC_CODE})

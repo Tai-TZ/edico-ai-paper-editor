@@ -388,8 +388,6 @@ async def edit_style(
     await _enforce_llm_quota(request.session_id, user_id)
     try:
         session = await asyncio.to_thread(session_store.get_or_create, request.session_id)
-        await asyncio.to_thread(session_store.update, request.session_id, latex_content=session.latex_content)
-
         result = await agent.ainvoke(
             _agent_input(
                 task="style",
