@@ -41,7 +41,7 @@ MAX_INPUT_DEPTH = 10
 MAX_SOURCE_CHARS = 3_000_000
 MAX_IMAGE_BYTES = 15 * 1024 * 1024
 
-_INPUT_RE = re.compile(r"\\(?:input|include)\s*\{([^}\n]{1,300})\}")
+_INPUT_RE = re.compile(r"\\(?:input|include)\s{0,20}\{([^}\n]{1,300})\}")
 _SECTION_LEVELS = {"part": 0, "chapter": 0, "section": 1, "subsection": 2, "subsubsection": 3}
 _CITE_MACROS = {
     "cite",
@@ -200,10 +200,15 @@ class DocxExport:
 
 
 def expand_inputs(files: dict[str, str], main: str, warnings: list[str]) -> str:
-    """The main file with every \\input / \\include replaced by that file (cycles and depth bounded)."""
+    """The main file with every \\input / \\include replaced by that file (cycles, depth and size bounded)."""
+    budget = MAX_SOURCE_CHARS
 
     def load(path: str, depth: int, seen: tuple[str, ...]) -> str:
-        text = files.get(path, "")
+        nonlocal budget
+        # Counted while it grows: a file read a thousand times, each time reading another a thousand times,
+        # would fill the memory long before the result could be cut to size.
+        text = files.get(path, "")[:budget]
+        budget -= len(text)
         if depth > MAX_INPUT_DEPTH:
             return text
 
@@ -214,7 +219,7 @@ def expand_inputs(files: dict[str, str], main: str, warnings: list[str]) -> str:
             if target is None:
                 warnings.append(f"Not found: {name}")
                 return ""
-            if target in seen:
+            if target in seen or budget <= 0:
                 return ""
             return load(target, depth + 1, (*seen, target))
 

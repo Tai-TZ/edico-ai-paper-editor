@@ -191,6 +191,53 @@ describe("updatePaper save queue", () => {
     expect(a.status).toBe("fulfilled");
     expect(b.status).toBe("fulfilled");
   });
+
+  describe("changes to the list of files that wait for one request", () => {
+    const image = (name: string, dataUrl = "new") => ({ name, mimeType: "image/png", dataUrl });
+    /** What one request carries when all of these were queued before it left. */
+    async function sentTogether(...patches: Parameters<typeof updatePaper>[1][]) {
+      const id = nextId();
+      fetchMock.mockImplementation(async () => savedResponse(id));
+      const saves = patches.map((patch) => updatePaper(id, patch));
+      await vi.advanceTimersByTimeAsync(400);
+      await Promise.all(saves);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      return sentBodies(fetchMock)[0];
+    }
+
+    it("a file edited, then renamed, is sent under its new name only", async () => {
+      const body = await sentTogether(
+        { files: [{ path: "a.tex", content: "1" }] },
+        { files: [{ path: "b.tex", content: "2" }], removedFiles: ["a.tex"] },
+        { removedFiles: ["c.tex"] },
+      );
+      expect(body).toEqual({
+        removed_files: ["a.tex", "c.tex"],
+        metadata: { files: [{ path: "b.tex", content: "2" }] },
+      });
+    });
+
+    it("a file deleted and written again is replaced", async () => {
+      const files = [{ path: "a.tex", content: "again" }];
+      const body = await sentTogether({ removedFiles: ["a.tex"] }, { files });
+      expect(body).toEqual({ removed_files: ["a.tex"], metadata: { files } });
+    });
+
+    it("an image renamed or deleted while its upload waits is not uploaded under its old name", async () => {
+      const body = await sentTogether(
+        { assets: [image("a.png"), image("b.png")] },
+        { assetChanges: [{ from: "a.png", to: "c.png" }] },
+        { assetChanges: [{ from: "b.png", to: null }], assets: [image("c.png", "newer")] },
+      );
+      expect(body).toEqual({
+        asset_changes: [
+          { name: "a.png", new_name: "c.png" },
+          { name: "b.png", new_name: null },
+        ],
+        assets: [image("c.png", "newer")],
+      });
+    });
+  });
 });
 
 describe("shared papers", () => {

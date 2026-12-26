@@ -1,0 +1,1538 @@
+[
+ {
+  "id": "retrieval-01",
+  "paper": "retrieval",
+  "lang": "en",
+  "question": "how many questions are in the new test set, and from how many docs?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "1{,}840 questions over 62 manuals"
+   }
+  ]
+ },
+ {
+  "id": "retrieval-02",
+  "paper": "retrieval",
+  "lang": "en",
+  "question": "what hardware did we run everything on?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "All experiments ran on one workstation with a 12 GB RTX 3060 and 64 GB of RAM."
+   },
+   {
+    "file": "main.tex",
+    "text": "all processing stay on a single workstation with one 12 GB graphics card."
+   }
+  ]
+ },
+ {
+  "id": "retrieval-03",
+  "paper": "retrieval",
+  "lang": "en",
+  "question": "why not just call a big hosted LLM?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "costly and sends proprietary text outside the company network."
+   }
+  ]
+ },
+ {
+  "id": "retrieval-04",
+  "paper": "retrieval",
+  "lang": "en",
+  "question": "where did the rewriter's trainig examples come from?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "fine-tuned on 9{,}400 synthetic pairs of questions and"
+   },
+   {
+    "file": "main.tex",
+    "text": "We generated the pairs from section headings and cross-references"
+   }
+  ]
+ },
+ {
+  "id": "retrieval-05",
+  "paper": "retrieval",
+  "lang": "en",
+  "question": "why no beam serach?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "tripled rewriting time and changed recall@10 by less than 0.004"
+   }
+  ]
+ },
+ {
+  "id": "retrieval-06",
+  "paper": "retrieval",
+  "lang": "en",
+  "question": "what's gamma and what value did we use?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "where $k = 60$ is the usual smoothing constant and $\\gamma \\in (0, 1]$ is a decay factor."
+   },
+   {
+    "file": "main.tex",
+    "text": "We set $\\gamma = 0.8$ on the development"
+   }
+  ]
+ },
+ {
+  "id": "retrieval-07",
+  "paper": "retrieval",
+  "lang": "en",
+  "question": "is it faster than doing retrieval hop by hop?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "median latency of 1{,}450"
+   },
+   {
+    "file": "main.tex",
+    "text": "Iterative            & 0.759 & 0.531 & 1{,}450"
+   },
+   {
+    "file": "main.tex",
+    "text": "recovers most of the benefit of iterative retrieval at about a quarter of its latency"
+   }
+  ]
+ },
+ {
+  "id": "retrieval-08",
+  "paper": "retrieval",
+  "lang": "en",
+  "question": "what does FE@10 mean?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "recall (FE@10), the share of questions for which every gold paragraph appears in the top ten"
+   }
+  ]
+ },
+ {
+  "id": "retrieval-09",
+  "paper": "retrieval",
+  "lang": "en",
+  "question": "when the system gets it wrong, what is usually the cause?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "In 34 cases the question named a part number and the"
+   },
+   {
+    "file": "main.tex",
+    "text": "In 27 cases the evidence was inside a diagram that our text-only"
+   }
+  ]
+ },
+ {
+  "id": "retrieval-10",
+  "paper": "retrieval",
+  "lang": "en",
+  "question": "can other people download the manuals?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "manufacturers' copyright and cannot be redistributed."
+   },
+   {
+    "file": "main.tex",
+    "text": "publish only the questions, the evidence offsets, and a script"
+   }
+  ]
+ },
+ {
+  "id": "retrieval-11",
+  "paper": "retrieval",
+  "lang": "en",
+  "question": "how much gpu memory does serving it take?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "was 5.8 GB, well within the 12 GB available"
+   }
+  ]
+ },
+ {
+  "id": "retrieval-12",
+  "paper": "retrieval",
+  "lang": "en",
+  "question": "did we check if it actually helps repair people work better?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "We did not evaluate whether"
+   }
+  ]
+ },
+ {
+  "id": "retrieval-13",
+  "paper": "retrieval",
+  "lang": "vi",
+  "question": "phương pháp mình tăng recall được bao nhiêu so với dense thường?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "0.612 to 0.743 compared with a single-shot dense retriever"
+   },
+   {
+    "file": "main.tex",
+    "text": "HopLite (dense)      & 0.743 & 0.497 & 351"
+   },
+   {
+    "file": "main.tex",
+    "text": "Dense                & 0.612 & 0.327 & 41"
+   }
+  ]
+ },
+ {
+  "id": "retrieval-14",
+  "paper": "retrieval",
+  "lang": "vi",
+  "question": "sao lại dùng LoRA mà không fine-tune toàn bộ?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "because full fine-tuning did not fit in the memory of the partner's workstation."
+   }
+  ]
+ },
+ {
+  "id": "retrieval-15",
+  "paper": "retrieval",
+  "lang": "vi",
+  "question": "cắt tài liệu thành từng đoạn kiểu gì vậy?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Manuals are split along their section structure rather than by a fixed window."
+   },
+   {
+    "file": "main.tex",
+    "text": "numbered step or one table together with its caption, with a maximum of 256 tokens."
+   }
+  ]
+ },
+ {
+  "id": "retrieval-16",
+  "paper": "retrieval",
+  "lang": "vi",
+  "question": "chia train test thế nào để không bị rò dữ liệu?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "The test manuals do not appear in the training or"
+   },
+   {
+    "file": "main.tex",
+    "text": "We split by manufacturer"
+   },
+   {
+    "file": "main.tex",
+    "text": "Test        & 15 & 480     & 2.4"
+   }
+  ]
+ },
+ {
+  "id": "retrieval-17",
+  "paper": "retrieval",
+  "lang": "vi",
+  "question": "thêm nhiều câu hỏi con hơn thì có tốt hơn không?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "A fourth sub-query lowers recall, mainly because it tends to drift"
+   },
+   {
+    "file": "main.tex",
+    "text": "The curve peaks at three."
+   }
+  ]
+ },
+ {
+  "id": "retrieval-18",
+  "paper": "retrieval",
+  "lang": "vi",
+  "question": "bỏ câu hỏi gốc đi thì sao?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Removing the original question from the fusion lowered recall@10 by 0.052"
+   }
+  ]
+ },
+ {
+  "id": "retrieval-19",
+  "paper": "retrieval",
+  "lang": "vi",
+  "question": "kết quả có ý nghĩa thống kê không?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "significant under a paired bootstrap with 10{,}000 resamples"
+   },
+   {
+    "file": "main.tex",
+    "text": "The gap between HopLite with a hybrid retriever and the iterative system is not significant."
+   }
+  ]
+ },
+ {
+  "id": "retrieval-20",
+  "paper": "retrieval",
+  "lang": "vi",
+  "question": "doi sang encoder nho hon thi con hieu qua khong?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Recall@10 rose from 0.571 to 0.698"
+   }
+  ]
+ },
+ {
+  "id": "retrieval-21",
+  "paper": "retrieval",
+  "lang": "vi",
+  "question": "phan nao trong thoi gian xu ly ton nhieu nhat?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "rewriting accounts for about 260"
+   }
+  ]
+ },
+ {
+  "id": "retrieval-22",
+  "paper": "retrieval",
+  "lang": "vi",
+  "question": "sau nay dinh lam them gi?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "plan to add a copy mechanism that forces part numbers"
+   },
+   {
+    "file": "main.tex",
+    "text": "We also intend to test the approach on German and Vietnamese manuals."
+   }
+  ]
+ },
+ {
+  "id": "retrieval-23",
+  "paper": "retrieval",
+  "lang": "vi",
+  "question": "ai viết câu hỏi và gán nhãn đoạn bằng chứng?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Eleven technicians wrote the questions from their own work experience"
+   }
+  ]
+ },
+ {
+  "id": "retrieval-24",
+  "paper": "retrieval",
+  "lang": "vi",
+  "question": "bảng kết quả chính thì hệ nào tốt nhất?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "HopLite (hybrid)     & 0.771 & 0.536 & 372"
+   },
+   {
+    "file": "main.tex",
+    "text": "HopLite outperforms all single-shot baselines on both"
+   }
+  ]
+ },
+ {
+  "id": "trial-01",
+  "paper": "trial",
+  "lang": "en",
+  "question": "how many people took part?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "We randomised 164 nurses from three hospitals"
+   },
+   {
+    "file": "main.tex",
+    "text": "of whom 164 were randomised: 82 to each group"
+   }
+  ]
+ },
+ {
+  "id": "trial-02",
+  "paper": "trial",
+  "lang": "en",
+  "question": "who wasn't allowed to join?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "with bipolar disorder, retinal disease, current use of photosensitising drugs"
+   },
+   {
+    "file": "main.tex",
+    "text": "sleep apnoea, or pregnancy."
+   }
+  ]
+ },
+ {
+  "id": "trial-03",
+  "paper": "trial",
+  "lang": "en",
+  "question": "why leave out bipolar patients?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Bipolar disorder was an exclusion because bright light can trigger manic"
+   }
+  ]
+ },
+ {
+  "id": "trial-04",
+  "paper": "trial",
+  "lang": "en",
+  "question": "how did we hide which lamp was the fake one?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "two kinds of light, one blue-enriched and one amber"
+   }
+  ]
+ },
+ {
+  "id": "trial-05",
+  "paper": "trial",
+  "lang": "en",
+  "question": "did the blindign actually work?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "44\\% of the sham group believed their lamp was the effective"
+   },
+   {
+    "file": "main.tex",
+    "text": "which suggests that blinding was only partly successful."
+   }
+  ]
+ },
+ {
+  "id": "trial-06",
+  "paper": "trial",
+  "lang": "en",
+  "question": "how was the sample size worked out?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "81 participants per group give 80\\% power"
+   },
+   {
+    "file": "main.tex",
+    "text": "Assuming a standard deviation of 0.9 points"
+   }
+  ]
+ },
+ {
+  "id": "trial-07",
+  "paper": "trial",
+  "lang": "en",
+  "question": "what did we do about missing data?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Missing outcomes were handled by multiple imputation with 50 data sets"
+   }
+  ]
+ },
+ {
+  "id": "trial-08",
+  "paper": "trial",
+  "lang": "en",
+  "question": "were the two arms comparable at the start?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Groups were similar at baseline"
+   },
+   {
+    "file": "main.tex",
+    "text": "FSS score               & 5.12 (0.71) & 5.08 (0.69)"
+   }
+  ]
+ },
+ {
+  "id": "trial-09",
+  "paper": "trial",
+  "lang": "en",
+  "question": "did people sleep longer?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Total sleep time, minutes      & 19   & 4 to 34"
+   },
+   {
+    "file": "main.tex",
+    "text": "Sleep time and insomnia symptoms"
+   }
+  ]
+ },
+ {
+  "id": "trial-10",
+  "paper": "trial",
+  "lang": "en",
+  "question": "is the effect big enough to matter clinicaly?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "close to the 0.5 point change that has been proposed as clinically meaningful"
+   }
+  ]
+ },
+ {
+  "id": "trial-11",
+  "paper": "trial",
+  "lang": "en",
+  "question": "any side effects?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Headache was reported by 11 participants in the bright light group"
+   },
+   {
+    "file": "main.tex",
+    "text": "All events were mild, and two participants stopped using"
+   },
+   {
+    "file": "main.tex",
+    "text": "Adverse events were mild."
+   }
+  ]
+ },
+ {
+  "id": "trial-12",
+  "paper": "trial",
+  "lang": "en",
+  "question": "can others get the raw data?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "De-identified participant data and the analysis code are available"
+   },
+   {
+    "file": "main.tex",
+    "text": "a data sharing agreement, from 12 months after publication."
+   }
+  ]
+ },
+ {
+  "id": "trial-13",
+  "paper": "trial",
+  "lang": "vi",
+  "question": "dùng đèn bao lâu mỗi ngày và cách mặt bao xa?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "delivered 10{,}000 lux of white light at a distance of"
+   },
+   {
+    "file": "main.tex",
+    "text": "30 minutes within one hour of waking from their main sleep"
+   }
+  ]
+ },
+ {
+  "id": "trial-14",
+  "paper": "trial",
+  "lang": "vi",
+  "question": "làm sao biết người ta có dùng đèn thật không?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "contained a hidden usage logger that recorded the time and duration"
+   },
+   {
+    "file": "main.tex",
+    "text": "completing at least 70\\% of the scheduled sessions."
+   }
+  ]
+ },
+ {
+  "id": "trial-15",
+  "paper": "trial",
+  "lang": "vi",
+  "question": "kết quả chính là giảm được bao nhiêu điểm?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "The adjusted mean difference was $-0.48$ (95\\% CI"
+   },
+   {
+    "file": "main.tex",
+    "text": "The adjusted mean difference was $-0.48$ points"
+   }
+  ]
+ },
+ {
+  "id": "trial-16",
+  "paper": "trial",
+  "lang": "vi",
+  "question": "thang FSS chấm điểm thế nào?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "The FSS has nine items"
+   }
+  ]
+ },
+ {
+  "id": "trial-17",
+  "paper": "trial",
+  "lang": "vi",
+  "question": "chia nhóm ngẫu nhiên kiểu gì?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "generated the allocation sequence in permuted blocks"
+   },
+   {
+    "file": "main.tex",
+    "text": "of four and six, stratified by hospital."
+   }
+  ]
+ },
+ {
+  "id": "trial-18",
+  "paper": "trial",
+  "lang": "vi",
+  "question": "sao phản xạ không cải thiện?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "subjective fatigue improved without a change in"
+   },
+   {
+    "file": "main.tex",
+    "text": "which was taken during day visits"
+   }
+  ]
+ },
+ {
+  "id": "trial-19",
+  "paper": "trial",
+  "lang": "vi",
+  "question": "người làm nhiều ca đêm có được lợi hơn không?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "the effect was larger in nurses who worked six or more night shifts"
+   },
+   {
+    "file": "main.tex",
+    "text": "The interaction test was not significant ($p = 0.09$)"
+   }
+  ]
+ },
+ {
+  "id": "trial-20",
+  "paper": "trial",
+  "lang": "vi",
+  "question": "hinh 2 cho thay dieu gi?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Mean Fatigue Severity Scale score at baseline and weeks 2, 4, 6 and 8."
+   },
+   {
+    "file": "main.tex",
+    "text": "The trajectories began to separate at week 4"
+   }
+  ]
+ },
+ {
+  "id": "trial-21",
+  "paper": "trial",
+  "lang": "vi",
+  "question": "nghien cuu co duoc hoi dong dao duc duyet chua?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "was approved by the regional ethics committee (reference REC-2023-0417)"
+   },
+   {
+    "file": "main.tex",
+    "text": "All participants gave written informed consent."
+   }
+  ]
+ },
+ {
+  "id": "trial-22",
+  "paper": "trial",
+  "lang": "vi",
+  "question": "han che cua bai nay la gi?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Blinding of participants to a light intervention is difficult"
+   },
+   {
+    "file": "main.tex",
+    "text": "women and all worked in one region, which limits generalisation."
+   },
+   {
+    "file": "main.tex",
+    "text": "do not know whether the effect persists."
+   }
+  ]
+ },
+ {
+  "id": "trial-23",
+  "paper": "trial",
+  "lang": "vi",
+  "question": "có bao nhiêu người bỏ giữa chừng?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "participants did not complete week 8, eight in the bright light group"
+   }
+  ]
+ },
+ {
+  "id": "trial-24",
+  "paper": "trial",
+  "lang": "vi",
+  "question": "nếu chỉ tính những người tuân thủ đủ thì kết quả ra sao?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "The adjusted difference was $-0.57$"
+   },
+   {
+    "file": "main.tex",
+    "text": "per-protocol population, which included the 119 participants"
+   }
+  ]
+ },
+ {
+  "id": "survey-01",
+  "paper": "survey",
+  "lang": "en",
+  "question": "how many students answered in the end?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "còn lại 526 phiếu hợp lệ."
+   },
+   {
+    "file": "main.tex",
+    "text": "Chúng tôi thu được 526 phiếu hợp lệ"
+   }
+  ]
+ },
+ {
+  "id": "survey-02",
+  "paper": "survey",
+  "lang": "en",
+  "question": "what was the response rate?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Có 571 phiếu được trả về, tương ứng tỷ lệ phản hồi 70,3\\%."
+   }
+  ]
+ },
+ {
+  "id": "survey-03",
+  "paper": "survey",
+  "lang": "en",
+  "question": "why were some responces thrown out?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Sau khi loại 45 phiếu trả lời thiếu hơn một phần tư số câu"
+   }
+  ]
+ },
+ {
+  "id": "survey-04",
+  "paper": "survey",
+  "lang": "en",
+  "question": "how was self-study ability measured?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Năng lực tự học được đo bằng thang 24 câu"
+   },
+   {
+    "file": "main.tex",
+    "text": "tìm kiếm trợ giúp và tự đánh giá."
+   }
+  ]
+ },
+ {
+  "id": "survey-05",
+  "paper": "survey",
+  "lang": "en",
+  "question": "is the scale reliable?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Cronbach's alpha của toàn thang là 0,89"
+   },
+   {
+    "file": "main.tex",
+    "text": "ở mức chấp nhận được, với CFI bằng 0,93"
+   }
+  ]
+ },
+ {
+  "id": "survey-06",
+  "paper": "survey",
+  "lang": "en",
+  "question": "why did we control for high school grades?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "để giảm khả năng sinh viên học giỏi sẵn làm sai lệch kết quả"
+   }
+  ]
+ },
+ {
+  "id": "survey-07",
+  "paper": "survey",
+  "lang": "en",
+  "question": "what do students mostly use AI for?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Mục đích phổ biến nhất là giải thích khái niệm khó (68\\%)"
+   }
+  ]
+ },
+ {
+  "id": "survey-08",
+  "paper": "survey",
+  "lang": "en",
+  "question": "does using it more often hurt self-learning?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Tần suất sử dụng không có liên hệ đáng kể với điểm tự"
+   },
+   {
+    "file": "main.tex",
+    "text": "Tần suất sử dụng & $-0{,}04$ & 0,04 & 0,31"
+   }
+  ]
+ },
+ {
+  "id": "survey-09",
+  "paper": "survey",
+  "lang": "en",
+  "question": "what's the difference between the two usage styles?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Kiểu \\emph{thay thế} là khi sinh"
+   },
+   {
+    "file": "main.tex",
+    "text": "viên tự làm trước rồi nhờ công cụ kiểm tra"
+   }
+  ]
+ },
+ {
+  "id": "survey-10",
+  "paper": "survey",
+  "lang": "en",
+  "question": "were participants paid anyhing?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "người được phỏng vấn nhận một phiếu mua sách trị giá 100.000 đồng."
+   }
+  ]
+ },
+ {
+  "id": "survey-11",
+  "paper": "survey",
+  "lang": "en",
+  "question": "can we claim AI checking causes better self-learning?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Thiết kế cắt ngang không cho phép kết luận nhân quả"
+   }
+  ]
+ },
+ {
+  "id": "survey-12",
+  "paper": "survey",
+  "lang": "en",
+  "question": "what should teachers do, according to us?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "yêu cầu sinh viên nộp bản nháp tự làm"
+   },
+   {
+    "file": "main.tex",
+    "text": "dành một buổi đầu khóa để dạy cách kiểm chứng"
+   },
+   {
+    "file": "main.tex",
+    "text": "ghi rõ trong đề cương môn học việc nào được phép"
+   }
+  ]
+ },
+ {
+  "id": "survey-13",
+  "paper": "survey",
+  "lang": "vi",
+  "question": "khảo sát làm vào lúc nào?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "trong khoảng từ ngày 3 đến ngày 28 tháng 3 năm 2025."
+   }
+  ]
+ },
+ {
+  "id": "survey-14",
+  "paper": "survey",
+  "lang": "vi",
+  "question": "lấy mẫu ở mấy trường, chọn kiểu gì?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Mẫu được chọn theo phương pháp phân tầng theo trường và khối ngành."
+   },
+   {
+    "file": "main.tex",
+    "text": "trường công lập và hai trường tư thục tại Hà Nội và Đà Nẵng."
+   }
+  ]
+ },
+ {
+  "id": "survey-15",
+  "paper": "survey",
+  "lang": "vi",
+  "question": "phỏng vấn bao nhiêu bạn, chọn ra sao?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Phỏng vấn bán cấu trúc được thực hiện với 18 sinh viên"
+   }
+  ]
+ },
+ {
+  "id": "survey-16",
+  "paper": "survey",
+  "lang": "vi",
+  "question": "bảng hồi quy nói lên điều gì?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Tỷ lệ đối chiếu & 0,34 & 0,04"
+   },
+   {
+    "file": "main.tex",
+    "text": "Ngược lại, tỷ lệ đối chiếu có liên hệ thuận"
+   }
+  ]
+ },
+ {
+  "id": "survey-17",
+  "paper": "survey",
+  "lang": "vi",
+  "question": "nhân tố nào chênh nhiều nhất giữa hai nhóm?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "khác biệt lớn nhất nằm ở tự đánh giá."
+   }
+  ]
+ },
+ {
+  "id": "survey-18",
+  "paper": "survey",
+  "lang": "vi",
+  "question": "sinh viên có biết trường quy định gì về AI không?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Chỉ 34\\% sinh viên biết trường mình có hướng dẫn về việc dùng AI."
+   }
+  ]
+ },
+ {
+  "id": "survey-19",
+  "paper": "survey",
+  "lang": "vi",
+  "question": "khi nào thì các bạn chuyển sang nhờ AI làm hộ?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "áp lực hạn nộp khiến sinh viên chuyển từ đối chiếu sang thay thế"
+   }
+  ]
+ },
+ {
+  "id": "survey-20",
+  "paper": "survey",
+  "lang": "vi",
+  "question": "giam tai nhan thuc nghia la gi?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Giảm tải nhận thức là việc giao một phần xử lý cho công cụ bên ngoài."
+   }
+  ]
+ },
+ {
+  "id": "survey-21",
+  "paper": "survey",
+  "lang": "vi",
+  "question": "truong tu va truong cong khac nhau ko?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "ngày mỗi tuần ở trường tư cao hơn, 53\\% so với 43\\%"
+   }
+  ]
+ },
+ {
+  "id": "survey-22",
+  "paper": "survey",
+  "lang": "vi",
+  "question": "nghien cuu tiep theo se lam gi?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "dự định theo dõi cùng một nhóm sinh viên qua bốn học kỳ"
+   }
+  ]
+ },
+ {
+  "id": "survey-23",
+  "paper": "survey",
+  "lang": "vi",
+  "question": "bảo mật thông tin người trả lời thế nào?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "Bản ghi âm phỏng vấn được xóa sau khi chép lời"
+   },
+   {
+    "file": "main.tex",
+    "text": "thể dừng bất cứ lúc nào và không phải"
+   }
+  ]
+ },
+ {
+  "id": "survey-24",
+  "paper": "survey",
+  "lang": "vi",
+  "question": "hình về mục đích sử dụng cho thấy ngành nào khác nhau ra sao?",
+  "answers": [
+   {
+    "file": "main.tex",
+    "text": "để gỡ lỗi mã nhiều hơn hẳn"
+   },
+   {
+    "file": "main.tex",
+    "text": "Tỷ lệ sinh viên chọn từng mục đích sử dụng công cụ AI"
+   }
+  ]
+ },
+ {
+  "id": "thesis-01",
+  "paper": "thesis",
+  "lang": "en",
+  "question": "how long will the battery last?",
+  "answers": [
+   {
+    "file": "chapters/evaluation.tex",
+    "text": "With the derating factor this corresponds to 4.6 years"
+   },
+   {
+    "file": "main.tex",
+    "text": "gives an estimated lifetime of 4.6 years on two lithium cells."
+   }
+  ]
+ },
+ {
+  "id": "thesis-02",
+  "paper": "thesis",
+  "lang": "en",
+  "question": "what were the design requirements?",
+  "answers": [
+   {
+    "file": "chapters/introduction.tex",
+    "text": "a battery life of at least four years without maintenance;"
+   },
+   {
+    "file": "chapters/introduction.tex",
+    "text": "a parts cost below 40 US dollars at a volume of 500 units;"
+   },
+   {
+    "file": "chapters/introduction.tex",
+    "text": "installation on an existing valve stem without excavation;"
+   }
+  ]
+ },
+ {
+  "id": "thesis-03",
+  "paper": "thesis",
+  "lang": "en",
+  "question": "why not use a hydrophone?",
+  "answers": [
+   {
+    "file": "chapters/design.tex",
+    "text": "must be inserted into the water through a tapping point"
+   }
+  ]
+ },
+ {
+  "id": "thesis-04",
+  "paper": "thesis",
+  "lang": "en",
+  "question": "what frequency range does the filter keep?",
+  "answers": [
+   {
+    "file": "chapters/design.tex",
+    "text": "A charge amplifier is followed by a band-pass filter from"
+   }
+  ]
+ },
+ {
+  "id": "thesis-05",
+  "paper": "thesis",
+  "lang": "en",
+  "question": "why LoRaWAN insted of NB-IoT?",
+  "answers": [
+   {
+    "file": "chapters/design.tex",
+    "text": "because the utility already operates gateways and pays no fee per node."
+   }
+  ]
+ },
+ {
+  "id": "thesis-06",
+  "paper": "thesis",
+  "lang": "en",
+  "question": "when does the node actually listen?",
+  "answers": [
+   {
+    "file": "chapters/design.tex",
+    "text": "The node wakes at 02:00, 03:00 and 04:00"
+   }
+  ]
+ },
+ {
+  "id": "thesis-07",
+  "paper": "thesis",
+  "lang": "en",
+  "question": "how do we avoid false alarms from short noises?",
+  "answers": [
+   {
+    "file": "chapters/design.tex",
+    "text": "at least two of the three hourly decisions on a night are positive"
+   }
+  ]
+ },
+ {
+  "id": "thesis-08",
+  "paper": "thesis",
+  "lang": "en",
+  "question": "what eats most of the enrgy?",
+  "answers": [
+   {
+    "file": "chapters/design.tex",
+    "text": "Sleep                 & 1{,}990 & 37"
+   },
+   {
+    "file": "chapters/design.tex",
+    "text": "The radio is the second largest consumer"
+   }
+  ]
+ },
+ {
+  "id": "thesis-09",
+  "paper": "thesis",
+  "lang": "en",
+  "question": "how were the field recordings labeled?",
+  "answers": [
+   {
+    "file": "chapters/model.tex",
+    "text": "Field recordings were labelled leak or no leak only after the"
+   }
+  ]
+ },
+ {
+  "id": "thesis-10",
+  "paper": "thesis",
+  "lang": "en",
+  "question": "why is the loss weighted?",
+  "answers": [
+   {
+    "file": "chapters/model.tex",
+    "text": "A missed leak keeps losing water"
+   },
+   {
+    "file": "chapters/model.tex",
+    "text": "where the weight $w = 1.8$ penalises missed leaks"
+   }
+  ]
+ },
+ {
+  "id": "thesis-11",
+  "paper": "thesis",
+  "lang": "en",
+  "question": "how much does one unit cost to build?",
+  "answers": [
+   {
+    "file": "chapters/evaluation.tex",
+    "text": "At 500 units the bill of materials is 33.40 US dollars per node"
+   }
+  ]
+ },
+ {
+  "id": "thesis-12",
+  "paper": "thesis",
+  "lang": "en",
+  "question": "could the sensors eavesdrop on people?",
+  "answers": [
+   {
+    "file": "chapters/conclusion.tex",
+    "text": "could in principle pick up sounds from nearby homes."
+   },
+   {
+    "file": "chapters/conclusion.tex",
+    "text": "the decision to transmit no audio from deployed nodes limit this risk."
+   }
+  ]
+ },
+ {
+  "id": "thesis-13",
+  "paper": "thesis",
+  "lang": "vi",
+  "question": "độ nhạy và độ đặc hiệu đạt bao nhiêu?",
+  "answers": [
+   {
+    "file": "chapters/evaluation.tex",
+    "text": "Quantised CNN    & 91.3 & 94.0 & 31"
+   },
+   {
+    "file": "main.tex",
+    "text": "the node detects leaks with 91.3\\% sensitivity and 94.0\\% specificity."
+   }
+  ]
+ },
+ {
+  "id": "thesis-14",
+  "paper": "thesis",
+  "lang": "vi",
+  "question": "bên cấp nước hiện đang tìm rò rỉ bằng cách nào?",
+  "answers": [
+   {
+    "file": "chapters/introduction.tex",
+    "text": "a night survey by a technician with a listening stick or a ground microphone."
+   }
+  ]
+ },
+ {
+  "id": "thesis-15",
+  "paper": "thesis",
+  "lang": "vi",
+  "question": "mạng nơ-ron này có cấu trúc ra sao, nặng cỡ nào?",
+  "answers": [
+   {
+    "file": "chapters/model.tex",
+    "text": "depthwise separable convolutional network with four blocks"
+   },
+   {
+    "file": "chapters/model.tex",
+    "text": "The quantised model occupies 31 kB of flash and needs 46 kB of RAM"
+   }
+  ]
+ },
+ {
+  "id": "thesis-16",
+  "paper": "thesis",
+  "lang": "vi",
+  "question": "sao dùng log-mel chứ không đưa thẳng sóng âm vào?",
+  "answers": [
+   {
+    "file": "chapters/model.tex",
+    "text": "Mel features were chosen over raw waveforms because they reduce the"
+   }
+  ]
+ },
+ {
+  "id": "thesis-17",
+  "paper": "thesis",
+  "lang": "vi",
+  "question": "đánh giá chéo kiểu gì?",
+  "answers": [
+   {
+    "file": "chapters/evaluation.tex",
+    "text": "All results use leave-one-site-out cross-validation"
+   }
+  ]
+ },
+ {
+  "id": "thesis-18",
+  "paper": "thesis",
+  "lang": "vi",
+  "question": "ống nhựa thì phát hiện có kém hơn không?",
+  "answers": [
+   {
+    "file": "chapters/evaluation.tex",
+    "text": "Sensitivity was 95.2\\% on ductile iron and 84.6\\% on"
+   },
+   {
+    "file": "chapters/evaluation.tex",
+    "text": "loggers on plastic mains need to be spaced"
+   }
+  ]
+ },
+ {
+  "id": "thesis-19",
+  "paper": "thesis",
+  "lang": "vi",
+  "question": "lắp thử ngoài thực tế thì được gì?",
+  "answers": [
+   {
+    "file": "chapters/evaluation.tex",
+    "text": "They raised five alarms, of which four led to confirmed leaks"
+   }
+  ]
+ },
+ {
+  "id": "thesis-20",
+  "paper": "thesis",
+  "lang": "vi",
+  "question": "so voi cach chi do muc am luong thi hon bao nhieu?",
+  "answers": [
+   {
+    "file": "chapters/evaluation.tex",
+    "text": "Level threshold  & 72.5 & 68.1 & 2"
+   },
+   {
+    "file": "chapters/evaluation.tex",
+    "text": "Quantised CNN    & 91.3 & 94.0 & 31"
+   }
+  ]
+ },
+ {
+  "id": "thesis-21",
+  "paper": "thesis",
+  "lang": "vi",
+  "question": "thiet bi co dinh vi duoc cho ro khong?",
+  "answers": [
+   {
+    "file": "chapters/introduction.tex",
+    "text": "This thesis addresses detection only"
+   },
+   {
+    "file": "chapters/evaluation.tex",
+    "text": "it cannot say where along the pipe the leak is."
+   }
+  ]
+ },
+ {
+  "id": "thesis-22",
+  "paper": "thesis",
+  "lang": "vi",
+  "question": "sao khong cap nhat firmware tu xa?",
+  "answers": [
+   {
+    "file": "chapters/design.tex",
+    "text": "since a full image would cost as much energy as several months"
+   }
+  ]
+ },
+ {
+  "id": "thesis-23",
+  "paper": "thesis",
+  "lang": "vi",
+  "question": "yêu cầu chịu ngập nước đã kiểm chứng kỹ chưa?",
+  "answers": [
+   {
+    "file": "chapters/evaluation.tex",
+    "text": "48 hour immersion test at one metre depth"
+   },
+   {
+    "file": "chapters/conclusion.tex",
+    "text": "although battery life and submersion rest on short tests."
+   }
+  ]
+ },
+ {
+  "id": "thesis-24",
+  "paper": "thesis",
+  "lang": "vi",
+  "question": "hướng phát triển tiếp theo là gì?",
+  "answers": [
+   {
+    "file": "chapters/conclusion.tex",
+    "text": "synchronising neighbouring nodes so that a detected leak"
+   },
+   {
+    "file": "chapters/conclusion.tex",
+    "text": "adapting the decision threshold to each site"
+   },
+   {
+    "file": "chapters/conclusion.tex",
+    "text": "harvesting energy from the temperature difference"
+   }
+  ]
+ },
+ {
+  "id": "general-01",
+  "paper": "retrieval",
+  "lang": "en",
+  "question": "how do I make a table span both columns?",
+  "answers": []
+ },
+ {
+  "id": "general-02",
+  "paper": "trial",
+  "lang": "en",
+  "question": "my figure keeps floating to the end, how do i stop that?",
+  "answers": []
+ },
+ {
+  "id": "general-03",
+  "paper": "survey",
+  "lang": "en",
+  "question": "whats the difference between \\citet and \\citep?",
+  "answers": []
+ },
+ {
+  "id": "general-04",
+  "paper": "thesis",
+  "lang": "en",
+  "question": "can you help me write a better cover letter for the journal?",
+  "answers": []
+ },
+ {
+  "id": "general-05",
+  "paper": "retrieval",
+  "lang": "en",
+  "question": "how do I number only one line of an align environment?",
+  "answers": []
+ },
+ {
+  "id": "general-06",
+  "paper": "trial",
+  "lang": "en",
+  "question": "should an abstract be written in past or present tense?",
+  "answers": []
+ },
+ {
+  "id": "general-07",
+  "paper": "survey",
+  "lang": "en",
+  "question": "how to fix overfull hbox warnings",
+  "answers": []
+ },
+ {
+  "id": "general-08",
+  "paper": "thesis",
+  "lang": "en",
+  "question": "how do i add an appendix with letters instead of numbers?",
+  "answers": []
+ },
+ {
+  "id": "general-09",
+  "paper": "retrieval",
+  "lang": "en",
+  "question": "any tips for making my introduction less boring?",
+  "answers": []
+ },
+ {
+  "id": "general-10",
+  "paper": "trial",
+  "lang": "en",
+  "question": "how can I change the line spacing to 1.5?",
+  "answers": []
+ },
+ {
+  "id": "general-11",
+  "paper": "survey",
+  "lang": "vi",
+  "question": "viết phần kết luận thế nào cho hay?",
+  "answers": []
+ },
+ {
+  "id": "general-12",
+  "paper": "thesis",
+  "lang": "vi",
+  "question": "làm sao gộp hai ô trong bảng theo chiều dọc?",
+  "answers": []
+ },
+ {
+  "id": "general-13",
+  "paper": "retrieval",
+  "lang": "vi",
+  "question": "lỗi Undefined control sequence là sao vậy?",
+  "answers": []
+ },
+ {
+  "id": "general-14",
+  "paper": "trial",
+  "lang": "vi",
+  "question": "cách chèn hai hình cạnh nhau trong latex?",
+  "answers": []
+ },
+ {
+  "id": "general-15",
+  "paper": "survey",
+  "lang": "vi",
+  "question": "đổi kiểu trích dẫn sang APA kiểu gì?",
+  "answers": []
+ },
+ {
+  "id": "general-16",
+  "paper": "thesis",
+  "lang": "vi",
+  "question": "làm mục lục chỉ hiện đến subsection được không?",
+  "answers": []
+ },
+ {
+  "id": "general-17",
+  "paper": "retrieval",
+  "lang": "vi",
+  "question": "nên dùng thể bị động trong bài báo khoa học không?",
+  "answers": []
+ },
+ {
+  "id": "general-18",
+  "paper": "trial",
+  "lang": "vi",
+  "question": "viết công thức nhiều dòng canh theo dấu bằng ra sao?",
+  "answers": []
+ },
+ {
+  "id": "general-19",
+  "paper": "survey",
+  "lang": "vi",
+  "question": "cho mình xin mẫu thư trả lời phản biện với",
+  "answers": []
+ },
+ {
+  "id": "general-20",
+  "paper": "thesis",
+  "lang": "vi",
+  "question": "chữ tiếng Việt bị lỗi font khi biên dịch thì xử lý sao?",
+  "answers": []
+ }
+]

@@ -299,7 +299,13 @@ def verify_signup_and_register(
     *,
     email: str,
     code: str,
+    password: str | None = None,
 ) -> tuple[User | None, str | None]:
+    """The new account, or why there is none.
+
+    ``password`` is the one the person typed: a stranger who asks for a code for the same address after them
+    would otherwise have the account made with the stranger's password.
+    """
     normalized = normalize_email(email)
     if not validate_email(normalized):
         return None, "Please enter a valid email address."
@@ -341,6 +347,11 @@ def verify_signup_and_register(
 
     if not hmac.compare_digest(record.code_hash, _hash_verification_code(cleaned)):
         return None, "Verification code is incorrect."
+
+    if password is not None and not verify_password(password, record.password_hash):
+        record.used_at = now
+        db.commit()
+        return None, "Someone else asked for a code for this address. Request a new code."
 
     existing = db.query(User).filter(User.email == normalized).first()
     if existing:

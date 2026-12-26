@@ -182,4 +182,4 @@ async def collab_websocket(websocket: WebSocket, paper_id: str):
     user_id, role = found
     exp = payload.get("exp") if payload else None
     expires_at = float(exp) if isinstance(exp, int | float) else None
-    await serve_collab(websocket, pid, user_id, role, expires_at)
+    await serve_collab(websocket, pid, user_id, role, expires_at, payload.get("pv") if payload else None)

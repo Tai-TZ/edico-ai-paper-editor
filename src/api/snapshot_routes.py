@@ -28,7 +28,7 @@ from src.models.snapshot_schemas import (
 from src.services import snapshot_service as history
 from src.services.changes_export import ChangesError, compile_request, marked_up_source
 from src.services.compile_policy import CompileRateLimitedError, check_compile_rate_limit
-from src.services.latex_compile import compile_latex
+from src.services.latex_compile import compile_latex, in_compile_pool
 from src.services.paper_access import PaperAccess, PaperAccessError, Role, require_paper
 from src.services.paper_assets import load_assets
 from src.services.rate_window import RateLimitedError, SlidingWindow
@@ -170,7 +170,7 @@ async def export_changes(
     images = await asyncio.to_thread(load_assets, db, paper)
     request = compile_request(source, files, images, compiler)
     try:
-        result = await asyncio.to_thread(partial(compile_latex, request, owner_key=f"user:{user.id}"))
+        result = await in_compile_pool(partial(compile_latex, request, owner_key=f"user:{user.id}"))
     except subprocess.TimeoutExpired as e:
         raise HTTPException(status_code=504, detail="changes_compile_timeout") from e
     except Exception as e:

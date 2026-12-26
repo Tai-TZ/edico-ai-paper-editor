@@ -9,7 +9,7 @@ _BEGIN_VERBATIM_RE = re.compile(r"\\begin\{(verbatim|Verbatim|lstlisting|minted|
 # \end{<env>} closer; matched generically, then compared against whichever environment is open.
 _END_ENV_RE = re.compile(r"\\end\{([^}]*)\}")
 # \input{target} / \include{target} — read off the masked text so commented-out includes are invisible.
-_INPUT_RE = re.compile(r"\\(?:input|include)\{([^}]+)\}")
+_INPUT_RE = re.compile(r"\\(?:input|include)\{([^}]{1,300})\}")
 # Payload entries that hold LaTeX source, i.e. the ones whose labels, citations and bib keys the
 # rules are entitled to see. Anything else in a payload (a .bib, a .cls, a .sty) is not source the
 # include graph is supposed to reach, so its absence from that graph means nothing.

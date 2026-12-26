@@ -44,7 +44,8 @@ import { editorCopy } from "@/lib/editor-i18n";
 import { editorShellCopy } from "@/lib/editor-shell-i18n";
 import { formatLogicAuditProgress } from "@/lib/logic-audit";
 import type { EditorSelectionContext, SelectionAnchor } from "@/lib/editor-selection-anchor";
-import { isImageAssetFile, type LatexCompiler } from "@/lib/project-store";
+import { isImageAssetFile, type LatexCompiler, type ProjectFile } from "@/lib/project-store";
+import type { FileChange } from "@/lib/project-file-changes";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { caretAfterStep } from "@/lib/use-latex-history";
 import { useStableCallback } from "@/lib/use-stable-callback";
@@ -74,16 +75,13 @@ import { useAskActions } from "./state/useAskActions";
 import { useEditorChat, type AcceptedEditState } from "./state/useEditorChat";
 import { useEditorPreflight } from "./state/useEditorPreflight";
 import { useEditorProject, type EditorProjectBootPayload } from "./state/useEditorProject";
+import { useFileActions } from "./state/useFileActions";
+import { visibleLatexTextarea } from "./lib/visible-textarea";
 import { useEditorProviders } from "./state/useEditorProviders";
 import { useEditorTools, type EditorToolsChatBridge } from "./state/useEditorTools";
 import { useLatexWorkspace } from "./state/useLatexWorkspace";
 import { useProjectSearch } from "./state/useProjectSearch";
 import { ProjectSearchPanel } from "./components/ProjectSearchPanel";
-
-/** The LaTeX textarea on screen; none while an image or, on a phone, another tab is open. */
-function visibleLatexTextarea(): HTMLTextAreaElement | null {
-  return document.querySelector<HTMLTextAreaElement>("textarea.latex-input");
-}
 
 /** Pending edits made from a comment's suggestion: `<prefix><thread id>`. */
 const SUGGESTION_EDIT_PREFIX = "comment-suggestion-";
@@ -119,13 +117,13 @@ export function EditorWorkspace() {
     context: EditorSelectionContext;
     anchor: SelectionAnchor;
   } | null>(null);
-  const [statusLineCount, setStatusLineCount] = useState(1);
   const [bootAudit, setBootAudit] = useState<EditorProjectBootPayload | null>(null);
 
   const latexEditorRef = useRef<LatexCodeEditorHandle>(null);
   const editorPlaceRef = useRef<EditorPlace | null>(null);
   const pdfViewRef = useRef<PdfPreviewView | null>(null);
   const resetCompileCacheRef = useRef<() => void>(() => {});
+  const followFileChangesRef = useRef<(changes: FileChange[]) => void>(() => {});
   const chatHydratedForProjectRef = useRef<string | null>(null);
 
   const resetCompileOnImport = useCallback(() => {
@@ -138,6 +136,10 @@ export function EditorWorkspace() {
     locale,
     onBootReady: setBootAudit,
     onImportComplete: resetCompileOnImport,
+    onRemoteMoves: useCallback(
+      (changes: FileChange[]) => followFileChangesRef.current(changes),
+      [],
+    ),
   });
 
   // The project's version saves the text being left, so it changes with every key.
@@ -163,13 +165,6 @@ export function EditorWorkspace() {
   });
 
   resetCompileCacheRef.current = latexWs.resetCompileCache;
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setStatusLineCount(project.latex.split("\n").length);
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [project.latex]);
 
   const chatBridgeRef = useRef<EditorToolsChatBridge>({
     queueChatFollowUp: () => {},
@@ -309,6 +304,7 @@ export function EditorWorkspace() {
   // Live editing: pending AI edits follow their passage while anyone types (design §7.1).
   const { subscribeCollabText } = project;
   const { rebasePending } = chat;
+  followFileChangesRef.current = chat.followFileChanges;
   useEffect(() => subscribeCollabText(rebasePending), [subscribeCollabText, rebasePending]);
 
   const {
@@ -385,7 +381,9 @@ export function EditorWorkspace() {
 
   // Unsaved-changes guard: browser leave (beforeunload) and in-app navigation away from this
   // project. The callbacks are stable so the router registers the blocker once.
-  const hasUnsavedChangesRef = useLatestRef(project.bootState === "ready" && project.isDirty);
+  const hasUnsavedChangesRef = useLatestRef(
+    project.bootState === "ready" && project.saveState !== "saved",
+  );
   const shouldBlockLeave = useCallback(
     ({ current, next }: { current: LeaveLocation; next: LeaveLocation }) =>
       hasUnsavedChangesRef.current &&
@@ -421,15 +419,23 @@ export function EditorWorkspace() {
     tryStartScoreGateAudit();
   }, [exportOpen, project.mainLatexSource, tryStartScoreGateAudit]);
 
+  // Only typing starts this timer. A save that failed is sent again by useContentSaves: were
+  // `handleSave` a dependency, every save would start the next one.
+  const handleSaveRef = useLatestRef(handleSave);
   useEffect(() => {
     if (project.bootState !== "ready" || !projectId || !project.autoSave || !project.isDirty) {
       return;
     }
-    const timer = window.setTimeout(() => {
-      handleSave();
-    }, 2500);
+    const timer = window.setTimeout(() => handleSaveRef.current(), 2500);
     return () => window.clearTimeout(timer);
-  }, [project.bootState, projectId, project.autoSave, project.isDirty, project.latex, handleSave]);
+  }, [
+    project.bootState,
+    projectId,
+    project.autoSave,
+    project.isDirty,
+    project.latex,
+    handleSaveRef,
+  ]);
 
   useEffect(() => {
     chatHydratedForProjectRef.current = null;
@@ -542,6 +548,8 @@ export function EditorWorkspace() {
     chatLoading: chat.chatLoading,
     projectFiles: project.projectFiles,
     mainFile: project.mainFile,
+    resolveFileContent,
+    revealInFile: latexWs.revealInFile,
     askOptions: chat.askOptions,
     setAskOptions: chat.setAskOptions,
     askQuestion: chat.askQuestion,
@@ -558,7 +566,7 @@ export function EditorWorkspace() {
     citeWork: tools.citeWork,
     addBibEntry: tools.addBibEntry,
     proposeRelatedWork: tools.proposeRelatedWork,
-    onProposed: () => setMobileChatOpen(false),
+    showEditor: () => setMobileChatOpen(false),
   });
 
   const handleQuickEditSelection = useCallback(() => {
@@ -593,7 +601,7 @@ export function EditorWorkspace() {
 
   // Stable handlers so the memoized sidebar / center / preview / tools panels skip re-rendering
   // on updates that do not concern them (e.g. every streamed chat token).
-  const { fileInputRef, folderInputRef, zipInputRef, assetInputRef } = project;
+  const { fileInputRef, folderInputRef, zipInputRef } = project;
   const { setToolsOpen } = tools;
   const handleSidebarExpandedChange = useCallback((next: boolean) => {
     setSidebarExpanded(next);
@@ -605,7 +613,6 @@ export function EditorWorkspace() {
     [folderInputRef],
   );
   const handleUploadZipClick = useCallback(() => zipInputRef.current?.click(), [zipInputRef]);
-  const handleUploadAssetClick = useCallback(() => assetInputRef.current?.click(), [assetInputRef]);
   const handleDismissSelectionToolbar = useCallback(() => setSelectionPick(null), []);
 
   // Comments on passages of a shared paper (collaboration Phase C).
@@ -874,6 +881,22 @@ export function EditorWorkspace() {
     [projectFiles, resolveFileContent],
   );
 
+  const { changeFiles } = project;
+  const fileActions = useFileActions({
+    paperId: projectId,
+    locale,
+    canEdit: project.canEdit,
+    shared: project.paperShared,
+    mainFile: project.mainFile,
+    activeFile: currentFile,
+    assets: project.assets,
+    currentFiles: currentProjectText,
+    changeFiles,
+    pendingEdits: chat.pendingEdits,
+    followFileChanges: chat.followFileChanges,
+    proposeLocalEdits,
+    showEditor: useCallback(() => setMobileTab("editor"), []),
+  });
   const getCompletionSource = useStableCallback((): CompletionSource => ({
     files: currentProjectText(),
     activeFile: currentFile,
@@ -921,17 +944,17 @@ export function EditorWorkspace() {
   /**
    * Restore a version: every file whose text differs becomes a whole-file pending edit, reviewed
    * and accepted like any other change. The text now is saved as a version first, so a restore can
-   * itself be undone. Files deleted since the version are reported, not recreated.
+   * itself be undone. A file deleted since then comes back right away: it replaces nothing.
    */
   const handleRestoreVersion = useStableCallback(async (version: SnapshotDetail, label: string) => {
     const copy = historyCopy(locale);
     if (!projectId) return;
     const paths = new Set(projectFiles.map((file) => file.path));
-    const missing: string[] = [];
+    const deleted: ProjectFile[] = [];
     const edits: PendingEdit[] = [];
     for (const file of version.files) {
       if (!paths.has(file.path)) {
-        missing.push(file.path);
+        deleted.push({ path: file.path, content: file.content });
         continue;
       }
       const current = resolveFileContent(file.path);
@@ -949,9 +972,8 @@ export function EditorWorkspace() {
         sourceFingerprint: contentFingerprint(current),
       });
     }
-    const missingNote = missing.length ? copy.restoreMissing(missing.join(", ")) : undefined;
-    if (!edits.length) {
-      toast.info(copy.restoreNothing, { description: missingNote });
+    if (!edits.length && !deleted.length) {
+      toast.info(copy.restoreNothing);
       return;
     }
     try {
@@ -960,9 +982,18 @@ export function EditorWorkspace() {
       // Not fatal: the restore is still reviewed edit by edit, and the next save checkpoints.
       toast.warning(historyCopy(locale).failed);
     }
+    const recreated = copy.restoreRecreated(deleted.map((file) => file.path).join(", "));
+    if (!edits.length) {
+      changeFiles({ added: deleted });
+      toast.success(recreated);
+      return;
+    }
     proposeLocalEdits(edits);
-    if (!edits.some((edit) => edit.file === currentFile)) switchActiveFile(edits[0]!.file);
-    toast.success(copy.restoreQueued(edits.length), { description: missingNote });
+    const inOpenFile = edits.some((edit) => edit.file === currentFile);
+    changeFiles({ added: deleted, open: inOpenFile ? currentFile : edits[0]!.file });
+    toast.success(copy.restoreQueued(edits.length), {
+      description: deleted.length ? recreated : undefined,
+    });
   });
 
   const readProjectText = useStableCallback(currentProjectText);
@@ -1174,15 +1205,6 @@ export function EditorWorkspace() {
             {...({ webkitdirectory: "", directory: "" } as InputHTMLAttributes<HTMLInputElement>)}
             onChange={project.handleUpload}
           />
-          <input
-            ref={project.assetInputRef}
-            type="file"
-            accept=".png,.jpg,.jpeg,.gif,.webp,.svg,.pdf,.eps,.cls,.bst,.sty,.bib"
-            multiple
-            className="hidden"
-            onChange={project.handleAssetUpload}
-          />
-
           {isDesktop ? (
             <div className="flex flex-1 min-h-0 overflow-hidden">
               <LeftSidebar
@@ -1203,9 +1225,9 @@ export function EditorWorkspace() {
                 onUpload={handleUploadClick}
                 onUploadFolder={handleUploadFolderClick}
                 onUploadZip={handleUploadZipClick}
-                onUploadAsset={handleUploadAssetClick}
                 isDirty={project.isDirty}
                 activity={fileActivity}
+                fileActions={fileActions}
                 chatThreads={chatThreads}
                 activeChatId={activeChatId}
                 onNewChat={handleNewChat}
@@ -1318,6 +1340,7 @@ export function EditorWorkspace() {
                   onUploadZip={() => project.zipInputRef.current?.click()}
                   isDirty={project.isDirty}
                   activity={fileActivity}
+                  fileActions={fileActions}
                   chatThreads={chatThreads}
                   activeChatId={activeChatId}
                   onNewChat={handleNewChat}
@@ -1435,6 +1458,8 @@ export function EditorWorkspace() {
             }}
             onOpenChat={() => setMobileChatOpen(true)}
             isDirty={project.isDirty}
+            saveState={project.saveState}
+            onSave={handleSave}
           />
           {mobileChatOpen && (
             <AskContext.Provider value={ask}>
@@ -1460,7 +1485,15 @@ export function EditorWorkspace() {
             />
           )}
 
-          <StatusBar lineCount={statusLineCount} className="hidden md:flex" />
+          <StatusBar
+            saveState={project.saveState}
+            onSave={handleSave}
+            files={project.projectFiles}
+            mainFile={project.mainFile}
+            activeFile={project.activeFile}
+            latex={project.latex}
+            className="hidden md:flex"
+          />
           {projectId ? (
             <ShareLinkDialog
               open={shareOpen}

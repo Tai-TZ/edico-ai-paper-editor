@@ -1,0 +1,70 @@
+\chapter{Hardware and Firmware Design}
+\label{ch:design}
+
+\section{Architecture}
+The node consists of a piezoelectric accelerometer, a two-stage analogue front end, a microcontroller,
+a LoRaWAN radio and a power supply (Figure~\ref{fig:block}). Everything is potted in an epoxy-filled
+housing rated IP68, and a ring magnet holds it to the valve stem.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{figures/block.pdf}
+  \caption{Block diagram of the sensor node. Dashed lines mark the power domains that are switched off between recordings.}
+  \label{fig:block}
+\end{figure}
+
+\section{Sensor selection}
+We compared a MEMS accelerometer, a hydrophone and a piezoelectric disc. The hydrophone gave the
+cleanest signal but must be inserted into the water through a tapping point, which violates requirement
+R3. The MEMS part had a noise floor too high to hear weak leaks on plastic pipe. We therefore chose a
+\SI{35}{\milli\metre} piezoelectric disc loaded with a brass mass, which costs under one dollar.
+
+\section{Analogue front end}
+A charge amplifier is followed by a band-pass filter from \SI{40}{\hertz} to \SI{2.5}{\kilo\hertz}. The lower
+corner removes mains hum and traffic rumble, and the upper corner limits aliasing at the sampling rate
+of \SI{8}{\kilo\hertz}. The signal-to-noise ratio of a recording is computed as
+\begin{equation}
+  \mathrm{SNR} = 10 \log_{10} \frac{P_{\text{signal}} - P_{\text{noise}}}{P_{\text{noise}}},
+\end{equation}
+where $P_{\text{noise}}$ is measured with the pipe valve closed.
+
+\section{Microcontroller and radio}
+The processor is an STM32L4 with an Arm Cortex-M4F core, 1 MB of flash and 320 kB of RAM. It was selected for its floating point unit and for a stop mode that draws about \SI{2}{\micro\ampere}. LoRaWAN was preferred to NB-IoT because the utility already operates gateways and pays no fee per node.\footnote{NB-IoT coverage inside several valve chambers was also measured to be unreliable.}
+
+% measured with the lab power analyser, 1 kHz sampling
+\section{Duty cycle and power budget}
+The node wakes at 02:00, 03:00 and 04:00, when water demand and street noise are lowest. At each wake-up
+it records ten segments of one second, classifies them, and returns to sleep. It reports an alarm only if
+at least two of the three hourly decisions on a night are positive, which suppresses brief events such as
+a toilet cistern filling. One status message is sent per day.
+
+Table~\ref{tab:power} gives the measured energy budget. The average current $I_{\text{avg}}$ and the
+expected lifetime $L$ follow from
+\begin{equation}
+  L = \frac{\eta C}{I_{\text{avg}}},
+\end{equation}
+where $C$ is the capacity of \SI{3.6}{\ampere\hour} and $\eta = 0.7$ accounts for self-discharge and
+low winter temperatures.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Measured daily charge consumption of the node by activity.}
+  \label{tab:power}
+  \begin{tabular}{lrr}
+    \toprule
+    Activity & Charge per day (mC) & Share (\%) \\
+    \midrule
+    Sleep                 & 1{,}990 & 37 \\
+    Recording             & 1{,}180 & 22 \\
+    Inference             & 640   & 12 \\
+    Radio transmission    & 1{,}550 & 29 \\
+    \midrule
+    Total                 & 5{,}360 & 100 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The radio is the second largest consumer even though it sends only 24 bytes a day, because the spreading factor must be high to get through a cast iron chamber lid.
+
+\section{Firmware}
+The firmware is written in C on FreeRTOS with tickless idle. Neural network inference uses the CMSIS-NN kernels. Updates over the air were deliberately left out, since a full image would cost as much energy as several months of normal operation.

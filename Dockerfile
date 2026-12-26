@@ -1,5 +1,5 @@
 # ---- Stage 1: Build ----
-FROM python:3.11-slim AS builder
+FROM python:3.11-slim-trixie AS builder
 
 WORKDIR /app
 
@@ -7,7 +7,9 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --user -r requirements.txt
 
 # ---- Stage 2: Production ----
-FROM python:3.11-slim
+# The Debian release is pinned for its TeX Live (2024): from TeX Live 2026 on, openin_any does nothing and a
+# paper could read the server's files. docker.yml checks that it cannot.
+FROM python:3.11-slim-trixie
 
 # TeX Live — required for POST /api/v1/compile (PDF preview, Overleaf parity)
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -34,11 +36,14 @@ RUN useradd -m appuser
 COPY --from=builder /root/.local /home/appuser/.local
 ENV PATH=/home/appuser/.local/bin:$PATH
 
+# A production image unless told otherwise: development shows reset links and sign-up codes on the page.
+ENV APP_ENV=production
+
 # Copy application code (includes frontend/public/latex-stubs for IEEEtran fallback)
 COPY . .
 
-# Create data directory with correct ownership
-RUN mkdir -p /app/data && chown -R appuser:appuser /app /home/appuser/.local
+# The server writes only to data/. TeX runs papers from anyone as the same user, so the code stays root's.
+RUN mkdir -p /app/data && chown -R appuser:appuser /app/data
 
 USER appuser
 

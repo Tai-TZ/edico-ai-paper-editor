@@ -224,6 +224,131 @@ async def test_patch_merges_partial_files(client, papers_db):
     assert files["refs.bib"] == "@article{a, title={A}}"
 
 
+async def _thesis(client, headers) -> str:
+    files = [
+        {"path": "main.tex", "content": "\\input{chapters/intro}"},
+        {"path": "chapters/intro.tex", "content": "Introduction"},
+        {"path": "refs.bib", "content": ""},
+    ]
+    created = await client.post(
+        "/api/v1/papers",
+        headers=headers,
+        json={"latex": files[0]["content"], "metadata": {"files": files, "mainFile": "main.tex"}},
+    )
+    return f"/api/v1/papers/{created.json()['id']}"
+
+
+async def _files(client, headers, paper: str) -> dict[str, str]:
+    stored = (await client.get(paper, headers=headers)).json()["metadata"]["files"]
+    return {file["path"]: file["content"] for file in stored}
+
+
+@pytest.mark.asyncio
+async def test_a_file_can_be_deleted_and_renamed(client, papers_db):
+    headers = {"Authorization": f"Bearer {await _register(client, 'files@uni.edu')}"}
+    paper = await _thesis(client, headers)
+    deleted = await client.patch(paper, headers=headers, json={"removed_files": ["refs.bib", "never-there.tex"]})
+    assert deleted.json()["version"] == 1
+    assert list(await _files(client, headers, paper)) == ["main.tex", "chapters/intro.tex"]
+
+    renamed = {"path": "chapters/background.tex", "content": "Introduction"}
+    changes = {"removed_files": ["chapters/intro.tex"], "metadata": {"files": [renamed]}}
+    await client.patch(paper, headers=headers, json=changes)
+    assert await _files(client, headers, paper) == {
+        "main.tex": "\\input{chapters/intro}",
+        "chapters/background.tex": "Introduction",
+    }
+
+
+@pytest.mark.asyncio
+async def test_the_main_file_is_renamed_but_never_deleted(client, papers_db):
+    headers = {"Authorization": f"Bearer {await _register(client, 'main@uni.edu')}"}
+    paper = await _thesis(client, headers)
+    refused = await client.patch(paper, headers=headers, json={"removed_files": ["refs.bib", "main.tex"]})
+    assert refused.status_code == 422 and refused.json()["detail"] == {"code": "main_file_removed"}
+    assert len(await _files(client, headers, paper)) == 3
+
+    metadata = {"files": [{"path": "thesis.tex", "content": "x"}], "mainFile": "thesis.tex"}
+    renamed = {"latex": "x", "removed_files": ["main.tex"], "metadata": metadata}
+    assert (await client.patch(paper, headers=headers, json=renamed)).is_success
+    stored = (await client.get(paper, headers=headers)).json()
+    assert stored["latex"] == "x" and stored["metadata"]["mainFile"] == "thesis.tex"
+    assert "main.tex" not in await _files(client, headers, paper)
+
+
+@pytest.mark.asyncio
+async def test_choosing_another_main_file_changes_the_papers_text(client, papers_db):
+    headers = {"Authorization": f"Bearer {await _register(client, 'other@uni.edu')}"}
+    paper = await _thesis(client, headers)
+    await client.patch(paper, headers=headers, json={"metadata": {"mainFile": "chapters/intro.tex"}})
+    assert (await client.get(paper, headers=headers)).json()["latex"] == "Introduction"
+
+
+@pytest.mark.asyncio
+async def test_a_new_file_does_not_hide_the_text_of_a_paper_without_a_file_list(client, papers_db):
+    headers = {"Authorization": f"Bearer {await _register(client, 'nolist@uni.edu')}"}
+    created = await client.post("/api/v1/papers", headers=headers, json={"latex": "my text"})
+    paper = f"/api/v1/papers/{created.json()['id']}"
+    await client.patch(paper, headers=headers, json={"metadata": {"files": [{"path": "refs.bib", "content": ""}]}})
+    assert await _files(client, headers, paper) == {"main.tex": "my text", "refs.bib": ""}
+
+
+@pytest.mark.asyncio
+async def test_a_deleted_file_can_be_found_in_the_history(client, papers_db):
+    """The automatic versions are half an hour apart: what was written since the last one must not be lost."""
+    headers = {"Authorization": f"Bearer {await _register(client, 'history@uni.edu')}"}
+    paper = await _thesis(client, headers)
+
+    async def versions() -> list[dict[str, str]]:
+        listed = (await client.get(f"{paper}/snapshots", headers=headers)).json()["snapshots"]
+        details = [(await client.get(f"{paper}/snapshots/{v['id']}", headers=headers)).json() for v in listed]
+        return [{file["path"]: file["content"] for file in version["files"]} for version in details]
+
+    chapter = {"path": "chapters/intro.tex", "content": "An hour of work"}
+    await client.patch(paper, headers=headers, json={"metadata": {"files": [chapter]}})
+    assert [version["chapters/intro.tex"] for version in await versions()] == ["Introduction"]
+
+    moved = {"path": "intro.tex", "content": "An hour of work"}
+    await client.patch(
+        paper, headers=headers, json={"removed_files": ["chapters/intro.tex"], "metadata": {"files": [moved]}}
+    )
+    await client.patch(paper, headers=headers, json={"removed_files": ["refs.bib"]})  # it was empty
+    assert len(await versions()) == 1
+
+    await client.patch(paper, headers=headers, json={"removed_files": ["intro.tex"]})
+    newest, _oldest = await versions()
+    assert newest["intro.tex"] == "An hour of work"
+
+    await client.patch(paper, headers=headers, json={"metadata": {"files": [moved]}})
+    await client.patch(paper, headers=headers, json={"removed_files": ["intro.tex"]})
+    assert len(await versions()) == 2  # the newest one has it already
+
+
+@pytest.mark.asyncio
+async def test_images_can_be_deleted_and_renamed(client, papers_db):
+    headers = {"Authorization": f"Bearer {await _register(client, 'images@uni.edu')}"}
+    paper = await _thesis(client, headers)
+    await client.patch(paper, headers=headers, json={"assets": [FIGURE, {**FIGURE, "name": "plot.png"}]})
+
+    async def change(*changes: dict):
+        return await client.patch(paper, headers=headers, json={"asset_changes": [*changes]})
+
+    async def names() -> list[str]:
+        stored = (await client.get(paper, headers=headers)).json()
+        assert stored["version"] == 0  # the text did not change
+        return [image["name"] for image in stored["metadata"]["assets"]]
+
+    await change({"name": "plot.png", "new_name": "Plot.png"}, {"name": "gone.png"})
+    assert await names() == [FIGURE["name"], "Plot.png"]
+    taken = await change({"name": "Plot.png", "new_name": FIGURE["name"].upper()})
+    assert taken.status_code == 409 and taken.json()["detail"] == {"code": "asset_name_taken"}
+    swap = [("Plot.png", "x.png"), (FIGURE["name"], "Plot.png"), ("x.png", FIGURE["name"])]
+    assert (await change(*({"name": old, "new_name": new} for old, new in swap))).is_success
+    assert await names() == ["Plot.png", FIGURE["name"]]
+    await change({"name": FIGURE["name"]})
+    assert await names() == ["Plot.png"]
+
+
 @pytest.mark.asyncio
 async def test_delete_paper_lets_the_database_cascade(client, papers_db):
     """Deleting a paper must not load its AI sessions; the FK cascades remove them."""
@@ -272,6 +397,24 @@ async def test_delete_paper_lets_the_database_cascade(client, papers_db):
         pid = uuid.UUID(paper_id)
         assert db.scalar(select(func.count()).select_from(AiSession).where(AiSession.paper_id == pid)) == 0
         assert db.scalar(select(func.count()).select_from(Suggestion)) == 0
+
+
+@pytest.mark.asyncio
+async def test_a_new_paper_cannot_take_over_a_share_link(client, papers_db):
+    owner = {"Authorization": f"Bearer {await _register(client, 'owner@uni.edu')}"}
+    stranger = {"Authorization": f"Bearer {await _register(client, 'stranger@uni.edu')}"}
+    paper = (await client.post("/api/v1/papers", headers=owner, json={"name": "Mine", "latex": "x"})).json()
+    token = (await client.post(f"/api/v1/papers/{paper['id']}/share", headers=owner)).json()["token"]
+    copy = {
+        "name": "Theirs",
+        "latex": "y",
+        "metadata": {"share": {"token": token, "enabled": True}, "mainFile": "a.tex"},
+    }
+    made = await client.post("/api/v1/papers", headers=stranger, json=copy)
+    assert made.status_code == 201 and made.json()["metadata"]["mainFile"] == "a.tex"
+
+    await client.delete(f"/api/v1/papers/{paper['id']}/share", headers=owner)
+    assert (await client.get(f"/api/v1/share/{token}")).status_code == 404
 
 
 PNG = (

@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 
 import type { AskOptions, AskSource } from "@/lib/ask";
+import type { PaperPassage } from "@/lib/paper-passages";
 
 export type AskOutcome = { ok: boolean; message: string };
 
@@ -16,6 +17,8 @@ export type AskContextValue = {
   setOptions: (options: AskOptions) => void;
   /** Sends a follow-up question; undefined while a reply is being written. */
   ask?: (question: string) => void;
+  /** Shows a passage of the paper in the editor. */
+  openPassage: (passage: PaperPassage) => void;
   /** Proposes the source as a diff; undefined when this role may not edit the paper. */
   cite?: (source: AskSource) => Promise<AskOutcome>;
   addToBib?: (source: AskSource) => Promise<AskOutcome>;

@@ -16,6 +16,7 @@ from pydantic import ValidationError
 from src.agents.graph import agent
 from src.api.agent_deps import assert_paper_session_access, get_agent_user_id
 from src.api.paper_routes import CHAT_KEY, PROTECTED_KEYS, visible_metadata
+from src.body_limit import MAX_BODY_BYTES
 from src.config import get_settings, is_llm_provider_enabled
 from src.db.engine import db_is_ready, is_db_enabled
 from src.models.citation_schemas import (
@@ -61,6 +62,7 @@ from src.services.latex_compile import (
     UnsafeMainFileError,
     compile_latex,
     compile_status,
+    in_compile_pool,
     parse_synctex_inverse_disambiguated,
     resolve_synctex_line_from_request,
 )
@@ -321,8 +323,6 @@ def _record_agent_usage(
 ) -> None:
     """Charge a non-streaming agent call to the caller's usage (the streaming path does the same),
     so the daily token and monthly cost limits see it, not just the per-minute rate."""
-    if not session_id:
-        return
     from src.services.usage_tracking import record_ai_usage
 
     record_ai_usage(
@@ -568,7 +568,8 @@ async def get_compile_status():
 
 
 # Upper bound for the compile request body, both as sent and after gzip decompression.
-COMPILE_MAX_BODY_BYTES = 64 * 1024 * 1024
+COMPILE_MAX_BODY_BYTES = MAX_BODY_BYTES
+_SYNCTEX_LIMIT = SlidingWindow(limit=120, window_sec=60)  # one per click on the PDF
 
 
 def _payload_too_large() -> HTTPException:
@@ -619,7 +620,7 @@ async def compile_manuscript(request: Request):
         if request.headers.get("content-encoding", "").lower() == "gzip":
             raw = _gunzip_bounded(raw)
         body = CompileRequest.model_validate_json(raw)
-        result = await asyncio.to_thread(partial(compile_latex, body, owner_key=client_key))
+        result = await in_compile_pool(partial(compile_latex, body, owner_key=client_key))
         return result
     except HTTPException:
         raise
@@ -678,6 +679,10 @@ async def synctex_lookup(body: SyncTeXLookupRequest, request: Request):
     # Same server-derived identity the compile route uses: a cached workspace belongs to the
     # caller that created it, so SyncTeX must look it up under that caller, not by cache_id alone.
     client_key = _compile_client_key(request)
+    try:
+        _SYNCTEX_LIMIT.check(client_key)
+    except RateLimitedError as e:
+        raise HTTPException(status_code=429, detail="Too many lookups. Wait a moment and try again.") from e
     hit = await asyncio.to_thread(
         partial(
             parse_synctex_inverse_disambiguated,
@@ -697,13 +702,15 @@ async def synctex_lookup(body: SyncTeXLookupRequest, request: Request):
     if not hit:
         return SyncTeXLookupResponse(found=False, page=body.page)
     raw_line = int(hit.get("line", 0))
-    resolved_line = resolve_synctex_line_from_request(
+    resolved_line = await asyncio.to_thread(
+        resolve_synctex_line_from_request,
         body.cache_id,
         body.jobname,
         body.latex,
         raw_line,
         body.word,
         body.context,
+        client_key,
     )
     return SyncTeXLookupResponse(
         found=True,

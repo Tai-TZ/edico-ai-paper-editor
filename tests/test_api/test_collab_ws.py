@@ -29,7 +29,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from src.config import get_settings
 from src.db.engine import get_db, init_db, reset_db_state
-from src.db.models import Paper, PaperCollaborator, PaperYDoc, UserTier
+from src.db.models import Paper, PaperCollaborator, PaperYDoc, User, UserTier
 from src.main import app
 from src.services import collab_room, collaboration_service
 from src.services.billing_service import get_or_create_subscription
@@ -595,6 +595,60 @@ def test_people_editing_live_hear_about_new_comments(api, people):
         assert viewer.receive_bytes() == bytes([collab_room.COMMENTS_CHANGED])
 
 
+def test_comments_follow_a_renamed_file(api, people):
+    paper_id, p = people
+    thread = _thread(api, paper_id, p["commenter"])
+    _post(api, paper_id, p["editor"], body="Agreed", parent_id=thread["id"])
+    other = _post(api, paper_id, p["editor"], body="Here", file="intro.tex").json()
+    move = f"/api/v1/papers/{paper_id}/comments/move"
+    swap = {"moves": [{"old": "main.tex", "new": "intro.tex"}, {"old": "intro.tex", "new": "main.tex"}]}
+    assert api.post(move, headers=p["commenter"]["headers"], json=swap).status_code == 403
+
+    with _connect(api, paper_id, p["viewer"]["token"]) as viewer:
+        _join(viewer)
+        assert api.post(move, headers=p["editor"]["headers"], json=swap).status_code == 204
+        assert viewer.receive_bytes() == bytes([collab_room.COMMENTS_CHANGED])
+    listed = api.get(f"/api/v1/papers/{paper_id}/comments", headers=p["viewer"]["headers"]).json()["comments"]
+    assert {c["id"]: c["file"] for c in listed} == {thread["id"]: "intro.tex", other["id"]: "main.tex"}
+    assert listed[0]["replies"][0]["file"] == "intro.tex"
+    assert listed[0]["updated_at"] == thread["updated_at"]
+
+
+def test_only_people_who_can_edit_change_files(api, people):
+    paper_id, p = people
+    paper = f"/api/v1/papers/{paper_id}"
+    for change in ({"removed_files": ["refs.bib"]}, {"asset_changes": [{"name": "a.png"}]}):
+        for role in ("viewer", "commenter"):
+            assert api.patch(paper, headers=p[role]["headers"], json=change).status_code == 403
+        assert api.patch(paper, headers=p["editor"]["headers"], json=change).status_code == 200
+
+
+def test_files_renamed_and_deleted_live(api, team):
+    paper_id, people = team
+    paper, headers = f"/api/v1/papers/{paper_id}", people["owner"]["headers"]
+    with _connect(api, paper_id, people["editor"]["token"]) as editor:
+        doc = _join(editor)
+        updates: list[bytes] = []
+        sub = doc.observe(lambda event: updates.append(event.update))
+        files = doc.get("files", type=Map)
+        files["thesis.tex"] = Text(str(files["main.tex"]))
+        del files["main.tex"]
+        doc.unobserve(sub)
+        for update in updates:
+            editor.send_bytes(create_update_message(update))
+        # Text goes through the room; which file is the main one is saved the usual way.
+        assert api.patch(paper, headers=headers, json={"removed_files": ["main.tex"]}).status_code == 409
+        renamed = api.patch(paper, headers=headers, json={"metadata": {"mainFile": "thesis.tex"}})
+        assert renamed.status_code == 200
+    assert _wait_for(
+        lambda: [f["path"] for f in api.get(paper, headers=headers).json()["metadata"]["files"]] == ["thesis.tex"]
+    )
+    assert api.get(paper, headers=headers).json()["latex"] == MAIN
+    versions = api.get(f"{paper}/snapshots", headers=headers).json()["snapshots"]
+    before = api.get(f"{paper}/snapshots/{versions[0]['id']}", headers=headers).json()
+    assert [f["path"] for f in before["files"]] == ["main.tex"]
+
+
 def test_a_flood_of_messages_closes_the_socket(api, team, monkeypatch):
     paper_id, people = team
     monkeypatch.setattr(collab_room, "RATE_BURST", 5.0)
@@ -628,12 +682,25 @@ def test_an_expired_token_is_closed_by_the_recheck(api, team, monkeypatch):
     monkeypatch.setattr(collab_room, "RECHECK_SEC", 0.05)
     real_serve = collab_room.CollabRoom.serve
 
-    async def serve_expired(self, websocket, user_id, role, expires_at=None):
+    async def serve_expired(self, websocket, user_id, role, *_token):
         await real_serve(self, websocket, user_id, role, 1.0)  # expired in 1970
 
     monkeypatch.setattr(collab_room.CollabRoom, "serve", serve_expired)
     with _connect(api, paper_id, people["editor"]["token"]) as editor:
         _join(editor)
+        with pytest.raises(WebSocketDisconnect) as info:
+            for _ in range(20):
+                editor.receive_bytes()
+        assert info.value.code == collab_room.CLOSE_UNAUTHENTICATED
+
+
+def test_a_password_change_ends_live_editing(api, team, monkeypatch):
+    paper_id, people = team
+    monkeypatch.setattr(collab_room, "RECHECK_SEC", 0.05)
+    with _connect(api, paper_id, people["editor"]["token"]) as editor:
+        _join(editor)
+        with get_db() as db:
+            db.get(User, uuid.UUID(people["editor"]["id"])).password_hash = "changed"
         with pytest.raises(WebSocketDisconnect) as info:
             for _ in range(20):
                 editor.receive_bytes()
