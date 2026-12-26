@@ -76,6 +76,7 @@ const CATALOGUE = [
     target: { tab: "versions", heading: "history-title" },
     map: true,
   },
+  { id: "newFile", group: "write", target: { place: "files" }, needs: ["edit"] },
   { id: "uploadFiles", group: "write", target: { place: "files" }, needs: ["edit"] },
   { id: "editCommand", group: "write", target: { chat: "edit" }, needs: ["edit", "model"] },
   { id: "askDico", group: "write", target: { chat: "chat" }, needs: ["model"] },

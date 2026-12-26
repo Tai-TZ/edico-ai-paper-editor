@@ -131,12 +131,12 @@ def _agent_input(**kwargs) -> dict:
     return payload
 
 
-async def _enforce_llm_quota(session_id: str | None, user_id: uuid.UUID | None) -> None:
+async def _enforce_llm_quota(session_id: str | None, user_id: uuid.UUID | None, locale: str | None = None) -> None:
     """Sync LLM entry points (/chat, /edit/style): quota + rate limit once per request, 429 when over."""
     try:
         await asyncio.to_thread(enforce_llm_quota_for_paper, session_id, user_id)
     except QuotaExceededError as e:
-        raise HTTPException(status_code=429, detail=str(e)) from e
+        raise HTTPException(status_code=429, detail=e.text(locale)) from e
 
 
 @router.get("/status")
@@ -304,7 +304,7 @@ async def chat_stream(
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
         logger.exception("Agent request failed")
-        raise HTTPException(status_code=500, detail=friendly_llm_error(e)) from e
+        raise HTTPException(status_code=500, detail=friendly_llm_error(e, request.locale)) from e
 
 
 def _record_agent_usage(
@@ -338,7 +338,7 @@ async def chat(
     user_id: uuid.UUID | None = Depends(get_agent_user_id),
 ):
     assert_paper_session_access(request.session_id or "", user_id, minimum="commenter")
-    await _enforce_llm_quota(request.session_id, user_id)
+    await _enforce_llm_quota(request.session_id, user_id, request.locale)
     try:
         if request.session_id and request.latex_content:
             await asyncio.to_thread(
@@ -372,7 +372,7 @@ async def chat(
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
         logger.exception("Agent request failed")
-        raise HTTPException(status_code=500, detail=friendly_llm_error(e)) from e
+        raise HTTPException(status_code=500, detail=friendly_llm_error(e, request.locale)) from e
 
 
 @router.post("/edit/style", response_model=StyleEditResponse)
@@ -484,9 +484,9 @@ async def check_citations_relevance(
     try:
         return await run_citation_relevance(request, user_id=user_id)
     except QuotaExceededError as e:
-        raise HTTPException(status_code=429, detail=str(e)) from e
+        raise HTTPException(status_code=429, detail=e.text(request.locale)) from e
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=friendly_llm_error(e)) from e
+        raise HTTPException(status_code=400, detail=friendly_llm_error(e, request.locale)) from e
 
 
 @router.post("/citations/format", response_model=CitationFormatResponse)
@@ -620,7 +620,7 @@ async def compile_manuscript(request: Request):
     except HTTPException:
         raise
     except CompileRateLimitedError as e:
-        raise HTTPException(status_code=429, detail=str(e)) from e
+        raise HTTPException(status_code=429, detail={"code": "compile_rate_limited"}) from e
     except ValidationError as e:
         raise HTTPException(
             status_code=422,

@@ -23,6 +23,7 @@ import {
   countTreeFiles,
   type ProjectTreeNode,
 } from "@/lib/project-file-tree";
+import { projectPaths } from "@/lib/project-file-changes";
 import { SHOW_EDITOR_IMPORT } from "@/components/workspace/workspace-layout";
 import { useLocale } from "@/components/locale-context";
 import { editorCopy } from "@/lib/editor-i18n";
@@ -408,7 +409,7 @@ export function ProjectFileTree({
           onClose={() => setRequest(null)}
           actions={actions}
           mainFile={mainFile}
-          paths={[...files.map((file) => file.path), ...assets.map((asset) => asset.name)]}
+          paths={projectPaths(files, assets)}
         />
       ) : null}
     </div>

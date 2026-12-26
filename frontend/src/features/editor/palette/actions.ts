@@ -137,6 +137,7 @@ const ACTIONS: Record<ActionToolId, (context: ActionContext) => void> = {
   quickEdit: ({ editor, selection }) => selection && editor.quickEdit({ context: selection }),
   insertTable: ({ editor }) => editor.insertTable(),
   insertImage: ({ editor }) => editor.insertImage(),
+  newFile: ({ editor }) => editor.newFile(),
   uploadFiles: ({ editor }) => editor.uploadFiles(),
   findReplace: ({ editor }) => {
     editor.setMobileTab("editor");

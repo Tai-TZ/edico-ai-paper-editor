@@ -443,15 +443,10 @@ function createSseDispatcher(callbacks: StreamChatCallbacks): {
           break;
         case "error":
           finished = true;
-          callbacks.onError(
-            typeof payload.message === "string"
-              ? streamErrorMessage(payload.message)
-              : streamErrorMessage("UNKNOWN"),
-            {
-              code: typeof payload.code === "string" ? payload.code : undefined,
-              reason: typeof payload.reason === "string" ? payload.reason : undefined,
-            },
-          );
+          callbacks.onError(streamErrorMessage(payload.message), {
+            code: typeof payload.code === "string" ? payload.code : undefined,
+            reason: typeof payload.reason === "string" ? payload.reason : undefined,
+          });
           break;
         default:
           break;

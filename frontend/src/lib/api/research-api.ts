@@ -482,6 +482,7 @@ export function draftRelatedWork(
       integrity_strictness: request.integrityStrictness ?? "standard",
       llm_provider: request.llmProvider || undefined,
       llm_model: request.llmModel || undefined,
+      locale,
     },
     locale,
     signal,

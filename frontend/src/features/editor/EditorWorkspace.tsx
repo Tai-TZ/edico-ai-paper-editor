@@ -34,6 +34,7 @@ import { contentFingerprint } from "@/lib/pending-edit-utils";
 import { tableCopy } from "@/lib/table-i18n";
 import { toast } from "sonner";
 import { CollabPresence } from "@/components/editor/collab-presence";
+import { ProjectFileDialogs, type FileRequest } from "@/components/editor/project-file-dialogs";
 import { useComments } from "./state/useComments";
 import { updatePaper } from "@/lib/api/papers-api";
 import { commonCopy } from "@/lib/common-i18n";
@@ -42,7 +43,7 @@ import { editorShellCopy } from "@/lib/editor-shell-i18n";
 import { formatLogicAuditProgress } from "@/lib/logic-audit";
 import type { EditorSelectionContext, SelectionAnchor } from "@/lib/editor-selection-anchor";
 import { isImageAssetFile, type LatexCompiler, type ProjectFile } from "@/lib/project-store";
-import type { FileChange } from "@/lib/project-file-changes";
+import { projectPaths, type FileChange } from "@/lib/project-file-changes";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { caretAfterStep } from "@/lib/use-latex-history";
 import { useStableCallback } from "@/lib/use-stable-callback";
@@ -99,6 +100,9 @@ import { ProjectSearchPanel } from "./components/ProjectSearchPanel";
 /** Pending edits made from a comment's suggestion: `<prefix><thread id>`. */
 const SUGGESTION_EDIT_PREFIX = "comment-suggestion-";
 
+/** What "New file" in the command palette asks for. */
+const NEW_FILE: FileRequest = { kind: "create", folder: "" };
+
 type LeaveLocation = { pathname: string; search: unknown };
 
 function projectIdOf(search: unknown): unknown {
@@ -128,6 +132,7 @@ export function EditorWorkspace() {
   const [shareOpen, setShareOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [tableOpen, setTableOpen] = useState(false);
+  const [newFileOpen, setNewFileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const onboardingScheduledRef = useRef(false);
@@ -1685,6 +1690,15 @@ export function EditorWorkspace() {
             onOpenChange={setTableOpen}
             onInsert={handleInsertTable}
           />
+          {fileActions && newFileOpen ? (
+            <ProjectFileDialogs
+              request={NEW_FILE}
+              onClose={() => setNewFileOpen(false)}
+              actions={fileActions}
+              mainFile={project.mainFile}
+              paths={projectPaths(project.projectFiles, project.assets)}
+            />
+          ) : null}
           <CommandPalette
             open={paletteOpen}
             onOpenChange={setPaletteOpen}
@@ -1704,6 +1718,7 @@ export function EditorWorkspace() {
               quickEdit: openQuickEditFromPick,
               insertTable: handleOpenTable,
               insertImage: handleInsertImage,
+              newFile: () => setNewFileOpen(true),
               uploadFiles: handleUploadClick,
               showInPdf: () => void showCaretInPdf(),
               fixCompile: handleAskDicoFixCompile,

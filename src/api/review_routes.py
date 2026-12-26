@@ -33,7 +33,9 @@ async def review_respond(
     try:
         return await respond_to_reviews(request, user_id=user_id)
     except QuotaExceededError as exc:
-        raise HTTPException(status_code=429, detail={"code": "quota_exceeded", "message": str(exc)}) from exc
+        raise HTTPException(
+            status_code=429, detail={"code": "quota_exceeded", "message": exc.text(request.locale)}
+        ) from exc
     except PeerReviewError as exc:
         logger.warning("review_respond failed (%s): %s", exc.code, exc)
         raise HTTPException(
@@ -44,5 +46,5 @@ async def review_respond(
         logger.exception("review_respond LLM failure: %s", exc)
         raise HTTPException(
             status_code=502,
-            detail={"code": "llm_error", "message": friendly_llm_error(exc)},
+            detail={"code": "llm_error", "message": friendly_llm_error(exc, request.locale)},
         ) from exc

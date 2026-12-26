@@ -100,6 +100,7 @@ function fakeEditor(calls: string[]) {
     quickEdit: note("quickEdit"),
     insertTable: note("insertTable"),
     insertImage: note("insertImage"),
+    newFile: note("newFile"),
     uploadFiles: note("uploadFiles"),
     showInPdf: note("showInPdf"),
     fixCompile: note("fixCompile"),

@@ -17,6 +17,12 @@ const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 const extensionOf = (path: string) => /\.[^./]+$/.exec(path)?.[0] ?? "";
 const depthOf = (path: string) => path.split("/").length;
 
+/** Every text file and image of a project. */
+export const projectPaths = (files: readonly ProjectFile[], assets: readonly ProjectAsset[]) => [
+  ...files.map((file) => file.path),
+  ...assets.map((asset) => asset.name),
+];
+
 // ─── Names ───────────────────────────────────────────────────────────────────
 
 export type NameProblem =
