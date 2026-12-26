@@ -22,6 +22,7 @@ import {
 import { linesToDraw, type LineWindow } from "@/lib/line-window";
 import { nextLineKeys, type LineKeyState } from "@/lib/stable-line-keys";
 import {
+  getSelectionAnchor,
   readEditorSelection,
   type EditorSelectionContext,
   type SelectionAnchor,
@@ -56,6 +57,8 @@ const FIRST_VIEW: LineView = { start: 0, end: 60, lineHeight: 21.45 };
 
 export type LatexCodeEditorHandle = {
   scrollToLine: (line: number, start?: number, end?: number) => void;
+  /** Put the caret at `offset`, scrolling only when that is out of view. */
+  moveCaret: (offset: number) => void;
 };
 
 /** What to find again when the editor is mounted anew: in the other layout, or back on its tab. */
@@ -70,6 +73,18 @@ export type EditorPlace = {
   /** The line the editor had last been asked to show. */
   askedLine: number | null;
 };
+
+/**
+ * Select in the field and leave the focus where it is: Safari moves it to the field, which would
+ * open the keyboard of a phone.
+ */
+function selectOnly(ta: HTMLTextAreaElement, ...selection: EditorPlace["selection"]) {
+  const focused = document.activeElement;
+  ta.setSelectionRange(...selection);
+  if (document.activeElement === focused) return;
+  ta.blur();
+  if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
+}
 
 type LatexCodeEditorProps = {
   latex: string;
@@ -381,6 +396,14 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
       scrollToLine(line: number, start?: number, end?: number) {
         scrollToLineInternal(line, start, end);
       },
+      moveCaret(offset: number) {
+        const ta = textareaRef.current;
+        if (!ta) return;
+        selectOnly(ta, offset, offset, "none");
+        const { top, bottom, left } = getSelectionAnchor(ta, offset, measureLineHeight());
+        if (top < 0 || bottom > ta.clientHeight) ta.scrollTop += top - ta.clientHeight / 2;
+        if (left < 0 || left > ta.clientWidth) ta.scrollLeft += left - ta.clientWidth / 2;
+      },
     }));
 
     const suggestionStartLine = suggestionView ? suggestionView.changeStartLine : null;
@@ -413,10 +436,8 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
     }));
     const restorePlace = useStableCallback((ta: HTMLTextAreaElement, place: EditorPlace) => {
       if (place.file !== file) return;
-      ta.setSelectionRange(...place.selection);
-      // Safari focuses a field whose selection is set, which would open the keyboard of a phone.
+      selectOnly(ta, ...place.selection);
       if (place.focused) ta.focus({ preventScroll: true });
-      else ta.blur();
       // Asked to show another line since: the effects above have scrolled there.
       if (place.askedLine !== askedLine) return;
       ta.scrollTop = place.topLine * measureLineHeight();

@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
-const DEBOUNCE_MS = 400;
+import { minimalEdit } from "@/lib/collab/text-diff";
+
+/** What is typed without a pause this long is undone in one go. */
+const PAUSE_MS = 400;
 
 /** Undo history bounds; past either one the oldest snapshots are dropped. */
 export const HISTORY_LIMITS = {
@@ -39,98 +42,107 @@ export function appendHistorySnapshot(
   return { history: trimmed, index: trimmed.length - 1 };
 }
 
+/** The undo history of one text: the steps, and what was typed since the last of them. */
+export function createTextHistory(initial: string) {
+  let steps = [initial];
+  let index = 0;
+  /** The text as it is now; while someone types, not a step yet. */
+  let text = initial;
+  let pause: ReturnType<typeof setTimeout> | undefined;
+
+  const endStep = () => {
+    const next = appendHistorySnapshot(steps, index, text);
+    if (next) ({ history: steps, index } = next);
+  };
+  const goTo = (step: number) => {
+    index = Math.max(0, Math.min(step, steps.length - 1));
+    text = steps[index];
+  };
+
+  return {
+    read: () => ({
+      text,
+      canUndo: index > 0 || text !== steps[index],
+      canRedo: index < steps.length - 1 && text === steps[index],
+    }),
+    type(value: string) {
+      text = value;
+      clearTimeout(pause);
+      pause = setTimeout(endStep, PAUSE_MS);
+    },
+    /** A change that is a step of its own, such as an accepted edit. */
+    record(value: string) {
+      endStep();
+      text = value;
+      endStep();
+    },
+    undo() {
+      endStep();
+      goTo(index - 1);
+    },
+    redo() {
+      endStep();
+      goTo(index + 1);
+    },
+    /** Another text, such as another file: nothing to undo. */
+    reset(value: string) {
+      steps = [value];
+      goTo(0);
+    },
+  };
+}
+
+/**
+ * Where an undo or redo that made `after` of `before` leaves the caret: behind what it changed, or
+ * null when that is nothing. Among equal letters or empty lines the texts do not tell which one
+ * changed; the caret does when it stands right behind it.
+ */
+export function caretAfterStep(before: string, after: string, caret: number): number | null {
+  const rest = before.slice(caret);
+  const same = after.endsWith(rest) ? rest.length : 0;
+  const edit = minimalEdit(
+    before.slice(0, before.length - same),
+    after.slice(0, after.length - same),
+  );
+  return edit && edit.index + edit.insert.length;
+}
+
 export function useLatexHistory(initial = "") {
   const [latex, setLatexState] = useState(initial);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
 
-  const historyRef = useRef<string[]>([initial]);
-  const indexRef = useRef(0);
-  const skipPushRef = useRef(false);
-  const debounceRef = useRef<number | undefined>(undefined);
+  const [actions] = useState(() => {
+    const history = createTextHistory(initial);
+    const show = () => {
+      const now = history.read();
+      setLatexState(now.text);
+      setCanUndo(now.canUndo);
+      setCanRedo(now.canRedo);
+    };
+    return {
+      setLatex(value: string) {
+        history.type(value);
+        show();
+      },
+      resetHistory(value: string) {
+        history.reset(value);
+        show();
+      },
+      recordNow(value: string) {
+        history.record(value);
+        show();
+      },
+      undo() {
+        history.undo();
+        show();
+      },
+      redo() {
+        history.redo();
+        show();
+      },
+    };
+  });
 
-  const syncMeta = useCallback(() => {
-    setCanUndo(indexRef.current > 0);
-    setCanRedo(indexRef.current < historyRef.current.length - 1);
-  }, []);
-
-  const pushSnapshot = useCallback(
-    (value: string) => {
-      const next = appendHistorySnapshot(historyRef.current, indexRef.current, value);
-      if (!next) return;
-      historyRef.current = next.history;
-      indexRef.current = next.index;
-      syncMeta();
-    },
-    [syncMeta],
-  );
-
-  const setLatex = useCallback(
-    (value: string | ((prev: string) => string)) => {
-      setLatexState((prev) => {
-        const next = typeof value === "function" ? value(prev) : value;
-        if (!skipPushRef.current) {
-          window.clearTimeout(debounceRef.current);
-          debounceRef.current = window.setTimeout(() => pushSnapshot(next), DEBOUNCE_MS);
-        } else {
-          skipPushRef.current = false;
-        }
-        return next;
-      });
-    },
-    [pushSnapshot],
-  );
-
-  const resetHistory = useCallback(
-    (value: string) => {
-      window.clearTimeout(debounceRef.current);
-      historyRef.current = [value];
-      indexRef.current = 0;
-      skipPushRef.current = true;
-      setLatexState(value);
-      syncMeta();
-    },
-    [syncMeta],
-  );
-
-  const recordNow = useCallback(
-    (value: string) => {
-      window.clearTimeout(debounceRef.current);
-      skipPushRef.current = true;
-      setLatexState(value);
-      pushSnapshot(value);
-    },
-    [pushSnapshot],
-  );
-
-  const undo = useCallback(() => {
-    if (indexRef.current <= 0) return;
-    indexRef.current -= 1;
-    skipPushRef.current = true;
-    setLatexState(historyRef.current[indexRef.current]);
-    syncMeta();
-  }, [syncMeta]);
-
-  const redo = useCallback(() => {
-    if (indexRef.current >= historyRef.current.length - 1) return;
-    indexRef.current += 1;
-    skipPushRef.current = true;
-    setLatexState(historyRef.current[indexRef.current]);
-    syncMeta();
-  }, [syncMeta]);
-
-  useEffect(() => {
-    return () => window.clearTimeout(debounceRef.current);
-  }, []);
-
-  return {
-    latex,
-    setLatex,
-    resetHistory,
-    recordNow,
-    undo,
-    redo,
-    canUndo,
-    canRedo,
-  };
+  return { latex, canUndo, canRedo, ...actions };
 }

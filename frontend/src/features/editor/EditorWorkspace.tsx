@@ -3,6 +3,7 @@ import type { ResearchSnapshot } from "@/lib/research";
 import { citeTargetFromSelection } from "@/lib/cite-insert";
 import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type InputHTMLAttributes } from "react";
+import { flushSync } from "react-dom";
 
 import { AskContext } from "@/components/ask-context";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -45,6 +46,7 @@ import { formatLogicAuditProgress } from "@/lib/logic-audit";
 import type { EditorSelectionContext, SelectionAnchor } from "@/lib/editor-selection-anchor";
 import { isImageAssetFile, type LatexCompiler } from "@/lib/project-store";
 import { useLatestRef } from "@/lib/use-latest-ref";
+import { caretAfterStep } from "@/lib/use-latex-history";
 import { useStableCallback } from "@/lib/use-stable-callback";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { isOtherEditableTarget } from "@/lib/editable-target";
@@ -258,6 +260,18 @@ export function EditorWorkspace() {
     [saveProjectAfterEdit],
   );
 
+  /** Undo or redo, then go to what it changed: the browser leaves the caret at the end of the text. */
+  const stepThroughHistory = (step: () => void) => {
+    const ta = visibleLatexTextarea();
+    if (!ta) return step();
+    const { value: before, selectionEnd } = ta;
+    flushSync(step);
+    const caret = caretAfterStep(before, ta.value, selectionEnd);
+    if (caret !== null) latexEditorRef.current?.moveCaret(caret);
+  };
+  const undo = useStableCallback(() => stepThroughHistory(project.undo));
+  const redo = useStableCallback(() => stepThroughHistory(project.redo));
+
   const chat = useEditorChat({
     projectId,
     projectName: project.projectName,
@@ -276,8 +290,8 @@ export function EditorWorkspace() {
     setLlmProvider: providersState.setLlmProvider,
     setLlmModel: providersState.setLlmModel,
     autoCompile: project.autoCompile,
-    undo: project.undo,
-    redo: project.redo,
+    undo,
+    redo,
     canUndo: project.canUndo,
     canRedo: project.canRedo,
     recordNow: project.recordNow,
@@ -356,12 +370,7 @@ export function EditorWorkspace() {
     openFile: switchActiveFile,
   };
 
-  const {
-    undo: projectUndo,
-    redo: projectRedo,
-    viewingAsset,
-    setCompiler: setProjectCompiler,
-  } = project;
+  const { viewingAsset, setCompiler: setProjectCompiler } = project;
   const { tryStartScoreGateAudit } = tools;
 
   // Desktop and mobile PDF panels share one handler so the choice is always persisted.
@@ -449,18 +458,18 @@ export function EditorWorkspace() {
       if (viewingAsset) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
-        if (e.shiftKey) projectRedo();
-        else projectUndo();
+        if (e.shiftKey) redo();
+        else undo();
         return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
         e.preventDefault();
-        projectRedo();
+        redo();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleSave, projectUndo, projectRedo, viewingAsset]);
+  }, [handleSave, undo, redo, viewingAsset]);
 
   const openProjectFile = useCallback(
     (path: string) => {
