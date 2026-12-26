@@ -1497,15 +1497,16 @@ export function EditorWorkspace() {
             />
           )}
 
-          <StatusBar
-            saveState={project.saveState}
-            onSave={handleSave}
-            files={project.projectFiles}
-            mainFile={project.mainFile}
-            activeFile={project.activeFile}
-            latex={project.latex}
-            className="hidden md:flex"
-          />
+          {isDesktop ? (
+            <StatusBar
+              saveState={project.saveState}
+              onSave={handleSave}
+              files={project.projectFiles}
+              mainFile={project.mainFile}
+              activeFile={project.activeFile}
+              latex={project.latex}
+            />
+          ) : null}
           {projectId ? (
             <ShareLinkDialog
               open={shareOpen}

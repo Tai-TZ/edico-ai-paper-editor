@@ -17,7 +17,6 @@ export const StatusBar = memo(function StatusBar({
   mainFile,
   activeFile,
   latex,
-  className = "",
 }: {
   saveState: SaveState;
   onSave: () => void;
@@ -26,7 +25,6 @@ export const StatusBar = memo(function StatusBar({
   activeFile: string;
   /** Text of the open file. */
   latex: string;
-  className?: string;
 }) {
   const { locale } = useLocale();
   const t = editorCopy(locale).statusBar;
@@ -41,9 +39,7 @@ export const StatusBar = memo(function StatusBar({
   }, [files, mainFile, activeFile, latex]);
 
   return (
-    <footer
-      className={`flex h-7 shrink-0 items-center justify-between border-t border-border bg-card px-4 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground ${className}`}
-    >
+    <footer className="flex h-7 shrink-0 items-center justify-between border-t border-border bg-card px-4 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
       <SaveStatus state={saveState} onSave={onSave} />
       {counts ? (
         <div className="flex items-center gap-4">
