@@ -10,6 +10,7 @@ import { figuresCopy } from "@/lib/figures-i18n";
 import { loadsPackage, planPackageImport } from "@/lib/latex-packages";
 import { offsetAfter } from "@/lib/line-diff";
 import { contentFingerprint } from "@/lib/pending-edit-utils";
+import { projectPaths } from "@/lib/project-file-changes";
 import {
   isTexFile,
   readFileAsDataUrl,
@@ -141,8 +142,7 @@ export function useFigures(options: Options) {
   });
 
   const pathsNow = useStableCallback(() => [
-    ...options.currentFiles().map((file) => file.path),
-    ...assets.map((asset) => asset.name),
+    ...projectPaths(options.currentFiles(), assets),
     ...taken.current,
   ]);
 

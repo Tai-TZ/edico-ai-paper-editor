@@ -9,6 +9,7 @@ import {
   changesUnder,
   followFiles,
   followPath,
+  projectPaths,
   updateMentions,
   updateMentionsInTurn,
   type FileChange,
@@ -70,10 +71,7 @@ export function useFileActions(options: Options): ProjectFileActions | undefined
 
   return useMemo(() => {
     if (!canEdit) return undefined;
-    const pathsNow = () => [
-      ...latest.current.currentFiles().map((file) => file.path),
-      ...latest.current.assets.map((asset) => asset.name),
-    ];
+    const pathsNow = () => projectPaths(latest.current.currentFiles(), latest.current.assets);
 
     const create = (path: string) => {
       const { changeFiles, showEditor, mainFile, locale } = latest.current;

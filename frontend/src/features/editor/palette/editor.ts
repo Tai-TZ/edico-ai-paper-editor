@@ -43,6 +43,7 @@ export type PaletteEditor = {
   quickEdit: (pick: { context: EditorSelectionContext }) => void;
   insertTable: () => void;
   insertImage: () => void;
+  newFile: () => void;
   uploadFiles: () => void;
   showInPdf: () => void;
   fixCompile: () => void;

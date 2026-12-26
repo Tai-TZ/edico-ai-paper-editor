@@ -136,15 +136,15 @@ async def test_review_respond_maps_parse_failure(client, monkeypatch):
 @pytest.mark.asyncio
 async def test_review_respond_quota_exceeded(client, monkeypatch):
     def _quota(_user_id, _session_id):
-        raise QuotaExceededError("Bạn đã dùng hết hạn mức token hôm nay.")
+        raise QuotaExceededError("Bạn đã dùng hết hạn mức token hôm nay.", "You have used all of today's AI limit.")
 
     monkeypatch.setattr("src.services.peer_review.service.enforce_peer_review_quota", _quota)
     llm = install_fake_llm(monkeypatch, FakeReviewLLM(split_replies=[SPLIT]))
 
-    res = await client.post("/api/v1/review/respond", json={"comments": COMMENTS})
+    res = await client.post("/api/v1/review/respond", json={"comments": COMMENTS, "locale": "en"})
 
     assert res.status_code == 429
-    assert res.json()["detail"]["code"] == "quota_exceeded"
+    assert res.json()["detail"] == {"code": "quota_exceeded", "message": "You have used all of today's AI limit."}
     assert llm.calls == []
 
 

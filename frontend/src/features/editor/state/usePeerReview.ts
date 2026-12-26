@@ -108,14 +108,13 @@ function saveStored(key: string, state: StoredPeerReview) {
   }
 }
 
-function errorMessage(error: unknown, t: PeerReviewCopy, locale: UiLanguage): string {
+function errorMessage(error: unknown, t: PeerReviewCopy): string {
   if (!(error instanceof PeerReviewApiError)) return t.errors.network;
   switch (error.code) {
     case "quota_exceeded":
-      // Server quota messages are Vietnamese; show them verbatim only in the VI UI.
-      return locale === "vi" && error.message ? error.message : t.errors.quota;
+      return error.message || t.errors.quota;
     case "llm_error":
-      return t.errors.llm;
+      return error.message || t.errors.llm;
     case "parse_failed":
       return t.errors.parse;
     case "timeout":
@@ -154,7 +153,7 @@ export function usePeerReview({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const mountedRef = useRef(false);
-  const feedbackRef = useLatestRef({ t, locale });
+  const copyRef = useLatestRef(t);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -179,15 +178,14 @@ export function usePeerReview({
           },
           (err: unknown) => {
             if (!mountedRef.current || entry.controller.signal.aborted) return;
-            const { t: copy, locale: lang } = feedbackRef.current;
-            setError(errorMessage(err, copy, lang));
+            setError(errorMessage(err, copyRef.current));
           },
         )
         .finally(() => {
           if (mountedRef.current && !inflightByProject.has(key)) setLoading(false);
         });
     },
-    [key, feedbackRef],
+    [key, copyRef],
   );
 
   // Re-attach to a request started before the panel was last unmounted.
@@ -269,10 +267,10 @@ export function usePeerReview({
           setCopiedKey((current) => (current === copyKey ? null : current));
         }, COPIED_RESET_MS);
       } catch {
-        toast.error(feedbackRef.current.t.copyError);
+        toast.error(copyRef.current.copyError);
       }
     },
-    [feedbackRef],
+    [copyRef],
   );
 
   const letterOptions = useMemo(

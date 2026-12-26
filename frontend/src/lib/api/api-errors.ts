@@ -69,18 +69,6 @@ function isTechnicalMessage(message: string): boolean {
   );
 }
 
-function isQuotaMessage(message: string): boolean {
-  const m = message.toLowerCase();
-  return (
-    m.includes("hạn mức") ||
-    m.includes("quota") ||
-    m.includes("quá nhiều yêu cầu") ||
-    m.includes("hết lượt") ||
-    m.includes("dùng hết") ||
-    m.includes("chưa được bật quyền dùng ai")
-  );
-}
-
 function isLlmProviderFailure(message: string): boolean {
   const m = message.toLowerCase();
   return (
@@ -91,10 +79,7 @@ function isLlmProviderFailure(message: string): boolean {
     m.includes("please recharge") ||
     m.includes("no resource package") ||
     m.includes("api key") ||
-    m.includes("chưa cấu hình") ||
-    m.includes("rerank") ||
-    m.includes("model llm không khả dụng") ||
-    m.includes("không thể gọi mô hình ai")
+    m.includes("rerank")
   );
 }
 
@@ -117,6 +102,13 @@ function detailText(detail: unknown): string {
 function imageLimitOf(detail: unknown): number | null {
   const { code, limit_mb: limit } = (detail ?? {}) as { code?: unknown; limit_mb?: unknown };
   return code === "images_too_large" && typeof limit === "number" ? limit : null;
+}
+
+/** What the server says about a failed AI call: written for the reader, in the request's language. */
+function aiErrorText(detail: unknown): string {
+  const { code, message } = (detail ?? {}) as { code?: unknown; message?: unknown };
+  const isAi = code === "llm_error" || code === "quota_exceeded";
+  return isAi && typeof message === "string" ? message : "";
 }
 
 function mapHttpStatus(status: number, detail: unknown, locale?: UiLanguage): string {
@@ -157,29 +149,19 @@ export function toUserFacingMessage(error: unknown, locale?: UiLanguage): string
   return msg.length > 160 ? m.backend : msg;
 }
 
-function isKnownEditorErrorMessage(message: string): boolean {
-  const m = message.toLowerCase();
-  return (
-    isQuotaMessage(message) ||
-    m.includes("provider ai đang giới hạn") ||
-    m.includes("server ai đang quá tải") ||
-    m.includes("chưa cấu hình api key") ||
-    m.includes("model không khả dụng") ||
-    m.includes("tài khoản provider hết số dư") ||
-    m.includes("quá thời gian")
-  );
-}
-
-export function streamErrorMessage(message: string, locale?: UiLanguage): string {
-  if (isKnownEditorErrorMessage(message)) return message;
-  const m = msgs(locale);
-  if (isLlmProviderFailure(message)) {
-    return m.llm;
-  }
-  return toUserFacingMessage(new Error(message), locale);
+/**
+ * The text of an `error` event. The server writes these for the reader, in the language the request
+ * asked for (`src/services/llm_errors.py`), so they are shown as they are, unless one slipped
+ * through that is a provider's own answer.
+ */
+export function streamErrorMessage(message: unknown, locale?: UiLanguage): string {
+  const text = typeof message === "string" ? message.trim() : "";
+  return !text || isTechnicalMessage(text) ? msgs(locale).llm : text;
 }
 
 export function mapApiHttpError(status: number, detail: unknown, locale?: UiLanguage): string {
+  const aiError = aiErrorText(detail);
+  if (aiError) return aiError;
   const m = msgs(locale);
   if (Array.isArray(detail)) {
     const messages = detail
