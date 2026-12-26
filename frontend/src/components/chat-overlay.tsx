@@ -16,9 +16,11 @@ import { LlmSelector } from "@/components/llm-selector";
 import {
   AskOptionsBar,
   ChatFollowUps,
+  ChatPassages,
   ChatResearchDraft,
   ChatSources,
 } from "@/components/chat-sources";
+import { useAsk } from "@/components/ask-context";
 import { useLocale } from "@/components/locale-context";
 import type { EditorSelectionContext } from "@/lib/editor-selection-anchor";
 import {
@@ -33,6 +35,7 @@ import type { ChatAiStep, LLMProvider, ProviderInfo } from "@/lib/api/academic";
 import { filterDisplaySteps } from "@/lib/api/academic";
 import { isAskInput, type AskSource } from "@/lib/ask";
 import { editorCopy } from "@/lib/editor-i18n";
+import type { PaperPassage } from "@/lib/paper-passages";
 import { AiLoadingState } from "@/components/ai-loading-state";
 import { ChatMarkdown } from "@/features/editor/lazy-parts";
 import { cn } from "@/lib/utils";
@@ -52,6 +55,8 @@ export type ChatMessage = {
   isError?: boolean;
   /** `/ask` replies: the papers behind the numbers (empty until they are known), and what to ask next. */
   sources?: AskSource[];
+  /** Replies about the paper: the places behind the numbers. */
+  passages?: PaperPassage[];
   followUps?: string[];
   /** A finished `/research` report: what a Related Work draft can be written from. */
   researchTopic?: string;
@@ -505,9 +510,11 @@ const ChatMessageRow = memo(function ChatMessageRow({
               content={m.content}
               isStreaming={Boolean(m.isStreaming)}
               sources={m.sources}
+              passages={m.passages}
             />
           </div>
         )}
+        {m.passages?.length ? <ChatPassages passages={m.passages} /> : null}
         {m.sources?.length ? <ChatSources sources={m.sources} /> : null}
         {m.sources?.length && m.researchTopic ? (
           <ChatResearchDraft topic={m.researchTopic} report={m.content} sources={m.sources} />

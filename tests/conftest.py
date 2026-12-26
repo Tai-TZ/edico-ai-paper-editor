@@ -1,6 +1,7 @@
 import os
 from unittest.mock import AsyncMock
 
+import bcrypt
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -16,13 +17,27 @@ for _var in ("DIRECT_DATABASE_URL", "DATABASE_URL"):
 from src.main import app  # noqa: E402
 
 
+@pytest.fixture(autouse=True, scope="session")
+def _cheap_password_hashes():
+    """A hash at the real cost takes about 0.2 s, and the API tests register hundreds of users."""
+    gensalt = bcrypt.gensalt
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(bcrypt, "gensalt", lambda: gensalt(rounds=4))
+        yield
+
+
 @pytest.fixture(autouse=True)
 def _fresh_rate_windows():
     """Per-user limits are process-wide: start every test with empty windows."""
-    from src.api import routes
+    from src.api import routes, share_routes
     from src.services.auth_limits import reset_auth_limits
 
-    for window in (routes._CITATION_VERIFY_LIMIT, routes._CITATION_LOOKUP_LIMIT):
+    for window in (
+        routes._CITATION_VERIFY_LIMIT,
+        routes._CITATION_LOOKUP_LIMIT,
+        routes._SYNCTEX_LIMIT,
+        share_routes._SHARE_READS_PER_IP,
+    ):
         window.reset()
     reset_auth_limits()
     from src.services.mention_service import reset_mention_limits

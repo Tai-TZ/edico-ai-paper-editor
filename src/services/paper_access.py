@@ -55,11 +55,16 @@ def role_from_collaborator(role: CollaboratorRole | str) -> Role:
     return str(role).lower()  # type: ignore[return-value]
 
 
-def paper_access(db: Session, user_id: uuid.UUID, paper_id: uuid.UUID, *, light: bool = False) -> PaperAccess | None:
-    """The user's role on the paper, or None when they have none."""
+def paper_access(
+    db: Session, user_id: uuid.UUID, paper_id: uuid.UUID, *, light: bool = False, for_update: bool = False
+) -> PaperAccess | None:
+    """The user's role on the paper, or None when they have none. ``light`` leaves out the text and the
+    metadata; ``for_update`` holds the paper until the commit, for a caller that writes what it read."""
     query = db.query(Paper)
     if light:
         query = query.options(load_only(Paper.id, Paper.user_id, Paper.title, Paper.version, Paper.updated_at))
+    if for_update:
+        query = query.with_for_update(key_share=True)
     paper = query.filter(Paper.id == paper_id).one_or_none()
     if paper is None:
         return None
@@ -74,10 +79,16 @@ def paper_access(db: Session, user_id: uuid.UUID, paper_id: uuid.UUID, *, light:
 
 
 def require_paper(
-    db: Session, user_id: uuid.UUID, paper_id: uuid.UUID, minimum: Role, *, light: bool = False
+    db: Session,
+    user_id: uuid.UUID,
+    paper_id: uuid.UUID,
+    minimum: Role,
+    *,
+    light: bool = False,
+    for_update: bool = False,
 ) -> PaperAccess:
     """The access, or ``PaperAccessError`` (404 without any role, 403 below ``minimum``)."""
-    access = paper_access(db, user_id, paper_id, light=light)
+    access = paper_access(db, user_id, paper_id, light=light, for_update=for_update)
     if access is None:
         raise PaperAccessError(404, "Paper not found.")
     if not access.at_least(minimum):

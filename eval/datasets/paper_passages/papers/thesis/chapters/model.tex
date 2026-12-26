@@ -1,0 +1,38 @@
+\chapter{Leak Classification}
+\label{ch:model}
+
+\section{Features}
+Each one-second segment is converted to a log-mel spectrogram with 40 bands, a window of \SI{32}{\milli\second}
+and a hop of \SI{16}{\milli\second}. Mel features were chosen over raw waveforms because they reduce the
+input size by a factor of about three and let the network be much smaller. Each spectrogram is normalised
+by its own mean, so that the classifier does not rely on absolute loudness, which changes with how firmly
+the sensor is mounted.
+
+\section{Data collection}
+Laboratory data come from a buried rig with \SI{24}{\metre} of ductile iron and PVC pipe, where leaks were created with drilled plugs of 1, 3 and 5 mm at pressures from 2 to 6 bar. Field data come from twelve sites of the partner utility, seven with a leak later confirmed by excavation and five without.
+
+In total we collected 41{,}200 segments. Field recordings were labelled leak or no leak only after the
+excavation result or a full survey, never from the sound itself. To keep the evaluation honest, all
+segments from one site stay in the same fold.
+
+\section{Network}
+The classifier is a depthwise separable convolutional network with four blocks, about 23{,}000 parameters
+and a single sigmoid output. It is trained with the weighted binary cross-entropy
+\begin{equation}
+  \mathcal{L} = -\frac{1}{N}\sum_{n=1}^{N} \left[ w\, y_n \log \hat{y}_n + (1 - y_n) \log (1 - \hat{y}_n) \right],
+  \label{eq:loss}
+\end{equation}
+where the weight $w = 1.8$ penalises missed leaks more than false alarms. A missed leak keeps losing water
+until the next manual survey, while a false alarm costs one visit.
+
+Training ran for 60 epochs with the Adam optimiser, a batch size of 128 and early stopping on the
+validation fold. We augmented the data by mixing in recordings of traffic and pumps at random levels and
+by shifting segments in time.
+
+\section{Quantisation}
+The trained network is quantised to 8-bit integers after quantisation-aware training. The quantised model occupies 31 kB of flash and needs 46 kB of RAM, and one inference takes \SI{118}{\milli\second} at \SI{80}{\mega\hertz}. Post-training quantisation without retraining lost 4.1 points of sensitivity, mostly on weak leaks in PVC.
+
+\section{Baselines}
+Two simpler detectors serve as comparison: a threshold on the root-mean-square level of the night
+recording, which resembles what many commercial loggers do, and a random forest on twelve hand-made
+spectral features. Both were tuned on the same folds as the network.

@@ -611,6 +611,9 @@
 }
 
 .editor-shell .pdf-highlight {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
   background-color: color-mix(in oklch, var(--editorial-accent) 18%, transparent);
   box-shadow: 0 0 0 1px color-mix(in oklch, var(--editorial-accent) 30%, transparent);
   border-radius: 2px;
@@ -2542,10 +2545,6 @@
     transform: translateY(-50%);
   }
 
-  .projects-header-btn-guide {
-    display: none !important;
-  }
-
   .workspace-mobile-strip .masthead-theme-toggle {
     position: static;
     transform: none;
@@ -2596,14 +2595,6 @@
   .projects-header-title h1 {
     font-size: 1.125rem;
     line-height: 1.1;
-  }
-
-  .projects-header-toolbar {
-    display: contents;
-  }
-
-  .projects-header-search {
-    display: none !important;
   }
 
   .projects-view-toggle {
@@ -2791,10 +2782,12 @@
 }
 
 .projects-header-title {
+  flex-shrink: 0;
   min-width: 0;
 }
 
 .projects-header-title h1 {
+  white-space: nowrap;
   font-family: var(--font-serif-display);
   font-size: 1.35rem;
   font-weight: 700;
@@ -2804,9 +2797,12 @@
 
 .projects-header-toolbar {
   display: flex;
+  flex: 1;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.5rem;
   min-width: 0;
+  margin-left: 1rem;
 }
 
 .projects-header-search {
@@ -2837,9 +2833,15 @@
     box-shadow 0.15s ease;
 }
 
+/* The search field is what gives way when the header runs out of room. */
 @media (min-width: 768px) {
+  .projects-header-search {
+    flex: 0 1 13rem;
+    min-width: 6rem;
+  }
+
   .projects-header-search input {
-    width: 13rem;
+    width: 100%;
   }
 }
 
@@ -2857,6 +2859,32 @@
   height: 0.875rem;
   color: var(--muted-foreground);
   pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  .projects-header-toolbar {
+    display: contents;
+  }
+
+  .projects-header-search {
+    display: none;
+  }
+
+  /* Its own row under the title, once there are more papers than fit on the screen. */
+  .projects-header-search.is-worth-a-row {
+    display: block;
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .projects-header-search.is-worth-a-row input {
+    width: 100%;
+    height: 2.5rem;
+    /* Below 16px, iOS zooms the page into the field. */
+    font-size: 1rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
 }
 
 .projects-view-toggle {
@@ -3014,7 +3042,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.375rem 0.5rem;
-  align-items: start;
+  align-items: center;
   padding: 0.625rem 0.75rem;
   border-bottom: 1px solid color-mix(in oklch, var(--foreground) 14%, transparent);
   transition: background 0.12s ease;
@@ -3027,23 +3055,22 @@
 }
 
 @media (min-width: 768px) {
-  .projects-table-head-editorial {
-    grid-template-columns: 1fr 9rem 9rem 5.5rem;
+  .projects-table-head-editorial,
+  .projects-table-row-editorial {
+    grid-template-columns: minmax(0, 1fr) 6.5rem 5.75rem;
     gap: 0.75rem;
+  }
+
+  .projects-table-head-editorial {
     padding: 0.625rem 1rem;
   }
 
-  .projects-col-created,
-  .projects-col-updated {
-    display: block;
+  .projects-table-row-editorial {
+    padding: 0.875rem 1rem;
   }
 
-  .projects-table-row-editorial {
-    display: grid;
-    grid-template-columns: 1fr 9rem 9rem 5.5rem;
-    gap: 0.75rem;
-    align-items: center;
-    padding: 0.875rem 1rem;
+  .projects-col-updated {
+    display: block;
   }
 
   .projects-row-open {
@@ -3051,8 +3078,31 @@
   }
 }
 
+/* Next to the sidebar, a tablet has no room for both dates. */
+@media (min-width: 1024px) {
+  .projects-table-head-editorial,
+  .projects-table-row-editorial {
+    grid-template-columns: minmax(0, 1fr) 9rem 9rem 5.75rem;
+  }
+
+  .projects-col-created {
+    display: block;
+  }
+}
+
 .projects-table-row-editorial:last-child {
   border-bottom: none;
+}
+
+.projects-col-updated-phone {
+  display: block;
+  margin-top: 0.125rem;
+}
+
+@media (min-width: 768px) {
+  .projects-col-updated-phone {
+    display: none;
+  }
 }
 
 /* Workspace content skeleton — in-shell loading (no fullscreen flash) */
@@ -3293,14 +3343,21 @@
 
 .projects-row-menu {
   display: flex;
-  height: 1.75rem;
-  width: 1.75rem;
+  height: 2.25rem;
+  width: 2.25rem;
   align-items: center;
   justify-content: center;
   color: var(--muted-foreground);
   transition:
     background 0.12s ease,
     color 0.12s ease;
+}
+
+@media (min-width: 768px) {
+  .projects-row-menu {
+    height: 1.75rem;
+    width: 1.75rem;
+  }
 }
 
 .projects-row-menu:hover,
@@ -4448,6 +4505,11 @@ html[lang="vi"] .hero-headline {
   -ms-overflow-style: none;
 }
 
+/* Next to a wide PDF or tools panel there is no room for the labels: icons with their tooltip. */
+.editor-shell .editor-code-panel .editor-toolbar-scroll {
+  container: editor-toolbar / inline-size;
+}
+
 .editor-shell .editor-toolbar-scroll::-webkit-scrollbar {
   width: 0;
   height: 0;
@@ -4531,33 +4593,27 @@ html[lang="vi"] .hero-headline {
   overflow: auto;
 }
 
-.editor-shell .pdf-preview-pages {
-  gap: 20px;
-}
-
 .editor-shell .pdf-preview-page-sheet {
-  margin: 0 auto 20px;
+  position: relative;
   background: #ffffff;
   box-shadow:
     0 4px 8px rgba(0, 0, 0, 0.1),
     0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
-.editor-shell .pdf-preview-page-inner {
-  position: relative;
-  overflow: hidden;
-  background: #ffffff;
-}
-
 .editor-shell .pdf-preview-canvas {
   display: block;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
-/* PDF.js text layer — aligned with pdf_viewer.css; scoped under editor-shell */
+/* PDF.js text layer — aligned with pdf_viewer.css; scoped under editor-shell. pdf.js 6 gives each
+   span --font-height, --scale-x and --rotate and leaves it to these rules to use them. */
 .editor-shell .pdf-preview-text-layer {
   --user-unit: 1;
-  --total-scale-factor: calc(var(--scale-factor, 1) * var(--user-unit, 1));
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--scale-factor, 1) * var(--user-unit, 1) * var(--min-font-size, 1));
   position: absolute;
   text-align: initial;
   inset: 0;
@@ -4591,11 +4647,15 @@ html[lang="vi"] .hero-headline {
 .editor-shell .pdf-preview-text-layer > :not(.markedContent),
 .editor-shell .pdf-preview-text-layer .markedContent span:not(.markedContent) {
   z-index: 1;
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(calc(1 / var(--min-font-size)));
 }
 
 .editor-shell .pdf-preview-text-layer span.markedContent {
-  top: 0;
-  height: 0;
+  display: contents;
 }
 
 .editor-shell .pdf-preview-text-layer ::-moz-selection {
@@ -4807,6 +4867,37 @@ html[lang="vi"] .hero-headline {
 .editor-shell .editor-toolbar-action-active:not(:disabled):hover {
   background: color-mix(in oklch, var(--primary) 14%, transparent);
   color: var(--primary);
+}
+
+/* After the base rules above: a container query adds no weight of its own. */
+@container editor-toolbar (max-width: 38rem) {
+  .editor-shell .editor-toolbar-action {
+    padding: 0 0.625rem;
+  }
+
+  .editor-shell .editor-toolbar-action > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@container editor-toolbar (max-width: 30rem) {
+  .editor-shell .editor-toolbar-scroll > div {
+    gap: 0.5rem;
+    margin-inline: -0.5rem;
+    min-width: calc(100% + 1rem);
+  }
+
+  .editor-shell .editor-file-tab > span:not(.file-dirty-mark) {
+    max-width: 4rem;
+  }
+
+  .editor-shell .editor-toolbar-action {
+    padding: 0 0.375rem;
+  }
 }
 
 .editor-shell .editor-export-btn {
@@ -6327,17 +6418,11 @@ html[lang="vi"] .hero-headline {
   display: flex;
   width: 100%;
   align-items: center;
-  gap: 0.3rem;
-  border: 0;
   border-left: 2px solid transparent;
   border-radius: 0.25rem;
-  background: transparent;
-  padding: 0.28rem 0.35rem 0.28rem 0;
-  text-align: left;
   font-size: 0.78rem;
   line-height: 1.2;
   color: var(--foreground);
-  cursor: pointer;
   transition:
     background 0.12s ease,
     border-color 0.12s ease;
@@ -6354,8 +6439,62 @@ html[lang="vi"] .hero-headline {
 }
 
 .editor-shell .project-file-tree-row.is-asset {
-  cursor: default;
   color: var(--muted-foreground);
+}
+
+.editor-shell .project-file-tree-open {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 0.3rem;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  padding: 0.28rem 0.35rem 0.28rem 0;
+  text-align: left;
+  font-weight: inherit;
+  cursor: pointer;
+}
+
+.editor-shell .project-file-tree-menu {
+  display: inline-flex;
+  height: 1.4rem;
+  width: 1.4rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.editor-shell .project-file-tree-menu:hover {
+  background: var(--sidebar-accent);
+  color: var(--foreground);
+}
+
+.editor-shell .project-file-tree-row:hover .project-file-tree-menu,
+.editor-shell .project-file-tree-row:focus-within .project-file-tree-menu,
+.editor-shell .project-file-tree-menu[data-state="open"] {
+  opacity: 1;
+}
+
+/* No pointer to hover with: the menus are always there, and big enough for a finger. */
+@media (hover: none) {
+  .editor-shell .project-file-tree-menu {
+    height: 2.25rem;
+    width: 2.25rem;
+    opacity: 1;
+  }
+
+  .editor-shell .project-file-tree-tool {
+    height: 2.25rem;
+    width: 2.25rem;
+  }
 }
 
 .editor-shell .project-file-tree-chevron {
@@ -6437,8 +6576,11 @@ html[lang="vi"] .hero-headline {
 
 .editor-shell .project-file-tree.is-compact .project-file-tree-row {
   font-size: 0.82rem;
-  padding-top: 0.38rem;
-  padding-bottom: 0.38rem;
+}
+
+.editor-shell .project-file-tree.is-compact .project-file-tree-open {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
 }
 
 .editor-shell .project-asset-preview {
@@ -10109,8 +10251,11 @@ html[lang="vi"] .hero-headline {
   padding-top: 0.75rem;
 }
 
-.projects-header-btn-guide {
-  gap: 0.375rem;
+/* The sidebar and the phone menu link to the guide too. */
+@media (max-width: 1023px) {
+  .projects-header-btn-guide {
+    display: none;
+  }
 }
 
 /* Template catalogue */
@@ -10243,7 +10388,7 @@ html[lang="vi"] .hero-headline {
 
 @media (min-width: 768px) {
   .template-catalog-toolbar {
-    flex-direction: row;
+    flex-flow: row wrap;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
@@ -10254,6 +10399,12 @@ html[lang="vi"] .hero-headline {
   position: relative;
   min-width: 0;
   flex: 1;
+}
+
+@media (min-width: 768px) {
+  .template-catalog-search {
+    flex-basis: 16rem;
+  }
 }
 
 .template-catalog-search svg {

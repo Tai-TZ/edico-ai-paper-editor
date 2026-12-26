@@ -16,14 +16,12 @@ import type { PendingEdit } from "../types";
 
 const NO_FILES: ProjectFile[] = [];
 
-/** The panel is mounted in the desktop and the mobile layout; only one of them is on screen. */
 export const SEARCH_INPUT_ATTRIBUTE = "data-project-search-input";
 
-function focusVisibleSearchInput() {
-  const inputs = document.querySelectorAll<HTMLInputElement>(`[${SEARCH_INPUT_ATTRIBUTE}]`);
-  const visible = [...inputs].find((input) => input.offsetParent !== null);
-  visible?.focus();
-  visible?.select();
+function focusSearchInput() {
+  const input = document.querySelector<HTMLInputElement>(`[${SEARCH_INPUT_ATTRIBUTE}]`);
+  input?.focus();
+  input?.select();
 }
 
 export type UseProjectSearchOptions = {
@@ -73,7 +71,7 @@ export function useProjectSearch({
     (selected = "") => {
       if (selected && !selected.includes("\n")) setQuery(selected);
       setOpen(true);
-      requestAnimationFrame(focusVisibleSearchInput);
+      requestAnimationFrame(focusSearchInput);
     },
     [setQuery],
   );

@@ -116,7 +116,8 @@ const EN: ReferencesCopy = {
     retracted:
       "Retracted: OpenAlex (Retraction Watch) marks this work as retracted. Cite it only to discuss the retraction, and say so in the text.",
     addRetracted: (file) => `Add to ${file} anyway`,
-    noBibFile: "This project has no .bib file. Copy the entry into a new refs.bib.",
+    noBibFile:
+      "This project has no .bib file. To add entries, create refs.bib with New file above the file tree.",
     copyBibtex: "Copy BibTeX",
     copyCite: "Copy \\cite",
     proposed: "Proposed as an edit to the .bib file. Accept it to add the entry.",
@@ -197,7 +198,8 @@ const VI: ReferencesCopy = {
     retracted:
       "Đã bị rút: OpenAlex (Retraction Watch) đánh dấu công trình này đã bị rút. Chỉ trích dẫn khi bàn về việc bị rút, và ghi rõ điều đó trong bài.",
     addRetracted: (file) => `Vẫn thêm vào ${file}`,
-    noBibFile: "Dự án chưa có file .bib. Hãy sao chép mục này vào một file refs.bib mới.",
+    noBibFile:
+      "Dự án chưa có file .bib. Để thêm mục, hãy tạo refs.bib bằng nút Tạo tệp mới ở cây tệp.",
     copyBibtex: "Sao chép BibTeX",
     copyCite: "Sao chép \\cite",
     proposed: "Đã đề xuất thành chỉnh sửa file .bib. Hãy chấp nhận để thêm mục này.",

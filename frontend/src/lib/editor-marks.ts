@@ -1,3 +1,5 @@
+import type { LineWindow } from "@/lib/line-window";
+
 /**
  * Marks drawn over the LaTeX editor: other people's carets and selections (live editing) and
  * commented passages. Offsets are indexes into the editor text (UTF-16, like the textarea).
@@ -25,9 +27,6 @@ export type MarkSegment = {
   label?: string;
 };
 
-/** At most this many lines are drawn per mark (a select-all would otherwise draw thousands). */
-export const MAX_MARK_LINES = 400;
-
 function lineStarts(text: string): number[] {
   const starts = [0];
   for (let i = 0; i < text.length; i += 1) if (text.charCodeAt(i) === 10) starts.push(i + 1);
@@ -45,7 +44,8 @@ function lineOf(starts: number[], offset: number): number {
   return lo;
 }
 
-export function markSegments(text: string, marks: EditorMark[]): MarkSegment[] {
+/** The parts of `marks` on the lines being drawn. */
+export function markSegments(text: string, marks: EditorMark[], drawn: LineWindow): MarkSegment[] {
   if (!marks.length) return [];
   const starts = lineStarts(text);
   const lineEnd = (line: number) => {
@@ -58,6 +58,7 @@ export function markSegments(text: string, marks: EditorMark[]): MarkSegment[] {
     const end = Math.max(0, Math.min(Math.max(mark.start, mark.end), text.length));
     const first = lineOf(starts, start);
     if (mark.kind === "caret") {
+      if (first < drawn.start || first >= drawn.end) continue;
       out.push({
         key: mark.key,
         kind: "caret",
@@ -71,11 +72,12 @@ export function markSegments(text: string, marks: EditorMark[]): MarkSegment[] {
       continue;
     }
     if (end === start) continue;
-    const last = Math.min(lineOf(starts, end), first + MAX_MARK_LINES - 1);
-    for (let line = first; line <= last; line += 1) {
+    const last = lineOf(starts, end);
+    const lastDrawn = Math.min(last, drawn.end - 1);
+    for (let line = Math.max(first, drawn.start); line <= lastDrawn; line += 1) {
       const from = line === first ? start - starts[line] : 0;
       const stop = lineEnd(line) - starts[line];
-      const to = line === lineOf(starts, end) ? end - starts[line] : stop;
+      const to = line === last ? end - starts[line] : stop;
       if (to <= from && line !== first && to === 0) continue; // selection ends at a line start
       out.push({
         key: `${mark.key}:${line}`,
@@ -83,7 +85,7 @@ export function markSegments(text: string, marks: EditorMark[]): MarkSegment[] {
         line,
         colStart: from,
         colEnd: Math.min(to, stop),
-        throughEol: line < lineOf(starts, end),
+        throughEol: line < last,
         color: mark.color,
       });
     }

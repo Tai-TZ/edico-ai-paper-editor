@@ -13,6 +13,8 @@ class RegisterRequest(BaseModel):
 class VerifySignupRequest(BaseModel):
     email: str = Field(..., min_length=3, max_length=320)
     code: str = Field(..., min_length=6, max_length=6, pattern=r"^\d{6}$")
+    # What the person chose when they asked for the code (see ``verify_signup_and_register``).
+    password: str | None = Field(default=None, max_length=128)
 
 
 class LoginRequest(BaseModel):

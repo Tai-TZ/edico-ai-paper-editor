@@ -18,11 +18,12 @@ from __future__ import annotations
 
 import json
 import uuid
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import delete, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 
 from src.db.models import Paper, PaperSnapshot, User
 from src.services.paper_access import PaperAccess
@@ -123,21 +124,33 @@ def create_snapshot(db: Session, access: PaperAccess, user: User, label: str | N
     return _summary(row)
 
 
-def checkpoint_before_change(db: Session, paper: Paper) -> None:
+def _loses_text(paper: Paper, after: Mapping[str, str], newest: PaperSnapshot) -> bool:
+    """Whether the change deletes a text that no file has any more (a rename keeps it) and that the
+    newest version does not have as it is now."""
+    texts = set(after.values())
+    files, _main = paper_text_files(paper)
+    lost = [file for file in files if file["content"] and file["path"] not in after and file["content"] not in texts]
+    return bool(lost) and any(file not in newest.files for file in lost)
+
+
+def checkpoint_before_change(db: Session, paper: Paper, after: Mapping[str, str] | None = None) -> None:
     """Call before writing new content: keep the current text when the paper has no version from
-    the last ``AUTO_INTERVAL`` (and differs from the newest one). A paper too large to keep is
-    saved without a checkpoint: history must not block a save."""
+    the last ``AUTO_INTERVAL`` (and differs from the newest one). ``after`` is the text of every file
+    once the change is made: a file it deletes is kept however recent the newest version is. A paper
+    too large to keep is saved without a checkpoint: history must not block a save."""
     if paper.id is None:
         return
     try:
         newest = db.scalars(
             select(PaperSnapshot)
+            .options(defer(PaperSnapshot.files))  # almost every save stops at the date
             .where(PaperSnapshot.paper_id == paper.id)
             .order_by(PaperSnapshot.created_at.desc())
             .limit(1)
         ).first()
         now = datetime.now(UTC)
-        if newest is not None and now - _aware(newest.created_at) < AUTO_INTERVAL:
+        recent = newest is not None and now - _aware(newest.created_at) < AUTO_INTERVAL
+        if recent and not (after and _loses_text(paper, after, newest)):
             return
         files, _main = paper_text_files(paper)
         if newest is not None and newest.files == files:

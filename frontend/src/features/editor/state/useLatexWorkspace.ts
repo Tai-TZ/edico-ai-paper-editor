@@ -15,12 +15,15 @@ import type { LatexCodeEditorHandle } from "@/components/latex-code-editor";
 import { findWordRangeOnLine, type SynctexWordHighlight } from "@/lib/synctex-highlight";
 import { editorCopy } from "@/lib/editor-i18n";
 import { getStoredLocale } from "@/lib/locale-store";
+import { useLatestRef } from "@/lib/use-latest-ref";
+import { createCompileQueue } from "../lib/compile-queue";
 import {
   COMPILE_DEBOUNCE_MS,
   computeCompileFingerprint,
   isAgentFixableCompileError,
 } from "../lib/editor-compile";
 import { parseCompileErrorLine } from "../lib/editor-project-stats";
+import { withOpenFile } from "../lib/open-file";
 
 export type UseLatexWorkspaceOptions = {
   projectId: string | undefined;
@@ -31,12 +34,7 @@ export type UseLatexWorkspaceOptions = {
   mainFile: string;
   compiler: LatexCompiler;
   assets: ProjectAsset[];
-  persistActiveFile: (
-    content: string,
-    files: ProjectFile[],
-    currentActive: string,
-  ) => ProjectFile[];
-  persistableFile: (files: ProjectFile[], currentActive: string) => string;
+  /** Stable, like the callbacks this hook returns. */
   switchActiveFile: (path: string) => void;
   latexEditorRef: React.RefObject<LatexCodeEditorHandle | null>;
   synctexHighlightMs: number;
@@ -57,8 +55,6 @@ export function useLatexWorkspace({
   mainFile,
   compiler,
   assets,
-  persistActiveFile,
-  persistableFile,
   switchActiveFile,
   latexEditorRef,
   synctexHighlightMs,
@@ -89,201 +85,130 @@ export function useLatexWorkspace({
     latex?: string;
   } | null>(null);
   const pendingRevealRef = useRef<{ line: number; range: LineRange | null } | null>(null);
+  /** What the PDF on screen was made from; null once a compile has failed. */
   const lastCompiledFingerprintRef = useRef<string | null>(null);
   const knownCompileAssetHashesRef = useRef<Record<string, string>>({});
-  const compileInFlightRef = useRef(false);
-  const pendingCompileRef = useRef<{
-    latexOverride?: string;
-    force?: boolean;
-    mode?: CompileMode;
-  } | null>(null);
   const compileAfterEditRef = useRef(false);
   const compileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pdfDataRef = useRef(pdfData);
-  const compileErrorRef = useRef(compileError);
-  pdfDataRef.current = pdfData;
-  compileErrorRef.current = compileError;
 
-  const resetCompileCache = useCallback(() => {
-    lastCompiledFingerprintRef.current = null;
-    knownCompileAssetHashesRef.current = {};
-    pendingCompileRef.current = null;
+  const compile = async (force: boolean) => {
+    // An edit accepted from here on is for the compile after this one.
+    const afterEdit = compileAfterEditRef.current;
+    compileAfterEditRef.current = false;
+    const filesWithActive = withOpenFile(projectFiles, activeFile, latex);
+    const payload = getCompilePayload({
+      id: projectId ?? "",
+      name: projectName,
+      latex,
+      files: filesWithActive,
+      mainFile,
+      compiler,
+      assets,
+      createdAt: 0,
+      updatedAt: 0,
+    });
+    const assetHashes = await buildCompileAssetHashes(payload.assets);
+    const compileMode: CompileMode = force || afterEdit ? "full" : "fast";
+    const fingerprint = computeCompileFingerprint(payload, assetHashes);
+    if (!force && fingerprint === lastCompiledFingerprintRef.current) {
+      if (afterEdit) toast.success(compileAfterEditOk);
+      return;
+    }
+
+    const compileFailed = editorCopy(getStoredLocale()).pdf.compileFailed;
+    let log = "";
+    let warning: string | null = null;
+    let error: string | null = null;
+
+    // What the compile before said stays on screen until this one is done, so that nothing blinks.
+    setIsCompiling(true);
+    try {
+      const result = await compileLatex(payload.latex, payload.assets, {
+        mainFile: payload.mainFile,
+        compiler: payload.compiler,
+        cacheId: projectId ?? undefined,
+        mode: compileMode,
+        knownAssetHashes: knownCompileAssetHashesRef.current,
+      });
+      log = result.log ?? "";
+      if (result.success && result.pdf_base64) {
+        const binary = atob(result.pdf_base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i += 1) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        setPdfData(bytes);
+        setPdfBase64(result.pdf_base64);
+        setSynctexBase64(result.synctex_base64?.trim() || null);
+        setCompiledBbl(result.bbl?.trim() ? result.bbl : null);
+        warning = result.warning?.trim() || null;
+        knownCompileAssetHashesRef.current = assetHashes;
+      } else {
+        error = [result.error, log.slice(-4000)].filter(Boolean).join("\n\n") || compileFailed;
+      }
+    } catch (failure) {
+      error = (failure instanceof Error && failure.message) || compileFailed;
+    }
+    setIsCompiling(false);
+    lastCompiledFingerprintRef.current = error ? null : fingerprint;
+    setCompileLog(log || null);
+    setCompileProblems(locateProblems(parseCompileProblems(log), filesWithActive));
+    setCompileWarning(warning);
+    setCompileError(error);
+
+    if (afterEdit) {
+      if (error) toast.error(compileAfterEditFail);
+      else toast.success(compileAfterEditOk);
+    }
+  };
+  const compileRef = useLatestRef(compile);
+  const [compileQueue] = useState(() => createCompileQueue((force) => compileRef.current(force)));
+
+  // Asked through state, so that the compile starts after the text changed in the same event (an
+  // accepted edit, in any file) has been rendered and `compileRef` reads it.
+  const [compileAsked, setCompileAsked] = useState<{ force: boolean } | null>(null);
+  useEffect(() => {
+    if (compileAsked) void compileQueue.ask(compileAsked.force);
+  }, [compileAsked, compileQueue]);
+
+  const cancelScheduledCompile = useCallback(() => {
     if (compileDebounceRef.current) {
       clearTimeout(compileDebounceRef.current);
       compileDebounceRef.current = null;
     }
   }, []);
 
-  const executeCompile = useCallback(
-    async (
-      latexOverride?: string,
-      { force = false, mode }: { force?: boolean; mode?: CompileMode } = {},
-    ) => {
-      if (compileInFlightRef.current) {
-        const nextMode: CompileMode =
-          mode ?? (force || compileAfterEditRef.current ? "full" : "fast");
-        const prev = pendingCompileRef.current;
-        pendingCompileRef.current = {
-          latexOverride,
-          force: force || prev?.force,
-          mode: force ? "full" : (prev?.mode ?? nextMode),
-        };
-        return;
-      }
-
-      const filesWithActive = persistActiveFile(
-        latexOverride ?? latex,
-        projectFiles,
-        persistableFile(projectFiles, activeFile),
-      );
-      const payload = getCompilePayload({
-        id: projectId ?? "",
-        name: projectName,
-        latex: latexOverride ?? latex,
-        files: filesWithActive,
-        mainFile,
-        compiler,
-        assets,
-        createdAt: 0,
-        updatedAt: 0,
-      });
-      const assetHashes = await buildCompileAssetHashes(payload.assets);
-      const compileMode: CompileMode =
-        mode ?? (force || compileAfterEditRef.current ? "full" : "fast");
-      const fingerprint = computeCompileFingerprint(payload, assetHashes);
-      if (
-        !force &&
-        fingerprint === lastCompiledFingerprintRef.current &&
-        pdfDataRef.current &&
-        !compileErrorRef.current
-      ) {
-        if (compileAfterEditRef.current) {
-          compileAfterEditRef.current = false;
-          toast.success(compileAfterEditOk);
-        }
-        return;
-      }
-
-      const feedbackAfterEdit = compileAfterEditRef.current;
-      let compileOk: boolean | null = null;
-
-      compileInFlightRef.current = true;
-      setIsCompiling(true);
-      setCompileError(null);
-      setCompileWarning(null);
-      setCompileLog(null);
-      setCompileProblems([]);
-      try {
-        const result = await compileLatex(payload.latex, payload.assets, {
-          mainFile: payload.mainFile,
-          compiler: payload.compiler,
-          cacheId: projectId ?? undefined,
-          mode: compileMode,
-          knownAssetHashes: knownCompileAssetHashesRef.current,
-        });
-        setCompileLog(result.log || null);
-        setCompileProblems(locateProblems(parseCompileProblems(result.log ?? ""), filesWithActive));
-        if (result.success && result.pdf_base64) {
-          const binary = atob(result.pdf_base64);
-          const bytes = new Uint8Array(binary.length);
-          for (let i = 0; i < binary.length; i += 1) {
-            bytes[i] = binary.charCodeAt(i);
-          }
-          setPdfData(bytes);
-          setPdfBase64(result.pdf_base64);
-          setSynctexBase64(result.synctex_base64?.trim() || null);
-          setCompiledBbl(result.bbl?.trim() ? result.bbl : null);
-          setCompileWarning(result.warning?.trim() || null);
-          lastCompiledFingerprintRef.current = fingerprint;
-          knownCompileAssetHashesRef.current = assetHashes;
-          compileOk = true;
-        } else {
-          const detail = [result.error, result.log?.slice(-4000)].filter(Boolean).join("\n\n");
-          setCompileError(detail || editorCopy(getStoredLocale()).pdf.compileFailed);
-          compileOk = false;
-        }
-      } catch (error) {
-        setCompileError(
-          error instanceof Error ? error.message : editorCopy(getStoredLocale()).pdf.compileFailed,
-        );
-        compileOk = false;
-      } finally {
-        compileInFlightRef.current = false;
-        setIsCompiling(false);
-        if (feedbackAfterEdit && compileOk !== null) {
-          compileAfterEditRef.current = false;
-          if (compileOk) {
-            toast.success(compileAfterEditOk);
-          } else {
-            toast.error(compileAfterEditFail);
-          }
-        }
-        const pending = pendingCompileRef.current;
-        pendingCompileRef.current = null;
-        if (pending) {
-          void executeCompile(pending.latexOverride, {
-            force: pending.force,
-            mode: pending.mode,
-          });
-        }
-      }
-    },
-    [
-      latex,
-      assets,
-      projectFiles,
-      activeFile,
-      mainFile,
-      compiler,
-      projectId,
-      projectName,
-      persistActiveFile,
-      persistableFile,
-      compileAfterEditOk,
-      compileAfterEditFail,
-    ],
-  );
+  const resetCompileCache = useCallback(() => {
+    lastCompiledFingerprintRef.current = null;
+    knownCompileAssetHashesRef.current = {};
+    compileQueue.forget();
+    cancelScheduledCompile();
+  }, [compileQueue, cancelScheduledCompile]);
 
   const markCompileAfterEdit = useCallback(() => {
     compileAfterEditRef.current = true;
   }, []);
 
-  const scheduleCompile = useCallback(
-    (latexOverride?: string) => {
-      if (compileDebounceRef.current) {
-        clearTimeout(compileDebounceRef.current);
-      }
-      compileDebounceRef.current = setTimeout(() => {
-        compileDebounceRef.current = null;
-        void executeCompile(latexOverride);
-      }, COMPILE_DEBOUNCE_MS);
-    },
-    [executeCompile],
-  );
+  /** Compile once the project has been left alone for a moment. */
+  const scheduleCompile = useCallback(() => {
+    cancelScheduledCompile();
+    compileDebounceRef.current = setTimeout(() => {
+      compileDebounceRef.current = null;
+      setCompileAsked({ force: false });
+    }, COMPILE_DEBOUNCE_MS);
+  }, [cancelScheduledCompile]);
 
-  const handleCompile = useCallback(
-    (latexOverride?: string) => {
-      if (compileDebounceRef.current) {
-        clearTimeout(compileDebounceRef.current);
-        compileDebounceRef.current = null;
-      }
-      return executeCompile(latexOverride, { force: true });
-    },
-    [executeCompile],
-  );
+  /** Compile now, even if nothing changed. */
+  const handleCompile = useCallback(() => {
+    cancelScheduledCompile();
+    setCompileAsked({ force: true });
+  }, [cancelScheduledCompile]);
 
   useEffect(() => {
     resetCompileCache();
   }, [projectId, resetCompileCache]);
 
-  useEffect(
-    () => () => {
-      if (compileDebounceRef.current) {
-        clearTimeout(compileDebounceRef.current);
-      }
-    },
-    [],
-  );
+  useEffect(() => cancelScheduledCompile, [cancelScheduledCompile]);
 
   /** Scroll the open file to a line and highlight it (and the columns of `range`) for a while. */
   const flashLine = useCallback(
@@ -309,25 +234,25 @@ export function useLatexWorkspace({
     [synctexHighlightMs, setMobileTab, latexEditorRef],
   );
 
+  // Read when a jump is asked for: these callbacks must not change with every key.
+  const openRef = useLatestRef({ latex, projectFiles, activeFile });
+
   const jumpToSynctex = useCallback(
     (line: number, word?: string, column?: number, sourceLatex?: string) => {
-      const lineText = (sourceLatex ?? latex).split(/\r?\n/)[line - 1] ?? "";
+      const lineText = (sourceLatex ?? openRef.current.latex).split(/\r?\n/)[line - 1] ?? "";
       flashLine(line, word ? findWordRangeOnLine(lineText, word, column) : null);
     },
-    [latex, flashLine],
+    [openRef, flashLine],
   );
 
-  /** Open a project file (if another one is open) at a line. */
+  /** Open a project file (if another one, or an image, is open) at a line. */
   const revealInFile = useCallback(
     (path: string, line: number, range: LineRange | null = null) => {
-      if (path === activeFile) {
-        flashLine(line, range);
-        return;
-      }
-      pendingRevealRef.current = { line, range };
+      if (path === openRef.current.activeFile) flashLine(line, range);
+      else pendingRevealRef.current = { line, range };
       switchActiveFile(path);
     },
-    [activeFile, flashLine, switchActiveFile],
+    [openRef, flashLine, switchActiveFile],
   );
 
   useEffect(() => {
@@ -362,6 +287,7 @@ export function useLatexWorkspace({
 
   const handleSynctexHit = useCallback(
     (file: string, line: number, word?: string, column?: number, context?: string) => {
+      const { projectFiles, activeFile } = openRef.current;
       const normalized = normalizeAssetName(file.replace(/\\/g, "/"));
       const basename = normalized.split("/").pop() ?? normalized;
       const target =
@@ -375,13 +301,12 @@ export function useLatexWorkspace({
 
       if (target && target.path !== activeFile) {
         pendingSynctexRef.current = { line, word, column, context, latex: target.content };
-        switchActiveFile(target.path);
-        return;
+      } else {
+        jumpToSynctex(line, word, column);
       }
-
-      jumpToSynctex(line, word, column);
+      switchActiveFile(target?.path ?? activeFile);
     },
-    [projectFiles, activeFile, switchActiveFile, jumpToSynctex],
+    [openRef, switchActiveFile, jumpToSynctex],
   );
 
   const canAskDicoFixCompile = Boolean(compileError && isAgentFixableCompileError(compileError));
@@ -404,12 +329,10 @@ export function useLatexWorkspace({
       pdfData,
       compileError,
       compileWarning,
-      executeCompile,
       markCompileAfterEdit,
       scheduleCompile,
       handleCompile,
       resetCompileCache,
-      jumpToSynctex,
       jumpToOutlineLine,
       handleSynctexHit,
       revealInFile,
@@ -428,12 +351,10 @@ export function useLatexWorkspace({
       pdfData,
       compileError,
       compileWarning,
-      executeCompile,
       markCompileAfterEdit,
       scheduleCompile,
       handleCompile,
       resetCompileCache,
-      jumpToSynctex,
       jumpToOutlineLine,
       handleSynctexHit,
       revealInFile,
