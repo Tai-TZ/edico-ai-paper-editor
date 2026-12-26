@@ -214,7 +214,7 @@ async def write_draft(
     flags = _new_numbers(written.answer, works, request.integrity_strictness) if usable else []
     revision = None
     if usable and not has_blocking_flags(flags):
-        revision = session_store.add_revision(request.session_id, SECTION, "", latex)
+        revision = await asyncio.to_thread(session_store.add_revision, request.session_id, SECTION, "", latex)
     record_ai_usage(
         paper_id=request.session_id,
         task_type="research",

@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from src.api.deps import get_admin_user, get_db_session
+from src.api.deps import DB_SESSION, get_admin_user
 from src.db.models import User
 from src.models.admin_schemas import (
     AdminCostReport,
@@ -44,7 +44,7 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 @router.get("/users", response_model=AdminUserListResponse)
 def admin_list_users(
     _admin: User = Depends(get_admin_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     users = list_admin_users(db)
     return AdminUserListResponse(users=users, total=len(users))
@@ -55,7 +55,7 @@ def admin_patch_user(
     user_id: str,
     body: AdminUserPatch,
     admin: User = Depends(get_admin_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     if str(admin.id) == user_id and body.is_active is False:
         raise HTTPException(status_code=400, detail="You cannot deactivate your own account.")
@@ -80,7 +80,7 @@ def admin_patch_user(
 @router.get("/usage/summary", response_model=AdminUsageSummary)
 def admin_usage_summary(
     _admin: User = Depends(get_admin_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     return get_usage_summary(db)
 
@@ -88,7 +88,7 @@ def admin_usage_summary(
 @router.get("/overview", response_model=AdminOverviewResponse)
 def admin_overview(
     _admin: User = Depends(get_admin_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     return get_admin_overview(db)
 
@@ -99,7 +99,7 @@ def admin_cost_report(
     month: int,
     include_unused: bool = False,
     _admin: User = Depends(get_admin_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     try:
         return get_cost_report(db, year=year, month=month, include_unused=include_unused)
@@ -127,7 +127,7 @@ def admin_patch_llm_defaults(
 def admin_list_provider_keys(
     provider: str | None = None,
     _admin: User = Depends(get_admin_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     return list_admin_provider_keys(db, provider)
 
@@ -137,7 +137,7 @@ def admin_upsert_provider_key(
     provider: str,
     body: ProviderKeyUpsertRequest,
     admin: User = Depends(get_admin_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     try:
         return save_admin_provider_key(db, provider, body, updated_by=admin.id)
@@ -149,7 +149,7 @@ def admin_upsert_provider_key(
 def admin_delete_provider_key(
     key_id: str,
     _admin: User = Depends(get_admin_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     if not remove_admin_provider_key(db, key_id):
         raise HTTPException(status_code=404, detail="Key not found.")
@@ -160,7 +160,7 @@ def admin_delete_provider_key(
 def admin_clear_provider_keys(
     provider: str,
     _admin: User = Depends(get_admin_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     try:
         remove_all_admin_provider_keys(db, provider)
@@ -174,7 +174,7 @@ async def admin_test_provider_key(
     provider: str,
     body: ProviderKeyTestRequest,
     _admin: User = Depends(get_admin_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     try:
         return await test_admin_provider_key(

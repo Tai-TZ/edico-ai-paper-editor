@@ -12,7 +12,6 @@ import { toast } from "sonner";
 
 import { addPaperAssets, fetchPaper, updatePaper } from "@/lib/api/papers-api";
 import { fetchDedupe, invalidateFetchKey } from "@/lib/api/fetch-dedupe";
-import { syncSession, invalidateSessionSync, markSessionSynced } from "@/lib/api/academic";
 import { editorCopy } from "@/lib/editor-i18n";
 import { importOverleafZip } from "@/lib/overleaf-import";
 import {
@@ -180,9 +179,6 @@ export function useEditorProject({
         researchSnapshot: project.researchSnapshot ?? null,
       });
 
-      // Server already has this latex from GET /papers — skip redundant sync on boot.
-      markSessionSynced(project.id, project.name, project.latex);
-
       setBootState("ready");
     },
     [onBootReady, resetHistory],
@@ -219,10 +215,6 @@ export function useEditorProject({
       cancelled = true;
     };
   }, [projectId, navigate, applyBootProject]);
-
-  useEffect(() => {
-    if (projectId) invalidateSessionSync(projectId);
-  }, [projectId]);
 
   useEffect(() => {
     if (bootState !== "ready") return;
@@ -444,9 +436,6 @@ export function useEditorProject({
       const mergedFiles = replaceProject
         ? imported.files
         : mergeProjectFiles(filesWithActive, imported.files);
-      const mergedAssets = replaceProject
-        ? imported.assets
-        : mergeProjectAssets(assets, imported.assets);
       const nextMain = replaceProject || isLikelyBlank ? imported.mainFile : mainFile;
       const openPath = imported.mainFile;
       const openContent =
@@ -467,7 +456,7 @@ export function useEditorProject({
       setSavedLatex(openContent);
       if (replaceProject) setProjectName(imported.name);
 
-      let updated = await updatePaper(projectId, {
+      await updatePaper(projectId, {
         name: nextName,
         latex: mainContent,
         files: mergedFiles,
@@ -475,14 +464,13 @@ export function useEditorProject({
         compiler: nextCompiler,
       });
 
-      const assetsToUpload = replaceProject ? mergedAssets : imported.assets;
       const batchSize = 8;
-      for (let i = 0; i < assetsToUpload.length; i += batchSize) {
-        updated = await addPaperAssets(projectId, assetsToUpload.slice(i, i + batchSize));
+      for (let i = 0; i < imported.assets.length; i += batchSize) {
+        await addPaperAssets(projectId, imported.assets.slice(i, i + batchSize));
       }
 
-      setAssets(updated.assets ?? mergedAssets);
-      void syncSession(projectId, nextName, mainContent);
+      // As on the server: uploads replace images of the same name and never remove another one.
+      setAssets((current) => mergeProjectAssets(current, imported.assets));
       onImportComplete?.();
     },
     [
@@ -491,7 +479,6 @@ export function useEditorProject({
       projectFiles,
       activeFile,
       mainFile,
-      assets,
       projectName,
       compiler,
       resetHistory,
@@ -570,8 +557,8 @@ export function useEditorProject({
       setUploadStatus(locale === "vi" ? "Đang upload…" : "Uploading…");
       try {
         const uploaded = await Promise.all(assetFiles.map(readFileAsDataUrl));
-        const updated = await addPaperAssets(projectId, uploaded);
-        if (updated.assets) setAssets(updated.assets);
+        await addPaperAssets(projectId, uploaded);
+        setAssets((current) => mergeProjectAssets(current, uploaded));
         toast.success(
           locale === "vi"
             ? `Đã tải ${assetFiles.length} tài nguyên.`

@@ -90,10 +90,19 @@ def _split_keywords(raw: str) -> list[str]:
     return out
 
 
+def _title(text: str) -> str:
+    return _plain(_braced_after(_TITLE_OPEN_RE, text), MAX_TITLE_CHARS)
+
+
+def manuscript_title(latex: str) -> str:
+    """The title alone: converting the abstract as well takes several times as long."""
+    return _title(_COMMENT_RE.sub("", latex or ""))
+
+
 def extract_manuscript(latex: str) -> Manuscript:
     """Title / abstract / keywords from the manuscript source (main file first, inputs after)."""
     text = _COMMENT_RE.sub("", latex or "")
-    title = _plain(_braced_after(_TITLE_OPEN_RE, text), MAX_TITLE_CHARS)
+    title = _title(text)
     abstract_raw = _environment(text, "abstract") or _braced_after(re.compile(r"\\abstract\s{0,5}\{"), text)
     abstract = _plain(abstract_raw, MAX_ABSTRACT_CHARS)
     keywords_raw = next((body for name in _KEYWORD_ENVS if (body := _environment(text, name))), "")

@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from src.db.models import Paper
-from src.services.paper_service import get_paper, update_paper
+from src.services.paper_service import apply_paper_update, get_paper
 from src.services.share_room import clear_share_room
 
 
@@ -29,12 +29,11 @@ def get_share_token(metadata: dict[str, Any] | None) -> str | None:
 
 
 def enable_paper_share(db: Session, user_id: uuid.UUID, paper_id: uuid.UUID) -> dict[str, str]:
-    paper = get_paper(db, user_id, paper_id)
+    paper = get_paper(db, user_id, paper_id, for_update=True)
     if not paper:
         raise LookupError("Paper not found.")
 
-    metadata = dict(paper.metadata_ or {})
-    share = dict(_share_meta(metadata))
+    share = dict(_share_meta(paper.metadata_))
     token = share.get("token")
     created_new = False
     if not isinstance(token, str) or not token.strip():
@@ -44,24 +43,21 @@ def enable_paper_share(db: Session, user_id: uuid.UUID, paper_id: uuid.UUID) -> 
     share["enabled"] = True
     if created_new or not share.get("created_at"):
         share["created_at"] = datetime.now(UTC).isoformat()
-    metadata["share"] = share
-    update_paper(db, user_id, paper_id, metadata=metadata)
+    apply_paper_update(db, paper, metadata={"share": share})
     return {"token": token}
 
 
 def disable_paper_share(db: Session, user_id: uuid.UUID, paper_id: uuid.UUID) -> None:
-    paper = get_paper(db, user_id, paper_id)
+    paper = get_paper(db, user_id, paper_id, for_update=True)
     if not paper:
         raise LookupError("Paper not found.")
 
-    metadata = dict(paper.metadata_ or {})
-    share = dict(_share_meta(metadata))
+    share = dict(_share_meta(paper.metadata_))
     token = share.get("token")
     if isinstance(token, str) and token.strip():
         clear_share_room(token.strip())
     share["enabled"] = False
-    metadata["share"] = share
-    update_paper(db, user_id, paper_id, metadata=metadata)
+    apply_paper_update(db, paper, metadata={"share": share})
 
 
 def get_shared_paper(db: Session, token: str) -> Paper | None:
@@ -75,13 +71,13 @@ def get_shared_paper(db: Session, token: str) -> Paper | None:
 
 
 def get_share_status(db: Session, user_id: uuid.UUID, paper_id: uuid.UUID) -> dict[str, Any]:
-    paper = get_paper(db, user_id, paper_id)
-    if not paper:
+    row = db.query(Paper.metadata_["share"]).filter(Paper.id == paper_id, Paper.user_id == user_id).one_or_none()
+    if row is None:
         raise LookupError("Paper not found.")
-    share = _share_meta(paper.metadata_)
-    token = get_share_token(paper.metadata_)
+    metadata = {"share": row[0]}
+    token = get_share_token(metadata)
     return {
         "enabled": bool(token),
         "token": token,
-        "created_at": share.get("created_at"),
+        "created_at": _share_meta(metadata).get("created_at"),
     }
