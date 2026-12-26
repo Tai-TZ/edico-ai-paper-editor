@@ -6,6 +6,7 @@ import { SidebarFileOutlineSplit } from "@/components/editor/sidebar-file-outlin
 import { editorCopy } from "@/lib/editor-i18n";
 import type { ChatThread, ProjectAsset, ProjectFile } from "@/lib/project-store";
 import type { FileActivityMap } from "@/lib/collab/file-activity";
+import type { ProjectFileActions } from "../state/useFileActions";
 import { ChatThreadList } from "./ChatThreadList";
 
 export const LeftSidebar = memo(function LeftSidebar({
@@ -26,9 +27,9 @@ export const LeftSidebar = memo(function LeftSidebar({
   onUpload,
   onUploadFolder,
   onUploadZip,
-  onUploadAsset,
   isDirty = false,
   activity,
+  fileActions,
   chatThreads,
   activeChatId,
   onNewChat,
@@ -53,10 +54,10 @@ export const LeftSidebar = memo(function LeftSidebar({
   onUpload: () => void;
   onUploadFolder: () => void;
   onUploadZip: () => void;
-  onUploadAsset: () => void;
   isDirty?: boolean;
   /** Shared paper: who has each file open and its open comment threads. */
   activity?: FileActivityMap;
+  fileActions?: ProjectFileActions;
   chatThreads: ChatThread[];
   activeChatId: string;
   onNewChat: () => void;
@@ -142,6 +143,7 @@ export const LeftSidebar = memo(function LeftSidebar({
                 mainFile={mainFile}
                 isDirty={isDirty}
                 activity={activity}
+                actions={fileActions}
                 onSelectFile={onSelectFile}
                 onUpload={onUpload}
                 onUploadFolder={onUploadFolder}

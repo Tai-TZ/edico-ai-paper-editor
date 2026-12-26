@@ -1,4 +1,4 @@
-"""DatabaseSessionStore on SQLite: targeted loads, deterministic session choice, identical PaperSession."""
+"""DatabaseSessionStore on SQLite: targeted loads, deterministic session choice, same data as the whole graph."""
 
 from __future__ import annotations
 
@@ -14,8 +14,9 @@ from sqlalchemy.orm import joinedload
 from src.config import get_settings
 from src.db import engine as engine_mod
 from src.db.engine import get_db, init_db, reset_db_state
-from src.db.models import AiSession, Paper, Suggestion, TaskType, User
+from src.db.models import AiSession, Paper, PaperAsset, Suggestion, TaskType, User
 from src.db.paper_repository import DatabaseSessionStore, _citation_to_registry_row, _status_to_action
+from src.services.paper_access import current_actor
 from src.services.sessions import PaperSession, RevisionRecord
 from src.services.usage_tracking import record_ai_usage
 
@@ -36,8 +37,8 @@ def store(tmp_path, monkeypatch):
     get_settings.cache_clear()
 
 
-def _legacy_session(paper_id: str) -> PaperSession:
-    """The pre-refactor builder (joinedload of the whole graph) — the reference output."""
+def _whole_graph(paper_id: str) -> tuple[PaperSession, list[RevisionRecord], list[dict]]:
+    """Paper, revisions and citations from one joinedload: what the targeted loads must match."""
     with get_db() as db:
         paper = (
             db.query(Paper)
@@ -61,16 +62,15 @@ def _legacy_session(paper_id: str) -> PaperSession:
             for s in ai_session.suggestions
         ]
         revisions.sort(key=lambda r: r.created_at)
-        return PaperSession(
+        session = PaperSession(
             id=str(paper.id),
             name=paper.title,
             latex_content=paper.raw_latex,
             metadata=paper.metadata_ or {},
-            citation_registry=[_citation_to_registry_row(c) for c in paper.citations],
-            revision_history=revisions,
             created_at=paper.created_at,
             updated_at=paper.updated_at,
         )
+        return session, revisions, [_citation_to_registry_row(c) for c in paper.citations]
 
 
 def _same_content(actual: PaperSession, expected: PaperSession) -> bool:
@@ -114,39 +114,45 @@ def _seed_paper_with_history(store: DatabaseSessionStore) -> str:
     return sid
 
 
-def test_get_matches_legacy_joinedload_output(store):
+def test_targeted_loads_match_the_whole_graph(store):
     sid = _seed_paper_with_history(store)
 
-    session = store.get(sid)
+    session, revisions, citations = store.get(sid), store.get_revisions(sid), store.get_citation_registry(sid)
 
-    assert session == _legacy_session(sid)
-    assert [r.section for r in session.revision_history] == ["intro", "methods"]
-    assert [r.action for r in session.revision_history] == ["accepted", "pending"]
-    assert [c["key"] for c in session.citation_registry] == ["smith2024", "doe2023"]
+    assert (session, revisions, citations) == _whole_graph(sid)
+    assert [r.section for r in revisions] == ["intro", "methods"]
+    assert [r.action for r in revisions] == ["accepted", "pending"]
+    assert [c["key"] for c in citations] == ["smith2024", "doe2023"]
 
 
-def test_get_never_hydrates_usage_rows(store):
+def test_reads_load_only_what_they_return(store):
     sid = _seed_paper_with_history(store)
 
     with _StatementLog() as log:
         store.get(sid)
+    assert len(log.statements) == 1 and log.selects_from("papers")
 
-    assert len(log.selects_from("papers")) == 1
+    with _StatementLog() as log:
+        store.get_revisions(sid)
+        store.get_citation_registry(sid)
+    assert len(log.statements) == 2 and not log.selects_from("papers")
     assert not any("ai_output" in s or "user_input" in s for s in log.statements)
-    assert all(" JOIN " not in s for s in log.selects_from("papers"))
 
 
-def test_update_returns_fresh_session_without_reloading_paper(store):
+def test_update_loads_only_the_columns_it_writes(store):
     sid = _seed_paper_with_history(store)
 
     with _StatementLog() as log:
-        updated = store.update(sid, name="Renamed", latex_content="new", metadata={"k": 1})
+        assert store.update(sid, latex_content="new")
+    assert len(log.statements) == 2 and "metadata" not in log.statements[0]
 
-    assert _same_content(updated, _legacy_session(sid))
-    assert updated.name == "Renamed"
-    assert updated.metadata == {"journal": "Nature", "k": 1}
-    assert len(updated.revision_history) == 2
-    assert len(log.selects_from("papers")) == 1
+    with _StatementLog() as log:
+        assert store.update(sid, name="Renamed", metadata={"k": 1})
+    assert len(log.statements) == 2 and "raw_latex" not in log.statements[0]
+
+    session = store.get(sid)
+    assert (session.name, session.latex_content, session.metadata) == ("Renamed", "new", {"journal": "Nature", "k": 1})
+    assert not store.update(str(uuid.uuid4()), name="Nobody")
 
 
 def test_create_existing_paper_returns_full_session(store):
@@ -154,7 +160,7 @@ def test_create_existing_paper_returns_full_session(store):
 
     again = store.create(sid, name="Again")
 
-    assert _same_content(again, _legacy_session(sid))
+    assert _same_content(again, _whole_graph(sid)[0])
     assert again.name == "Again"
 
 
@@ -163,9 +169,32 @@ def test_new_paper_session_is_empty(store):
 
     created = store.create(sid, name="Fresh", latex_content="x")
 
-    assert _same_content(created, _legacy_session(sid))
-    assert created.revision_history == []
-    assert created.citation_registry == []
+    assert _same_content(created, _whole_graph(sid)[0])
+    assert store.get_revisions(sid) == [] and store.get_citation_registry(sid) == []
+
+
+FIGURE = {"name": "fig.png", "mimeType": "image/png", "dataUrl": "data:image/png;base64,AAAA"}
+
+
+@pytest.mark.parametrize("stored_by", ["this version", "older version"])
+def test_a_session_has_images_only_when_asked(store, stored_by):
+    """The chat writes back all the metadata it read: images in there could undo a newer upload."""
+    sid = str(uuid.uuid4())
+    created = store.create(sid, metadata={"journal": "Nature", "assets": [FIGURE]})
+    if stored_by == "older version":
+        with get_db() as db:
+            db.query(PaperAsset).delete()
+            db.get(Paper, uuid.UUID(sid)).metadata_ = {"journal": "Nature", "assets": [FIGURE]}
+
+    assert created.metadata == store.get(sid).metadata == {"journal": "Nature"}
+    assert store.get(sid, with_assets=True).metadata == {"journal": "Nature", "assets": [FIGURE]}
+
+    store.update(sid, metadata=dict(store.get(sid).metadata))
+    store.set_logic_audit_report(sid, {"summary": "ok"})
+    after = store.get(sid, with_assets=True).metadata
+    assert after == {"journal": "Nature", "logic_audit_report": {"summary": "ok"}, "assets": [FIGURE]}
+    with get_db() as db:
+        assert "assets" not in db.get(Paper, uuid.UUID(sid)).metadata_
 
 
 def test_suggestions_attach_to_editor_session_not_usage_rows(store):
@@ -215,7 +244,7 @@ def test_set_revision_action_is_scoped_to_paper(store):
     resolved = store.set_revision_action(sid_a, rev.id, "rejected")
     assert resolved is not None
     assert resolved.action == "rejected"
-    assert store.get(sid_a).revision_history[0].action == "rejected"
+    assert store.get_revisions(sid_a)[0].action == "rejected"
 
 
 def test_set_citation_registry_can_be_rerun_with_same_keys(store):
@@ -226,7 +255,7 @@ def test_set_citation_registry_can_be_rerun_with_same_keys(store):
     store.set_citation_registry(sid, registry)
     store.set_citation_registry(sid, [{**registry[0], "status": "not_found"}])
 
-    rows = store.get(sid).citation_registry
+    rows = store.get_citation_registry(sid)
     assert [(r["key"], r["status"]) for r in rows] == [("smith2024", "not_found")]
 
 
@@ -236,7 +265,7 @@ def test_every_verifier_status_round_trips(store):
     statuses = ["verified", "possible_mismatch", "not_found", "unverified", "partial", "error"]
     store.set_citation_registry(sid, [{"key": f"k{i}", "status": s} for i, s in enumerate(statuses)])
 
-    rows = store.get(sid).citation_registry
+    rows = store.get_citation_registry(sid)
 
     assert sorted((r["key"], r["status"]) for r in rows) == [(f"k{i}", s) for i, s in enumerate(statuses)]
 
@@ -246,7 +275,7 @@ def test_unknown_status_still_falls_back_to_unverified(store):
     store.create(sid)
     store.set_citation_registry(sid, [{"key": "a", "status": "weird"}, {"key": "b"}])
 
-    assert {r["status"] for r in store.get(sid).citation_registry} == {"unverified"}
+    assert {r["status"] for r in store.get_citation_registry(sid)} == {"unverified"}
 
 
 def test_possible_mismatch_enum_is_in_schema_and_migrations():
@@ -276,3 +305,21 @@ def test_usage_rows_carry_owner_user_id(store):
     with get_db() as db:
         rows = db.query(AiSession.user_id).filter(AiSession.paper_id == uuid.UUID(pid)).all()
     assert rows == [(uid,)]
+
+
+def test_usage_on_a_paper_whose_owner_left_is_charged_to_the_person_using_it(store):
+    with get_db() as db:
+        user = User(email="coauthor@test.local", full_name="Coauthor")
+        paper = Paper(user_id=None, title="Orphan")
+        db.add_all([user, paper])
+        db.flush()
+        pid, uid = str(paper.id), user.id
+
+    acting = current_actor.set(uid)
+    try:
+        record_ai_usage(paper_id=pid, task_type="chat", user_input="hi", ai_output="there")
+    finally:
+        current_actor.reset(acting)
+
+    with get_db() as db:
+        assert db.query(AiSession.user_id).filter(AiSession.paper_id == uuid.UUID(pid)).all() == [(uid,)]

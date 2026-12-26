@@ -52,8 +52,8 @@ export function EdicoMasthead({
         >
           {t.masthead.profile}
         </Link>
-        <span className="opacity-40">·</span>
-        <span>{t.masthead.latexWorkspace}</span>
+        <span className="hidden xl:inline opacity-40">·</span>
+        <span className="hidden xl:inline">{t.masthead.latexWorkspace}</span>
       </div>
       <button
         type="button"
@@ -79,8 +79,8 @@ export function EdicoMasthead({
             <span className="opacity-40">·</span>
           </>
         )}
-        <span className="hidden sm:inline opacity-70">{formatMastheadDate(locale)}</span>
-        <span className="hidden sm:inline opacity-40">·</span>
+        <span className="hidden xl:inline opacity-70">{formatMastheadDate(locale)}</span>
+        <span className="hidden xl:inline opacity-40">·</span>
         <span className="text-[color:var(--editorial-accent)]">
           {t.masthead.integrityGuard} · {integrityLabel}
         </span>

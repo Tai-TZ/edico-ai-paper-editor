@@ -281,7 +281,6 @@ function ShareViewerPage() {
               mainFile={mainFile}
               compiler={compiler}
               onCompile={() => void handleCompile()}
-              latexSource={mainLatexSource}
               projectName={projectName}
               readOnly
             />

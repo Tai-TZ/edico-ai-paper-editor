@@ -82,11 +82,14 @@ location /api/v1/compile {
 
 Docker image size increases by ~800 MB–1.5 GB due to TeX Live.
 
+**Use TeX Live 2025 or older on a server other people can reach.** From TeX Live 2026 on, `openin_any` does nothing: a paper can read any file the server can, its settings included. The Docker image is pinned to Debian trixie (TeX Live 2024) for this reason, and `docker.yml` checks it.
+
 ## Overleaf parity (Edico)
 
 | Feature | Supported |
 |---------|-----------|
-| pdfLaTeX / XeLaTeX / LuaLaTeX | Yes — compiler dropdown in PDF panel |
+| pdfLaTeX / XeLaTeX | Yes — compiler dropdown in PDF panel |
+| LuaLaTeX | Off by default (`COMPILE_ALLOW_LUALATEX`): it only runs when a paper may read any file the server can, and `/compile` takes papers from anyone |
 | latexmk multi-pass build | Yes — when `latexmk` is on PATH |
 | BibTeX + Biber (biblatex) | Yes |
 | Multi-file projects (`\input`, `\include`) | Yes — file tree + `.tex` assets |

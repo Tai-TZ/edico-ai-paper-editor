@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import type { AskContextValue, AskOutcome, DraftState } from "@/components/ask-context";
 import type { CiteWorkHandler } from "@/components/editor/research-cite-section";
@@ -8,6 +9,7 @@ import { preferredCiteCommand, type CiteTarget } from "@/lib/cite-insert";
 import { toUserFacingMessage } from "@/lib/api/api-errors";
 import { draftRelatedWork, ResearchError, type ResearchDraft } from "@/lib/api/research-api";
 import type { UiLanguage } from "@/lib/locale-store";
+import { currentLine, type PaperPassage } from "@/lib/paper-passages";
 import { isBibFile, type ProjectFile } from "@/lib/project-store";
 import { bibSource, manuscriptSource } from "@/lib/research";
 import { researchCopy } from "@/lib/research-i18n";
@@ -23,6 +25,9 @@ type UseAskActionsOptions = {
   chatLoading: boolean;
   projectFiles: ProjectFile[];
   mainFile: string;
+  /** A file's text as it is on the screen, unsaved typing included. */
+  resolveFileContent: (path: string) => string;
+  revealInFile: (path: string, line: number) => void;
   askOptions: AskOptions;
   setAskOptions: (options: AskOptions) => void;
   askQuestion: (question: string) => void;
@@ -31,15 +36,28 @@ type UseAskActionsOptions = {
   citeWork: CiteWorkHandler;
   addBibEntry: (path: string, entry: string, key: string) => boolean;
   proposeRelatedWork: (draft: ResearchDraft, files: string[], bibPath: string) => boolean;
-  /** Brings the proposed diff into view (the chat covers it on phones). */
-  onProposed: () => void;
+  /** Brings the editor into view (the chat covers it on phones). */
+  showEditor: () => void;
 };
 
-/** What the sources and follow-up questions of an `/ask` reply do in this project. */
+/** What the sources, passages and follow-up questions of a reply do in this project. */
 export function useAskActions(options: UseAskActionsOptions): AskContextValue {
   const { askOptions, setAskOptions, askQuestion, canEdit, chatLoading } = options;
   // Read when a button is pressed, so typing in the editor does not re-render every reply.
   const latest = useLatestRef(options);
+
+  const openPassage = useCallback(
+    (passage: PaperPassage) => {
+      const { locale, projectFiles, resolveFileContent, revealInFile, showEditor } = latest.current;
+      if (!projectFiles.some((f) => f.path === passage.file)) {
+        toast.error(askCopy(locale).passages.gone(passage.file));
+        return;
+      }
+      showEditor();
+      revealInFile(passage.file, currentLine(resolveFileContent(passage.file), passage));
+    },
+    [latest],
+  );
 
   const cite = useCallback(
     async (source: AskSource): Promise<AskOutcome> => {
@@ -53,7 +71,7 @@ export function useAskActions(options: UseAskActionsOptions): AskContextValue {
       if (latest.current.citeWork(target, found.key, command, found.bib) === "stale") {
         return { ok: false, message: t.stale };
       }
-      latest.current.onProposed();
+      latest.current.showEditor();
       return { ok: true, message: t.proposed };
     },
     [latest],
@@ -69,7 +87,7 @@ export function useAskActions(options: UseAskActionsOptions): AskContextValue {
       if (!latest.current.addBibEntry(found.bib.path, found.bib.entry, found.key)) {
         return { ok: false, message: t.lookupFailed };
       }
-      latest.current.onProposed();
+      latest.current.showEditor();
       return { ok: true, message: t.proposed };
     },
     [latest],
@@ -124,7 +142,7 @@ export function useAskActions(options: UseAskActionsOptions): AskContextValue {
           return;
         }
         settle("done", t.proposed(written.skipped.length));
-        now.onProposed();
+        now.showEditor();
       } catch (err: unknown) {
         if (abort.signal.aborted) settle("stopped", t.stopped);
         else
@@ -146,6 +164,7 @@ export function useAskActions(options: UseAskActionsOptions): AskContextValue {
       options: askOptions,
       setOptions: setAskOptions,
       ask: chatLoading ? undefined : askQuestion,
+      openPassage,
       stopDraft,
       draft,
       ...(canEdit ? { cite, addToBib, draftRelatedWork: (reply) => void writeDraft(reply) } : {}),
@@ -154,6 +173,7 @@ export function useAskActions(options: UseAskActionsOptions): AskContextValue {
       askOptions,
       setAskOptions,
       askQuestion,
+      openPassage,
       chatLoading,
       canEdit,
       cite,

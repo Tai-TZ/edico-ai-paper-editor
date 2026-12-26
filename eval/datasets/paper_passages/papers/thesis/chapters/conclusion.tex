@@ -1,0 +1,19 @@
+\chapter{Conclusion}
+\label{ch:concl}
+
+\section{Summary}
+This thesis showed that a network of about 23{,}000 parameters on a low-power microcontroller can detect
+buried leaks better than a level threshold, while sending only a few bytes a day. All four requirements
+from Chapter~\ref{ch:intro} were met, although battery life and submersion rest on short tests.
+
+\section{Ethics and data handling}
+Vibration sensors on water mains could in principle pick up sounds from nearby homes. The band-pass filter and the decision to transmit no audio from deployed nodes limit this risk. Raw recordings collected during development are stored on a university server with access restricted to the project team, and they are not public because the utility regards site locations as sensitive infrastructure data.
+
+\section{Future work}
+Three directions seem most useful:
+\begin{itemize}
+  \item synchronising neighbouring nodes so that a detected leak can also be located by correlation;
+  \item adapting the decision threshold to each site during the first weeks after installation;
+  \item harvesting energy from the temperature difference between pipe and chamber to extend lifetime.
+\end{itemize}
+The utility has agreed to a second trial with forty nodes over a full year, which would also show how winter affects the battery.

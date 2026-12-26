@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.orm import Session
 
 from src.db.models import PaperComment, User
@@ -206,6 +206,19 @@ def update_comment(
     db.flush()
     db.refresh(comment)
     return _out(comment, access, user.id)
+
+
+def move_comments(db: Session, access: PaperAccess, moves: dict[str, str]) -> None:
+    """Text files got a new name (``{old: new}``): their comments go with them."""
+    db.execute(
+        update(PaperComment)
+        .where(PaperComment.paper_id == access.paper.id, PaperComment.file_path.in_(moves))
+        .values(
+            file_path=case(moves, value=PaperComment.file_path),
+            updated_at=PaperComment.updated_at,  # nobody edited the comment
+        )
+        .execution_options(synchronize_session=False)
+    )
 
 
 def _check_suggestion(suggestion: str | None, quote: str) -> None:

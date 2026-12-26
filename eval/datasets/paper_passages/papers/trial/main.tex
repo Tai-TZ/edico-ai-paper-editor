@@ -1,0 +1,223 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{siunitx}
+\usepackage{hyperref}
+
+\title{Morning Light Therapy for Fatigue in Night-Shift Nurses:\\A Randomised, Sham-Controlled Trial}
+\author{Trial Writing Group}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Fatigue is common among nurses who work rotating night shifts and is linked to errors and sick leave.
+We randomised 164 nurses from three hospitals to thirty minutes of bright light (10{,}000 lux) or a
+dim sham lamp after waking, for eight weeks. The primary outcome was the change in the Fatigue
+Severity Scale (FSS) from baseline to week 8. The adjusted mean difference was $-0.48$ points
+(95\% confidence interval $-0.79$ to $-0.17$) in favour of bright light. Adverse events were mild.
+\end{abstract}
+
+\section{Background}
+\label{sec:background}
+
+Night work displaces sleep into the biological day, when the circadian system promotes wakefulness. Nurses on rotating schedules report shorter and more fragmented sleep than colleagues on day shifts, and persistent fatigue is associated with medication errors and drowsy driving \cite{vance2019shift,iqbal2020errors}.
+
+Timed light exposure can shift the circadian phase and has an acute alerting effect
+\cite{morales2018light}. Earlier studies in shift workers were small, often unblinded, and usually
+delivered light during the night shift itself, which many wards cannot accommodate without disturbing
+patients. A home-based intervention after waking would avoid that problem and could be adopted without
+changing the ward environment.
+
+The aim of this trial was to determine whether home bright light therapy after waking reduces fatigue in night-shift nurses compared with a sham lamp. We hypothesised a difference of at least 0.4 points on the Fatigue Severity Scale.
+
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Design and oversight}
+This was a parallel-group, randomised, sham-controlled trial with a 1:1 allocation ratio, conducted
+between March 2024 and January 2025 at one university hospital and two district hospitals. The protocol
+was approved by the regional ethics committee (reference REC-2023-0417) and registered before the first
+participant was enrolled. All participants gave written informed consent.
+
+An independent data monitoring committee of three members reviewed safety data after half of the participants had completed follow-up. No stopping rule for efficacy was planned.
+
+\subsection{Participants}
+Eligible participants were registered nurses aged 22 to 60 years who had worked at least four night
+shifts per month for the previous six months and scored 4.0 or higher on the FSS. We excluded people
+with bipolar disorder, retinal disease, current use of photosensitising drugs or melatonin, untreated
+sleep apnoea, or pregnancy. Bipolar disorder was an exclusion because bright light can trigger manic
+episodes.
+
+\subsection{Randomisation and blinding}
+A statistician with no contact with participants generated the allocation sequence in permuted blocks
+of four and six, stratified by hospital. Allocation was concealed in a central web system and revealed
+only after baseline measurements were complete.
+Participants were told that the study compared two kinds of light, one blue-enriched and one amber, so that neither lamp was presented as inactive. Outcome assessors and the analysts were unaware of group assignment.
+
+\subsection{Intervention}
+The active lamp delivered 10{,}000 lux of white light at a distance of \SI{35}{\centi\metre}. The sham lamp
+looked identical and delivered less than 50 lux of amber light. Participants sat in front of the lamp for
+30 minutes within one hour of waking from their main sleep, on every day including days off. Each lamp
+contained a hidden usage logger that recorded the time and duration of every session. Adherence was
+defined as completing at least 70\% of the scheduled sessions.
+
+Participants were asked not to start new treatments for sleep or fatigue during the trial and to record caffeine intake in a diary.
+
+\subsection{Outcomes}
+The primary outcome was the change in mean FSS score from baseline to week 8. The FSS has nine items
+rated from 1 to 7, and higher scores indicate greater fatigue. Secondary outcomes were total sleep time
+measured by wrist actigraphy over seven days, the Insomnia Severity Index (ISI), median reaction time on
+a five-minute psychomotor vigilance task (PVT), and self-reported near-miss incidents.
+
+\subsection{Sample size}
+Assuming a standard deviation of 0.9 points and a true difference of 0.4 points, 81 participants per group give 80\% power at a two-sided significance level of 0.05. We planned to enrol 164 nurses to reach 162 analysable records, expecting that multiple imputation would allow most drop-outs to be retained.
+
+\subsection{Statistical analysis}
+The primary analysis followed the intention-to-treat principle and used a linear mixed model:
+\begin{equation}
+  Y_{ij} = \beta_0 + \beta_1 T_i + \beta_2 Y_{i0} + \beta_3 t_j + \beta_4 (T_i \times t_j) + u_i + \varepsilon_{ij},
+  \label{eq:model}
+\end{equation}
+where $Y_{ij}$ is the FSS score of participant $i$ at visit $j$, $T_i$ indicates the bright light group,
+$Y_{i0}$ is the baseline score, and $u_i$ is a random intercept. Hospital was included as a fixed effect.
+Missing outcomes were handled by multiple imputation with 50 data sets under a missing-at-random
+assumption, and a tipping-point analysis examined departures from it. Secondary outcomes were not
+adjusted for multiplicity and should be read as exploratory. Analyses used R version 4.3.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Recruitment and baseline}
+We screened 291 nurses, of whom 164 were randomised: 82 to each group (Figure~\ref{fig:flow}). The most
+common reasons for exclusion were an FSS score below 4.0 and declining to participate. Seventeen
+participants did not complete week 8, eight in the bright light group and nine in the sham group.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\linewidth]{figures/consort.pdf}
+  \caption{CONSORT flow diagram showing screening, randomisation, withdrawals and the analysed population in each group.}
+  \label{fig:flow}
+\end{figure}
+
+Groups were similar at baseline (Table~\ref{tab:baseline}).
+
+\begin{table}[t]
+  \centering
+  \caption{Baseline characteristics. Values are mean (SD) or number (\%).}
+  \label{tab:baseline}
+  \begin{tabular}{lcc}
+    \toprule
+    Characteristic & Bright light ($n=82$) & Sham ($n=82$) \\
+    \midrule
+    Age, years              & 34.1 (8.2) & 33.6 (7.9) \\
+    Female                  & 69 (84\%)  & 71 (87\%) \\
+    Years of night work     & 7.4 (5.1)  & 7.0 (4.8) \\
+    Night shifts per month  & 6.3 (1.4)  & 6.2 (1.5) \\
+    FSS score               & 5.12 (0.71) & 5.08 (0.69) \\
+    Total sleep time, hours & 5.6 (0.9)  & 5.7 (0.8) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Adherence}
+Median adherence was 81\% in the bright light group and 78\% in the sham group. Adherence fell during
+runs of consecutive night shifts, when several participants reported being too tired or having family
+duties on waking. At the end of the study 44\% of the sham group believed their lamp was the effective
+one, compared with 58\% of the bright light group, which suggests that blinding was only partly successful.
+
+\subsection{Primary outcome}
+Mean FSS scores fell by 0.83 points with bright light and by 0.35 points with sham. The adjusted mean difference was $-0.48$ (95\% CI $-0.79$ to $-0.17$; $p = 0.003$). The trajectories began to separate at week 4, as shown in Figure~\ref{fig:fss}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.75\linewidth]{figures/fss.pdf}
+  \caption{Mean Fatigue Severity Scale score at baseline and weeks 2, 4, 6 and 8. Error bars are 95\% confidence intervals; lower is better.}
+  \label{fig:fss}
+\end{figure}
+
+The tipping-point analysis showed that the conclusion would change only if drop-outs in the bright light group had scored 1.6 points worse than imputed. We consider this implausible.
+
+\subsection{Secondary outcomes}
+Results for secondary outcomes are given in Table~\ref{tab:secondary}. Sleep time and insomnia symptoms
+improved modestly. Reaction time did not differ between groups, and near-miss reports were too rare to
+support any conclusion.
+
+\begin{table}[t]
+  \centering
+  \caption{Secondary outcomes at week 8, adjusted differences (bright light minus sham).}
+  \label{tab:secondary}
+  \begin{tabular}{lcc}
+    \toprule
+    Outcome & Difference & 95\% CI \\
+    \midrule
+    Total sleep time, minutes      & 19   & 4 to 34 \\
+    Insomnia Severity Index        & $-1.7$ & $-3.0$ to $-0.4$ \\
+    PVT median reaction time, ms   & $-4$   & $-15$ to 7 \\
+    Near-miss incidents per month  & $-0.1$ & $-0.4$ to 0.2 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Subgroups}
+In a prespecified subgroup analysis, the effect was larger in nurses who worked six or more night shifts per month ($-0.66$ points) than in those who worked fewer ($-0.24$ points). The interaction test was not significant ($p = 0.09$), so this finding is hypothesis-generating only.
+
+\subsection{Adverse events}
+Headache was reported by 11 participants in the bright light group and 6 in the sham group. Eye strain
+occurred in 7 and 3 participants respectively. All events were mild, and two participants stopped using
+the active lamp because of headache. No serious adverse events and no episodes of elevated mood occurred.
+
+\subsection{Sensitivity analyses}
+We repeated the primary analysis in the per-protocol population, which included the 119 participants who
+met the adherence threshold. The adjusted difference was $-0.57$ (95\% CI $-0.92$ to $-0.22$), slightly
+larger than in the intention-to-treat analysis.
+A complete-case analysis without imputation gave $-0.46$, very close to the primary estimate.
+
+We also added season of enrolment to the model, because morning daylight differs greatly between June and
+December. The estimate changed by less than 0.03 points.
+
+\subsection{Participant feedback}
+At the final visit participants rated how easy the routine was on a scale from 0 to 10. The median rating
+was 7 in both groups. The most frequent complaint was that sitting still for half an hour was hard for
+those who had young children at home.
+Several nurses said they would prefer a wearable device that allowed them to move around.
+
+\section{Discussion}
+\label{sec:discussion}
+
+Thirty minutes of bright light after waking reduced fatigue more than a sham lamp over eight weeks. The difference of 0.48 points is close to the 0.5 point change that has been proposed as clinically meaningful for the FSS, so the benefit for an individual nurse is likely to be modest \cite{okonjo2017mcid}.
+
+The absence of an effect on vigilance may mean that subjective fatigue improved without a change in
+objective performance. It may also reflect the timing of the test, which was taken during day visits
+and not at the end of a night shift, when impairment is greatest.
+
+The home-based design has practical advantages. It requires no change to ward lighting, and the lamp
+costs about the price of two agency nurse hours. Adherence near 80\% suggests that the routine is
+acceptable, although it was lowest during the periods when fatigue was presumably highest.
+
+\subsection{Limitations}
+This trial has several limitations. Blinding of participants to a light intervention is difficult, and the
+primary outcome was self-reported, so expectation effects cannot be ruled out. Most participants were
+women and all worked in one region, which limits generalisation. Follow-up ended at eight weeks and we
+do not know whether the effect persists. We did not measure melatonin onset, so we cannot confirm that
+circadian phase shifting was the mechanism.
+
+% Funding text agreed with the sponsor on 2025-02-11
+\section{Conclusions}
+\label{sec:conclusions}
+
+Home bright light therapy is a safe option that produces a modest reduction in fatigue among night-shift nurses. A longer trial with objective circadian markers and testing at the end of night shifts is needed before hospitals adopt it as policy.
+
+\section*{Declarations}
+\textbf{Funding.} The study was funded by a regional occupational health research grant; the funder had no role in design, analysis or writing.\footnote{Lamps were bought at list price, and the manufacturer had no involvement in the study.}
+
+\textbf{Data availability.} De-identified participant data and the analysis code are available from the corresponding author on reasonable request, subject to a data sharing agreement, from 12 months after publication.
+
+\textbf{Competing interests.} The authors declare no competing interests.
+
+\bibliographystyle{vancouver}
+\bibliography{refs}
+\end{document}

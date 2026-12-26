@@ -48,6 +48,14 @@ export function createComment(paperId: string, comment: NewComment): Promise<Pap
   return collabFetch(base(paperId), { method: "POST", body: JSON.stringify(comment) });
 }
 
+/** After a rename: the comments of a file follow it to its new name. */
+export function moveComments(paperId: string, moves: { old: string; new: string }[]) {
+  return collabFetch<void>(`${base(paperId)}/move`, {
+    method: "POST",
+    body: JSON.stringify({ moves }),
+  });
+}
+
 export function updateComment(
   paperId: string,
   commentId: string,

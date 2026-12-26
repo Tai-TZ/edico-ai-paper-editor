@@ -54,3 +54,12 @@ class CommentUpdate(BaseModel):
     body: str | None = Field(default=None, max_length=5000)
     suggestion: str | None = Field(default=None, max_length=20000)
     resolved: bool | None = None
+
+
+class FileMove(BaseModel):
+    old: str = Field(..., min_length=1, max_length=512)
+    new: str = Field(..., min_length=1, max_length=512)
+
+
+class CommentsMove(BaseModel):
+    moves: list[FileMove] = Field(..., min_length=1, max_length=1000)

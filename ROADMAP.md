@@ -355,6 +355,8 @@ gantt
 
 Đã xong (16/06): Peer-Review Response Agent, DOCX/PDF import, OpenAlex + Citation L4, journal templates (Springer/Elsevier), AI Contribution Report.
 
+Đã xong (25/12): câu trả lời của chat về bài dựa trên đúng đoạn văn, bảng, hình liên quan trong mọi file của bài (hỏi tiếng Việt cho bài tiếng Anh và ngược lại), dẫn số `[n]`, bấm vào thì mở đúng dòng. Khâu tìm đoạn đo trong [EVALUATION.md](./EVALUATION.md); câu trả lời của LLM thật chưa đo.
+
 Đã xong (29/11, đợt 5): lưu kết quả Research theo bài và báo bài mới liên quan (trong app; chưa gửi email vì chưa có worker chạy định kỳ).
 
 Đã xong (29/11, đợt 4): công cụ chọn nơi nộp trung lập (không gắn nhà xuất bản), nơi nộp mục tiêu lưu theo bài và hiện trong Preflight. Chưa có cấu hình Preflight sẵn theo từng tạp chí (giới hạn từ/trang): OpenAlex không có dữ liệu này, cần nguồn đã kiểm chứng.

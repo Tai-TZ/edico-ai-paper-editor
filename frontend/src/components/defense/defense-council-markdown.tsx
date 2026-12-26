@@ -1,7 +1,8 @@
 import type { ComponentPropsWithoutRef } from "react";
 import { useMemo } from "react";
-import ReactMarkdown from "react-markdown";
+import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { AiMarkdown } from "@/components/ai-markdown";
 import { parseDefensePdfLink, type DefensePdfCitation } from "@/lib/defense-pdf-links";
 import { prepareDefenseCouncilMarkdown } from "@/lib/defense-pdf-autolink";
 import { useMarkdownMath } from "@/lib/markdown-math";
@@ -60,19 +61,23 @@ export function DefenseCouncilMarkdown({
   }, [content, latexContent, isStreaming]);
   // Math (`$…$`, KaTeX) only once the turn has finished streaming — see useMarkdownMath.
   const math = useMarkdownMath(markdown, !isStreaming);
+  const components = useMemo(
+    (): Components => ({
+      a: (props) => <DefenseMarkdownLink {...props} onPdfCitation={onPdfCitation} />,
+      p: ({ children }) => <p className="defense-md-p">{children}</p>,
+    }),
+    [onPdfCitation],
+  );
 
   return (
     <div className="defense-msg-council-body defense-msg-council-markdown">
-      <ReactMarkdown
+      <AiMarkdown
         remarkPlugins={math?.remarkPlugins ?? REMARK_PLUGINS}
         rehypePlugins={math?.rehypePlugins}
-        components={{
-          a: (props) => <DefenseMarkdownLink {...props} onPdfCitation={onPdfCitation} />,
-          p: ({ children }) => <p className="defense-md-p">{children}</p>,
-        }}
+        components={components}
       >
         {markdown}
-      </ReactMarkdown>
+      </AiMarkdown>
       {isStreaming && <span className="chat-stream-cursor" aria-hidden />}
     </div>
   );

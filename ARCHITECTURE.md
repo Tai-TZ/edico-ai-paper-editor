@@ -202,6 +202,7 @@ Entry: `src/main.py` · Prefix: `/api/v1` · Health: `GET /health`
 
 - `classify_intent()` — rules-first (`intent_rules.py`), LLM classifier fallback (`intent_router.py`)
 - Handles: style, edit, structure, citation, template, logic audit, casual chat
+- Hỏi về bài: `paper_passages.py` cắt mọi file `.tex` của bài thành đoạn, bảng, hình rồi chọn các đoạn chung từ với câu hỏi (BM25 + bảng từ đồng nghĩa Anh/Việt, không gọi LLM); câu trả lời dẫn số `[n]`, bấm vào thì trình soạn thảo mở đúng dòng
 - Vietnamese NL edit routing (e.g. "rút gọn introduction")
 - SSE events: `activity`, `reasoning`, `token`, `done`, `error`
 - Client disconnect cancels in-flight work

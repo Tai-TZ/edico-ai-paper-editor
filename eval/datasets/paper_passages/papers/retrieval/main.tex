@@ -1,0 +1,226 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+\title{Hop Before You Rank: Lightweight Query Rewriting\\for Multi-Step Retrieval over Technical Manuals}
+\author{Anonymous Authors}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Engineers who consult equipment manuals often ask questions whose answer depends on two or more
+distant sections. We present HopLite, a retrieval method that rewrites a question into a short chain
+of sub-queries with a small local model and merges the ranked lists with a decayed reciprocal rank
+score. On ManualHop, a new benchmark of 1{,}840 questions over 62 manuals, HopLite raises recall@10
+from 0.612 to 0.743 compared with a single-shot dense retriever, while adding 310 milliseconds of
+latency per question on a consumer GPU. We release the benchmark annotations and the evaluation code.
+\end{abstract}
+
+% TODO: tighten the intro before submission
+\section{Introduction}
+\label{sec:intro}
+
+A maintenance technician rarely asks a question that a single paragraph can answer. A question such as ``what torque applies after replacing the seal'' requires the replacement procedure and, separately, the torque table that the procedure refers to by number. Standard dense retrievers embed the question once and return the nearest passages, so the second piece of evidence is frequently missed \cite{ramesh2021dense,okafor2022gaps}.
+
+Large language models can decompose such questions, but calling a hosted model for every query is
+costly and sends proprietary text outside the company network. Our industrial partner required that
+all processing stay on a single workstation with one 12 GB graphics card. This constraint shaped every
+design choice in this paper, including the decision to use a rewriter with fewer than two billion
+parameters.
+
+We make three contributions:
+\begin{itemize}[noitemsep]
+  \item HopLite, a rewrite-and-merge procedure that needs no retraining of the underlying retriever.
+  \item ManualHop, a benchmark of multi-step questions with paragraph-level evidence labels.
+  \item An error analysis showing where decomposition hurts, in particular for questions that name a part number.
+\end{itemize}
+
+The rest of the paper is organised as follows. Section~\ref{sec:related} reviews prior work, Section~\ref{sec:method} describes the method, and Section~\ref{sec:data} presents the benchmark. Results appear in Section~\ref{sec:results} and limitations in Section~\ref{sec:limits}.
+
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Dense and sparse retrieval}
+Sparse methods such as BM25 remain strong on technical text because identifiers and part numbers must
+match exactly \cite{robertson2009bm25}. Dense bi-encoders generalise better across paraphrases but can
+confuse two part numbers that differ by one digit. Hybrid systems combine both signals, usually by a
+weighted sum of normalised scores \cite{lindqvist2023hybrid}.
+
+\subsection{Query decomposition}
+Iterative retrieval methods generate a follow-up query after reading the first results \cite{haddad2022iter}. These methods reach high recall on encyclopaedic questions but require one model call per hop, which multiplies latency. HopLite instead predicts all sub-queries in a single forward pass, trading some adaptivity for speed.
+
+\section{Method}
+\label{sec:method}
+
+\subsection{Overview}
+Given a question $q$, the rewriter produces up to three sub-queries $q_1, \dots, q_m$. Each sub-query
+is sent to the retriever independently, and the original question is always kept as $q_0$. The merged
+ranking is then re-ordered by the score described below. Figure~\ref{fig:pipeline} shows the pipeline.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.9\linewidth]{figures/pipeline.pdf}
+  \caption{The HopLite pipeline: one rewriter pass, parallel retrieval for each sub-query, and decayed rank fusion. The original question is never discarded.}
+  \label{fig:pipeline}
+\end{figure}
+
+\subsection{Rewriter}
+The rewriter is a 1.3 billion parameter decoder fine-tuned on 9{,}400 synthetic pairs of questions and
+decompositions. We generated the pairs from section headings and cross-references, then removed any
+pair whose sub-queries copied more than 60\% of the question tokens. Training used LoRA adapters of rank
+16 for four epochs with a learning rate of $2 \times 10^{-4}$. We chose LoRA over full fine-tuning
+because full fine-tuning did not fit in the memory of the partner's workstation.
+
+At inference time the rewriter decodes greedily with a limit of 96 output tokens. We tried beam search with width four, but it tripled rewriting time and changed recall@10 by less than 0.004, so it was dropped.
+
+\subsection{Rank fusion}
+For a passage $d$, let $r_i(d)$ be its rank for sub-query $q_i$. The fused score is
+\begin{equation}
+  s(d) = \sum_{i=0}^{m} \frac{\gamma^{i}}{k + r_i(d)},
+  \label{eq:fusion}
+\end{equation}
+where $k = 60$ is the usual smoothing constant and $\gamma \in (0, 1]$ is a decay factor. Later
+sub-queries are more speculative, so they receive less weight. We set $\gamma = 0.8$ on the development
+split and never changed it afterwards.
+
+\subsection{Chunking}
+Manuals are split along their section structure rather than by a fixed window. A chunk holds one
+numbered step or one table together with its caption, with a maximum of 256 tokens. Tables longer than
+that are split by rows, and the header row is repeated in every part.
+We found that fixed windows of 200 tokens separated warnings from the steps they belong to, which the technicians considered unacceptable.
+
+% The hardware description below was checked by the partner.
+\subsection{Implementation}
+The retriever is the publicly described E-base bi-encoder, and passages are indexed with FAISS using a
+flat inner product index. The collection has only 48{,}000 chunks, so approximate search was not
+needed.\footnote{An inverted file index saved 4 ms per query but lost 0.9 points of recall in a pilot run.}
+All experiments ran on one workstation with a 12 GB RTX 3060 and 64 GB of RAM.
+
+\section{The ManualHop Benchmark}
+\label{sec:data}
+
+ManualHop contains questions about 62 manuals for pumps, compressors, and conveyor drives. Eleven technicians wrote the questions from their own work experience, and two further annotators marked every paragraph needed to answer. A question was kept only if the annotators agreed on the full evidence set, which gave a Cohen's $\kappa$ of 0.81 before adjudication.
+
+Table~\ref{tab:data} summarises the splits. The test manuals do not appear in the training or
+development splits, so the results measure transfer to unseen equipment. We split by manufacturer
+rather than by question to avoid leaking repeated boilerplate between splits.
+
+\begin{table}[t]
+  \centering
+  \caption{ManualHop splits. Hops is the average number of evidence paragraphs per question.}
+  \label{tab:data}
+  \begin{tabular}{lrrr}
+    \toprule
+    Split & Manuals & Questions & Hops \\
+    \midrule
+    Train       & 38 & 1{,}100 & 2.1 \\
+    Development & 9  & 260     & 2.2 \\
+    Test        & 15 & 480     & 2.4 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The manuals themselves are covered by the manufacturers' copyright and cannot be redistributed. We therefore publish only the questions, the evidence offsets, and a script that rebuilds the chunks from legally obtained copies.
+
+\subsection{Metrics}
+Our primary metric is recall@10 over the gold evidence paragraphs:
+\begin{equation}
+  \mathrm{R@10} = \frac{1}{|Q|} \sum_{q \in Q} \frac{|E_q \cap T_{10}(q)|}{|E_q|},
+\end{equation}
+where $E_q$ is the gold set and $T_{10}(q)$ the ten highest ranked chunks. We also report full-evidence
+recall (FE@10), the share of questions for which every gold paragraph appears in the top ten, because
+a technician with half the evidence may act on it wrongly.
+
+\section{Experiments}
+\label{sec:results}
+
+\subsection{Baselines}
+We compare against four systems: BM25, the dense bi-encoder alone, a hybrid of the two with equal
+weights, and an iterative retriever that calls the same 1.3 billion parameter model once per hop.
+Every system retrieves from the same chunk index, so differences come from querying and ranking only.
+
+\subsection{Main results}
+Table~\ref{tab:main} reports the test results. HopLite outperforms all single-shot baselines on both
+metrics. The iterative retriever is slightly more accurate, but its median latency of 1{,}450
+milliseconds was judged too slow for use on the shop floor, where technicians type on a tablet.
+
+\begin{table}[t]
+  \centering
+  \caption{Test results on ManualHop. Latency is the median time per question in milliseconds.}
+  \label{tab:main}
+  \begin{tabular}{lccr}
+    \toprule
+    System & R@10 & FE@10 & Latency \\
+    \midrule
+    BM25                 & 0.574 & 0.291 & 18 \\
+    Dense                & 0.612 & 0.327 & 41 \\
+    Hybrid               & 0.668 & 0.388 & 55 \\
+    Iterative            & 0.759 & 0.531 & 1{,}450 \\
+    HopLite (dense)      & 0.743 & 0.497 & 351 \\
+    HopLite (hybrid)     & 0.771 & 0.536 & 372 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Differences between HopLite and the hybrid baseline are significant under a paired bootstrap with 10{,}000 resamples ($p < 0.01$). The gap between HopLite with a hybrid retriever and the iterative system is not significant.
+
+\subsection{Effect of the number of sub-queries}
+Figure~\ref{fig:hops} plots recall against the maximum number of sub-queries. Most of the gain comes
+from the first two. A fourth sub-query lowers recall, mainly because it tends to drift toward general
+safety text that appears in every manual.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.7\linewidth]{figures/hops.pdf}
+  \caption{Recall@10 on the development split as the maximum number of sub-queries grows from zero to five. The curve peaks at three.}
+  \label{fig:hops}
+\end{figure}
+
+\subsection{Ablations}
+Removing the original question from the fusion lowered recall@10 by 0.052, which confirms that the rewriter sometimes loses a key term. Setting $\gamma = 1$, which weights all queries equally, cost 0.017. Replacing structural chunking with fixed windows cost 0.038 and affected table questions the most.
+
+\subsection{Error analysis}
+We read 100 failed test questions by hand. In 34 cases the question named a part number and the
+rewriter paraphrased or truncated it. In 27 cases the evidence was inside a diagram that our text-only
+pipeline cannot read. The remaining failures came from ambiguous questions (22) and from annotation
+mistakes (17).
+
+\subsection{Cost of running the system}
+We measured the resources needed to serve the rewriter and the retriever together. Peak graphics memory
+was 5.8 GB, well within the 12 GB available, and most of it was taken by the rewriter weights. Building
+the index for all 62 manuals takes 14 minutes and is repeated only when a manual is revised.
+
+Of the 310 added milliseconds, rewriting accounts for about 260 and the extra retrieval calls for the rest.
+Running the sub-queries in parallel rather than one after another saved 70 milliseconds.
+The workstation draws roughly 240 watts under load, so no special cooling or server room is required.
+
+\subsection{Transfer to another retriever}
+To check that the gain does not depend on one encoder, we replaced E-base with a smaller E-small model
+and left the rewriter unchanged. Recall@10 rose from 0.571 to 0.698, a gain similar in size to the one
+seen with the larger encoder. We did not retune $\gamma$ or $k$ for this run.
+
+\section{Discussion and Limitations}
+\label{sec:limits}
+
+HopLite has several limitations. First, the benchmark covers only English manuals for rotating machinery, so we cannot say how the method behaves on other languages or on software documentation. Second, the rewriter predicts all sub-queries before seeing any result and therefore cannot recover when the first hop reveals an unexpected cross-reference.
+
+The third limitation concerns figures: information that exists only in exploded views or wiring
+diagrams is invisible to the system. Finally, we measured retrieval only. We did not evaluate whether
+better retrieval leads technicians to faster or safer repairs, which would need a field study.
+
+Because a wrong torque value can damage equipment or injure someone, the deployed interface always shows the retrieved paragraphs with their page numbers and never a generated answer on its own. All annotators were paid at their normal hourly wage, and no personal data was collected.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+A small local rewriter recovers most of the benefit of iterative retrieval at about a quarter of its latency. In future work we plan to add a copy mechanism that forces part numbers into the sub-queries unchanged, and to index diagram callouts using optical character recognition. We also intend to test the approach on German and Vietnamese manuals.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}

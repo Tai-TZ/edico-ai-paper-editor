@@ -17,6 +17,8 @@ from src.db.models import (
     SuggestionType,
     TaskType,
 )
+from src.services.paper_access import current_actor
+from src.services.paper_assets import ASSETS_KEY, load_assets, merge_metadata
 from src.services.sessions import PaperSession, RevisionRecord
 
 
@@ -106,25 +108,28 @@ def _load_citation_rows(db: Session, paper_id: uuid.UUID) -> list[dict]:
     return [_citation_to_registry_row(c) for c in citations]
 
 
-def _paper_to_session(db: Session, paper: Paper, *, is_new: bool = False) -> PaperSession:
-    """Build the API view of a paper with targeted queries (a brand-new paper has no children)."""
+def _paper_to_session(paper: Paper) -> PaperSession:
+    """The session view of a paper. Its metadata never holds images: callers write it back as they
+    read it, and an old copy of the images would undo a newer upload."""
     return PaperSession(
         id=str(paper.id),
         name=paper.title,
         latex_content=paper.raw_latex,
-        metadata=paper.metadata_ or {},
-        citation_registry=[] if is_new else _load_citation_rows(db, paper.id),
-        revision_history=[] if is_new else _load_revisions(db, paper.id),
+        metadata={k: v for k, v in (paper.metadata_ or {}).items() if k != ASSETS_KEY},
         created_at=paper.created_at,
         updated_at=paper.updated_at,
     )
 
 
-def _load_paper(db: Session, paper_id: uuid.UUID, *, light: bool = False) -> Paper | None:
-    """Load only the ``papers`` row; ``light`` skips the LaTeX blob and metadata JSON."""
-    query = db.query(Paper)
-    if light:
-        query = query.options(defer(Paper.raw_latex), defer(Paper.metadata_))
+def _load_paper(
+    db: Session, paper_id: uuid.UUID, *, latex: bool = True, metadata: bool = True, for_update: bool = False
+) -> Paper | None:
+    """Load the ``papers`` row, without its two large columns where the caller has no use for them.
+    ``for_update`` holds it until the commit, for a caller that writes back what it read."""
+    unused = [defer(column) for column, wanted in ((Paper.raw_latex, latex), (Paper.metadata_, metadata)) if not wanted]
+    query = db.query(Paper).options(*unused)
+    if for_update:
+        query = query.with_for_update(key_share=True)
     return query.filter(Paper.id == paper_id).one_or_none()
 
 
@@ -167,37 +172,49 @@ class DatabaseSessionStore:
     ) -> PaperSession:
         paper_id = _parse_uuid(session_id) if session_id else uuid.uuid4()
         with get_db() as db:
-            existing = _load_paper(db, paper_id)
+            existing = _load_paper(db, paper_id, for_update=True)
             if existing:
                 if name:
                     existing.title = name
                 if latex_content:
                     existing.raw_latex = latex_content
                 if metadata is not None:
-                    merged = dict(existing.metadata_ or {})
-                    merged.update(metadata)
-                    existing.metadata_ = merged
+                    merge_metadata(db, existing, metadata)
                 existing.updated_at = _utcnow()
                 _ensure_ai_session(db, existing.id)
                 db.flush()
-                return _paper_to_session(db, existing)
+                return _paper_to_session(existing)
 
             paper = Paper(
                 id=paper_id,
+                user_id=current_actor.get(),
                 title=name,
                 raw_latex=latex_content,
-                metadata_=metadata or {},
                 status=PaperStatus.DRAFT,
             )
             db.add(paper)
+            merge_metadata(db, paper, metadata or {})
             db.flush()
             _ensure_ai_session(db, paper.id)
-            return _paper_to_session(db, paper, is_new=True)
+            return _paper_to_session(paper)
 
-    def get(self, session_id: str) -> PaperSession | None:
+    def get(self, session_id: str, *, with_assets: bool = False) -> PaperSession | None:
         with get_db() as db:
             paper = _load_paper(db, _parse_uuid(session_id))
-            return _paper_to_session(db, paper) if paper else None
+            if paper is None:
+                return None
+            session = _paper_to_session(paper)
+            if with_assets:
+                session.metadata[ASSETS_KEY] = load_assets(db, paper)
+            return session
+
+    def get_revisions(self, session_id: str) -> list[RevisionRecord]:
+        with get_db() as db:
+            return _load_revisions(db, _parse_uuid(session_id))
+
+    def get_citation_registry(self, session_id: str) -> list[dict]:
+        with get_db() as db:
+            return _load_citation_rows(db, _parse_uuid(session_id))
 
     def get_or_create(
         self,
@@ -209,8 +226,8 @@ class DatabaseSessionStore:
         existing = self.get(session_id)
         if existing:
             if latex_content and not existing.latex_content:
-                updated = self.update(session_id, latex_content=latex_content)
-                return updated or existing
+                self.update(session_id, latex_content=latex_content)
+                existing.latex_content = latex_content
             return existing
         return self.create(session_id, name, latex_content, metadata)
 
@@ -221,23 +238,26 @@ class DatabaseSessionStore:
         name: str | None = None,
         latex_content: str | None = None,
         metadata: dict | None = None,
-    ) -> PaperSession | None:
+    ) -> bool:
+        """Whether there is such a paper."""
         with get_db() as db:
-            paper = _load_paper(db, _parse_uuid(session_id))
+            paper = _load_paper(
+                db,
+                _parse_uuid(session_id),
+                latex=latex_content is not None,  # read to compare: the same text is not written again
+                metadata=metadata is not None,
+                for_update=True,
+            )
             if not paper:
-                return None
+                return False
             if name is not None:
                 paper.title = name
             if latex_content is not None:
                 paper.raw_latex = latex_content
             if metadata is not None:
-                merged = dict(paper.metadata_ or {})
-                merged.update(metadata)
-                paper.metadata_ = merged
+                merge_metadata(db, paper, metadata)
             paper.updated_at = _utcnow()
-            db.flush()
-            # The row is already in memory — only the child collections need a (targeted) read.
-            return _paper_to_session(db, paper)
+            return True
 
     @retry_on_lock_timeout()
     def add_revision(
@@ -248,7 +268,7 @@ class DatabaseSessionStore:
         suggestion: str,
     ) -> RevisionRecord | None:
         with get_db() as db:
-            paper = _load_paper(db, _parse_uuid(session_id), light=True)
+            paper = _load_paper(db, _parse_uuid(session_id), latex=False, metadata=False)
             if not paper:
                 return None
             ai_session_id = _ensure_ai_session(db, paper.id, TaskType.STYLE)
@@ -275,7 +295,7 @@ class DatabaseSessionStore:
     @retry_on_lock_timeout()
     def set_revision_action(self, session_id: str, revision_id: str, action: str) -> RevisionRecord | None:
         with get_db() as db:
-            paper = _load_paper(db, _parse_uuid(session_id), light=True)
+            paper = _load_paper(db, _parse_uuid(session_id), latex=False, metadata=False)
             if not paper:
                 return None
             try:
@@ -306,7 +326,7 @@ class DatabaseSessionStore:
     @retry_on_lock_timeout()
     def set_citation_registry(self, session_id: str, registry: list[dict]) -> None:
         with get_db() as db:
-            paper = _load_paper(db, _parse_uuid(session_id), light=True)
+            paper = _load_paper(db, _parse_uuid(session_id), latex=False, metadata=False)
             if not paper:
                 return
             paper.citations.clear()
@@ -343,14 +363,13 @@ class DatabaseSessionStore:
         latex_fingerprint: str | None = None,
     ) -> None:
         with get_db() as db:
-            paper = _load_paper(db, _parse_uuid(session_id))
+            paper = _load_paper(db, _parse_uuid(session_id), latex=False, for_update=True)
             if not paper:
                 return
-            meta = dict(paper.metadata_ or {})
             audit_mode = (report.get("meta") or {}).get("audit_mode")
             key = "logic_gate_audit_report" if audit_mode == "gate" else "logic_audit_report"
-            meta[key] = report
+            changes: dict = {key: report}
             if audit_mode == "gate" and latex_fingerprint:
-                meta["logic_gate_audit_fingerprint"] = latex_fingerprint
-            paper.metadata_ = meta
+                changes["logic_gate_audit_fingerprint"] = latex_fingerprint
+            merge_metadata(db, paper, changes)
             paper.updated_at = _utcnow()

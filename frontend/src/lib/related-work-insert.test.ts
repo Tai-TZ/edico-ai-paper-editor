@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { planRelatedWork, type TexFile } from "@/lib/related-work-insert";
+import type { TexFile } from "@/lib/project-includes";
+import { planRelatedWork } from "@/lib/related-work-insert";
 
 const BODY = "Dense retrieval helps~\\cite{lee2023dense}.";
 

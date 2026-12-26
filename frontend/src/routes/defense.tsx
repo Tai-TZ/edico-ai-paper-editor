@@ -709,7 +709,6 @@ function DefensePage() {
       projectName={paperName}
       onCompile={handleRetryCompile}
       readOnly
-      latexSource={defenseLatexContext}
       citationFocus={pdfCitationFocus}
       onCitationMiss={handleCitationMiss}
     />

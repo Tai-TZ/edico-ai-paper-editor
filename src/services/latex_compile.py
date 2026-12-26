@@ -1,21 +1,32 @@
 from __future__ import annotations
 
+import asyncio
 import base64
+import filecmp
 import hashlib
 import logging
+import math
 import os
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
 import time
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Literal
+from functools import lru_cache
+from pathlib import Path, PurePosixPath
+from typing import BinaryIO, Literal, NamedTuple
+from weakref import WeakValueDictionary
+from xml.etree import ElementTree
 
 from src.config import get_settings
 from src.models.schemas import (
+    CompileAssetFile,
     CompileEnginesInfo,
     CompileRequest,
     CompileResponse,
@@ -30,8 +41,11 @@ _LATEX_STUB_DIRS = (_PROJECT_ROOT / "frontend" / "public" / "latex-stubs",)
 _STUB_FILES = ("IEEEtran.cls", "IEEEtran.bst", "tikz-cd.sty")
 _LATEX_SUPPORT_SUFFIXES = {".cls", ".bst", ".sty", ".bib"}
 _TEX_SUFFIXES = {".tex", ".latex"}
+_IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".pdf", ".eps")
+_COPIED_SUFFIXES = _LATEX_SUPPORT_SUFFIXES | set(_IMAGE_EXTENSIONS)
 _COMPILER_NAMES = ("pdflatex", "xelatex", "lualatex", "latex")
 LatexCompiler = Literal["auto", "pdflatex", "xelatex", "lualatex", "latex"]
+_USEPACKAGE_RE = re.compile(r"\\usepackage(?:\[[^\]]{0,2000}\])?\{([^}]{1,2000})\}")
 
 # Custom Overleaf/journal classes → IEEE conference fallback when .cls is missing.
 _DOCUMENTCLASS_FALLBACKS: dict[str, str] = {
@@ -44,6 +58,9 @@ _WINDOWS_MIKTEX_BIN = (
     Path.home() / "AppData" / "Local" / "Programs" / "MiKTeX" / "miktex" / "bin" / "x64",
 )
 _LOG_LIMIT = 200_000
+# A paper can make TeX print without end: how much of a log is read, and how large any file may grow.
+_LOG_READ_BYTES = 2_000_000
+_MAX_WRITTEN_FILE_BYTES = 256 * 1024 * 1024
 MAX_BBL_CHARS = 2_000_000
 _WORKSPACE_TTL_SEC = 2 * 60 * 60
 _WORKSPACE_MAX = 24
@@ -54,28 +71,40 @@ _LATEX_INTERACTION = "batchmode"
 # line, and in a multi-file paper the line number alone does not say which file.
 _FILE_LINE_ERROR = "-file-line-error"
 _LOCATED_ERROR_RE = re.compile(r"^(?:\./)?[^\s:][^:]{0,300}\.[A-Za-z]{1,8}:\d{1,7}: \S")
-_COMPILE_ARTIFACT_SUFFIXES = {
-    ".log",
-    ".aux",
-    ".out",
-    ".toc",
-    ".lof",
-    ".lot",
+# How often TeX may run in one compile. It normally stops well before that, as soon as a run leaves
+# everything the next one would read as it was: once after an edit that moves no label or citation,
+# three times for a first compile with a bibliography.
+_MAX_TEX_RUNS = {"full": 5, "fast": 3}
+# Digest of what BibTeX or biber read when they wrote the .bbl in the workspace.
+_BIBLIOGRAPHY_KEY_FILE = ".edico-bibliography-key"
+# Files no TeX run reads from the one before: what TeX only writes, and figures and fonts it only reads.
+_NOT_READ_BACK_SUFFIXES = (
     ".pdf",
+    ".log",
+    ".dvi",
+    ".xdv",
     ".synctex.gz",
+    ".synctex(busy)",
     ".fls",
     ".fdb_latexmk",
-    ".bbl",
     ".blg",
     ".bcf",
     ".run.xml",
-    ".idx",
-    ".ilg",
-    ".ind",
-    ".nav",
-    ".snm",
-    ".vrb",
-}
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".svg",
+    ".eps",
+    ".ttf",
+    ".otf",
+    _BIBLIOGRAPHY_KEY_FILE,
+)
+# Lines of an .aux file that change nothing for the next TeX run: these three are for BibTeX, and the
+# run that wrote \@writefile lines also copied them to the .toc, .lof, ... (compared themselves).
+_BIBTEX_AUX_LINES = (b"\\citation{", b"\\bibdata{", b"\\bibstyle{")
+_AUX_LINES_NOT_READ_BACK = (*_BIBTEX_AUX_LINES, b"\\@writefile{", b"\\relax")
 
 
 class AssetResyncRequiredError(Exception):
@@ -101,6 +130,8 @@ class _CachedWorkspace:
 
 
 _workspaces: dict[str, _CachedWorkspace] = {}
+# One compile at a time per workspace, by workspace key; a lock lives as long as a compile holds it.
+_compile_locks: WeakValueDictionary[str, threading.Lock] = WeakValueDictionary()
 _workspace_lock = threading.Lock()
 _pdf_cache: dict[str, tuple[CompileResponse, float]] = {}
 _pdf_cache_lock = threading.Lock()
@@ -125,6 +156,18 @@ def find_bibtex() -> str | None:
     return _find_executable("bibtex")
 
 
+def find_compiler_engine(compiler: str) -> str | None:
+    """The engine for ``compiler``, when this server may run it.
+
+    LuaLaTeX cannot open its own fonts under ``openin_any=p``, so it needs a run in which the paper can read
+    every file the server can (and before TeX Live 2024, its Lua can write them too). ``/compile`` takes
+    papers from anyone, so it stays off unless the operator turns it on.
+    """
+    if compiler == "lualatex" and not get_settings().compile_allow_lualatex:
+        return None
+    return find_tex_engine(compiler)
+
+
 def find_biber() -> str | None:
     return _find_executable("biber")
 
@@ -143,7 +186,7 @@ def _engines_info() -> CompileEnginesInfo:
     return CompileEnginesInfo(
         pdflatex=find_pdflatex(),
         xelatex=find_tex_engine("xelatex"),
-        lualatex=find_tex_engine("lualatex"),
+        lualatex=find_compiler_engine("lualatex"),
         latex=find_tex_engine("latex"),
         latexmk=find_latexmk(),
         biber=find_biber(),
@@ -161,19 +204,33 @@ def compile_status() -> CompileStatusResponse:
     )
 
 
+def _on_same_lines(match: re.Match[str], replacement: str) -> str:
+    """`replacement`, on as many lines as the text it replaces. TeX errors and SyncTeX name lines of the
+    text TeX reads, and people look for them in their own file."""
+    return replacement + "\n" * (match.group(0).count("\n") - replacement.count("\n"))
+
+
+def _loaded_packages(latex: str) -> set[str]:
+    lists = _USEPACKAGE_RE.findall(_strip_latex_comments(latex))
+    return {name.strip() for names in lists for name in names.split(",")}
+
+
 def detect_compiler(latex: str, requested: LatexCompiler) -> str:
     if requested != "auto":
         return requested
-    lowered = latex.lower()
-    if any(token in lowered for token in ("\\usepackage{fontspec}", "\\setmainfont", "\\setmainlanguage")):
+    packages = _loaded_packages(latex)
+    if "fontspec" in packages or "\\setmainfont" in latex or "\\setmainlanguage" in latex:
         if find_tex_engine("xelatex"):
             return "xelatex"
-        if find_tex_engine("lualatex"):
+        if find_compiler_engine("lualatex"):
             return "lualatex"
-    if "\\usepackage{polyglossia}" in lowered and find_tex_engine("xelatex"):
+    if "polyglossia" in packages and find_tex_engine("xelatex"):
         return "xelatex"
-    if "\\usepackage{unicode-math}" in lowered and find_tex_engine("lualatex"):
-        return "lualatex"
+    if "unicode-math" in packages:
+        if find_compiler_engine("lualatex"):
+            return "lualatex"
+        if find_tex_engine("xelatex"):
+            return "xelatex"
     return "pdflatex"
 
 
@@ -230,14 +287,25 @@ def _is_usable_cls_file(cls_path: Path) -> bool:
     return "\\ProvidesClass" in content or "\\LoadClass" in content or len(content) > 200
 
 
-def _copy_support_files_to_root(work_dir: Path) -> None:
-    for path in work_dir.rglob("*"):
-        if not path.is_file():
-            continue
-        if path.suffix.lower() not in _LATEX_SUPPORT_SUFFIXES:
+def _uploaded_files(work_dir: Path, assets: list[CompileAssetFile]) -> set[Path]:
+    return {work_dir / rel for asset in assets if (rel := _safe_asset_path(asset.name))}
+
+
+def _copy_to_root(work_dir: Path, keep: set[Path]) -> None:
+    """Copy figures, styles and .bib files from subfolders to the root, where a paper may name them
+    without a path.
+
+    A copy follows its original (a figure uploaded again), but never replaces a file in ``keep``.
+    """
+    copied: set[str] = set()
+    for path in sorted(work_dir.rglob("*")):
+        if path.parent == work_dir or path.suffix.lower() not in _COPIED_SUFFIXES or not path.is_file():
             continue
         root_copy = work_dir / path.name
-        if root_copy.resolve() != path.resolve() and not root_copy.exists():
+        if root_copy in keep or path.name in copied:
+            continue
+        copied.add(path.name)
+        if not root_copy.is_file() or not filecmp.cmp(path, root_copy):
             shutil.copy2(path, root_copy)
 
 
@@ -254,7 +322,7 @@ def _resolve_document_class(latex: str, work_dir: Path) -> tuple[str, list[str]]
     if fallback:
         substituted = re.sub(
             r"\\documentclass\s*(?:\[[^\]]{0,2000}\]\s*)?\{[^}]{1,500}\}",
-            lambda _match: fallback,
+            lambda match: _on_same_lines(match, fallback),
             latex,
             count=1,
         )
@@ -306,7 +374,8 @@ _TEX_ENV_ALLOWED_PREFIXES = ("LC_", "FONTCONFIG_", "TEX", "MIKTEX", "BIB", "BST"
 # kpathsea reads these from the environment before texmf.cnf (TeX Live); MiKTeX ignores them.
 _TEX_KPATHSEA_HARDENING = {
     "shell_escape": "f",  # no \write18 at all, not even the restricted list
-    "openin_any": "p",  # no absolute paths, `..` or dotfiles for \input/\openin
+    # No absolute paths, `..` or dotfiles for \input/\openin. TeX Live 2026 ignores this one.
+    "openin_any": "p",
     "openout_any": "p",  # same for \openout
 }
 # TeX wraps its log at 79 characters by default, cutting file names and citation keys in half.
@@ -318,10 +387,12 @@ def _is_allowed_tex_env_name(name: str) -> bool:
     return upper in _TEX_ENV_ALLOWED_NAMES or upper.startswith(_TEX_ENV_ALLOWED_PREFIXES)
 
 
-def _tex_subprocess_env(*, allow_package_install: bool = True) -> dict[str, str]:
+def _tex_subprocess_env(*, allow_package_install: bool = True, read_any_file: bool = False) -> dict[str, str]:
     """Minimal, hardened environment for TeX/BibTeX/latexmk/synctex subprocesses."""
     env = {name: value for name, value in os.environ.items() if _is_allowed_tex_env_name(name)}
     env.update(_TEX_KPATHSEA_HARDENING)
+    if read_any_file:
+        env["openin_any"] = "a"
     env.update(_TEX_LOG_SETTINGS)
     if not _is_miktex():
         return env
@@ -346,10 +417,8 @@ def _latexmk_timeout_sec() -> int:
     return get_settings().compile_latexmk_timeout_sec
 
 
-def _build_tex_cmd(engine: str, main_file: str, *, synctex: bool) -> list[str]:
-    cmd = [engine, f"-interaction={_LATEX_INTERACTION}", _FILE_LINE_ERROR]
-    if synctex:
-        cmd.append("-synctex=1")
+def _build_tex_cmd(engine: str, main_file: str) -> list[str]:
+    cmd = [engine, f"-interaction={_LATEX_INTERACTION}", _FILE_LINE_ERROR, "-synctex=1"]
     if _is_miktex():
         cmd.append("--enable-installer")
         cmd.append("--disable-write18")
@@ -366,9 +435,13 @@ def _set_compile_budget(deadline: float | None) -> None:
     _compile_budget_local.deadline = deadline
 
 
-def _assert_compile_budget() -> None:
+def _compile_time_left() -> float:
     deadline = getattr(_compile_budget_local, "deadline", None)
-    if deadline is not None and time.monotonic() > deadline:
+    return math.inf if deadline is None else deadline - time.monotonic()
+
+
+def _assert_compile_budget() -> None:
+    if _compile_time_left() < 0:
         raise CompileBudgetExceededError("LaTeX compilation exceeded time budget.")
 
 
@@ -425,26 +498,61 @@ def _hash_owner_key(owner_key: str) -> str:
     return hashlib.sha256((owner_key or "anonymous").encode("utf-8")).hexdigest()[:32]
 
 
+def _generated_files(work_dir: Path, jobname: str, assets: list[CompileAssetFile]) -> list[Path]:
+    """What earlier runs wrote here: ``main.pdf``, ``main.aux``, ``main.bbl``, ``chapters/one.aux``, ...
+
+    TeX and its tools name their files after the main file, except the .aux of each \\include.
+    """
+    uploaded = _uploaded_files(work_dir, assets)
+    sources = _TEX_SUFFIXES | _LATEX_SUPPORT_SUFFIXES | (set(_IMAGE_EXTENSIONS) - {".pdf"})
+    return [
+        path
+        for path in work_dir.rglob("*")
+        if path.is_file()
+        and path not in uploaded
+        and (
+            path.suffix == ".aux"
+            or path.name == _BIBLIOGRAPHY_KEY_FILE
+            or (path.parent == work_dir and path.name.startswith(f"{jobname}.") and path.suffix.lower() not in sources)
+        )
+    ]
+
+
+def _remove_files(paths: list[Path]) -> None:
+    for path in paths:
+        path.unlink(missing_ok=True)
+
+
+def _read_old_files(work_dir: Path, jobname: str) -> bool:
+    """Whether the last run got as far as the files earlier runs left: TeX opens them after the preamble.
+
+    They can break a compile on their own, such as a .bbl written for another bibliography package.
+    """
+    return f"{jobname}.aux" in _read_log(work_dir / f"{jobname}.log")
+
+
 def _workspace_content_digest(
     work_dir: Path,
     *,
+    owner_key: str,
     latex: str,
     compiler: str,
-    mode: str,
     main_file: str,
+    generated: list[Path],
 ) -> str:
-    digest = hashlib.sha256()
+    """Digest of everything a compile starts from: the source and every file that no run wrote.
+
+    With the caller in it: whoever knows someone's source must not get their compiled PDF from the cache.
+    """
+    digest = hashlib.sha256(_hash_owner_key(owner_key).encode("ascii"))
     digest.update(compiler.encode("utf-8"))
-    digest.update(mode.encode("utf-8"))
     digest.update(main_file.encode("utf-8"))
     digest.update(latex.encode("utf-8"))
+    skipped = set(generated)
     for path in sorted(work_dir.rglob("*")):
-        if not path.is_file():
+        if not path.is_file() or path in skipped:
             continue
-        rel = path.relative_to(work_dir).as_posix()
-        if any(rel.endswith(suffix) for suffix in _COMPILE_ARTIFACT_SUFFIXES):
-            continue
-        digest.update(rel.encode("utf-8"))
+        digest.update(path.relative_to(work_dir).as_posix().encode("utf-8"))
         digest.update(b"\0")
         if path.stat().st_size > 65_536:
             digest.update(_file_content_hash(path).encode("utf-8"))
@@ -586,33 +694,7 @@ def _acquire_workspace(
     if resync:
         raise AssetResyncRequiredError(resync)
 
-    _mirror_figure_assets_to_root(work_dir)
     return work_dir, fresh
-
-
-def _needs_full_toolchain(latex: str) -> bool:
-    if uses_biblatex(latex):
-        return True
-    if _extract_bib_files(latex):
-        return True
-    if _extract_cite_keys(latex):
-        return True
-    if re.search(r"\\printbibliography\b", latex):
-        return True
-    return False
-
-
-def _max_direct_passes(latex: str, *, fast: bool = False) -> int:
-    if _needs_full_toolchain(latex):
-        return 0
-    if fast:
-        return 1
-    if re.search(
-        r"\\(?:label|ref|eqref|pageref|autoref|cref|Cref|tableofcontents|listoffigures|listoftables)\b",
-        latex,
-    ):
-        return 2
-    return 1
 
 
 def _extract_cite_keys(latex: str) -> set[str]:
@@ -621,17 +703,7 @@ def _extract_cite_keys(latex: str) -> set[str]:
 
 
 def _strip_latex_comments(latex: str) -> str:
-    lines: list[str] = []
-    for line in latex.splitlines():
-        out: list[str] = []
-        i = 0
-        while i < len(line):
-            if line[i] == "%" and (i == 0 or line[i - 1] != "\\"):
-                break
-            out.append(line[i])
-            i += 1
-        lines.append("".join(out))
-    return "\n".join(lines)
+    return re.sub(r"(?<!\\)%.*", "", latex)
 
 
 def _normalize_bib_base(name: str) -> str | None:
@@ -649,7 +721,7 @@ def _normalize_bib_base(name: str) -> str | None:
 def _extract_bib_files(latex: str) -> list[str]:
     cleaned = _strip_latex_comments(latex)
     names: list[str] = []
-    for match in re.finditer(r"\\bibliography\{([^}]+)\}", cleaned):
+    for match in re.finditer(r"\\bibliography\{([^}]{1,2000})\}", cleaned):
         for part in match.group(1).split(","):
             base = _normalize_bib_base(part)
             if base and base not in names:
@@ -689,7 +761,9 @@ def _resolve_algorithm_package_conflict(latex: str) -> tuple[str, list[str]]:
     has_algo2e = bool(re.search(r"\\usepackage(?:\[[^\]]{0,2000}\])?\{algorithm2e\}", latex))
     has_algorithms = bool(re.search(r"\\usepackage(?:\[[^\]]{0,2000}\])?\{[^}]{0,2000}\balgorithms?\b", latex))
     if has_algo2e and has_algorithms:
-        latex = re.sub(r"\\usepackage(?:\[[^\]]{0,2000}\])?\{algorithm2e\}\s*\n?", "", latex)
+        latex = re.sub(
+            r"\\usepackage(?:\[[^\]]{0,2000}\])?\{algorithm2e\}", lambda match: _on_same_lines(match, ""), latex
+        )
         warnings.append("Removed `algorithm2e` (conflicts with `algorithm` / `algorithms`).")
     return latex, warnings
 
@@ -702,12 +776,12 @@ def _repair_latex_syntax(latex: str) -> tuple[str, list[str]]:
         latex = re.sub(r"\\textbfface\b", r"\\textbf", latex, flags=re.I)
         warnings.append("Fixed typo `\\textbfface` → `\\textbf`.")
 
-    if re.search(r"\\textbf\s*\{Introduction\}\s*In\s", latex, re.I) and not re.search(
+    if re.search(r"\\textbf\s{0,20}\{Introduction\}\s{0,20}In\s", latex, re.I) and not re.search(
         r"\\section\*?\{Introduction\}", latex, re.I
     ):
         latex = re.sub(
-            r"\{?\s*\\textbf\s*\{Introduction\}\s*(?=In\s)",
-            r"\\section{Introduction}\n",
+            r"\{?\s{0,20}\\textbf\s{0,20}\{Introduction\}\s{0,20}(?=In\s)",
+            lambda match: _on_same_lines(match, r"\section{Introduction} "),
             latex,
             count=1,
             flags=re.I,
@@ -715,8 +789,8 @@ def _repair_latex_syntax(latex: str) -> tuple[str, list[str]]:
         warnings.append("Restored `\\section{Introduction}` from corrupted heading.")
 
     latex, n = re.subn(
-        r"(\\(?:sub)*section\*?(?:\[[^\]]*\])?\{(?:[^{}]|\{[^{}]*\})*\})\s*\\+(?=\s*(?:\n|\\[a-zA-Z]|$))",
-        r"\1",
+        r"(\\(?:sub)*section\*?(?:\[[^\]]{0,500}\])?\{(?:[^{}]|\{[^{}]*\})*\})\s*\\+(?=\s*(?:\n|\\[a-zA-Z]|$))",
+        lambda match: _on_same_lines(match, match.group(1)),
         latex,
     )
     if n:
@@ -730,24 +804,15 @@ def _repair_latex_syntax(latex: str) -> tuple[str, list[str]]:
 def _strip_droppable_packages(latex: str, extra: set[str] | None = None) -> str:
     droppable = _DROPPABLE_PACKAGES | (extra or set())
 
-    def _replace(m: re.Match) -> str:
-        names_str = m.group(1)
-        names = [n.strip() for n in names_str.split(",")]
-        kept = [n for n in names if n not in droppable]
-        if not kept:
-            return ""
+    def _replace(match: re.Match[str]) -> str:
+        names = [name.strip() for name in match.group(1).split(",")]
+        kept = [name for name in names if name not in droppable]
         if len(kept) == len(names):
-            return m.group(0)
-        return r"\usepackage{" + ",".join(kept) + "}"
+            return match.group(0)
+        command = match.group(0).removesuffix(match.group(1) + "}")
+        return _on_same_lines(match, command + ",".join(kept) + "}" if kept else "")
 
-    return re.sub(
-        r"\\usepackage(?:\[[^\]]{0,2000}\])?\{([^}]{1,2000})\}",
-        _replace,
-        latex,
-    )
-
-
-_IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".pdf", ".eps")
+    return _USEPACKAGE_RE.sub(_replace, latex)
 
 
 def _figure_available(fig_path: str, work_dir: Path) -> bool:
@@ -787,18 +852,6 @@ def _figure_available(fig_path: str, work_dir: Path) -> bool:
     return False
 
 
-def _mirror_figure_assets_to_root(work_dir: Path) -> None:
-    """Copy figures to compile root so basename-only \\includegraphics{} resolves."""
-    for path in work_dir.rglob("*"):
-        if not path.is_file():
-            continue
-        if path.suffix.lower() not in _IMAGE_EXTENSIONS:
-            continue
-        root_copy = work_dir / path.name
-        if root_copy.resolve() != path.resolve() and not root_copy.exists():
-            shutil.copy2(path, root_copy)
-
-
 def _prepare_latex_source(latex: str, work_dir: Path, asset_names: set[str]) -> tuple[str, list[str]]:
     warnings: list[str] = []
     prepared, repair_notes = _repair_latex_syntax(latex)
@@ -822,15 +875,17 @@ def _prepare_latex_source(latex: str, work_dir: Path, asset_names: set[str]) -> 
     return prepared, warnings
 
 
-def _extract_missing_sty(log: str) -> str | None:
-    m = re.search(r"File `([^']+\.sty)' not found", log)
-    return m.group(1).replace(".sty", "") if m else None
+def _missing_file(log: str, suffix: str) -> str | None:
+    """The first file of this type that LaTeX could not find."""
+    for match in re.finditer(r"File `([^'`\n]{1,300})' not found", log):
+        if match.group(1).endswith(suffix):
+            return match.group(1)
+    return None
 
 
 def _extract_latex_error(log: str) -> str:
-    missing_cls = re.search(r"File `([^']+\.cls)' not found", log)
-    if missing_cls:
-        cls_file = missing_cls.group(1)
+    cls_file = _missing_file(log, ".cls")
+    if cls_file:
         return (
             f"Missing LaTeX class file `{cls_file}`. Upload {cls_file} as a project asset, or change \\documentclass."
         )
@@ -872,21 +927,59 @@ def _run_subprocess(
     timeout: int = 600,
     *,
     allow_package_install: bool = True,
+    read_any_file: bool = False,
 ) -> tuple[int, str]:
     _assert_compile_budget()
-    result = subprocess.run(
-        cmd,
-        cwd=work_dir,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=timeout,
-        check=False,
-        env=_tex_subprocess_env(allow_package_install=allow_package_install),
-    )
-    log = (result.stdout or "") + (result.stderr or "")
-    return result.returncode, log
+    with tempfile.TemporaryFile() as output:
+        process = subprocess.Popen(
+            _with_resource_limits(cmd, timeout),
+            cwd=work_dir,
+            stdin=subprocess.DEVNULL,
+            stdout=output,
+            stderr=subprocess.STDOUT,
+            env=_tex_subprocess_env(allow_package_install=allow_package_install, read_any_file=read_any_file),
+            start_new_session=True,
+        )
+        try:
+            code = process.wait(timeout=timeout)
+        except BaseException:
+            _stop_process_group(process)
+            raise
+        return code, _read_ends(output)
+
+
+def _with_resource_limits(cmd: list[str], timeout: int) -> list[str]:
+    """`cmd` under limits on CPU time and on the size of any file it writes.
+
+    Set by a shell rather than ``preexec_fn``, which can deadlock in a process that has threads.
+    """
+    if os.name == "nt":
+        return cmd
+    limits = f"ulimit -t {timeout + 10}; ulimit -f {_MAX_WRITTEN_FILE_BYTES // 512}"
+    return ["/bin/sh", "-c", f'{limits}; exec "$@"', "sh", *cmd]
+
+
+def _stop_process_group(process: subprocess.Popen) -> None:
+    """End `process` and everything it started: latexmk leaves its TeX running when it alone is killed."""
+    if os.name == "nt":
+        process.kill()
+    else:
+        with suppress(ProcessLookupError, PermissionError):
+            os.killpg(process.pid, signal.SIGKILL)
+    process.wait()
+
+
+def _read_ends(file: BinaryIO) -> str:
+    """The text of `file`; of a very long one its start (the first errors) and its end (the last run)."""
+    size = file.seek(0, os.SEEK_END)
+    file.seek(0)
+    if size <= 2 * _LOG_READ_BYTES:
+        data = file.read()
+    else:
+        data = file.read(_LOG_READ_BYTES) + b"\n[...]\n"
+        file.seek(-_LOG_READ_BYTES, os.SEEK_END)
+        data += file.read()
+    return data.decode("utf-8", errors="replace")
 
 
 def _latexmk_compiler_flag(compiler: str) -> list[str]:
@@ -907,28 +1000,30 @@ def _run_latexmk(
     main_file: str,
     *,
     allow_package_install: bool = True,
-    synctex: bool = True,
 ) -> tuple[int, str]:
     latexmk = find_latexmk()
     if not latexmk:
-        return -1, ""
+        return -1, "latexmk is not installed."
     cmd = [
         latexmk,
         # Never read latexmkrc files: they are Perl, and one in the workspace (an uploaded asset or a
         # file TeX wrote) would run outside the TeX sandbox.
         "-norc",
+        # Nor run biber by itself: `_run_biber` checks what it would read first.
+        "-bibtex-",
         *_latexmk_compiler_flag(compiler),
         f"-interaction={_LATEX_INTERACTION}",
         _FILE_LINE_ERROR,
+        "-synctex=1",
+        "-halt-on-error",
+        main_file,
     ]
-    if synctex:
-        cmd.append("-synctex=1")
-    cmd.extend(["-halt-on-error", main_file])
     return _run_subprocess(
         cmd,
         work_dir,
         timeout=_latexmk_timeout_sec(),
         allow_package_install=allow_package_install,
+        read_any_file=compiler == "lualatex",
     )
 
 
@@ -939,27 +1034,27 @@ def _run_tex_pass(
     main_file: str,
     *,
     allow_package_install: bool = True,
-    synctex: bool = True,
 ) -> tuple[int, str]:
-    cmd = _build_tex_cmd(engine, main_file, synctex=synctex)
     return _run_subprocess(
-        cmd,
+        _build_tex_cmd(engine, main_file),
         work_dir,
         timeout=_pass_timeout_sec(),
         allow_package_install=allow_package_install,
+        read_any_file=compiler == "lualatex",
     )
 
 
 def _run_bibtex(
     work_dir: Path,
     jobname: str,
-    bibtex: str | None = None,
     *,
     allow_package_install: bool = True,
 ) -> tuple[int, str]:
-    engine = bibtex or find_bibtex() or "bibtex"
+    bibtex = find_bibtex()
+    if not bibtex:
+        return -1, "BibTeX is not installed: the bibliography was left out."
     return _run_subprocess(
-        [engine, jobname],
+        [bibtex, jobname],
         work_dir,
         timeout=120,
         allow_package_install=allow_package_install,
@@ -974,24 +1069,50 @@ def _run_biber(
 ) -> tuple[int, str]:
     biber = find_biber()
     if not biber:
-        return -1, "biber not found"
+        return -1, "biblatex detected but biber is not installed."
+    if refused := _source_outside_paper(work_dir / f"{jobname}.bcf"):
+        return -1, f"Biber was not run: {refused}"
     return _run_subprocess(
-        [biber, jobname],
+        [biber, "--noconf", jobname],
         work_dir,
         timeout=180,
         allow_package_install=allow_package_install,
     )
 
 
-def _needs_rerun(log_text: str) -> bool:
-    markers = (
-        "Rerun to get",
-        "rerun LaTeX",
-        "Label(s) may have changed",
-        "There were undefined references",
-        "Citation(s) may have changed",
-    )
-    return any(m in log_text for m in markers)
+def _source_outside_paper(control_file: Path) -> str | None:
+    """Why biber must not run on `control_file`, if it names a bibliography that is not a file of the paper.
+
+    Biber fetches ``\\addbibresource[location=remote]{http://...}`` itself and opens absolute paths, whatever
+    ``openin_any`` says, so a paper could make the server read its own network and disk. The control file is
+    what biber reads, however the source spelled it.
+    """
+    try:
+        text = control_file.read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        return "its control file cannot be read."
+    if "<!DOCTYPE" in text or "<!ENTITY" in text:
+        return "its control file is not one that biblatex writes."
+    try:
+        root = ElementTree.fromstring(text)
+    except ElementTree.ParseError:
+        return "its control file is not one that biblatex writes."
+    for element in root.iter():
+        if element.tag.rpartition("}")[2] != "datasource":
+            continue
+        name = "".join(element.itertext()).strip()
+        path = PurePosixPath(name.replace("\\", "/"))
+        if ":" in name or name.startswith("~") or path.is_absolute() or ".." in path.parts:
+            return f"`{name}` is not a file of this paper. Upload the .bib file and use its name."
+    return None
+
+
+def _read_log(path: Path) -> str:
+    try:
+        with path.open("rb") as file:
+            return _read_ends(file)
+    except OSError:
+        return ""
 
 
 def _with_tex_log(output: str, work_dir: Path, jobname: str) -> str:
@@ -1000,147 +1121,170 @@ def _with_tex_log(output: str, work_dir: Path, jobname: str) -> str:
     In batchmode TeX writes its errors and warnings only to <jobname>.log. That matters for a compile
     that produced a PDF too: TeX carries on after most errors and leaves the broken part out.
     """
-    try:
-        tex_log = (work_dir / f"{jobname}.log").read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        return output
+    tex_log = _read_log(work_dir / f"{jobname}.log")
     return output if tex_log in output else f"{output}\n{tex_log}"
 
 
-def _pass_needs_rerun(stdout_log: str, work_dir: Path, jobname: str) -> bool:
-    """Rerun check for the pass that just ran.
+def _aux_read_back(content: bytes) -> bytes:
+    """The part of an .aux file that changes what the next TeX run prints."""
+    kept: list[bytes] = []
+    in_checkpoint = False
+    for line in content.splitlines():
+        if in_checkpoint:  # counters at the end of an \\include, only used by \\includeonly
+            in_checkpoint = line.strip() != b"}"
+        elif line.startswith(b"\\@setckpt{"):
+            in_checkpoint = True
+        elif not line.startswith(_AUX_LINES_NOT_READ_BACK):
+            kept.append(line)
+    return b"\n".join(kept)
 
-    In batchmode TeX prints its warnings ("There were undefined references", "Rerun to get ...")
-    only to <jobname>.log, not stdout. The .log is rewritten by every pass, so it reflects this one.
+
+def _read_back_state(work_dir: Path) -> str:
+    """Digest of the files a TeX run may read from the run before it (.aux, .toc, .bbl, ...).
+
+    Packages keep files of their own (.out, .nav, .loa, ...), so everything counts except what is known
+    not to be read back.
     """
-    try:
-        tex_log = (work_dir / f"{jobname}.log").read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        tex_log = ""
-    return _needs_rerun(stdout_log) or _needs_rerun(tex_log)
+    digest = hashlib.sha256()
+    for path in sorted(work_dir.rglob("*")):
+        name = path.name.lower()
+        if name.endswith(_NOT_READ_BACK_SUFFIXES) or not path.is_file():
+            continue
+        content = path.read_bytes()
+        if name.endswith(".aux"):
+            content = _aux_read_back(content)
+        if not content:
+            continue  # reading it is the same as not finding it
+        digest.update(path.relative_to(work_dir).as_posix().encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(hashlib.sha256(content).digest())
+    return digest.hexdigest()
 
 
-def _direct_compile(
+class _Bibliography(NamedTuple):
+    tool: Literal["bibtex", "biber"]
+    #: Digest of everything the tool reads: the same key gives the same .bbl.
+    key: str
+
+
+def _bibliography_of_last_run(work_dir: Path, jobname: str) -> _Bibliography | None:
+    """The bibliography the run that just ended asked for, or None.
+
+    Read from what TeX wrote, not guessed from the source: the commands can sit in any included file or
+    in the class, and biblatex works with either tool.
+    """
+    digest = hashlib.sha256(jobname.encode("utf-8"))
+    control_file = work_dir / f"{jobname}.bcf"
+    tool: Literal["bibtex", "biber"]
+    if control_file.is_file():
+        tool = "biber"
+        digest.update(control_file.read_bytes())
+    else:
+        tool = "bibtex"
+        main_aux = work_dir / f"{jobname}.aux"
+        content = main_aux.read_bytes() if main_aux.is_file() else b""
+        for path in sorted(work_dir.rglob("*.aux")):
+            if b"\\@input{%s}" % path.relative_to(work_dir).as_posix().encode("utf-8") in content:
+                content += b"\n" + path.read_bytes()
+        # Citing a paper again changes nothing for BibTeX, only the first citation of each one does.
+        lines = list(dict.fromkeys(line for line in content.splitlines() if line.startswith(_BIBTEX_AUX_LINES)))
+        if not any(line.startswith(b"\\bibdata{") for line in lines):
+            return None
+        digest.update(b"\n".join(lines))
+    for path in sorted(work_dir.rglob("*")):
+        if path.suffix.lower() in {".bib", ".bst"} and path.is_file():
+            digest.update(path.relative_to(work_dir).as_posix().encode("utf-8"))
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return _Bibliography(tool, f"{tool}:{digest.hexdigest()}")
+
+
+def _known_bibliography_key(work_dir: Path, jobname: str) -> str:
+    """What the .bbl in the workspace was made from, or "" when there is none to reuse."""
+    key_file = work_dir / _BIBLIOGRAPHY_KEY_FILE
+    if not key_file.is_file() or not (work_dir / f"{jobname}.bbl").is_file():
+        return ""
+    return key_file.read_text(encoding="utf-8")
+
+
+def _make_bibliography(
+    bibliography: _Bibliography,
+    work_dir: Path,
+    jobname: str,
+    *,
+    allow_package_install: bool = True,
+) -> str:
+    key_file = work_dir / _BIBLIOGRAPHY_KEY_FILE
+    key_file.unlink(missing_ok=True)
+    run = _run_biber if bibliography.tool == "biber" else _run_bibtex
+    code, log = run(work_dir, jobname, allow_package_install=allow_package_install)
+    if code in (0, 1):  # 1: BibTeX had warnings. After an error the next compile tries again.
+        key_file.write_text(bibliography.key, encoding="utf-8")
+    return log
+
+
+class _TexRuns(NamedTuple):
+    logs: list[str]
+    #: True when one more run would give the same PDF.
+    settled: bool
+
+
+def _run_tex_until_settled(
     compiler: str,
     work_dir: Path,
     main_file: str,
-    passes: int,
     *,
+    max_runs: int,
     allow_package_install: bool = True,
-    synctex: bool = True,
-) -> list[str]:
-    logs: list[str] = []
+) -> _TexRuns:
+    """Run TeX, and BibTeX or biber when what they read changed, until one more run would change nothing.
+
+    A run reads files the previous one wrote (.aux, .toc, .bbl). The same input gives the same output, so
+    once a run leaves those files as it found them there is nothing left to resolve, whatever the log
+    says: a reference to a label that does not exist stays undefined.
+    """
     engine = find_tex_engine(compiler)
-    if not engine or passes <= 0:
-        return logs
+    if not engine:
+        return _TexRuns([f"Engine `{compiler}` not found."], settled=False)
 
     jobname = _jobname(main_file)
     pdf_path = work_dir / f"{jobname}.pdf"
+    # biblatex writes it on every run: one left by an earlier version of the paper would mislead.
+    (work_dir / f"{jobname}.bcf").unlink(missing_ok=True)
+    known_key = _known_bibliography_key(work_dir, jobname)
+    state = _read_back_state(work_dir)
+    logs: list[str] = []
 
-    for _ in range(passes):
+    for run in range(1, max_runs + 1):
+        started = time.monotonic()
         code, log = _run_tex_pass(
             compiler,
             engine,
             work_dir,
             main_file,
             allow_package_install=allow_package_install,
-            synctex=synctex,
         )
+        seconds = time.monotonic() - started
         logs.append(log)
         if code != 0 and not pdf_path.is_file():
-            break
-        if not _pass_needs_rerun(log, work_dir, jobname):
-            break
+            return _TexRuns(logs, settled=False)
 
-    return logs
-
-
-def _manual_compile(
-    compiler: str,
-    work_dir: Path,
-    main_file: str,
-    main_latex: str,
-    *,
-    allow_package_install: bool = True,
-    synctex: bool = True,
-    fast: bool = False,
-) -> list[str]:
-    logs: list[str] = []
-    engine = find_tex_engine(compiler)
-    if not engine:
-        logs.append(f"Engine `{compiler}` not found.")
-        return logs
-
-    jobname = _jobname(main_file)
-    needs_bibtex = bool(_extract_bib_files(main_latex)) and not uses_biblatex(main_latex)
-    needs_biber = uses_biblatex(main_latex)
-    post_bib_passes = 1 if fast else 2
-
-    def tex_passes() -> None:
-        code, log = _run_tex_pass(
-            compiler,
-            engine,
-            work_dir,
-            main_file,
-            allow_package_install=allow_package_install,
-            synctex=synctex,
-        )
-        logs.append(log)
-        if code != 0 and not (work_dir / f"{jobname}.pdf").exists():
-            return
-        if not fast and _pass_needs_rerun(log, work_dir, jobname):
-            code, log = _run_tex_pass(
-                compiler,
-                engine,
-                work_dir,
-                main_file,
-                allow_package_install=allow_package_install,
-                synctex=synctex,
+        bibliography = _bibliography_of_last_run(work_dir, jobname)
+        if bibliography and bibliography.key != known_key:
+            logs.append(
+                _make_bibliography(bibliography, work_dir, jobname, allow_package_install=allow_package_install)
             )
-            logs.append(log)
+            known_key = bibliography.key
+        elif bibliography and run == 1:
+            # Nothing to redo, but what BibTeX said about the .bib file still holds.
+            logs.append(_read_log(work_dir / f"{jobname}.blg"))
 
-    tex_passes()
+        before, state = state, _read_back_state(work_dir)
+        if state == before:
+            return _TexRuns(logs, settled=True)
+        if _compile_time_left() < seconds:
+            break  # a PDF with a stale page number is worth more than a timeout
 
-    if needs_biber:
-        biber = find_biber()
-        if biber:
-            code, log = _run_biber(work_dir, jobname, allow_package_install=allow_package_install)
-            logs.append(log)
-            for _ in range(post_bib_passes):
-                code, log = _run_tex_pass(
-                    compiler,
-                    engine,
-                    work_dir,
-                    main_file,
-                    allow_package_install=allow_package_install,
-                    synctex=synctex,
-                )
-                logs.append(log)
-        else:
-            logs.append("biblatex detected but biber is not installed.")
-
-    if needs_bibtex:
-        bibtex = find_bibtex()
-        if bibtex:
-            code, log = _run_bibtex(
-                work_dir,
-                jobname,
-                bibtex,
-                allow_package_install=allow_package_install,
-            )
-            logs.append(log)
-            for _ in range(post_bib_passes):
-                code, log = _run_tex_pass(
-                    compiler,
-                    engine,
-                    work_dir,
-                    main_file,
-                    allow_package_install=allow_package_install,
-                    synctex=synctex,
-                )
-                logs.append(log)
-
-    return logs
+    return _TexRuns(logs, settled=False)
 
 
 def _read_synctex_gz(work_dir: Path, jobname: str) -> str:
@@ -1158,7 +1302,7 @@ def _force_apply_known_fallbacks(latex: str) -> tuple[str, list[str]]:
             re.IGNORECASE,
         )
         if pattern.search(latex):
-            latex = pattern.sub(lambda _m: fallback_decl, latex, count=1)
+            latex = pattern.sub(lambda match: _on_same_lines(match, fallback_decl), latex, count=1)
             applied.append(f"Missing {cls_name}.cls - auto-switched to IEEEtran conference layout for preview.")
     return latex, applied
 
@@ -1167,7 +1311,7 @@ def _collect_all_tex_sources(main_latex: str, work_dir: Path, main_file: str) ->
     """Merge main + \\input/\\include .tex files for citation/bib detection."""
     combined = [main_latex]
     root = work_dir.resolve()
-    for match in re.finditer(r"\\(?:input|include)\{([^}]+)\}", main_latex):
+    for match in re.finditer(r"\\(?:input|include)\{([^}]{1,300})\}", main_latex):
         rel = match.group(1).strip()
         if not rel.endswith((".tex", ".latex")):
             rel = f"{rel}.tex"
@@ -1178,73 +1322,44 @@ def _collect_all_tex_sources(main_latex: str, work_dir: Path, main_file: str) ->
     return "\n".join(combined)
 
 
-def _run_compile_attempts(
+def _run_compile(
     compiler: str,
     work_dir: Path,
     main_file: str,
-    all_tex: str,
     *,
+    mode: str,
     allow_package_install: bool,
-    fast: bool = False,
-    synctex: bool = True,
-) -> list[str]:
-    logs: list[str] = []
-    jobname = _jobname(main_file)
-    pdf_path = work_dir / f"{jobname}.pdf"
-
-    direct_passes = _max_direct_passes(all_tex, fast=fast)
-    if direct_passes > 0:
-        logs.extend(
-            _direct_compile(
-                compiler,
-                work_dir,
-                main_file,
-                direct_passes,
-                allow_package_install=allow_package_install,
-                synctex=synctex,
+) -> _TexRuns:
+    if compiler == "latex":
+        # This engine writes a .dvi: latexmk runs it as often as needed and converts the result.
+        _, log = _run_latexmk(compiler, work_dir, main_file, allow_package_install=allow_package_install)
+        logs = [log]
+        jobname = _jobname(main_file)
+        if bibliography := _bibliography_of_last_run(work_dir, jobname):
+            logs.append(
+                _make_bibliography(bibliography, work_dir, jobname, allow_package_install=allow_package_install)
             )
-        )
-        if pdf_path.is_file():
-            return logs
-
-    if _needs_full_toolchain(all_tex):
-        logs.extend(
-            _manual_compile(
-                compiler,
-                work_dir,
-                main_file,
-                all_tex,
-                allow_package_install=allow_package_install,
-                synctex=synctex,
-                fast=fast,
-            )
-        )
-        return logs
-
-    latexmk_code, latexmk_log = _run_latexmk(
+            _, log = _run_latexmk(compiler, work_dir, main_file, allow_package_install=allow_package_install)
+            logs.append(log)
+        return _TexRuns(logs, settled=True)
+    return _run_tex_until_settled(
         compiler,
         work_dir,
         main_file,
+        max_runs=_MAX_TEX_RUNS[mode],
         allow_package_install=allow_package_install,
-        synctex=synctex,
     )
-    if latexmk_code >= 0 and latexmk_log:
-        logs.append(latexmk_log)
 
-    if not pdf_path.is_file():
-        logs.extend(
-            _manual_compile(
-                compiler,
-                work_dir,
-                main_file,
-                all_tex,
-                allow_package_install=allow_package_install,
-                synctex=synctex,
-                fast=fast,
-            )
-        )
 
-    return logs
+@lru_cache
+def _compile_pool() -> ThreadPoolExecutor:
+    """Threads of its own: TeX runs for seconds, and in the shared pool a few compiles would leave no
+    thread for saves and chats. Its size is also how many compiles run at once; others wait their turn."""
+    return ThreadPoolExecutor(get_settings().compile_max_parallel, thread_name_prefix="compile")
+
+
+async def in_compile_pool(work: Callable[[], CompileResponse]) -> CompileResponse:
+    return await asyncio.get_running_loop().run_in_executor(_compile_pool(), work)
 
 
 def compile_latex(request: CompileRequest, *, owner_key: str = "") -> CompileResponse:
@@ -1256,20 +1371,37 @@ def compile_latex(request: CompileRequest, *, owner_key: str = "") -> CompileRes
     default must never be used by a route.
     """
     settings = get_settings()
+    assets_key = _assets_fingerprint(request.assets)
     _set_compile_budget(time.monotonic() + settings.compile_total_budget_sec)
     try:
-        return _compile_latex_impl(request, owner_key=owner_key)
+        # Two compiles in one folder would write over each other's files. A page reloaded while the
+        # paper compiles asks for the same PDF again: it waits here, then gets it from the cache.
+        with _only_compile_in(_workspace_cache_key(request.cache_id, assets_key, owner_key)):
+            return _compile_latex_impl(request, assets_key=assets_key, owner_key=owner_key)
     finally:
         _clear_compile_budget()
 
 
-def _compile_latex_impl(request: CompileRequest, *, owner_key: str = "") -> CompileResponse:
+@contextmanager
+def _only_compile_in(workspace_key: str) -> Iterator[None]:
+    with _workspace_lock:
+        lock = _compile_locks.setdefault(workspace_key, threading.Lock())
+    if not lock.acquire(timeout=_compile_time_left()):
+        raise CompileBudgetExceededError("Another compile of this paper is still running.")
+    try:
+        yield
+    finally:
+        lock.release()
+
+
+def _compile_latex_impl(request: CompileRequest, *, assets_key: str, owner_key: str) -> CompileResponse:
     main_file = request.main_file.strip() or "main.tex"
     compiler = detect_compiler(request.latex, request.compiler)
-    engine_path = find_tex_engine(compiler)
-    compile_mode = request.mode or "full"
-    fast = compile_mode == "fast"
-    synctex = compile_mode == "full"
+    warnings: list[str] = []
+    if compiler == "lualatex" and not find_compiler_engine("lualatex") and find_tex_engine("xelatex"):
+        compiler = "xelatex"
+        warnings.append("LuaLaTeX is switched off on this server, so the paper was compiled with XeLaTeX.")
+    engine_path = find_compiler_engine(compiler)
 
     if not engine_path:
         return CompileResponse(
@@ -1282,18 +1414,14 @@ def _compile_latex_impl(request: CompileRequest, *, owner_key: str = "") -> Comp
             compiler=compiler,
         )
 
-    logs: list[str] = []
-    warnings: list[str] = []
     jobname = _jobname(main_file)
 
-    assets_key = _assets_fingerprint(request.assets)
     work_dir, fresh_workspace = _acquire_workspace(
         request.cache_id,
         request.assets,
         assets_key=assets_key,
         owner_key=owner_key,
     )
-    allow_package_install = fresh_workspace
     asset_names = {Path(a.name).name for a in request.assets}
 
     patched_latex, fallback_warnings = _force_apply_known_fallbacks(request.latex)
@@ -1304,7 +1432,8 @@ def _compile_latex_impl(request: CompileRequest, *, owner_key: str = "") -> Comp
             if bogus.is_file() and not _is_usable_cls_file(bogus):
                 bogus.unlink(missing_ok=True)
 
-    _copy_support_files_to_root(work_dir)
+    pdf_path = work_dir / f"{jobname}.pdf"
+    _copy_to_root(work_dir, keep={*_uploaded_files(work_dir, request.assets), pdf_path})
 
     prepared, prep_warnings = _prepare_latex_source(patched_latex, work_dir, asset_names)
     warnings.extend(prep_warnings)
@@ -1319,12 +1448,14 @@ def _compile_latex_impl(request: CompileRequest, *, owner_key: str = "") -> Comp
     all_tex = _collect_all_tex_sources(prepared, work_dir, main_file)
     _ensure_bibliography(work_dir, all_tex)
 
+    generated = _generated_files(work_dir, jobname, request.assets)
     pdf_cache_key = _workspace_content_digest(
         work_dir,
+        owner_key=owner_key,
         latex=prepared,
         compiler=compiler,
-        mode=compile_mode,
         main_file=main_file,
+        generated=generated,
     )
     cached_pdf = _get_cached_pdf(pdf_cache_key)
     if cached_pdf is not None:
@@ -1334,61 +1465,47 @@ def _compile_latex_impl(request: CompileRequest, *, owner_key: str = "") -> Comp
 
     # A reused workspace still holds the last compile's PDF. "Is there a PDF?" is how every step below
     # tells success from failure, so with it in place a paper that no longer compiles looked fine.
-    pdf_path = work_dir / f"{jobname}.pdf"
-    previous_pdf = pdf_path.read_bytes() if pdf_path.is_file() else None
+    previous = {path: path.read_bytes() for path in generated}
     pdf_path.unlink(missing_ok=True)
+    logs: list[str] = []
+    made_pdf = False
 
-    logs.extend(
-        _run_compile_attempts(
-            compiler,
-            work_dir,
-            main_file,
-            all_tex,
-            allow_package_install=allow_package_install,
-            fast=fast,
-            synctex=synctex,
+    def compile_once(*, allow_package_install: bool) -> bool:
+        """One compile; True when its PDF is final (one more run would give the same)."""
+        runs = _run_compile(
+            compiler, work_dir, main_file, mode=request.mode, allow_package_install=allow_package_install
         )
-    )
+        logs.extend(runs.logs)
+        return runs.settled
 
-    if not pdf_path.is_file() and not fresh_workspace:
-        logs.extend(
-            _run_compile_attempts(
-                compiler,
-                work_dir,
-                main_file,
-                all_tex,
-                allow_package_install=True,
-                fast=fast,
-                synctex=synctex,
-            )
-        )
+    try:
+        settled = compile_once(allow_package_install=fresh_workspace)
 
-    if not pdf_path.is_file():
-        merged = "\n".join(logs)
-        missing_sty = _extract_missing_sty(merged)
-        if missing_sty and missing_sty not in _DROPPABLE_PACKAGES:
-            warnings.append(f"Package `{missing_sty}` not available — removed for preview.")
-            retry_tex = _strip_droppable_packages(prepared, extra={missing_sty})
-            main_path.write_text(retry_tex, encoding="utf-8")
-            all_tex = _collect_all_tex_sources(retry_tex, work_dir, main_file)
-            logs.clear()
-            logs.extend(
-                _run_compile_attempts(
-                    compiler,
-                    work_dir,
-                    main_file,
-                    all_tex,
-                    allow_package_install=True,
-                    fast=fast,
-                    synctex=synctex,
-                )
-            )
+        if not pdf_path.is_file() and previous and (_read_old_files(work_dir, jobname) or _is_miktex()):
+            _remove_files(_generated_files(work_dir, jobname, request.assets))
+            settled = compile_once(allow_package_install=True)
 
-    merged_log = _with_tex_log("\n".join(logs), work_dir, jobname)
-    if not pdf_path.is_file():
-        if previous_pdf is not None:
-            # The editor keeps showing it, and SyncTeX lookups on it read this file.
-            pdf_path.write_bytes(previous_pdf)
+        if not pdf_path.is_file():
+            missing_sty = _missing_file(_read_log(work_dir / f"{jobname}.log"), ".sty")
+            missing_sty = missing_sty and missing_sty.removesuffix(".sty")
+            if missing_sty and missing_sty not in _DROPPABLE_PACKAGES:
+                warnings.append(f"Package `{missing_sty}` is not available, so the preview leaves it out.")
+                retry_tex = _strip_droppable_packages(prepared, extra={missing_sty})
+                main_path.write_text(retry_tex, encoding="utf-8")
+                logs.clear()
+                settled = compile_once(allow_package_install=True)
+
+        merged_log = _with_tex_log("\n".join(logs), work_dir, jobname)
+        made_pdf = pdf_path.is_file()
+    finally:
+        if not made_pdf:
+            # A failed compile leaves the workspace as it was: the editor keeps showing the last PDF, its
+            # SyncTeX lookups read these files, and the next compile starts from resolved references.
+            _remove_files(_generated_files(work_dir, jobname, request.assets))
+            for path, content in previous.items():
+                path.write_bytes(content)
+
+    if not made_pdf:
         return CompileResponse(
             success=False,
             log=merged_log[-_LOG_LIMIT:],
@@ -1397,9 +1514,6 @@ def _compile_latex_impl(request: CompileRequest, *, owner_key: str = "") -> Comp
             compiler=compiler,
         )
 
-    synctex_b64 = _read_synctex_gz(work_dir, jobname) if synctex else ""
-    if fast:
-        (work_dir / f"{jobname}.synctex.gz").unlink(missing_ok=True)
     bbl_path = work_dir / f"{jobname}.bbl"
     bbl = bbl_path.read_text(encoding="utf-8", errors="replace")[:MAX_BBL_CHARS] if bbl_path.is_file() else ""
     response = CompileResponse(
@@ -1409,11 +1523,12 @@ def _compile_latex_impl(request: CompileRequest, *, owner_key: str = "") -> Comp
         engine=compiler,
         compiler=compiler,
         warning="\n".join(warnings),
-        synctex_base64=synctex_b64,
+        synctex_base64=_read_synctex_gz(work_dir, jobname),
         main_file=main_file,
         bbl=bbl,
     )
-    _store_cached_pdf(pdf_cache_key, response)
+    if settled:
+        _store_cached_pdf(pdf_cache_key, response)
     return response
 
 
@@ -1472,6 +1587,8 @@ _COMMAND_WITH_ARG_RE = re.compile(r"\\[a-zA-Z*]{1,64}\{([^}]{0,256})\}")
 _COMMAND_TOKEN_RE = re.compile(r"\\[a-zA-Z*]{1,64}")
 _BRACE_RE = re.compile(r"[{}]")
 _WHITESPACE_RUN_RE = re.compile(r"\s+")
+# Every run of these words is looked for, longest first: twice as many words is four times the work.
+_MAX_CONTEXT_WORDS = 40
 
 
 def _normalize_match_text(text: str) -> str:
@@ -1492,8 +1609,9 @@ def _resolve_line_by_context(
         return None
 
     needle = word.strip().lower()
-    words = ctx.split()
-    lines = latex.splitlines()
+    words = ctx.split()[:_MAX_CONTEXT_WORDS]
+    lines = [_normalize_match_text(line) for line in latex.splitlines()]
+    text = "\n".join(lines)
 
     for length in range(len(words), 1, -1):
         for start in range(0, len(words) - length + 1):
@@ -1502,8 +1620,10 @@ def _resolve_line_by_context(
                 continue
             if needle and needle not in phrase:
                 continue
+            if phrase not in text:
+                continue
 
-            hits = [index + 1 for index, line in enumerate(lines) if phrase in _normalize_match_text(line)]
+            hits = [index + 1 for index, line in enumerate(lines) if phrase in line]
             if len(hits) == 1:
                 return hits[0]
             if len(hits) > 1:
