@@ -29,7 +29,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from src.config import get_settings
 from src.db.engine import get_db, init_db, reset_db_state
-from src.db.models import Paper, PaperCollaborator, PaperYDoc, UserTier
+from src.db.models import Paper, PaperCollaborator, PaperYDoc, User, UserTier
 from src.main import app
 from src.services import collab_room, collaboration_service
 from src.services.billing_service import get_or_create_subscription
@@ -628,12 +628,25 @@ def test_an_expired_token_is_closed_by_the_recheck(api, team, monkeypatch):
     monkeypatch.setattr(collab_room, "RECHECK_SEC", 0.05)
     real_serve = collab_room.CollabRoom.serve
 
-    async def serve_expired(self, websocket, user_id, role, expires_at=None):
+    async def serve_expired(self, websocket, user_id, role, *_token):
         await real_serve(self, websocket, user_id, role, 1.0)  # expired in 1970
 
     monkeypatch.setattr(collab_room.CollabRoom, "serve", serve_expired)
     with _connect(api, paper_id, people["editor"]["token"]) as editor:
         _join(editor)
+        with pytest.raises(WebSocketDisconnect) as info:
+            for _ in range(20):
+                editor.receive_bytes()
+        assert info.value.code == collab_room.CLOSE_UNAUTHENTICATED
+
+
+def test_a_password_change_ends_live_editing(api, team, monkeypatch):
+    paper_id, people = team
+    monkeypatch.setattr(collab_room, "RECHECK_SEC", 0.05)
+    with _connect(api, paper_id, people["editor"]["token"]) as editor:
+        _join(editor)
+        with get_db() as db:
+            db.get(User, uuid.UUID(people["editor"]["id"])).password_hash = "changed"
         with pytest.raises(WebSocketDisconnect) as info:
             for _ in range(20):
                 editor.receive_bytes()

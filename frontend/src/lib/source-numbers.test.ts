@@ -1,8 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import ReactMarkdown from "react-markdown";
 import { describe, expect, it } from "vitest";
 
+import { AiMarkdown } from "@/components/ai-markdown";
 import { loadMarkdownMath } from "@/lib/markdown-math";
 import { remarkSourceNumbers, sourceOfHref } from "@/lib/source-numbers";
 
@@ -12,7 +12,11 @@ async function render(content: string): Promise<string> {
   const { remarkPlugins } = await loadMarkdownMath();
   const plugins = [...remarkPlugins, [remarkSourceNumbers, sources] as const];
   return renderToStaticMarkup(
-    createElement(ReactMarkdown, { remarkPlugins: plugins as typeof remarkPlugins }, content),
+    createElement(AiMarkdown, {
+      remarkPlugins: plugins as typeof remarkPlugins,
+      components: { a: "a" },
+      children: content,
+    }),
   );
 }
 

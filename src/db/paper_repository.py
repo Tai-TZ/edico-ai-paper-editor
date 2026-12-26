@@ -17,6 +17,7 @@ from src.db.models import (
     SuggestionType,
     TaskType,
 )
+from src.services.paper_access import current_actor
 from src.services.paper_assets import ASSETS_KEY, load_assets, merge_metadata
 from src.services.sessions import PaperSession, RevisionRecord
 
@@ -184,7 +185,13 @@ class DatabaseSessionStore:
                 db.flush()
                 return _paper_to_session(existing)
 
-            paper = Paper(id=paper_id, title=name, raw_latex=latex_content, status=PaperStatus.DRAFT)
+            paper = Paper(
+                id=paper_id,
+                user_id=current_actor.get(),
+                title=name,
+                raw_latex=latex_content,
+                status=PaperStatus.DRAFT,
+            )
             db.add(paper)
             merge_metadata(db, paper, metadata or {})
             db.flush()

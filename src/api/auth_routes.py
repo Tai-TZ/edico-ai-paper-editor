@@ -95,7 +95,7 @@ def register_send_code(request: Request, body: RegisterRequest, db: Session = DB
 @router.post("/register/verify", response_model=AuthTokenResponse)
 def register_verify(request: Request, body: VerifySignupRequest, db: Session = DB_SESSION):
     enforce_auth_limit("signup_verify", request, body.email)
-    user, error = verify_signup_and_register(db, email=body.email, code=body.code)
+    user, error = verify_signup_and_register(db, email=body.email, code=body.code, password=body.password)
     if error or not user:
         raise HTTPException(status_code=400, detail=error or "Registration failed.")
 

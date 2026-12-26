@@ -3,6 +3,7 @@ from __future__ import annotations
 import uuid
 
 from sqlalchemy import case, cast, func
+from sqlalchemy.orm import Session
 from sqlalchemy.types import Integer
 
 from src.db.engine import db_is_ready, get_db
@@ -38,7 +39,7 @@ def resolved_user_id_expr():
 
 def record_ai_usage(
     *,
-    paper_id: str,
+    paper_id: str | None,
     task_type: str,
     user_input: str,
     ai_output: str,
@@ -47,11 +48,12 @@ def record_ai_usage(
     llm_model: str | None = None,
     revision_id: str | None = None,
 ) -> None:
-    """Persist one AI interaction for admin usage / cost reporting (and the AI disclosure report)."""
+    """Persist one AI interaction: the quota, admin usage / cost reporting and the AI disclosure report
+    read it. Without a paper it is charged to the caller all the same."""
     if not db_is_ready():
         return
     try:
-        pid = uuid.UUID(paper_id)
+        pid = uuid.UUID(paper_id) if paper_id else None
     except ValueError:
         return
 
@@ -66,8 +68,10 @@ def record_ai_usage(
     try:
         with get_db() as db:
             # Not the whole row: a paper carries its text and every image it uses.
-            paper = db.query(Paper.user_id).filter(Paper.id == pid).first()
-            if not paper:
+            paper = db.query(Paper.user_id).filter(Paper.id == pid).first() if pid else None
+            # Charge whoever acted (a collaborator pays for their own use), else the owner.
+            payer = current_actor.get() or (paper.user_id if paper else None)
+            if payer is None and paper is None:
                 return
             # Raw task name: TaskType has no EDIT member, so "edit" would otherwise be stored as CHAT.
             metadata: dict[str, str] = {"task": task_type.lower()}
@@ -77,11 +81,9 @@ def record_ai_usage(
                 metadata["llm_provider"] = llm_provider
             if llm_model:
                 metadata["llm_model"] = llm_model
-            # Charge whoever acted (a collaborator pays for their own use), else the owner.
-            actor = current_actor.get()
             session = AiSession(
-                paper_id=pid,
-                user_id=actor or paper.user_id,
+                paper_id=pid if paper else None,
+                user_id=payer,
                 task_type=task,
                 user_input=input_text,
                 ai_output=output_text,
@@ -92,3 +94,21 @@ def record_ai_usage(
     except Exception:
         # Usage tracking must never break the chat pipeline.
         return
+
+
+def keep_usage_of(db: Session, paper_id: uuid.UUID) -> None:
+    """Before a paper is deleted: what its AI calls cost stays on the account, without what they said.
+
+    Otherwise deleting the paper would give the quota back.
+    """
+    tokens = effective_tokens_expr()
+    db.query(AiSession).filter(AiSession.paper_id == paper_id, AiSession.user_id.is_not(None), tokens > 0).update(
+        {
+            AiSession.paper_id: None,
+            AiSession.section_id: None,
+            AiSession.tokens_used: tokens,
+            AiSession.user_input: "",
+            AiSession.ai_output: "",
+        },
+        synchronize_session=False,
+    )

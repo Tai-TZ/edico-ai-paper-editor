@@ -350,6 +350,27 @@ async def stream_chat(
         model=model,
         message_preview=request.message,
     )
+    # A run that ends before it recorded its usage (the reader left, or stopped it) is charged for what it
+    # had read and written by then.
+    usage_due = False
+    streamed: list[str] = []
+
+    async def record_usage(output: str, *, tokens: int | None = None, revision_id: str | None = None) -> None:
+        from src.services.usage_tracking import record_ai_usage
+
+        nonlocal usage_due
+        usage_due = False
+        await asyncio.to_thread(
+            record_ai_usage,
+            paper_id=request.session_id,
+            task_type=tracker.task or "chat",
+            user_input="\n".join(filter(None, (request.message, request.selection, request.latex_content[:4000]))),
+            ai_output=output,
+            tokens_used=tokens,
+            llm_provider=provider,
+            llm_model=model or "",
+            revision_id=revision_id,
+        )
 
     try:
         await tracker.stage("request_received")
@@ -404,6 +425,7 @@ async def stream_chat(
             task = "chat"
             intent = IntentResult(action="chat", scope="document")
         else:
+            usage_due = True
             intent = await classify_intent(
                 effective_message,
                 has_latex=has_latex,
@@ -603,6 +625,7 @@ async def stream_chat(
             first_token = True
             try:
                 async for piece in write_from_sources(chat_llm, messages, written, _cancelled):
+                    streamed.append(piece.delta)
                     if first_token and not piece.reasoning:
                         trace = await tracker.stage("llm_first_token", task=task)
                         yield _sse("trace", trace)
@@ -655,6 +678,7 @@ async def stream_chat(
                         ):
                             yield sse
                     elif isinstance(event, AskText):
+                        streamed.append(event.delta)
                         yield _sse("reasoning" if event.reasoning else "token", {"delta": event.delta})
                     else:
                         done_payload["response"] = event.response
@@ -1272,24 +1296,11 @@ async def stream_chat(
         provider_tokens = done_payload.pop("_provider_tokens", None)
         # Recorded before "done": a client that disconnects once it sees "done" ends the stream at
         # that yield, and usage written after it would be lost (and the quota never charged).
-        if request.session_id:
-            from src.services.usage_tracking import record_ai_usage
-
-            input_text = "\n".join(
-                part for part in (request.message, request.selection, request.latex_content[:4000]) if part
-            )
-            output_text = done_payload.get("response") or ""
-            await asyncio.to_thread(
-                record_ai_usage,
-                paper_id=request.session_id,
-                task_type=task,
-                user_input=input_text,
-                ai_output=output_text,
-                tokens_used=provider_tokens,
-                llm_provider=provider,
-                llm_model=model or "",
-                revision_id=done_payload.get("revision_id") or None,
-            )
+        await record_usage(
+            done_payload.get("response") or "",
+            tokens=provider_tokens,
+            revision_id=done_payload.get("revision_id") or None,
+        )
 
         yield _sse("done", done_payload)
 
@@ -1313,3 +1324,6 @@ async def stream_chat(
         message = friendly_llm_error(e)
         await tracker.fail(message)
         yield _sse("error", {"message": message})
+    finally:
+        if usage_due and (streamed or _cancelled()):
+            await record_usage("".join(streamed))
