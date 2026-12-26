@@ -209,11 +209,15 @@ export function ShareLinkDialog({
                 <>
                   <ul className="space-y-2 text-sm text-foreground/75">
                     <li className="flex gap-2">
-                      <span className="text-[color:var(--editorial-accent)]">—</span>
+                      <span aria-hidden className="text-[color:var(--editorial-accent)]">
+                        •
+                      </span>
                       {t.bulletPermanent}
                     </li>
                     <li className="flex gap-2">
-                      <span className="text-[color:var(--editorial-accent)]">—</span>
+                      <span aria-hidden className="text-[color:var(--editorial-accent)]">
+                        •
+                      </span>
                       {t.bulletLive}
                     </li>
                   </ul>

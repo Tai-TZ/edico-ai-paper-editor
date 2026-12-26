@@ -34,13 +34,13 @@ const EN: SlashCopy = {
     {
       command: "logic",
       task: "logic",
-      description: "Logic audit Quick — fast claim–evidence scan",
+      description: "Logic audit Quick: fast claim–evidence scan",
       detail: "Gemini 2.5 Flash · ~1–2 min · default 3 IMRAD sections · comment-only",
     },
     {
       command: "logic full",
       task: "logic",
-      description: "Logic audit — full manuscript",
+      description: "Logic audit: full manuscript",
       detail: "Gemini 3.5 Flash · ~3–8 min · up to 20 sections · Logic Audit tab",
     },
     {
@@ -64,8 +64,8 @@ const EN: SlashCopy = {
     {
       command: "chat",
       task: "chat",
-      description: "Q&A and explanations — does not modify the file",
-      detail: "LaTeX help, ideas, peer review — no overwrite",
+      description: "Q&A and explanations; your file is not changed",
+      detail: "LaTeX help, ideas, peer review; nothing is overwritten",
     },
   ],
   hints: ["/ask", "/research", "/logic", "/logic full", "/structure", "/citation"],
@@ -98,13 +98,13 @@ const VI: SlashCopy = {
     {
       command: "logic",
       task: "logic",
-      description: "Logic audit Quick — quét nhanh logic & claim–evidence",
+      description: "Logic audit Quick: quét nhanh logic & claim–evidence",
       detail: "Gemini 2.5 Flash · ~1–2 phút · mặc định 3 phần IMRAD · comment-only",
     },
     {
       command: "logic full",
       task: "logic",
-      description: "Logic audit — toàn bộ bài",
+      description: "Logic audit: toàn bộ bài",
       detail: "Gemini 3.5 Flash · ~3–8 phút · tối đa 20 section · tab Logic Audit",
     },
     {
@@ -128,8 +128,8 @@ const VI: SlashCopy = {
     {
       command: "chat",
       task: "chat",
-      description: "Hỏi đáp, giải thích — không tự sửa file",
-      detail: "Giải thích LaTeX, ý tưởng, phản biện — không ghi đè bản thảo",
+      description: "Hỏi đáp, giải thích; không tự sửa file",
+      detail: "Giải thích LaTeX, ý tưởng, phản biện; không ghi đè bản thảo",
     },
   ],
   hints: ["/ask", "/research", "/logic", "/logic full", "/structure", "/citation"],

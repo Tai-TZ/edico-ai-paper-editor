@@ -26,7 +26,7 @@ export const Route = createFileRoute("/reset-password")({
   },
   head: () => ({
     meta: [
-      { title: "Set New Password — Edico" },
+      { title: "Set New Password - Edico" },
       { name: "description", content: "Choose a new password for your Edico account." },
     ],
   }),

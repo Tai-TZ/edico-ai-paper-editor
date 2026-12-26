@@ -99,7 +99,7 @@ export function PeerReviewPanel({ projectId, latex, llmProvider, llmModel }: Pee
             )}
           >
             {t.charCount(charCount, PEER_REVIEW_COMMENTS_SOFT_LIMIT)}
-            {charCount > PEER_REVIEW_COMMENTS_SOFT_LIMIT ? ` — ${t.overSoftLimit}` : ""}
+            {charCount > PEER_REVIEW_COMMENTS_SOFT_LIMIT ? `. ${t.overSoftLimit}` : ""}
           </span>
           <label className="flex items-center gap-1.5">
             <span>{t.toneLabel}</span>

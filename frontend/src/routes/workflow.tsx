@@ -5,7 +5,7 @@ import { WorkflowPage } from "@/components/marketing/workflow-page";
 export const Route = createFileRoute("/workflow")({
   head: () => ({
     meta: [
-      { title: "Workflow — Edico" },
+      { title: "Workflow - Edico" },
       {
         name: "description",
         content:

@@ -32,7 +32,7 @@ export const Route = createFileRoute("/auth/google/callback")({
     error_code: typeof search.error_code === "string" ? search.error_code : undefined,
   }),
   head: () => ({
-    meta: [{ title: "Signing in — Edico" }],
+    meta: [{ title: "Signing in - Edico" }],
   }),
   component: GoogleCallbackPage,
 });

@@ -22,7 +22,7 @@ export const Route = createFileRoute("/signin")({
   },
   head: () => ({
     meta: [
-      { title: "Sign In — Edico" },
+      { title: "Sign In - Edico" },
       { name: "description", content: "Sign in to Edico to continue editing your manuscript." },
     ],
   }),

@@ -438,7 +438,7 @@ export const ToolsPanel = memo(function ToolsPanel({
                           : "text-destructive font-medium"
                       }
                     >
-                      {String(r.status)} — {String(r.key ?? "")}
+                      {String(r.status)}: {String(r.key ?? "")}
                     </span>
                     {r.status !== "verified" ? (
                       <button

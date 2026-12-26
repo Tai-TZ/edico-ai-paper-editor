@@ -28,7 +28,7 @@ export const Route = createFileRoute("/signup")({
   },
   head: () => ({
     meta: [
-      { title: "Sign Up — Edico" },
+      { title: "Sign Up - Edico" },
       {
         name: "description",
         content: "Create an Edico account to start editing your scientific manuscripts.",

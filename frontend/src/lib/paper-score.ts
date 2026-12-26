@@ -187,8 +187,8 @@ function scoreStructure(
   if (maturity.isPlaceholderTemplate) {
     hint =
       locale === "en"
-        ? "IMRaD skeleton only — replace template placeholders with real research content."
-        : "Chỉ có khung IMRaD — thay nội dung mẫu bằng nghiên cứu thật.";
+        ? "IMRaD skeleton only. Replace template placeholders with real research content."
+        : "Chỉ có khung IMRaD. Thay nội dung mẫu bằng nghiên cứu thật.";
   } else if (missing.length === 0) {
     hint =
       locale === "en"
@@ -248,8 +248,8 @@ function scoreCompleteness(
   if (maturity.isPlaceholderTemplate) {
     hint =
       locale === "en"
-        ? "Template or instructional text only — not enough substantive research content."
-        : "Chỉ là mẫu/hướng dẫn — chưa có nội dung nghiên cứu thực sự.";
+        ? "Template or instructional text only, not enough substantive research content."
+        : "Chỉ là mẫu/hướng dẫn, chưa có nội dung nghiên cứu thực sự.";
   } else if (score >= 75) {
     hint =
       locale === "en"
@@ -307,8 +307,8 @@ function scoreCitations(
       score: 40,
       hint:
         locale === "en"
-          ? "No \\cite{} detected — add references, then run Citation verify in Tools."
-          : "Chưa phát hiện \\cite{} — thêm nguồn tham khảo, rồi chạy Citation verify trong Tools.",
+          ? "No \\cite{} detected. Add references, then run Citation verify in Tools."
+          : "Chưa phát hiện \\cite{}. Thêm nguồn tham khảo, rồi chạy Citation verify trong Tools.",
     };
   }
 
@@ -324,8 +324,8 @@ function scoreCitations(
     score,
     hint: hasBib
       ? locale === "en"
-        ? `${uniqueCites.size} cite keys — ${verifyHint}`
-        : `${uniqueCites.size} cite key — ${verifyHint}`
+        ? `${uniqueCites.size} cite keys, ${verifyHint}`
+        : `${uniqueCites.size} cite key, ${verifyHint}`
       : locale === "en"
         ? `${uniqueCites.size} cite keys but no BibTeX in manuscript. ${verifyHint}`
         : `${uniqueCites.size} cite key nhưng chưa thấy BibTeX. ${verifyHint}`,
@@ -358,8 +358,8 @@ function scoreLogicIntegrity(
       score: 45,
       hint:
         locale === "en"
-          ? "No review report yet — Dico will analyse when you open the dialog."
-          : "Chưa có báo cáo phản biện — Dico sẽ phân tích khi mở dialog.",
+          ? "No review report yet. Dico will analyse when you open the dialog."
+          : "Chưa có báo cáo phản biện. Dico sẽ phân tích khi mở dialog.",
     };
   }
 

@@ -8,7 +8,7 @@ import { guideCopy } from "@/lib/guide-i18n";
 export const Route = createFileRoute("/_workspace/guide")({
   head: () => ({
     meta: [
-      { title: "User Guide — Edico" },
+      { title: "User Guide - Edico" },
       {
         name: "description",
         content:

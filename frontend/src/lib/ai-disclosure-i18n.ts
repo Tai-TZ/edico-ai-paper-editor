@@ -10,7 +10,7 @@ const EN = {
   eyebrow: "Declaration",
   title: "AI disclosure",
   description:
-    "A deterministic record of how Edico's AI assisted this paper, built from your accept/reject history. Nothing is inserted into your manuscript — copy what your journal requires.",
+    "A deterministic record of how Edico's AI assisted this paper, built from your accept/reject history. Nothing is inserted into your manuscript. Copy what your journal requires.",
   generate: "Generate AI disclosure",
   refresh: "Refresh",
   loading: "Building the report…",
@@ -63,7 +63,7 @@ const VI: AiDisclosureCopy = {
   eyebrow: "Tuyên bố",
   title: "Tuyên bố sử dụng AI",
   description:
-    "Bản ghi xác định về cách AI của Edico đã hỗ trợ bài báo này, được tổng hợp từ lịch sử chấp nhận/từ chối của bạn. Không có nội dung nào được tự động chèn vào bản thảo — hãy sao chép phần tạp chí yêu cầu.",
+    "Bản ghi xác định về cách AI của Edico đã hỗ trợ bài báo này, được tổng hợp từ lịch sử chấp nhận/từ chối của bạn. Không có nội dung nào được tự động chèn vào bản thảo. Hãy sao chép phần tạp chí yêu cầu.",
   generate: "Tạo tuyên bố sử dụng AI",
   refresh: "Làm mới",
   loading: "Đang tổng hợp báo cáo…",

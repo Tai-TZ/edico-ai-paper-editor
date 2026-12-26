@@ -58,18 +58,18 @@ export function formatPaperScoreGateError(raw: string, locale: "en" | "vi" = "vi
   const lower = raw.toLowerCase();
   if (lower.includes("api key") || lower.includes("unauthorized") || lower.includes("401")) {
     return locale === "en"
-      ? `API key error — check provider configuration in Settings. (${raw})`
-      : `Lỗi API key — kiểm tra cấu hình provider trong Settings. (${raw})`;
+      ? `API key error. Check provider configuration in Settings. (${raw})`
+      : `Lỗi API key. Kiểm tra cấu hình provider trong Settings. (${raw})`;
   }
   if (lower.includes("timeout") || lower.includes("timed out")) {
     return locale === "en"
-      ? "AI review timed out — try again or use a shorter manuscript."
-      : "Quá thời gian phản biện — thử lại hoặc chọn bài ngắn hơn.";
+      ? "AI review timed out. Try again or use a shorter manuscript."
+      : "Quá thời gian phản biện. Thử lại hoặc chọn bài ngắn hơn.";
   }
   if (lower.includes("rate limit") || lower.includes("429")) {
     return locale === "en"
-      ? "API rate limit — wait a few seconds and try again."
-      : "Vượt giới hạn API — đợi vài giây rồi mở lại dialog.";
+      ? "API rate limit. Wait a few seconds and try again."
+      : "Vượt giới hạn API. Đợi vài giây rồi mở lại dialog.";
   }
   return (
     raw || (locale === "en" ? "Could not run AI peer review." : "Không thể chạy phản biện AI.")

@@ -25,13 +25,13 @@ import { marketingCopy } from "@/lib/marketing-i18n";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Edico — AI Trợ Lý Viết & Biên Tập Bài Báo Khoa Học" },
+      { title: "Edico: AI Trợ Lý Viết & Biên Tập Bài Báo Khoa Học" },
       {
         name: "description",
         content:
-          "AI academic writing assistant for researchers. Improve academic prose, structure, citations and reviewer replies — without inventing data or results.",
+          "AI academic writing assistant for researchers. Improve academic prose, structure, citations and reviewer replies, without inventing data or results.",
       },
-      { property: "og:title", content: "Edico — From draft to proof" },
+      { property: "og:title", content: "Edico: From draft to proof" },
       {
         property: "og:description",
         content: "Help good research get published. AI as editor, human as author.",

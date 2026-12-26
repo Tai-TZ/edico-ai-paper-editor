@@ -305,7 +305,7 @@ const EN: AdminCopy = {
   },
   users: {
     intro:
-      "Manage researcher accounts, roles, and LLM quotas. Today = tokens used today vs daily cap; This month = current month cost vs monthly cap — matches live chat enforcement.",
+      "Manage researcher accounts, roles, and LLM quotas. Today = tokens used today vs daily cap; This month = current month cost vs monthly cap. The chat enforces the same limits.",
     searchPlaceholder: "Search by name, email, or role…",
     searchAria: "Search users",
     count: (shown, total) => `${shown} of ${total} users`,
@@ -394,7 +394,7 @@ const EN: AdminCopy = {
     configured: "Key available",
     missingKey: "No key",
     envFallbackHint: ".env fallback key is configured for this provider.",
-    noAdminKeys: "No admin-managed keys yet — add one below or rely on .env.",
+    noAdminKeys: "No admin-managed keys yet. Add one below or rely on .env.",
     supportedModels: "Models on this platform",
     modelsCount: (n) => `${n} models`,
     newKey: "API key",
@@ -415,9 +415,9 @@ const EN: AdminCopy = {
     testFail: "Connection failed",
     testError: "Test request failed",
     testSavedHint:
-      "Test passed — click Save key so chat uses this key (draft-only tests do not apply to the editor).",
+      "Test passed. Click Save key so chat uses this key (draft-only tests do not apply to the editor).",
     saveBeforeChat:
-      "Save key before using chat — Test draft only checks the typed key, not the running server config.",
+      "Save key before using chat. Test draft only checks the typed key, not the running server config.",
     deleted: "Key removed",
     deleteError: "Could not delete key",
     cleared: "All admin keys cleared for provider",
@@ -559,7 +559,7 @@ const VI: AdminCopy = {
   },
   users: {
     intro:
-      "Quản lý tài khoản researcher, role và hạn mức LLM. Cột Hôm nay = token trong ngày (so với daily cap); Tháng này = chi phí tháng hiện tại (so với monthly cap) — khớp logic chặn chat thật.",
+      "Quản lý tài khoản researcher, role và hạn mức LLM. Cột Hôm nay = token trong ngày (so với daily cap); Tháng này = chi phí tháng hiện tại (so với monthly cap). Chat áp dụng đúng các mức này.",
     searchPlaceholder: "Tìm theo tên, email, role…",
     searchAria: "Tìm user",
     count: (shown, total) => `${shown}/${total} người dùng`,
@@ -648,7 +648,7 @@ const VI: AdminCopy = {
     configured: "Có key",
     missingKey: "Chưa có key",
     envFallbackHint: "Provider này có key fallback trong .env.",
-    noAdminKeys: "Chưa có key admin — thêm bên dưới hoặc dùng .env.",
+    noAdminKeys: "Chưa có key admin. Thêm bên dưới hoặc dùng .env.",
     supportedModels: "Model trên hệ thống",
     modelsCount: (n) => `${n} model`,
     newKey: "API key",
@@ -669,9 +669,9 @@ const VI: AdminCopy = {
     testFail: "Kết nối thất bại",
     testError: "Không gửi được yêu cầu test",
     testSavedHint:
-      "Test OK — bấm Lưu key để chat dùng key này (test nháp không áp dụng cho editor).",
+      "Test OK. Bấm Lưu key để chat dùng key này (test nháp không áp dụng cho editor).",
     saveBeforeChat:
-      "Cần Lưu key trước khi chat — Test draft chỉ thử key đang gõ, không đổi cấu hình server.",
+      "Cần Lưu key trước khi chat. Test draft chỉ thử key đang gõ, không đổi cấu hình server.",
     deleted: "Đã xóa key",
     deleteError: "Không xóa được key",
     cleared: "Đã xóa mọi key admin của provider",

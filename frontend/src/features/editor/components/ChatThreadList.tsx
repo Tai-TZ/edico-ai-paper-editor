@@ -164,7 +164,7 @@ export function ChatThreadList({
             {deleteTargetTitle ? (
               <>
                 {" "}
-                — <span className="font-medium text-foreground">"{deleteTargetTitle}"</span>
+                <span className="font-medium text-foreground">"{deleteTargetTitle}"</span>
               </>
             ) : null}
           </p>

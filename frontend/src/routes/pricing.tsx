@@ -11,7 +11,7 @@ import { marketingCopy } from "@/lib/marketing-i18n";
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
-      { title: "Pricing — Edico" },
+      { title: "Pricing - Edico" },
       {
         name: "description",
         content: "Choose Free or Pro to unlock more Defense Rehearsal turns and advanced features.",

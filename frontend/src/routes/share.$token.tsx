@@ -27,7 +27,7 @@ import { shareViewCopy } from "@/lib/share-view-i18n";
 export const Route = createFileRoute("/share/$token")({
   ssr: false,
   head: () => ({
-    meta: [{ title: "Shared manuscript — Edico" }],
+    meta: [{ title: "Shared manuscript - Edico" }],
   }),
   component: ShareViewerPage,
 });

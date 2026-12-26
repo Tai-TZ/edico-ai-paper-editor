@@ -16,7 +16,7 @@ import { rememberPendingInvite } from "@/lib/pending-invite";
 
 export const Route = createFileRoute("/invite/$token")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Invitation — Edico" }] }),
+  head: () => ({ meta: [{ title: "Invitation - Edico" }] }),
   component: InvitePage,
 });
 

@@ -97,7 +97,7 @@ export function isImportantFeedEvent(state: ChatAiStatePayload): boolean {
 
 function formatFeedLine(state: ChatAiStatePayload): string {
   const prefix = state.status === "done" ? "✓ " : "● ";
-  return state.detail ? `${prefix}${state.label} — ${state.detail}` : `${prefix}${state.label}`;
+  return state.detail ? `${prefix}${state.label}: ${state.detail}` : `${prefix}${state.label}`;
 }
 
 export function appendImportantFeedLine(activities: string[], state: ChatAiStatePayload): string[] {

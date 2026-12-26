@@ -125,7 +125,7 @@ export function formatLogicAuditProgress(
     .reverse()
     .find((step) => step.status === "active" && isLogicAuditStepId(step.id));
   if (!active) return null;
-  return active.detail ? `${active.label} — ${active.detail}` : active.label;
+  return active.detail ? `${active.label}: ${active.detail}` : active.label;
 }
 
 function normalizeExcerpt(value: string): string {

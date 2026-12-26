@@ -24,10 +24,10 @@ export type CitationRelevanceCopy = {
 const EN: CitationRelevanceCopy = {
   title: "Relevance (L4)",
   intro:
-    "AI compares each verified citation's abstract with the sentence that cites it. Read-only — your manuscript is never changed.",
+    "AI compares each verified citation's abstract with the sentence that cites it. Read-only: your manuscript is never changed.",
   run: "Check relevance (L4)",
   running: "Checking relevance…",
-  needsVerification: "Verify citations first — relevance is checked for verified citations only.",
+  needsVerification: "Verify citations first. Relevance is checked for verified citations only.",
   error: "Could not check citation relevance right now. Please try again later.",
   capped: (checked, total) => `Checked the first ${checked} of ${total} verified citations.`,
   summary: (c) =>
@@ -40,8 +40,9 @@ const EN: CitationRelevanceCopy = {
   },
   reason: {
     not_cited: "No \\cite of this key was found in the main file, so there is no claim to check.",
-    no_abstract: "No abstract is available from OpenAlex or Semantic Scholar — not judged.",
-    llm_error: "The AI model did not respond in time — try again.",
+    no_abstract:
+      "No abstract is available from OpenAlex or Semantic Scholar, so this was not judged.",
+    llm_error: "The AI model did not respond in time. Try again.",
     invalid_output: "The AI answer could not be validated, so no verdict is shown.",
   },
   claim: "Claim",
@@ -53,11 +54,11 @@ const EN: CitationRelevanceCopy = {
 const VI: CitationRelevanceCopy = {
   title: "Độ liên quan (L4)",
   intro:
-    "AI so sánh tóm tắt (abstract) của từng trích dẫn đã xác minh với câu trích dẫn nó. Chỉ đọc — bản thảo không bao giờ bị thay đổi.",
+    "AI so sánh tóm tắt (abstract) của từng trích dẫn đã xác minh với câu trích dẫn nó. Chỉ đọc: bản thảo không bao giờ bị thay đổi.",
   run: "Kiểm tra liên quan (L4)",
   running: "Đang kiểm tra liên quan…",
   needsVerification:
-    "Hãy xác minh trích dẫn trước — chỉ kiểm tra độ liên quan cho trích dẫn đã xác minh.",
+    "Hãy xác minh trích dẫn trước. Chỉ kiểm tra độ liên quan cho trích dẫn đã xác minh.",
   error: "Không thể kiểm tra độ liên quan lúc này. Vui lòng thử lại sau.",
   capped: (checked, total) =>
     `Đã kiểm tra ${checked} trích dẫn đầu tiên trên tổng số ${total} trích dẫn đã xác minh.`,
@@ -72,8 +73,8 @@ const VI: CitationRelevanceCopy = {
   reason: {
     not_cited:
       "Không tìm thấy \\cite của khóa này trong file chính nên không có luận điểm để kiểm tra.",
-    no_abstract: "OpenAlex và Semantic Scholar không có abstract — không đánh giá.",
-    llm_error: "Mô hình AI không phản hồi kịp — hãy thử lại.",
+    no_abstract: "OpenAlex và Semantic Scholar không có abstract, nên không đánh giá.",
+    llm_error: "Mô hình AI không phản hồi kịp. Hãy thử lại.",
     invalid_output: "Không xác thực được câu trả lời của AI nên không hiển thị kết luận.",
   },
   claim: "Luận điểm",

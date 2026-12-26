@@ -176,7 +176,7 @@ const EN: CommonCopy = {
       eyebrow: "Missing manuscript",
       title: "This page is not in our catalogue.",
       body: "The address may be mistyped, expired, or the page may have moved. Return to the desk and continue from there.",
-      asideQuote: "“Not every draft finds its folder — but every good paper finds its way.”",
+      asideQuote: "“Not every draft finds its folder, but every good paper finds its way.”",
       asideFooter: "Vol. I · No. 01 · Errata",
       home: "Back to home",
       projects: "Open projects",
@@ -269,7 +269,7 @@ const VI: CommonCopy = {
       title: "Trang này không có trong mục lục.",
       body: "Địa chỉ có thể sai, hết hạn, hoặc trang đã được chuyển đi. Quay lại bàn biên tập và tiếp tục từ đó.",
       asideQuote:
-        "“Không phải bản thảo nào cũng nằm đúng ngăn — nhưng bài tốt luôn tìm được lối ra.”",
+        "“Không phải bản thảo nào cũng nằm đúng ngăn, nhưng bài tốt luôn tìm được lối ra.”",
       asideFooter: "Tập I · Số 01 · Đính chính",
       home: "Về trang chủ",
       projects: "Mở dự án",

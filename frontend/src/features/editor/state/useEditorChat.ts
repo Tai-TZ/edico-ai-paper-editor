@@ -807,7 +807,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
               aiSteps,
               streamLabel:
                 state.status === "active" && state.detail
-                  ? `${state.label} — ${state.detail}`
+                  ? `${state.label}: ${state.detail}`
                   : (active?.label ?? state.label),
               streamElapsedSec:
                 typeof state.elapsed_sec === "number" ? state.elapsed_sec : msg.streamElapsedSec,

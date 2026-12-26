@@ -206,8 +206,8 @@ export function useEditorTools({
       scoreAuditAttemptedForRef.current = fp;
       setScoreAuditError(
         locale === "vi"
-          ? "Cần Google AI provider — cấu hình trong Settings."
-          : "Google AI provider required — configure in Settings.",
+          ? "Cần Google AI provider. Cấu hình trong Settings."
+          : "Google AI provider required. Configure in Settings.",
       );
       return;
     }
@@ -230,8 +230,8 @@ export function useEditorTools({
         setScoreAuditProgress(null);
         setScoreAuditError(
           locale === "vi"
-            ? "Phản biện AI quá thời gian — thử lại hoặc chọn bài ngắn hơn."
-            : "AI review timed out — try again or use a shorter manuscript.",
+            ? "Phản biện AI quá thời gian. Thử lại hoặc chọn bài ngắn hơn."
+            : "AI review timed out. Try again or use a shorter manuscript.",
         );
       }
     }, SCORE_AUDIT_TIMEOUT_MS);
@@ -255,8 +255,8 @@ export function useEditorTools({
         setGateAuditReport(null);
         setScoreAuditError(
           locale === "vi"
-            ? "Không nhận được báo cáo phản biện — điểm dựa trên tiêu chí kỹ thuật."
-            : "No peer review report — score uses technical criteria only.",
+            ? "Không nhận được báo cáo phản biện. Điểm dựa trên tiêu chí kỹ thuật."
+            : "No peer review report. Score uses technical criteria only.",
         );
       }
     } catch (error) {

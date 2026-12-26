@@ -61,7 +61,7 @@ export const Route = createFileRoute("/admin")({
   },
   head: () => ({
     meta: [
-      { title: "Admin Console — Edico" },
+      { title: "Admin Console - Edico" },
       {
         name: "description",
         content: "Manage users, LLM quotas, token limits, and platform usage.",
@@ -804,7 +804,7 @@ function AdminPage() {
                                   <TableCell colSpan={6}>
                                     <div className="admin-limits-editor">
                                       <p className="admin-limits-title">
-                                        {t.users.editLimits} — {user.name}
+                                        {t.users.editLimits}: {user.name}
                                       </p>
                                       <div className="admin-limits-grid">
                                         <label className="admin-field">
