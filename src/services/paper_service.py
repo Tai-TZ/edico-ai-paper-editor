@@ -3,9 +3,11 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session, load_only
 
 from src.db.models import AiSession, Paper, PaperStatus, TaskType
+from src.services.paper_assets import add_assets, merge_metadata
 from src.services.usage_tracking import keep_usage_of
 
 
@@ -36,28 +38,6 @@ def _merge_files(existing: list[dict], incoming: list[dict]) -> list[dict]:
     return list(by_path.values())
 
 
-def _merge_assets(existing: list[dict], incoming: list[dict]) -> list[dict]:
-    merged = [dict(item) for item in existing]
-    for asset in incoming:
-        name = str(asset.get("name") or "").replace("\\", "/").replace("./", "").strip()
-        if not name:
-            continue
-        idx = next(
-            (
-                i
-                for i, item in enumerate(merged)
-                if str(item.get("name", "")).replace("\\", "/").replace("./", "").strip().lower() == name.lower()
-            ),
-            -1,
-        )
-        row = {**asset, "name": name}
-        if idx >= 0:
-            merged[idx] = row
-        else:
-            merged.append(row)
-    return merged
-
-
 def list_papers(db: Session, user_id: uuid.UUID) -> list[Paper]:
     """List papers without loading heavy raw_latex / metadata columns."""
     return (
@@ -69,8 +49,11 @@ def list_papers(db: Session, user_id: uuid.UUID) -> list[Paper]:
     )
 
 
-def get_paper(db: Session, user_id: uuid.UUID, paper_id: uuid.UUID) -> Paper | None:
-    return db.query(Paper).filter(Paper.id == paper_id, Paper.user_id == user_id).one_or_none()
+def get_paper(db: Session, user_id: uuid.UUID, paper_id: uuid.UUID, *, for_update: bool = False) -> Paper | None:
+    query = db.query(Paper).filter(Paper.id == paper_id, Paper.user_id == user_id)
+    if for_update:
+        query = query.with_for_update(key_share=True)
+    return query.one_or_none()
 
 
 def create_paper(
@@ -81,33 +64,22 @@ def create_paper(
     latex: str = "",
     metadata: dict | None = None,
 ) -> Paper:
-    paper = Paper(
-        user_id=user_id,
-        title=name,
-        raw_latex=latex,
-        metadata_=metadata or {},
-        status=PaperStatus.DRAFT,
-    )
+    paper = Paper(user_id=user_id, title=name, raw_latex=latex, status=PaperStatus.DRAFT)
     db.add(paper)
+    merge_metadata(db, paper, metadata or {})
     db.flush()
     _ensure_ai_session(db, paper)
     return paper
 
 
-def update_paper(
-    db: Session,
-    user_id: uuid.UUID,
-    paper_id: uuid.UUID,
-    *,
-    name: str | None = None,
-    latex: str | None = None,
-    metadata: dict | None = None,
-    assets: list[dict] | None = None,
-) -> Paper | None:
-    paper = get_paper(db, user_id, paper_id)
-    if not paper:
-        return None
-    return apply_paper_update(db, paper, name=name, latex=latex, metadata=metadata, assets=assets)
+def saved_files(db: Session, paper_id: uuid.UUID) -> dict[str, str]:
+    """The text of every file of a paper as last saved, without loading its images."""
+    files = db.scalar(select(Paper.metadata_["files"]).where(Paper.id == paper_id))
+    return {
+        file["path"]: file["content"]
+        for file in (files if isinstance(files, list) else [])
+        if isinstance(file, dict) and isinstance(file.get("path"), str) and isinstance(file.get("content"), str)
+    }
 
 
 class PaperVersionConflictError(Exception):
@@ -145,19 +117,12 @@ def apply_paper_update(
     if latex is not None:
         paper.raw_latex = latex
     if metadata is not None:
-        merged = dict(paper.metadata_ or {})
-        incoming_files = metadata.get("files")
-        if isinstance(incoming_files, list) and incoming_files:
-            merged["files"] = _merge_files(merged.get("files") or [], incoming_files)
-            rest = {k: v for k, v in metadata.items() if k != "files"}
-            merged.update(rest)
-        else:
-            merged.update(metadata)
-        paper.metadata_ = merged
+        files = metadata.get("files")
+        if isinstance(files, list) and files:
+            metadata = {**metadata, "files": _merge_files((paper.metadata_ or {}).get("files") or [], files)}
+        merge_metadata(db, paper, metadata)
     if assets is not None:
-        current = dict(paper.metadata_ or {})
-        current["assets"] = _merge_assets(current.get("assets") or [], assets)
-        paper.metadata_ = current
+        add_assets(db, paper, assets)
     if content_change:
         paper.version = (paper.version or 0) + 1
 
@@ -167,7 +132,8 @@ def apply_paper_update(
 
 
 def delete_paper(db: Session, user_id: uuid.UUID, paper_id: uuid.UUID) -> bool:
-    paper = get_paper(db, user_id, paper_id)
+    query = db.query(Paper).options(load_only(Paper.id))
+    paper = query.filter(Paper.id == paper_id, Paper.user_id == user_id).one_or_none()
     if not paper:
         return False
     keep_usage_of(db, paper_id)

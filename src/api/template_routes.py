@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from src.api.deps import get_admin_user, get_current_user, get_db_session
+from src.api.deps import DB_SESSION, get_admin_user, get_current_user
 from src.db.models import User
 from src.models.template_schemas import (
     OpenTemplateResponse,
@@ -61,7 +61,7 @@ def get_paper_template_pdf(template_id: str):
 def open_paper_template(
     template_id: str,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     ensure_template_seed()
     paper_id, name = open_template_as_paper(db, user.id, template_id)

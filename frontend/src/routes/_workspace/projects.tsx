@@ -63,6 +63,9 @@ import {
   useProjectFormatNotice,
 } from "@/components/projects/project-format-notice";
 
+/** On a phone, the search field takes a row of its own from this many papers on. */
+const SEARCH_ROW_FROM = 5;
+
 export const Route = createFileRoute("/_workspace/projects")({
   ssr: false,
   head: () => ({
@@ -278,8 +281,8 @@ function ProjectsPage() {
 
   const handleRename = async (id: string, name: string) => {
     try {
-      const updated = await updatePaper(id, { name });
-      setProjects((prev) => prev.map((p) => (p.id === id ? updated : p)));
+      const { updatedAt } = await updatePaper(id, { name });
+      setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, name, updatedAt } : p)));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t.errorRename);
       throw error;
@@ -343,14 +346,16 @@ function ProjectsPage() {
           <div className="projects-header-toolbar">
             <Link
               to="/guide"
-              className="projects-header-btn projects-header-btn-guide hidden md:inline-flex"
+              className="projects-header-btn projects-header-btn-guide"
               title={workspace.userGuide}
             >
               <BookOpen className="h-3.5 w-3.5" strokeWidth={1.5} />
               <span>{workspace.userGuide}</span>
             </Link>
 
-            <div className="projects-header-search">
+            <div
+              className={`projects-header-search${projects.length > SEARCH_ROW_FROM ? " is-worth-a-row" : ""}`}
+            >
               <Search strokeWidth={1.5} />
               <input
                 value={search}
@@ -502,8 +507,8 @@ function ProjectsPage() {
               <div className="projects-table-editorial">
                 <div className="projects-table-head-editorial">
                   <span className="projects-col-name">{t.colName}</span>
-                  <span className="projects-col-created hidden md:block">{t.colCreated}</span>
-                  <span className="projects-col-updated hidden md:block">{t.colUpdated}</span>
+                  <span className="projects-col-created">{t.colCreated}</span>
+                  <span className="projects-col-updated">{t.colUpdated}</span>
                   <span className="projects-col-actions" aria-hidden="true" />
                 </div>
                 {filtered.map((project) => (
@@ -676,16 +681,21 @@ function ProjectRow({
         ) : (
           <FileText className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.5} />
         )}
-        <EditableProjectName
-          ref={nameRef}
-          name={project.name}
-          disabled={deleting}
-          variant="list"
-          showFolderIcon={false}
-          showEditButton={false}
-          onRename={onRename}
-          onEditingChange={setRenaming}
-        />
+        <div className="min-w-0">
+          <EditableProjectName
+            ref={nameRef}
+            name={project.name}
+            disabled={deleting}
+            variant="list"
+            showFolderIcon={false}
+            showEditButton={false}
+            onRename={onRename}
+            onEditingChange={setRenaming}
+          />
+          <span className="projects-row-date projects-col-updated-phone">
+            {t.updated} {formatTimeAgo(project.updatedAt, locale)}
+          </span>
+        </div>
         {shared ? (
           <span
             className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground"
@@ -697,13 +707,13 @@ function ProjectRow({
         ) : null}
       </div>
       <span
-        className="projects-row-date projects-col-created hidden md:block"
+        className="projects-row-date projects-col-created"
         title={formatProjectDateTime(project.createdAt, locale)}
       >
         {formatTimeAgo(project.createdAt, locale)}
       </span>
       <span
-        className="projects-row-date projects-col-updated hidden md:block"
+        className="projects-row-date projects-col-updated"
         title={formatProjectDateTime(project.updatedAt, locale)}
       >
         {formatTimeAgo(project.updatedAt, locale)}

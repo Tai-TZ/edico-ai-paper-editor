@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from "react";
 import ReactMarkdown, { type Components, type Options } from "react-markdown";
 
 /** The address is shown before the click, and the editor stays open in its own tab. */
-function ReplyLink({ href, children }: { href?: string; children?: ReactNode }) {
+export function ReplyLink({ href, children }: { href?: string; children?: ReactNode }) {
   if (!href) return <>{children}</>;
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" title={href}>

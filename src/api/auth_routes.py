@@ -3,12 +3,12 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Header, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from src.api.deps import get_db_session, require_db
+from src.api.deps import DB_SESSION, require_db
 from src.db.engine import get_db
 from src.models.auth_schemas import (
     AuthTokenResponse,
@@ -73,7 +73,7 @@ def _raise_db_busy(exc: OperationalError) -> None:
 
 
 @router.post("/register/send-code", response_model=MessageResponse)
-def register_send_code(request: Request, body: RegisterRequest, db: Session = Depends(get_db_session)):
+def register_send_code(request: Request, body: RegisterRequest, db: Session = DB_SESSION):
     enforce_auth_limit("signup_code", request, body.email)
     result = request_signup_verification(
         db,
@@ -93,7 +93,7 @@ def register_send_code(request: Request, body: RegisterRequest, db: Session = De
 
 
 @router.post("/register/verify", response_model=AuthTokenResponse)
-def register_verify(request: Request, body: VerifySignupRequest, db: Session = Depends(get_db_session)):
+def register_verify(request: Request, body: VerifySignupRequest, db: Session = DB_SESSION):
     enforce_auth_limit("signup_verify", request, body.email)
     user, error = verify_signup_and_register(db, email=body.email, code=body.code, password=body.password)
     if error or not user:
@@ -107,7 +107,7 @@ def register_verify(request: Request, body: VerifySignupRequest, db: Session = D
 
 
 @router.post("/register", response_model=AuthTokenResponse, deprecated=True)
-def register(body: RegisterRequest, db: Session = Depends(get_db_session)):
+def register(body: RegisterRequest, db: Session = DB_SESSION):
     raise HTTPException(
         status_code=400,
         detail="Email verification is required. Use /auth/register/send-code, then /auth/register/verify.",
@@ -147,7 +147,7 @@ async def login(request: Request, body: LoginRequest):
 
 
 @router.post("/forgot-password", response_model=MessageResponse)
-def forgot_password(request: Request, body: ForgotPasswordRequest, db: Session = Depends(get_db_session)):
+def forgot_password(request: Request, body: ForgotPasswordRequest, db: Session = DB_SESSION):
     enforce_auth_limit("forgot_password", request, body.email)
     result = request_password_reset(db, body.email)
     if result.error:
@@ -160,7 +160,7 @@ def forgot_password(request: Request, body: ForgotPasswordRequest, db: Session =
 
 
 @router.post("/reset-password", response_model=MessageResponse)
-def reset_password(request: Request, body: ResetPasswordRequest, db: Session = Depends(get_db_session)):
+def reset_password(request: Request, body: ResetPasswordRequest, db: Session = DB_SESSION):
     enforce_auth_limit("reset_password", request)
     error = reset_password_with_token(db, body.token, body.password)
     if error:
@@ -171,7 +171,7 @@ def reset_password(request: Request, body: ResetPasswordRequest, db: Session = D
 @router.get("/me", response_model=AuthUserResponse)
 def me(
     authorization: str | None = Header(default=None),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(status_code=401, detail="Not authenticated.")
@@ -231,7 +231,7 @@ async def google_callback(
     code: str | None = Query(default=None),
     state: str | None = Query(default=None),
     error: str | None = Query(default=None),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ):
     if error:
         return _oauth_error("cancelled")

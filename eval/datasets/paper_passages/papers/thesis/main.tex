@@ -1,0 +1,36 @@
+\documentclass[12pt,a4paper]{report}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{siunitx}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+% Build order: pdflatex, bibtex, pdflatex, pdflatex
+\title{Low-Power Leak Detection in Buried Water Pipes\\Using Acoustic Sensing on a Microcontroller}
+\author{Master's Candidate\\Department of Electrical Engineering}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Water utilities lose a large share of treated water through leaks that stay hidden for months. This
+thesis designs a battery-powered sensor node that clamps onto a valve stem, records pipe vibration at
+night, and classifies it on the device with a small convolutional network. On recordings from a test
+rig and twelve field sites, the node detects leaks with 91.3\% sensitivity and 94.0\% specificity. Its
+average current of \SI{62}{\micro\ampere} gives an estimated lifetime of 4.6 years on two lithium cells.
+\end{abstract}
+
+\tableofcontents
+
+\input{chapters/introduction}
+\input{chapters/design}
+\input{chapters/model}
+\input{chapters/evaluation}
+\input{chapters/conclusion}
+
+\bibliographystyle{ieeetr}
+\bibliography{refs}
+\end{document}

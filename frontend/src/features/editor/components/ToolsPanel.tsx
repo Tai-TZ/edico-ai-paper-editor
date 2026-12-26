@@ -43,7 +43,8 @@ import { WordExportSection } from "@/components/editor/word-export-section";
 import { collectPreflightBibContent } from "@/lib/preflight-panel";
 import type { LogicAuditMode, LogicAuditScope } from "@/lib/logic-audit";
 import type { StructureSuggestion } from "@/lib/structure-suggestions";
-import { computeProjectStats, countDiffStats } from "../lib/editor-project-stats";
+import { countDiffStats } from "../lib/editor-project-stats";
+import { paperStats } from "../lib/paper-stats";
 import type { ToolsTab } from "../types";
 import type { CiteTarget } from "@/lib/cite-insert";
 import type { TargetVenue } from "@/lib/api/research-api";
@@ -223,16 +224,15 @@ export const ToolsPanel = memo(function ToolsPanel({
     [revisions],
   );
 
-  // Word/figure counts scan the whole document; compute them at background priority (deferred)
-  // and only when the source changed, not on every panel re-render or keystroke.
-  const deferredLatex = useDeferredValue(latex);
-  const stats = useMemo(() => computeProjectStats(deferredLatex), [deferredLatex]);
+  // Counting scans the whole paper: at background priority, and only when a file changed.
+  const deferredFiles = useDeferredValue(projectFiles);
+  const stats = useMemo(() => paperStats(deferredFiles, mainFile), [deferredFiles, mainFile]);
 
   const statCards: { label: string; value: number }[] = [
     { label: t.tools.stats.words, value: stats.words },
     { label: t.tools.stats.wordsInText, value: stats.wordsInText },
     { label: t.tools.stats.wordsInHeaders, value: stats.wordsInHeaders },
-    { label: t.tools.stats.wordsOutsideText, value: stats.wordsOutsideText },
+    { label: t.tools.stats.wordsInCaptions, value: stats.wordsInCaptions },
     { label: t.tools.stats.headers, value: stats.headers },
     { label: t.tools.stats.figures, value: stats.figures },
     { label: t.tools.stats.mathInlines, value: stats.mathInlines },

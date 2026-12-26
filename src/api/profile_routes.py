@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from src.api.deps import get_current_user, get_db_session
+from src.api.deps import DB_SESSION, get_current_user
 from src.db.models import User
 from src.models.profile_schemas import ResearcherProfileResponse, ResearcherProfileUpdate
 from src.services.profile_service import update_user_profile, user_to_profile
@@ -22,7 +22,7 @@ async def get_my_profile(
 async def patch_my_profile(
     body: ResearcherProfileUpdate,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ) -> ResearcherProfileResponse:
     try:
         return update_user_profile(db, user, body)

@@ -21,15 +21,20 @@ def require_db() -> None:
         )
 
 
-def get_db_session():
+def _open_session():
     require_db()
     with get_db() as db:
         yield db
 
 
+# The session of a request, committed before the answer is sent. With FastAPI's default scope the commit
+# runs after it: one that fails was already answered with 200, and the next request may read the old row.
+DB_SESSION = Depends(_open_session, scope="function")
+
+
 def get_current_user(
     authorization: str | None = Header(default=None),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ) -> User:
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(status_code=401, detail="Not authenticated.")
@@ -51,7 +56,7 @@ def _user_from_bearer(authorization: str | None, db: Session) -> User | None:
 
 def get_admin_user(
     authorization: str | None = Header(default=None),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ) -> User:
     user = _user_from_bearer(authorization, db)
 

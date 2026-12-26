@@ -1,6 +1,6 @@
 /** Where a Related Work draft goes: pure text positions, nothing of the author's is replaced. */
 
-export type TexFile = { path: string; content: string };
+import { includedFiles, includes, isCommented, type TexFile } from "@/lib/project-includes";
 
 export type RelatedWorkPlan = {
   file: string;
@@ -19,7 +19,6 @@ const HEADING_RE =
   /\\(chapter|section|subsection)\*?\s{0,5}(?:\[[^\][\n]{0,300}\]\s{0,5})?\{([^}\n]{0,500})\}/g;
 const TAIL_RE =
   /\\appendix\b|\\bibliographystyle\{|\\bibliography\{|\\printbibliography\b|\\begin\{thebibliography\}|\\end\{document\}/g;
-const INCLUDE_RE = /\\(?:input|include|subfile)\s{0,5}\{([^{}\n]{1,300})\}/g;
 const TEX_RE = /\.(?:tex|latex)$/i;
 
 const RELATED_RE =
@@ -34,11 +33,6 @@ const VIETNAMESE_INTRODUCTION_RE = /giới thiệu|mở đầu|đặt vấn đ�
 function isRelatedWork(title: string): boolean {
   if (COMPARISON_RE.test(title)) return false; // a part of the results
   return RELATED_RE.test(title) || VIETNAMESE_SURVEY_RE.test(title);
-}
-
-function isCommented(content: string, index: number): boolean {
-  const lineStart = content.lastIndexOf("\n", index - 1) + 1;
-  return /(^|[^\\])%/.test(content.slice(lineStart, index));
 }
 
 function headings(content: string): Heading[] {
@@ -59,24 +53,6 @@ function tailAfter(content: string, from: number): number {
     if (match.index >= from && !isCommented(content, match.index)) return match.index;
   }
   return -1;
-}
-
-/** The project files `content` pulls in, and where. */
-function includes(files: TexFile[], content: string): { file: TexFile; index: number }[] {
-  return [...content.matchAll(INCLUDE_RE)].flatMap((match) => {
-    if (isCommented(content, match.index)) return [];
-    const name = match[1].trim().replace(/^\.\//, "");
-    const file = files.find((f) => f.path === name) ?? files.find((f) => f.path === `${name}.tex`);
-    return file ? [{ file, index: match.index }] : [];
-  });
-}
-
-/** `root` and the files it is made of, in reading order: an unused draft is not a place to write. */
-function includedFiles(files: TexFile[], root: TexFile, found: TexFile[] = []): TexFile[] {
-  if (found.includes(root)) return found;
-  found.push(root);
-  for (const { file } of includes(files, root.content)) includedFiles(files, file, found);
-  return found;
 }
 
 /** `block` as its own paragraph at the end of `content.slice(0, limit)`. */

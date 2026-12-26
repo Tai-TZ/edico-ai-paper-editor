@@ -2,8 +2,6 @@ import pytest
 
 from src.services.chat_context import (
     build_chat_llm_messages,
-    build_chat_manuscript_excerpt,
-    chat_query_needs_manuscript_context,
     format_conversation_history_for_router,
 )
 from src.services.intent_rules import (
@@ -17,15 +15,6 @@ from src.services.quota_policy import QuotaExceededError, check_rate_limit, rese
 from src.services.stream_i18n import state_label
 
 
-def test_chat_query_needs_manuscript_context_for_section_question():
-    assert chat_query_needs_manuscript_context("Abstract viết có ổn không?")
-    assert not chat_query_needs_manuscript_context("chào")
-
-
-def test_chat_query_skips_casual_greeting():
-    assert not chat_query_needs_manuscript_context("xin chào")
-
-
 def test_looks_like_manuscript_edit_request_shorten_section():
     query = "giúp tôi rút gọn phần introduction nhé, trông nó khá dài"
     assert looks_like_manuscript_edit_request(query)
@@ -36,19 +25,6 @@ def test_looks_like_manuscript_edit_request_shorten_section():
 def test_fallback_intent_edit_question():
     result = fallback_intent("làm sao sửa tiêu đề?", has_latex=True, has_selection=False)
     assert result.action == "edit"
-
-
-def test_build_chat_manuscript_excerpt_prefers_section():
-    sections = [
-        {"name": "Abstract", "content": "We study efficient networks."},
-        {"name": "Introduction", "content": "Deep learning is popular."},
-    ]
-    excerpt = build_chat_manuscript_excerpt(
-        "review the abstract",
-        r"\begin{document}",
-        sections,
-    )
-    assert "efficient networks" in excerpt.lower()
 
 
 def test_resolve_editor_aux_llm_prefers_configured_provider(monkeypatch):

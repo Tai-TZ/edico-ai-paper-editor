@@ -1,6 +1,7 @@
 import type { UiLanguage } from "@/lib/researcher-profile";
 import { localeBcp47 } from "@/lib/date-i18n";
 import type { LogicAuditMode, LogicAuditScope } from "@/lib/logic-audit";
+import type { SaveState } from "@/features/editor/state/useContentSaves";
 
 export type EditorCopy = {
   masthead: {
@@ -48,11 +49,12 @@ export type EditorCopy = {
     compileBeforeExport: string;
   };
   statusBar: {
-    saved: string;
-    latex: string;
-    utf8: string;
-    line: (n: number) => string;
-    editor: string;
+    saveState: Record<SaveState, string>;
+    saveNow: string;
+    words: (n: number) => string;
+    wordsHelp: string;
+    lines: (n: number) => string;
+    linesHelp: string;
   };
   pdf: {
     compile: string;
@@ -104,7 +106,7 @@ export type EditorCopy = {
       words: string;
       wordsInText: string;
       wordsInHeaders: string;
-      wordsOutsideText: string;
+      wordsInCaptions: string;
       headers: string;
       figures: string;
       mathInlines: string;
@@ -339,10 +341,16 @@ export type EditorCopy = {
     rejectScopeAllEdits: string;
     resyncFailed: string;
   };
+  uploads: {
+    uploading: string;
+    added: (names: string[]) => string;
+    imported: (name: string) => string;
+    failed: string;
+    zipFailed: string;
+  };
   errors: {
     saveFailed: string;
     reload: string;
-    syncFailed: string;
     revisionFailed: string;
     chatPersistFailed: string;
   };
@@ -394,11 +402,19 @@ const EN: EditorCopy = {
     compileBeforeExport: "Compile before exporting",
   },
   statusBar: {
-    saved: "Saved",
-    latex: "LaTeX",
-    utf8: "UTF-8",
-    line: (n) => `Ln ${n}`,
-    editor: "Editor",
+    saveState: {
+      saved: "Saved",
+      saving: "Saving…",
+      unsaved: "Unsaved changes",
+      retrying: "Not saved yet, trying again…",
+      failed: "Not saved",
+    },
+    saveNow: "Save now",
+    words: (n) => `${n.toLocaleString("en")} ${n === 1 ? "word" : "words"}`,
+    wordsHelp:
+      "Text, headings and captions of the whole paper, included files too. Formulas and references are not counted.",
+    lines: (n) => `${n.toLocaleString("en")} ${n === 1 ? "line" : "lines"}`,
+    linesHelp: "Lines in the open file",
   },
   pdf: {
     compile: "Compile",
@@ -407,7 +423,7 @@ const EN: EditorCopy = {
     pagesOf: (current, total) => `${current} of ${total} pages`,
     readOnlyEmptyHint: "PDF preview will appear here when the manuscript finishes compiling.",
     fit: "Fit",
-    emptyHint: "Press Compile to generate a PDF preview with PDF.js.",
+    emptyHint: "Press Compile to see your paper as a PDF here.",
     compilerAuto: "Auto",
     log: "Log",
     findInPdf: "Find in PDF…",
@@ -451,7 +467,7 @@ const EN: EditorCopy = {
       words: "Words",
       wordsInText: "Words in Text",
       wordsInHeaders: "Words in Headers",
-      wordsOutsideText: "Words outside text",
+      wordsInCaptions: "Words in captions",
       headers: "Number of headers",
       figures: "Number of figures",
       mathInlines: "Number of math inlines",
@@ -663,7 +679,7 @@ const EN: EditorCopy = {
     placeholderNoProvider: "Configure an API key to use chat",
     placeholderQuickEdit: "How should this passage be edited?",
     placeholderSelection: "Ask or explain this passage…",
-    placeholderDefault: "Ask Dico… or type / for commands",
+    placeholderDefault: "Ask about your paper… or type / for commands",
     hintEditScope: "Tip: select text or say e.g. «edit Abstract» for precise edits.",
     hintPendingEdits: "You have pending diffs — Accept/Reject above, or ask for changes.",
     llmHint: "No LLM provider — add OPENROUTER_API_KEY or ZAI_API_KEY to .env",
@@ -720,10 +736,16 @@ const EN: EditorCopy = {
     rejectScopeAllEdits: "pending edits",
     resyncFailed: "Could not sync manuscript with the server — reload the project and try again.",
   },
+  uploads: {
+    uploading: "Uploading…",
+    added: (names) => (names.length === 1 ? `Added ${names[0]}.` : `Added ${names.length} files.`),
+    imported: (name) => `Imported project "${name}".`,
+    failed: "Upload failed. Try again.",
+    zipFailed: "Could not import the ZIP. Try again.",
+  },
   errors: {
-    saveFailed: "Could not save the project — check your connection and try again.",
+    saveFailed: "Could not save your latest changes. Check your connection and keep this tab open.",
     reload: "Reload",
-    syncFailed: "Could not sync the AI session — your draft is saved locally.",
     revisionFailed: "Could not update revision history.",
     chatPersistFailed: "Could not save chat history.",
   },
@@ -775,11 +797,19 @@ const VI: EditorCopy = {
     compileBeforeExport: "Biên dịch trước khi xuất",
   },
   statusBar: {
-    saved: "Đã lưu",
-    latex: "LaTeX",
-    utf8: "UTF-8",
-    line: (n) => `Dòng ${n}`,
-    editor: "Biên tập",
+    saveState: {
+      saved: "Đã lưu",
+      saving: "Đang lưu…",
+      unsaved: "Có thay đổi chưa lưu",
+      retrying: "Chưa lưu được, đang thử lại…",
+      failed: "Chưa lưu được",
+    },
+    saveNow: "Lưu ngay",
+    words: (n) => `${n.toLocaleString("vi")} từ`,
+    wordsHelp:
+      "Nội dung, tiêu đề và chú thích của cả bài, kể cả các tệp được nạp vào. Không tính công thức và trích dẫn.",
+    lines: (n) => `${n.toLocaleString("vi")} dòng`,
+    linesHelp: "Số dòng của tệp đang mở",
   },
   pdf: {
     compile: "Biên dịch",
@@ -788,7 +818,7 @@ const VI: EditorCopy = {
     pagesOf: (current, total) => `Trang ${current}/${total}`,
     readOnlyEmptyHint: "Bản xem PDF sẽ hiện ở đây sau khi biên dịch xong bài nghiên cứu.",
     fit: "Vừa khung",
-    emptyHint: "Nhấn Biên dịch để tạo bản xem trước PDF với PDF.js.",
+    emptyHint: "Nhấn Biên dịch để xem bài dưới dạng PDF ở đây.",
     compilerAuto: "Tự động",
     log: "Nhật ký",
     findInPdf: "Tìm trong PDF…",
@@ -832,7 +862,7 @@ const VI: EditorCopy = {
       words: "Số từ",
       wordsInText: "Từ trong nội dung",
       wordsInHeaders: "Từ trong tiêu đề",
-      wordsOutsideText: "Từ ngoài nội dung",
+      wordsInCaptions: "Từ trong chú thích",
       headers: "Số tiêu đề",
       figures: "Số hình",
       mathInlines: "Công thức nội dòng",
@@ -1041,7 +1071,7 @@ const VI: EditorCopy = {
     placeholderNoProvider: "Cấu hình API key để dùng chat",
     placeholderQuickEdit: "Bạn muốn sửa đoạn này thế nào?",
     placeholderSelection: "Hỏi hoặc giải thích đoạn này…",
-    placeholderDefault: "Hỏi Dico… hoặc gõ / để chọn lệnh",
+    placeholderDefault: "Hỏi về bài của bạn… hoặc gõ / để chọn lệnh",
     hintEditScope: "Gợi ý: bôi đen đoạn hoặc nói rõ «sửa Abstract» để chỉnh đúng phần.",
     hintPendingEdits: "Còn diff chờ duyệt — Accept/Reject ở trên, hoặc nhắn chỉnh tiếp.",
     llmHint: "Chưa có provider LLM — thêm OPENROUTER_API_KEY hoặc ZAI_API_KEY vào .env",
@@ -1098,10 +1128,17 @@ const VI: EditorCopy = {
     rejectScopeAllEdits: "các gợi ý chỉnh sửa",
     resyncFailed: "Không đồng bộ được bản thảo với server — tải lại dự án và thử lại.",
   },
+  uploads: {
+    uploading: "Đang tải lên…",
+    added: (names) =>
+      names.length === 1 ? `Đã thêm ${names[0]}.` : `Đã thêm ${names.length} tệp.`,
+    imported: (name) => `Đã nhập dự án "${name}".`,
+    failed: "Tải lên không thành công. Hãy thử lại.",
+    zipFailed: "Chưa nhập được tệp ZIP. Hãy thử lại.",
+  },
   errors: {
-    saveFailed: "Không lưu được dự án — kiểm tra kết nối và thử lại.",
+    saveFailed: "Chưa lưu được thay đổi mới nhất. Hãy kiểm tra kết nối và giữ nguyên thẻ này.",
     reload: "Tải lại",
-    syncFailed: "Không đồng bộ được phiên AI — bản thảo vẫn được lưu cục bộ.",
     revisionFailed: "Không cập nhật được lịch sử phiên bản.",
     chatPersistFailed: "Không lưu được lịch sử chat.",
   },

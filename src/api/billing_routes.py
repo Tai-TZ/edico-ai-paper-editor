@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
-from src.api.deps import get_admin_user, get_current_user, get_db_session
+from src.api.deps import DB_SESSION, get_admin_user, get_current_user
 from src.config import get_settings
 from src.db.models import User
 from src.models.billing_schemas import (
@@ -93,7 +93,7 @@ def _checkout_confirm_url(
 @router.get("/status", response_model=BillingStatusResponse)
 def billing_status(
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ) -> BillingStatusResponse:
     """Return current subscription tier and defense-turn quota for the caller."""
     data = get_billing_status(db, user)
@@ -105,7 +105,7 @@ def billing_checkout(
     request: Request,
     payload: CheckoutRequest = CheckoutRequest(),
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ) -> CheckoutResponse:
     """Create a QR checkout session for Pro upgrade.
 
@@ -142,7 +142,7 @@ def billing_checkout(
 @router.get("/confirm/{checkout_id}", response_class=HTMLResponse, include_in_schema=False)
 def billing_confirm(
     checkout_id: str,
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ) -> HTMLResponse:
     """Validate a QR token and upgrade the user to Pro.
 
@@ -179,7 +179,7 @@ def billing_confirm(
 def billing_upgrade(
     payload: UpgradeRequest,
     user: User = Depends(get_admin_user),
-    db: Session = Depends(get_db_session),
+    db: Session = DB_SESSION,
 ) -> UpgradeResponse:
     """Direct upgrade (no payment) of the calling god admin — admin/testing use only.
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   detectCompilerFromSource,
   findMainTexFile,
+  latexImportOf,
   mergeProjectAssets,
   mergeProjectFiles,
 } from "@/lib/latex-import";
@@ -41,5 +42,29 @@ describe("latex-import helpers", () => {
     const merged = mergeProjectAssets(existing, incoming);
     expect(merged).toHaveLength(1);
     expect(merged[0]?.dataUrl).toBe("data:new");
+  });
+
+  it("makes a project of uploaded files around the one with a document class", () => {
+    const imported = latexImportOf({
+      files: [
+        { path: "chapters/intro.tex", content: "\\section{Intro}" },
+        {
+          path: "thesis.tex",
+          content: "\\documentclass{report}\\usepackage{fontspec}\\title{My thesis}",
+        },
+      ],
+      assets: [{ name: "plot.png", mimeType: "image/png", dataUrl: "data:" }],
+    });
+    expect(imported).toMatchObject({
+      name: "My thesis",
+      mainFile: "thesis.tex",
+      compiler: "xelatex",
+    });
+    expect(imported.files).toHaveLength(2);
+    expect(imported.assets).toHaveLength(1);
+  });
+
+  it("refuses to make a project without any text file", () => {
+    expect(() => latexImportOf({ files: [], assets: [] })).toThrow();
   });
 });

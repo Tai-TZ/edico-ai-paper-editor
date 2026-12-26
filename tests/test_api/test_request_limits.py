@@ -62,7 +62,7 @@ async def test_a_synctex_lookup_uses_the_callers_own_workspace(client, monkeypat
 @pytest.mark.asyncio
 async def test_share_links_are_limited_per_address(client, monkeypatch):
     monkeypatch.setattr(share_routes, "get_shared_paper", lambda *_a: None)
-    client._transport.app.dependency_overrides[share_routes.get_db_session] = lambda: None
+    client._transport.app.dependency_overrides[share_routes.DB_SESSION.dependency] = lambda: None
     try:
         codes = [(await client.get("/api/v1/share/x")).status_code for _ in range(61)]
     finally:

@@ -584,6 +584,28 @@ class PaperInvite(Base):
     paper: Mapped[Paper] = relationship(back_populates="invites")
 
 
+class PaperAsset(Base):
+    """An uploaded file of a paper that is not text it edits (figure, class, style), as a data URL.
+
+    Read and written through ``services/paper_assets.py`` only. ``Paper`` has no relationship to it on
+    purpose: loading one would pull megabytes of images."""
+
+    __tablename__ = "paper_assets"
+    __table_args__ = (UniqueConstraint("paper_id", "name", name="paper_assets_paper_id_name_key"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    paper_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("papers.id", ondelete="CASCADE"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(512), nullable=False)
+    mime_type: Mapped[str | None] = mapped_column(Text)
+    data_url: Mapped[str] = mapped_column(Text, nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    paper: Mapped[Paper] = relationship()
+
+
 class PaperYDoc(Base):
     """Persisted Yjs state of a shared paper; ``version`` is ``Paper.version`` at the last write-back."""
 

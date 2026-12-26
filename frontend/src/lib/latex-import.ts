@@ -77,10 +77,15 @@ function shouldImportPath(path: string): boolean {
   return normalized.includes("/figures/") || normalized.includes("/images/");
 }
 
-export async function importLatexFileList(
-  files: File[],
-  options?: { fallbackName?: string },
-): Promise<LatexImportResult> {
+export type UploadedFiles = {
+  /** Text the editor opens: .tex and .bib. */
+  files: ProjectFile[];
+  /** Images, PDFs and style files. */
+  assets: ProjectAsset[];
+};
+
+/** Reads the chosen files a LaTeX project can use; the others are left out. */
+export async function readUploadedFiles(files: File[]): Promise<UploadedFiles> {
   const texFiles: ProjectFile[] = [];
   const assets: ProjectAsset[] = [];
 
@@ -96,19 +101,25 @@ export async function importLatexFileList(
     const asset = await readFileAsDataUrl(file);
     assets.push({ ...asset, name: path });
   }
+  return { files: texFiles, assets };
+}
 
-  if (!texFiles.length) {
-    throw new Error(importErrorsCopy(getStoredLocale()).noTexSelected);
-  }
+/** A project made of uploaded files. */
+export function latexImportOf({ files, assets }: UploadedFiles, fallbackName = "Imported Project") {
+  if (!files.length) throw new Error(importErrorsCopy(getStoredLocale()).noTexSelected);
 
-  const mainFile = findMainTexFile(texFiles);
-  const mainContent = texFiles.find((f) => f.path === mainFile)?.content ?? texFiles[0].content;
+  const mainFile = findMainTexFile(files);
+  const mainContent = files.find((f) => f.path === mainFile)?.content ?? files[0].content;
 
   return {
-    name: inferProjectName(mainContent, options?.fallbackName ?? "Imported Project"),
-    files: texFiles,
+    name: inferProjectName(mainContent, fallbackName),
+    files,
     mainFile,
     assets,
     compiler: detectCompilerFromSource(mainContent),
-  };
+  } satisfies LatexImportResult;
+}
+
+export async function importLatexFileList(files: File[]): Promise<LatexImportResult> {
+  return latexImportOf(await readUploadedFiles(files));
 }
