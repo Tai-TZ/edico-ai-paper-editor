@@ -238,45 +238,45 @@ edico-ai-paper-editor/
 ## 🖼️ Giao diện
 
 <p align="center">
-  <img src="./docs/assets/screenshots/02-editor-ai-edit.webp" alt="Editor của Edico: đoạn mở đầu được Dico viết lại, hiển thị dạng diff đỏ/xanh với nút Từ chối / Chấp nhận, bên phải là PDF IEEE đã biên dịch" width="100%">
+  <img src="./docs/assets/screenshots/02-editor-ai-edit.webp" alt="Trình soạn thảo của Edico: đoạn mở đầu được Dico viết lại, chữ cũ gạch đỏ, chữ mới nền xanh, với nút Từ chối và Chấp nhận; bên phải là PDF IEEE đã biên dịch" width="100%">
 </p>
-<p align="center"><sub><b>Editor</b> — bôi đen đoạn mở đầu và nhờ Dico viết lại: đề xuất hiện thành diff đỏ/xanh chờ tác giả <b>Từ chối / Chấp nhận</b>; PDF biên dịch ngay bên cạnh, nhấp đúp để nhảy về dòng LaTeX (SyncTeX).</sub></p>
+<p align="center"><sub><b>Trình soạn thảo</b>: bôi đen đoạn mở đầu và nhờ Dico viết lại. Đề xuất hiện ngay trong bài, chờ tác giả <b>Từ chối</b> hoặc <b>Chấp nhận</b>. Nhấp đúp vào PDF để tới dòng LaTeX (SyncTeX).</sub></p>
 
 <table>
 <tr>
 <td width="50%" valign="top">
-  <img src="./docs/assets/screenshots/01-landing.webp" alt="Trang chủ Edico theo phong cách báo in">
-  <br><sub><b>Trang chủ</b> — phong cách báo in, demo phiên biên tập trực tiếp</sub>
+  <img src="./docs/assets/screenshots/01-landing.webp" alt="Trang chủ Edico với một trang bài mẫu có các chỗ sửa để bấm thử">
+  <br><sub><b>Trang chủ</b>: bài mẫu bấm thử được, không gọi AI</sub>
 </td>
 <td width="50%" valign="top">
-  <img src="./docs/assets/screenshots/03-editor-dark.webp" alt="Editor ở chế độ tối với diff gợi ý của Dico">
-  <br><sub><b>Dark mode</b> — cùng phiên biên tập ở giao diện tối</sub>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-  <img src="./docs/assets/screenshots/04-defense.webp" alt="Defense Mode: hội đồng AI đặt câu hỏi phản biện kèm link tới đoạn trong PDF">
-  <br><sub><b>Defense Mode</b> — hội đồng AI hỏi bám sát bài, link nhảy thẳng tới đoạn liên quan trong PDF</sub>
-</td>
-<td width="50%" valign="top">
-  <img src="./docs/assets/screenshots/06-templates.webp" alt="Template gallery với mẫu IEEE, Springer LNCS và Elsevier">
-  <br><sub><b>Template gallery</b> — IEEE, Springer LNCS, Elsevier</sub>
+  <img src="./docs/assets/screenshots/03-editor-dark.webp" alt="Trình soạn thảo ở nền tối với đề xuất của Dico">
+  <br><sub><b>Nền tối</b>: cùng phiên biên tập</sub>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-  <img src="./docs/assets/screenshots/05-projects.webp" alt="Danh sách dự án của nhà nghiên cứu">
-  <br><sub><b>Dự án</b> — bàn làm việc của nhà nghiên cứu</sub>
+  <img src="./docs/assets/screenshots/04-defense.webp" alt="Tập phản biện: hội đồng AI đặt câu hỏi, tác giả trả lời, câu hỏi có liên kết tới đoạn trong PDF">
+  <br><sub><b>Tập phản biện</b>: hội đồng AI hỏi bám sát bài, liên kết tới đoạn liên quan trong PDF</sub>
 </td>
 <td width="50%" valign="top">
-  <img src="./docs/assets/screenshots/07-admin.webp" alt="Admin console: người dùng, token và chi phí LLM">
-  <br><sub><b>Admin console</b> — người dùng, token, chi phí và chính sách LLM</sub>
+  <img src="./docs/assets/screenshots/06-templates.webp" alt="Thư viện mẫu bài với mẫu IEEE, Springer LNCS và Elsevier">
+  <br><sub><b>Mẫu bài</b>: IEEE, Springer LNCS, Elsevier</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+  <img src="./docs/assets/screenshots/05-projects.webp" alt="Danh sách bài báo của một người dùng mẫu">
+  <br><sub><b>Dự án</b>: danh sách bài đang viết</sub>
+</td>
+<td width="50%" valign="top">
+  <img src="./docs/assets/screenshots/07-admin.webp" alt="Trang quản trị: người dùng, token và chi phí LLM">
+  <br><sub><b>Trang quản trị</b>: người dùng, token, chi phí và chính sách LLM</sub>
 </td>
 </tr>
 </table>
 
 <sub>Nhận diện của ứng dụng: tờ giấy trắng trên mặt bàn xám xanh, chữ Inter, màu mực xanh cho việc bấm được, màu bút dạ vàng cho chỗ đang xem. Banner và sơ đồ giữ phong cách báo in cũ.</sub><br>
-<sub>Ảnh chụp từ bản chạy local với dữ liệu demo; phản hồi AI trong ảnh lấy từ một LLM giả lập (OpenAI-compatible) để có thể tái lập.</sub>
+<sub>Ảnh chụp ngày 27/12/2026 từ bản chạy trên máy với dữ liệu mẫu. Câu trả lời của AI trong ảnh đến từ một LLM giả lập (OpenAI-compatible), không phải model thật; PDF được biên dịch bằng TeX Live trên GitHub Actions.</sub>
 
 ---
 
