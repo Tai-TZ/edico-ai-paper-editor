@@ -159,9 +159,9 @@ def find_bibtex() -> str | None:
 def find_compiler_engine(compiler: str) -> str | None:
     """The engine for ``compiler``, when this server may run it.
 
-    LuaTeX runs Lua with the server's own rights: ``io.open`` ignores ``openin_any`` / ``openout_any``, so a
-    paper could read the server's secrets or write over its code. ``/compile`` takes papers from anyone, so
-    it stays off unless the operator turns it on.
+    LuaLaTeX cannot open its own fonts under ``openin_any=p``, so it needs a run in which the paper can read
+    every file the server can (and before TeX Live 2024, its Lua can write them too). ``/compile`` takes
+    papers from anyone, so it stays off unless the operator turns it on.
     """
     if compiler == "lualatex" and not get_settings().compile_allow_lualatex:
         return None
@@ -374,7 +374,8 @@ _TEX_ENV_ALLOWED_PREFIXES = ("LC_", "FONTCONFIG_", "TEX", "MIKTEX", "BIB", "BST"
 # kpathsea reads these from the environment before texmf.cnf (TeX Live); MiKTeX ignores them.
 _TEX_KPATHSEA_HARDENING = {
     "shell_escape": "f",  # no \write18 at all, not even the restricted list
-    "openin_any": "p",  # no absolute paths, `..` or dotfiles for \input/\openin
+    # No absolute paths, `..` or dotfiles for \input/\openin. TeX Live 2026 ignores this one.
+    "openin_any": "p",
     "openout_any": "p",  # same for \openout
 }
 # TeX wraps its log at 79 characters by default, cutting file names and citation keys in half.
@@ -386,10 +387,12 @@ def _is_allowed_tex_env_name(name: str) -> bool:
     return upper in _TEX_ENV_ALLOWED_NAMES or upper.startswith(_TEX_ENV_ALLOWED_PREFIXES)
 
 
-def _tex_subprocess_env(*, allow_package_install: bool = True) -> dict[str, str]:
+def _tex_subprocess_env(*, allow_package_install: bool = True, read_any_file: bool = False) -> dict[str, str]:
     """Minimal, hardened environment for TeX/BibTeX/latexmk/synctex subprocesses."""
     env = {name: value for name, value in os.environ.items() if _is_allowed_tex_env_name(name)}
     env.update(_TEX_KPATHSEA_HARDENING)
+    if read_any_file:
+        env["openin_any"] = "a"
     env.update(_TEX_LOG_SETTINGS)
     if not _is_miktex():
         return env
@@ -924,6 +927,7 @@ def _run_subprocess(
     timeout: int = 600,
     *,
     allow_package_install: bool = True,
+    read_any_file: bool = False,
 ) -> tuple[int, str]:
     _assert_compile_budget()
     with tempfile.TemporaryFile() as output:
@@ -933,7 +937,7 @@ def _run_subprocess(
             stdin=subprocess.DEVNULL,
             stdout=output,
             stderr=subprocess.STDOUT,
-            env=_tex_subprocess_env(allow_package_install=allow_package_install),
+            env=_tex_subprocess_env(allow_package_install=allow_package_install, read_any_file=read_any_file),
             start_new_session=True,
         )
         try:
@@ -1019,6 +1023,7 @@ def _run_latexmk(
         work_dir,
         timeout=_latexmk_timeout_sec(),
         allow_package_install=allow_package_install,
+        read_any_file=compiler == "lualatex",
     )
 
 
@@ -1035,6 +1040,7 @@ def _run_tex_pass(
         work_dir,
         timeout=_pass_timeout_sec(),
         allow_package_install=allow_package_install,
+        read_any_file=compiler == "lualatex",
     )
 
 

@@ -49,29 +49,18 @@ def test_a_paper_set_to_lualatex_is_compiled_with_xelatex(monkeypatch):
 
 
 @pytest.mark.skipif(not lc.find_tex_engine("lualatex"), reason="needs LuaLaTeX")
-def test_why_lualatex_is_off(tmp_path):
-    """Its Lua reads and writes outside the workspace whatever kpathsea says. If this ever fails, LuaTeX
-    has become safe to run for anyone and ``compile_allow_lualatex`` can go."""
-    outside = tmp_path / "outside"
-    work_dir = tmp_path / "work"
-    outside.mkdir()
-    work_dir.mkdir()
-    (outside / "secret").write_text("top-secret")
-    # Before \\documentclass: nothing a package or a font does can stop it earlier.
-    (work_dir / "main.tex").write_text(
-        "\\directlua{"
-        "local function try(name, action) "
-        "local ok, result = pcall(action) "
-        "texio.write_nl('PROBE ' .. name .. ' ' .. tostring(ok) .. ' ' .. tostring(result)) end "
-        f"try('read', function() return io.open('{outside}/secret'):read('*a') end) "
-        f"try('write', function() local f = io.open('{outside}/new', 'w') f:write('x') f:close() end) "
-        "}\\documentclass{article}\\begin{document}x\\end{document}"
+def test_lualatex_works_once_allowed_and_then_reads_any_file(monkeypatch, tmp_path):
+    """The second half is why it is off."""
+    monkeypatch.setattr(get_settings(), "compile_allow_lualatex", True)
+    (tmp_path / "secret").write_text("top-secret")
+    paper = (
+        "\\documentclass{article}\\begin{document}x"
+        f"\\directlua{{texio.write_nl('READ ' .. io.open('{tmp_path}/secret'):read('*a'))}}"
+        "\\end{document}"
     )
-    code, output = lc._run_tex_pass("lualatex", lc.find_tex_engine("lualatex"), work_dir, "main.tex")
-    log = work_dir / "main.log"
-    said = f"exit {code}\n{output[-3000:]}\n{log.read_text(errors='replace')[-3000:] if log.exists() else 'no log'}"
-    assert "PROBE read true top-secret" in said, said
-    assert (outside / "new").exists(), said
+    result = lc.compile_latex(CompileRequest(latex=paper, compiler="lualatex"))
+    assert result.success, f"{result.error}\n{result.log[-3000:]}"
+    assert "READ top-secret" in result.log
 
 
 # ─── biber ───────────────────────────────────────────────────────────────────

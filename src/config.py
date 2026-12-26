@@ -135,7 +135,7 @@ class Settings(BaseSettings):
     compile_latexmk_timeout_sec: int = Field(default=180, ge=60, le=600)
     compile_total_budget_sec: int = Field(default=280, ge=60, le=900)
     compile_max_parallel: int = Field(default=4, ge=1, le=32)
-    # LuaTeX's Lua can read and write any file the server can. Turn it on only where everyone who can reach
+    # A LuaLaTeX paper can read any file the server can. Turn it on only where everyone who can reach
     # /compile is trusted, or where TeX runs as another user.
     compile_allow_lualatex: bool = False
 
