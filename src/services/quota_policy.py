@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from src.db.engine import db_is_ready, get_db
 from src.db.models import AiSession, Paper, User
 from src.services.llm_policy import cost_rate_per_token, get_llm_limits_from_profile
-from src.services.stream_i18n import resolve_locale
+from src.services.stream_i18n import UiLocale, resolve_locale
 from src.services.usage_tracking import effective_tokens_expr, resolved_user_id_expr
 
 _rate_buckets: dict[str, list[float]] = {}
@@ -21,10 +21,10 @@ class QuotaExceededError(ValueError):
 
     def __init__(self, vi: str, en: str | None = None) -> None:
         super().__init__(vi)
-        self._en = en or vi
+        self._text: dict[UiLocale, str] = {"vi": vi, "en": en or vi}
 
     def text(self, locale: str | None) -> str:
-        return self._en if resolve_locale(locale) == "en" else str(self)
+        return self._text[resolve_locale(locale)]
 
 
 def reset_rate_limit_state() -> None:
