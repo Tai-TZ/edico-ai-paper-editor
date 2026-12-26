@@ -338,8 +338,8 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
     keptView.current = { point: pointAt(boxes, view.top), zoom: zoomMode };
   });
 
-  // Other pages, or another size: the line at the top of the view stays there.
-  useLayoutEffect(() => {
+  /** The line that was at the top of the view goes back there. */
+  const keepPlace = useStableCallback(() => {
     const viewport = viewportRef.current;
     const view = readView(viewport);
     if (viewport && view?.height && keptView.current) {
@@ -347,7 +347,20 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
       if (Math.abs(moved) >= 1) viewport.scrollTop += moved;
     }
     updateView();
-  }, [boxes, zoomMode, keptView, updateView]);
+  });
+
+  // Other pages, or another size.
+  useLayoutEffect(() => {
+    keepPlace();
+  }, [boxes, zoomMode, keepPlace]);
+
+  // A notice above the pages came or went. At the very top it may move them: it has to be seen.
+  const showStalePdf = Boolean(pdf && compileError && !readOnly);
+  const showCompileWarning = Boolean(pdf && compileWarning);
+  useLayoutEffect(() => {
+    if (viewportRef.current?.scrollTop) keepPlace();
+    else updateView();
+  }, [showStalePdf, showCompileWarning, keepPlace, updateView]);
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
@@ -494,8 +507,6 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
     };
   }, [citationFocus, pdf, goToPlace, onCitationMiss]);
 
-  const showStalePdf = Boolean(pdf && compileError && !isCompiling && !readOnly);
-  const showCompileWarning = Boolean(pdf && compileWarning);
   // The hint floats over the top of the pages, exactly where those notices are: they come first.
   const synctexMessage =
     synctexHint ?? (showStalePdf || showCompileWarning ? null : t.pdf.synctexIdle);
@@ -625,7 +636,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
                 <RefreshCw
                   className={`h-3.5 w-3.5 shrink-0 ${isCompiling ? "animate-spin" : ""}`}
                 />
-                {isCompiling ? t.pdf.compiling : t.pdf.compile}
+                {t.pdf.compile}
               </button>
               {onCompilerChange && !searchOpen && (
                 <select
@@ -645,7 +656,9 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
           )}
         </div>
 
-        <div className="ml-auto flex min-w-0 items-center gap-1">
+        <div
+          className={`ml-auto flex min-w-0 items-center gap-1 ${searchOpen ? "max-w-sm grow basis-48" : ""}`}
+        >
           {!readOnly && compileLog && !searchOpen && (
             <button
               type="button"
@@ -666,7 +679,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
             </button>
           )}
           {searchOpen ? (
-            <div className="pdf-preview-toolbar-search mr-1 flex min-w-0 items-center gap-0.5 rounded px-1.5 py-0.5">
+            <div className="pdf-preview-toolbar-search flex min-w-0 grow items-center gap-0.5 rounded px-1.5 py-0.5">
               <input
                 ref={searchInputRef}
                 value={searchQuery}
@@ -680,24 +693,25 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
                   if (e.key === "Escape") closeSearch();
                 }}
                 placeholder={t.pdf.findInPdf}
-                className="w-28 min-w-0 bg-transparent text-[11px] outline-none"
+                className="min-w-0 flex-1 bg-transparent text-[11px] outline-none"
                 aria-label={t.pdf.findInPdf}
               />
-              {found?.matches.length ? (
-                <span className="pdf-preview-toolbar-muted shrink-0 font-mono text-[10px]">
-                  {t.pdf.searchMatchOf(found.active + 1, found.matches.length)}
+              {query && (
+                <span className="pdf-preview-toolbar-muted shrink-0 text-[10px] tabular-nums">
+                  {found
+                    ? t.pdf.searchMatchOf(
+                        found.matches.length ? found.active + 1 : 0,
+                        found.matches.length,
+                      )
+                    : t.pdf.searching}
                 </span>
-              ) : query ? (
-                <span className="pdf-preview-toolbar-muted shrink-0 text-[10px]">
-                  {found ? t.pdf.searchNoMatches : t.pdf.searching}
-                </span>
-              ) : null}
+              )}
               <button
                 type="button"
                 title={t.pdf.searchPrev}
                 onClick={handleSearchPrev}
                 disabled={!found?.matches.length}
-                className="pdf-preview-toolbar-muted inline-flex h-5 w-5 items-center justify-center rounded disabled:opacity-40"
+                className="pdf-preview-toolbar-muted inline-flex h-6 w-6 shrink-0 items-center justify-center rounded disabled:opacity-40"
               >
                 <ChevronLeft className="h-3 w-3" />
               </button>
@@ -706,14 +720,14 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
                 title={t.pdf.searchNext}
                 onClick={handleSearchNext}
                 disabled={!found?.matches.length}
-                className="pdf-preview-toolbar-muted inline-flex h-5 w-5 items-center justify-center rounded disabled:opacity-40"
+                className="pdf-preview-toolbar-muted inline-flex h-6 w-6 shrink-0 items-center justify-center rounded disabled:opacity-40"
               >
                 <ChevronRight className="h-3 w-3" />
               </button>
               <button
                 type="button"
                 onClick={closeSearch}
-                className="pdf-preview-toolbar-muted inline-flex h-5 w-5 items-center justify-center rounded"
+                className="pdf-preview-toolbar-muted inline-flex h-6 w-6 shrink-0 items-center justify-center rounded"
                 aria-label={t.tools.close}
               >
                 <X className="h-3 w-3" />
@@ -818,7 +832,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
         {showStalePdf && (
           <div
             role="status"
-            className="mx-auto my-3 flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-1 rounded border border-red-300 bg-red-50 px-3 py-2 text-left text-[11px] text-red-900"
+            className="sticky top-3 z-10 mx-auto my-3 flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-1 rounded border border-red-300 bg-red-50 px-3 py-2 text-left text-[11px] text-red-900 shadow-sm"
           >
             <span>{problemsCopy.stalePdf}</span>
             <button
@@ -865,7 +879,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
         )}
       </div>
 
-      <footer className="pdf-preview-toolbar-bottom pointer-events-none absolute bottom-3 left-0 right-0 z-10 flex justify-center">
+      <footer className="pdf-preview-toolbar-bottom @container pointer-events-none absolute bottom-3 left-0 right-0 z-10 flex justify-center">
         <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-black/10 bg-[#1C1C1E]/80 px-1.5 py-1 backdrop-blur-md">
           <IconBtn
             title={controls.previousPage}
@@ -884,11 +898,11 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
           >
             <ChevronRight className="h-4 w-4 text-white/90" />
           </IconBtn>
-          <div className="mx-1 h-3.5 w-px bg-white/20" />
+          <div className="mx-1 h-3.5 w-px bg-white/20 @max-3xs:hidden" />
           <IconBtn title={controls.zoomOut} onClick={handleZoomOut} disabled={!pdf}>
             <ZoomOut className="h-3.5 w-3.5 text-white/90" />
           </IconBtn>
-          <span className="min-w-[2.25rem] text-center font-mono text-[10px] text-white/70">
+          <span className="min-w-[2.25rem] text-center font-mono text-[10px] text-white/70 @max-3xs:hidden">
             {displayZoom}%
           </span>
           <IconBtn title={controls.zoomIn} onClick={handleZoomIn} disabled={!pdf}>
