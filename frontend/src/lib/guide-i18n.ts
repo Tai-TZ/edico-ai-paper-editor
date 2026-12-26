@@ -187,6 +187,7 @@ const EN: GuidePageContent = {
           "Logic — run Quick audit, track progress, jump to flagged lines, ask Dico per issue",
           "Citations — verify keys against metadata; fix one key or ask Dico to fix all gaps",
           "Versions — accepted/refused AI edits with diff stats and timestamps",
+          "Cannot find something? Press Alt+/ (Option+/ on a Mac) or the compass button at the top, then type what you want to do",
         ],
       },
       {
@@ -364,6 +365,7 @@ const VI: GuidePageContent = {
           "Logic — chạy Quick audit, theo dõi tiến độ, nhảy tới dòng lỗi, hỏi Dico từng issue",
           "Trích dẫn — xác minh key với metadata; sửa từng key hoặc nhờ Dico sửa hết",
           "Phiên bản — các edit AI đã Accept/Refuse kèm diff và thời gian",
+          "Không biết một công cụ nằm ở đâu? Bấm Alt+/ (Option+/ trên Mac) hoặc nút la bàn ở trên cùng, rồi gõ điều bạn muốn làm",
         ],
       },
       {

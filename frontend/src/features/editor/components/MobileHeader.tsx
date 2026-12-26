@@ -1,19 +1,22 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { ArrowLeft, FileOutput } from "lucide-react";
+import { ArrowLeft, Compass, FileOutput } from "lucide-react";
 import { SHOW_EDITOR_IMPORT } from "@/components/workspace/workspace-layout";
 import { useLocale } from "@/components/locale-context";
 import { editorCopy } from "@/lib/editor-i18n";
 import { editorShellCopy } from "@/lib/editor-shell-i18n";
+import { paletteCopy } from "@/lib/palette-i18n";
 
 export function MobileHeader({
   projectName,
+  onOpenPalette,
   onUpload,
   onExport,
   exportEnabled = false,
   presence = null,
 }: {
   projectName: string;
+  onOpenPalette: () => void;
   onUpload: () => void;
   onExport?: () => void;
   exportEnabled?: boolean;
@@ -36,6 +39,15 @@ export function MobileHeader({
       </span>
       <div className="flex items-center gap-1.5">
         {presence}
+        <button
+          type="button"
+          onClick={onOpenPalette}
+          aria-label={paletteCopy(locale).title}
+          aria-haspopup="dialog"
+          className="editor-export-btn-icon"
+        >
+          <Compass aria-hidden className="h-4 w-4" />
+        </button>
         {onExport ? (
           <button
             type="button"

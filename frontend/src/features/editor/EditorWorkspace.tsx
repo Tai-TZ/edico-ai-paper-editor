@@ -57,6 +57,7 @@ import { persistChatThreads } from "./lib/editor-thread-storage";
 import { toInlineSuggestion } from "./lib/editor-inline-suggestion";
 import { EDITOR_SIDEBAR_STORAGE_KEY, readSidebarExpanded } from "./lib/editor-sidebar-prefs";
 import { hasSeenEditorOnboarding } from "./lib/editor-onboarding-prefs";
+import { CommandPalette } from "./palette/CommandPalette";
 import { EdicoMasthead } from "./components/EdicoMasthead";
 import { CenterPanel } from "./components/CenterPanel";
 import { LatexEditor } from "./components/LatexEditor";
@@ -110,6 +111,7 @@ export function EditorWorkspace() {
   const [shareOpen, setShareOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [tableOpen, setTableOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const onboardingScheduledRef = useRef(false);
   const [selection, setSelection] = useState("");
@@ -505,7 +507,7 @@ export function EditorWorkspace() {
   );
 
   const openQuickEditFromPick = useCallback(
-    (pick: { context: EditorSelectionContext; anchor: SelectionAnchor }) => {
+    (pick: { context: EditorSelectionContext }) => {
       setChatSelectionContext(pick.context);
       setSelection(pick.context.text);
       setChatComposerMode("quick-edit");
@@ -1171,10 +1173,12 @@ export function EditorWorkspace() {
         >
           <EdicoMasthead
             integrityStrictness={project.integrityStrictness}
+            onOpenPalette={() => setPaletteOpen(true)}
             className="hidden md:flex"
           />
           <MobileHeader
             projectName={project.projectName}
+            onOpenPalette={() => setPaletteOpen(true)}
             onUpload={() => project.fileInputRef.current?.click()}
             onExport={() => setExportOpen(true)}
             exportEnabled={Boolean(latexWs.pdfData)}
@@ -1525,6 +1529,35 @@ export function EditorWorkspace() {
             open={tableOpen}
             onOpenChange={setTableOpen}
             onInsert={handleInsertTable}
+          />
+          <CommandPalette
+            open={paletteOpen}
+            onOpenChange={setPaletteOpen}
+            editor={{
+              project: { ...project, undo, redo },
+              workspace: latexWs,
+              tools,
+              chat,
+              comments,
+              hasModel: providersState.providers.length > 0,
+              textarea: visibleLatexTextarea,
+              source: getCompletionSource,
+              openFile: openProjectFile,
+              find: showSearch,
+              findSelected: handleOpenSearch,
+              save: handleSave,
+              quickEdit: openQuickEditFromPick,
+              insertTable: handleOpenTable,
+              addImage: handleUploadClick,
+              fixCompile: handleAskDicoFixCompile,
+              share: handleOpenShare,
+              download: handleOpenExport,
+              defense: handleOpenDefense,
+              showTour: () => setOnboardingOpen(true),
+              setMobileTab,
+              setMobileToolsOpen,
+              setMobileChatOpen,
+            }}
           />
         </div>
       )}
