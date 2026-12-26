@@ -62,7 +62,13 @@ const CATALOGUE = [
     needs: ["edit", "source", "caret"],
     map: true,
   },
-  { id: "addImage", group: "write", target: { place: "files" }, needs: ["edit"], map: true },
+  {
+    id: "insertImage",
+    group: "write",
+    target: { place: "toolbar" },
+    needs: ["edit", "source", "caret"],
+    map: true,
+  },
   { id: "findReplace", group: "write", target: { place: "toolbar" }, keys: "mod+F", map: true },
   {
     id: "versions",
@@ -70,6 +76,7 @@ const CATALOGUE = [
     target: { tab: "versions", heading: "history-title" },
     map: true,
   },
+  { id: "uploadFiles", group: "write", target: { place: "files" }, needs: ["edit"] },
   { id: "editCommand", group: "write", target: { chat: "edit" }, needs: ["edit", "model"] },
   { id: "askDico", group: "write", target: { chat: "chat" }, needs: ["model"] },
   { id: "save", group: "write", target: { place: "editor" }, needs: ["edit"], keys: "mod+S" },

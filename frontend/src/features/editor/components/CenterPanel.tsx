@@ -6,6 +6,7 @@ import {
   FileOutput,
   FileText,
   GraduationCap,
+  ImagePlus,
   Redo2,
   Search,
   Share2,
@@ -13,6 +14,8 @@ import {
   Undo2,
   Wrench,
 } from "lucide-react";
+import type { FileTarget } from "@/components/editor/use-file-drop";
+import { figuresCopy } from "@/lib/figures-i18n";
 import { tableCopy } from "@/lib/table-i18n";
 import { projectSearchCopy } from "@/lib/project-search-i18n";
 import type { CompletionSource } from "@/lib/latex-completion";
@@ -102,6 +105,8 @@ export const CenterPanel = memo(function CenterPanel({
   resolveFileContent,
   onUndo,
   onInsertTable,
+  onInsertImage,
+  fileTarget,
   onOpenSearch,
   searchPanel,
   getCompletionSource,
@@ -185,6 +190,9 @@ export const CenterPanel = memo(function CenterPanel({
   onUndo?: () => void;
   /** Open the paste-a-table dialog (editable text only). */
   onInsertTable?: () => void;
+  /** Choose an image to insert at the cursor (editable text only). */
+  onInsertImage?: () => void;
+  fileTarget?: FileTarget;
   onOpenSearch?: () => void;
   /** Find and replace, docked over the editor. */
   searchPanel?: React.ReactNode;
@@ -248,6 +256,17 @@ export const CenterPanel = memo(function CenterPanel({
                     title={tableCopy(locale).buttonTitle}
                   >
                     <Table2 className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
+                {onInsertImage && !readOnlyRole ? (
+                  <button
+                    type="button"
+                    onClick={onInsertImage}
+                    className="editor-history-btn"
+                    aria-label={figuresCopy(locale).button}
+                    title={figuresCopy(locale).buttonTitle}
+                  >
+                    <ImagePlus className="h-3.5 w-3.5" />
                   </button>
                 ) : null}
                 {onOpenSearch ? (
@@ -344,6 +363,7 @@ export const CenterPanel = memo(function CenterPanel({
                 readOnly={Boolean(readOnlyRole)}
                 marks={editorMarks}
                 getCompletionSource={getCompletionSource}
+                fileTarget={fileTarget}
               />
               {readOnlyRole ? (
                 <p

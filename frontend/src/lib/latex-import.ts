@@ -84,13 +84,13 @@ export type UploadedFiles = {
   assets: ProjectAsset[];
 };
 
-/** Reads the chosen files a LaTeX project can use; the others are left out. */
-export async function readUploadedFiles(files: File[]): Promise<UploadedFiles> {
+/** Reads the files a LaTeX project can use, for `folder` of it; the others are left out. */
+export async function readUploadedFiles(files: File[], folder = ""): Promise<UploadedFiles> {
   const texFiles: ProjectFile[] = [];
   const assets: ProjectAsset[] = [];
 
   for (const file of files) {
-    const path = fileRelativePath(file);
+    const path = (folder && `${folder}/`) + fileRelativePath(file);
     if (!shouldImportPath(path)) continue;
 
     if (isTexFile(path) || isBibFile(path)) {

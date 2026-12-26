@@ -163,24 +163,3 @@ export function buildLatexTable(rows: string[][], options: LatexTableOptions): s
   out.push(rule("bottom"), "  \\end{tabular}", "\\end{table}");
   return out.join("\n");
 }
-
-/** True when the preamble loads booktabs (also inside a list: `\usepackage{array,booktabs}`). */
-export function hasBooktabs(source: string): boolean {
-  const preamble = (source.split("\\begin{document}")[0] ?? source)
-    .split("\n")
-    .map((line) => line.replace(/(^|[^\\])%.*/, "$1"))
-    .join("\n");
-  for (const match of preamble.matchAll(/\\usepackage(?:\[[^\]]*\])?\{([^}]*)\}/g)) {
-    if (match[1]!.split(",").some((name) => name.trim() === "booktabs")) return true;
-  }
-  return false;
-}
-
-/** Where to add `\usepackage{booktabs}`: just before `\begin{document}`; null when there is none. */
-export function planBooktabsImport(
-  source: string,
-): { originalText: string; replacementText: string } | null {
-  const marker = "\\begin{document}";
-  if (!source.includes(marker)) return null;
-  return { originalText: marker, replacementText: `\\usepackage{booktabs}\n${marker}` };
-}

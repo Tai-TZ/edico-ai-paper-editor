@@ -10,6 +10,7 @@ import type { SynctexWordHighlight } from "@/lib/synctex-highlight";
 import type { InlineSuggestionInput } from "@/lib/inline-suggestion";
 import type { EditorMark } from "@/lib/editor-marks";
 import type { CompletionSource } from "@/lib/latex-completion";
+import type { FileTarget } from "@/components/editor/use-file-drop";
 
 export const LatexEditor = memo(function LatexEditor({
   latex,
@@ -26,6 +27,7 @@ export const LatexEditor = memo(function LatexEditor({
   readOnly = false,
   marks,
   getCompletionSource,
+  fileTarget,
   placeRef,
 }: {
   latex: string;
@@ -49,6 +51,7 @@ export const LatexEditor = memo(function LatexEditor({
   /** Other people's carets and selections, commented passages. */
   marks?: EditorMark[];
   getCompletionSource?: () => CompletionSource;
+  fileTarget?: FileTarget;
   placeRef?: React.RefObject<EditorPlace | null>;
 }) {
   return (
@@ -64,6 +67,7 @@ export const LatexEditor = memo(function LatexEditor({
       readOnly={readOnly}
       marks={marks}
       getCompletionSource={getCompletionSource}
+      fileTarget={fileTarget}
       placeRef={placeRef}
       highlightLine={highlightLine}
       synctexHighlight={synctexHighlight}

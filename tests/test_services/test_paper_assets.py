@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 
 import pytest
 from sqlalchemy import event
@@ -234,6 +235,11 @@ def test_a_paper_that_has_more_already_can_do_all_but_grow(make, monkeypatch):
         _update(paper, metadata={"assets": [*images, _image("d.png")]})
     _update(paper, asset_changes=[("b.png", None)])
     assert [image["name"] for image in _listed(paper)] == ["y.png", "c.png"]
+
+
+def test_the_client_knows_the_same_limit():
+    client = Path(__file__).parents[2] / "frontend/src/lib/paper-images.ts"
+    assert f"MAX_IMAGES_MB = {paper_assets.MAX_TOTAL_MB};" in client.read_text(encoding="utf-8")
 
 
 def test_images_that_fit_in_a_paper_fit_in_one_request_to_compile():

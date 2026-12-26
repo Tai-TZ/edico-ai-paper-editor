@@ -10,6 +10,7 @@ export type ImportErrorsCopy = {
   zipNoTex: string;
   noTexSelected: string;
   nothingUsable: string;
+  imagesTooLarge: (limitMb: number) => string;
 };
 
 const EN: ImportErrorsCopy = {
@@ -25,6 +26,8 @@ const EN: ImportErrorsCopy = {
   noTexSelected: "No .tex file found. Choose at least the main LaTeX file.",
   nothingUsable:
     "None of these files can go into the paper. Choose .tex, .bib, images, PDF, .cls, .sty or .bst files.",
+  imagesTooLarge: (limit) =>
+    `The images of one paper can take ${limit} MB in all, and this would be more. Use smaller images, or delete those you no longer need.`,
 };
 
 const VI: ImportErrorsCopy = {
@@ -39,6 +42,8 @@ const VI: ImportErrorsCopy = {
   noTexSelected: "Không tìm thấy file .tex. Hãy chọn ít nhất một file LaTeX chính.",
   nothingUsable:
     "Không tệp nào trong số này dùng được cho bài. Hãy chọn .tex, .bib, hình ảnh, PDF, .cls, .sty hoặc .bst.",
+  imagesTooLarge: (limit) =>
+    `Ảnh của một bài chiếm tối đa ${limit} MB, thêm nữa thì vượt mức này. Hãy dùng ảnh nhỏ hơn, hoặc xoá ảnh không còn cần.`,
 };
 
 export function importErrorsCopy(locale: UiLanguage): ImportErrorsCopy {

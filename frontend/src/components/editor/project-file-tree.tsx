@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type DragEvent } from "react";
 import {
   BookOpen,
   ChevronDown,
@@ -9,12 +9,14 @@ import {
   FileText,
   Folder,
   Image as ImageIcon,
+  ImagePlus,
   MessageSquare,
   Pencil,
   Play,
   Trash2,
   Upload,
 } from "lucide-react";
+import { carriesFiles } from "@/lib/figure-files";
 import type { ProjectAsset, ProjectFile } from "@/lib/project-store";
 import {
   buildProjectFileTree,
@@ -117,6 +119,8 @@ type TreeProps = Pick<
   collapsed: Set<string>;
   onToggleFolder: (id: string) => void;
   onRequest: (request: FileRequest) => void;
+  /** The folder files are being dragged over; "" is the project itself. */
+  dropFolder: string | null;
   copy: ProjectFilesCopy;
   collab: CollabCopy;
 };
@@ -143,6 +147,12 @@ function RowMenu({ node, tree }: { node: ProjectTreeNode; tree: TreeProps }) {
           <DropdownMenuItem onSelect={() => onRequest({ kind: "create", folder: node.path })}>
             <FilePlus className="h-3.5 w-3.5" />
             {copy.newFileHere}
+          </DropdownMenuItem>
+        ) : null}
+        {node.kind === "image" ? (
+          <DropdownMenuItem onSelect={() => actions?.insertImage(node.path)}>
+            <ImagePlus className="h-3.5 w-3.5" />
+            {copy.insertImage}
           </DropdownMenuItem>
         ) : null}
         {node.kind === "tex" && !holdsMain ? (
@@ -190,7 +200,8 @@ function TreeRow({ node, depth, tree }: { node: ProjectTreeNode; depth: number; 
   return (
     <>
       <div
-        className={`project-file-tree-row${isActive ? " is-active" : ""}${!node.editable ? " is-asset" : ""}`}
+        className={`project-file-tree-row${isActive ? " is-active" : ""}${!node.editable ? " is-asset" : ""}${isFolder && node.path === tree.dropFolder ? " is-drop" : ""}`}
+        data-folder={isFolder ? node.path : node.path.slice(0, -node.name.length - 1)}
       >
         <button
           type="button"
@@ -254,6 +265,26 @@ export function ProjectFileTree({
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [treeOpen, setTreeOpen] = useState(true);
   const [request, setRequest] = useState<FileRequest | null>(null);
+  const [dropFolder, setDropFolder] = useState<string | null>(null);
+  const folderUnder = (event: DragEvent) =>
+    (event.target as Element).closest<HTMLElement>("[data-folder]")?.dataset.folder ?? "";
+  const dropHandlers = actions && {
+    onDragOver(event: DragEvent) {
+      if (!carriesFiles(event.dataTransfer)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+      setDropFolder(folderUnder(event));
+    },
+    onDragLeave(event: DragEvent) {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropFolder(null);
+    },
+    onDrop(event: DragEvent) {
+      setDropFolder(null);
+      if (!carriesFiles(event.dataTransfer)) return;
+      event.preventDefault();
+      actions.drop(event.dataTransfer, folderUnder(event));
+    },
+  };
 
   const toggleFolder = (id: string) => {
     setCollapsed((prev) => {
@@ -265,7 +296,10 @@ export function ProjectFileTree({
   };
 
   return (
-    <div className={`project-file-tree${compact ? " is-compact" : ""}`}>
+    <div
+      className={`project-file-tree${compact ? " is-compact" : ""}${dropFolder === "" ? " is-drop" : ""}`}
+      {...dropHandlers}
+    >
       <div className="project-file-tree-header">
         <button
           type="button"
@@ -351,6 +385,7 @@ export function ProjectFileTree({
                   collapsed,
                   onToggleFolder: toggleFolder,
                   onRequest: setRequest,
+                  dropFolder,
                   copy,
                   collab: collabCopy(locale),
                 }}

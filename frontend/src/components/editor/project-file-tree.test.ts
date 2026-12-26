@@ -13,6 +13,8 @@ const ACTIONS: ProjectFileActions = {
   remove: nothing,
   setMain: nothing,
   usedIn: () => [],
+  drop: nothing,
+  insertImage: nothing,
 };
 
 function render(actions?: ProjectFileActions): string {

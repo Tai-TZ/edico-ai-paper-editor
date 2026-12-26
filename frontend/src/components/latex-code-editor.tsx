@@ -32,6 +32,8 @@ import type { SynctexWordHighlight } from "@/lib/synctex-highlight";
 import { markSegments, type EditorMark } from "@/lib/editor-marks";
 import type { CompletionSource } from "@/lib/latex-completion";
 import { LatexCompletionList } from "@/components/editor/latex-completion-list";
+import { LatexDropLine } from "@/components/editor/latex-drop-line";
+import { useFileDrop, type FileTarget } from "@/components/editor/use-file-drop";
 import { useLatexCompletion } from "@/components/editor/use-latex-completion";
 
 type MarkRect = {
@@ -59,7 +61,7 @@ const FIRST_VIEW: LineView = { start: 0, end: 60, lineHeight: 21.45 };
 export type LatexCodeEditorHandle = {
   scrollToLine: (line: number, start?: number, end?: number) => void;
   /** Put the caret at `offset`, scrolling only when that is out of view. */
-  moveCaret: (offset: number) => void;
+  moveCaret: (offset: number, options?: { focus?: boolean }) => void;
 };
 
 /** What to find again when the editor is mounted anew: in the other layout, or back on its tab. */
@@ -111,6 +113,8 @@ type LatexCodeEditorProps = {
   marks?: EditorMark[];
   /** The project's names to complete from (citation keys, labels, files); omit to turn it off. */
   getCompletionSource?: () => CompletionSource;
+  /** Takes files dropped on the text and images pasted into it. */
+  fileTarget?: FileTarget;
   /** Filled when the editor unmounts, read when it mounts. */
   placeRef?: RefObject<EditorPlace | null>;
 };
@@ -206,6 +210,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
       inlineSuggestion = null,
       marks,
       getCompletionSource,
+      fileTarget,
       placeRef,
     },
     ref,
@@ -251,6 +256,12 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
       lineHeight: view.lineHeight,
       onChange: onLatexChange,
       getSource: readOnly ? undefined : getCompletionSource,
+    });
+
+    const fileDrop = useFileDrop({
+      textareaRef,
+      lineHeight: view.lineHeight,
+      target: readOnly ? undefined : fileTarget,
     });
 
     const showingSuggestion = Boolean(suggestionView);
@@ -408,10 +419,11 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
       scrollToLine(line: number, start?: number, end?: number) {
         scrollToLineInternal(line, start, end);
       },
-      moveCaret(offset: number) {
+      moveCaret(offset: number, { focus = false } = {}) {
         const ta = textareaRef.current;
         if (!ta) return;
         selectOnly(ta, offset, offset, "none");
+        if (focus) ta.focus({ preventScroll: true });
         const { top, bottom, left } = getSelectionAnchor(ta, offset, measureLineHeight());
         if (top < 0 || bottom > ta.clientHeight) ta.scrollTop += top - ta.clientHeight / 2;
         if (left < 0 || left > ta.clientWidth) ta.scrollLeft += left - ta.clientWidth / 2;
@@ -660,11 +672,13 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
               publishSelection();
               completion.reposition();
             }}
+            {...fileDrop.handlers}
             spellCheck={false}
             className={`latex-input latex-input-overlay latex-editor-canvas absolute inset-0 min-h-0 w-full resize-none overflow-auto bg-transparent outline-none ${
               readOnly ? "latex-input-readonly cursor-default" : ""
             }`}
           />
+          {fileDrop.lineTop !== null ? <LatexDropLine top={fileDrop.lineTop} /> : null}
           {completion.open ? (
             <LatexCompletionList completion={completion} textarea={textareaRef} />
           ) : null}

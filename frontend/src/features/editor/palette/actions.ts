@@ -136,7 +136,8 @@ function placeCaret(content: string, at: number) {
 const ACTIONS: Record<ActionToolId, (context: ActionContext) => void> = {
   quickEdit: ({ editor, selection }) => selection && editor.quickEdit({ context: selection }),
   insertTable: ({ editor }) => editor.insertTable(),
-  addImage: ({ editor }) => editor.addImage(),
+  insertImage: ({ editor }) => editor.insertImage(),
+  uploadFiles: ({ editor }) => editor.uploadFiles(),
   findReplace: ({ editor }) => {
     editor.setMobileTab("editor");
     editor.findSelected();
