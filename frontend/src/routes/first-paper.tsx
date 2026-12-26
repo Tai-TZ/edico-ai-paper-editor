@@ -2,8 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { FirstPaperPage } from "@/components/first-paper/first-paper-page";
 
-// Literals on purpose: `head` ships in the bundle every page loads, so importing the guide's copy
-// here would send all of it to visitors who never open the guide.
+// `head` ships in the script every page loads: literals, not the page's whole copy.
 export const Route = createFileRoute("/first-paper")({
   head: () => ({
     meta: [

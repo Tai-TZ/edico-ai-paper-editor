@@ -28,7 +28,7 @@ copyleft license (weak or strong); see the next section for how each one is used
 <!-- BEGIN:license-summary -->
 | License | Python | Frontend |
 | --- | ---: | ---: |
-| MIT | 42 | 285 |
+| MIT | 42 | 283 |
 | BSD-3-Clause | 16 | 3 |
 | Apache-2.0 | 12 | 4 |
 | ISC | — | 10 |
@@ -49,11 +49,11 @@ copyleft license (weak or strong); see the next section for how each one is used
 | PSF-2.0 | 1 | — |
 | Python-2.0 | — | 1 |
 | Unlicense | — | 1 |
-| **Total** | **88** | **311** |
+| **Total** | **88** | **309** |
 <!-- END:license-summary -->
 
-Bundled assets add: OFL-1.1 (KaTeX fonts, vendored and from the `katex` package), GUST Font License (Latin Modern fonts), LPPL 1.3 / 1.3c (IEEEtran,
-tikz-cd).
+Bundled assets add: OFL-1.1 (interface fonts; KaTeX fonts, vendored and from the `katex` package), GUST Font License
+(Latin Modern fonts), LPPL 1.3 / 1.3c (IEEEtran, tikz-cd).
 
 ## Copyleft and items for owner review
 
@@ -313,8 +313,6 @@ according to their `package.json`.
 | @tailwindcss/oxide-linux-x64-gnu | 4.3.3 | MIT | <https://github.com/tailwindlabs/tailwindcss> |
 | @tailwindcss/vite | 4.3.3 | MIT | <https://github.com/tailwindlabs/tailwindcss> |
 | @tanstack/history | 1.162.4 | MIT | <https://github.com/TanStack/router> |
-| @tanstack/query-core | 5.104.0 | MIT | <https://github.com/TanStack/query> |
-| @tanstack/react-query | 5.104.0 | MIT | <https://github.com/TanStack/query> |
 | @tanstack/react-router | 1.170.41 | MIT | <https://github.com/TanStack/router> |
 | @tanstack/react-start | 1.168.60 | MIT | <https://github.com/TanStack/router> |
 | @tanstack/react-start-client | 1.168.39 | MIT | <https://github.com/TanStack/router> |
@@ -565,6 +563,7 @@ font `name` table read with fontTools) and were cross-checked against the upstre
 | --- | --- | --- | --- |
 | Latin Modern fonts — LM Roman 10 (Regular, Bold, Italic, Bold Italic), LM Mono 10 (Regular, Italic), font version 1.106, WOFF | `frontend/public/fonts/lm/` | GUST Font License (`LICENSES/LicenseRef-GUST-Font-License.txt`; legally LPPL 1.3c or later, plus a non-binding request to rename modified fonts) | © 2003, 2008 B. Jackowski and J. M. Nowacki (on behalf of TeX users groups). Upstream: <https://ctan.org/pkg/lm>, <https://www.gust.org.pl/projects/e-foundry/latin-modern>. |
 | KaTeX fonts — KaTeX_Main (Regular, Bold), KaTeX_Typewriter (Regular), WOFF2 | `frontend/public/fonts/cm/` | OFL-1.1, Reserved Font Names "KaTeX_Main" and "KaTeX_Typewriter" | © 2009–2010 Design Science, Inc.; © 2014–2018 Khan Academy. Byte-identical to `dist/fonts/` of the KaTeX releases checked (0.16.0, 0.16.9, 0.16.11, 0.16.22, 0.19.0): <https://github.com/KaTeX/KaTeX>. `styles.css` exposes them under the CSS family names "Computer Modern" / "Computer Modern Typewriter"; the font files are unchanged. |
+| Interface fonts: Fraunces 1.000, Inter 4.001, JetBrains Mono 2.211, Lora 3.008, Source Serif 4 4.004, WOFF2 | `frontend/assets/fonts/` (rules in `frontend/src/fonts.css`) | OFL-1.1, Reserved Font Names "Lora" and "Source"; the copyright lines and the license ship with the site as `/fonts/OFL-1.1.txt` | © 2020 The Fraunces Project Authors; © 2016 The Inter Project Authors; © 2020 The JetBrains Mono Project Authors; © 2011 The Lora Project Authors; © 2014–2021 Adobe Systems Incorporated. Unchanged copies of the subset files Google Fonts served on 2026-12-24: <https://fonts.google.com>, sources in <https://github.com/google/fonts>. |
 | `IEEEtran.cls` v1.8b (2015/08/26) | `frontend/public/latex-stubs/` | LPPL 1.3 (`LICENSES/LicenseRef-LPPL-1.3.txt`) | © 1993–2000 Gerry Murray, Silvano Balemi, Jon Dixon, Peter Nüchter, Juergen von Hagen; © 2001–2015 Michael Shell. Complete Work: <https://ctan.org/pkg/ieeetran>. |
 | `IEEEtran.bst` v1.14 (2015/08/26) | `frontend/public/latex-stubs/` | LPPL 1.3 (`LICENSES/LicenseRef-LPPL-1.3.txt`) | © 2003–2015 Michael Shell. Complete Work: <https://ctan.org/pkg/ieeetran>. |
 | `tikz-cd.sty` v1.0 (2021/05/04) | `frontend/public/latex-stubs/` | LPPL 1.3 or later (`LICENSES/LPPL-1.3c.txt`) | © 2011, 2012, 2014, 2018, 2021 Augusto Stoffel. Complete Work: <https://ctan.org/pkg/tikz-cd>. |
@@ -586,17 +585,14 @@ they are present. The frontend image is built from `frontend/` only and does not
 
 ## Runtime-loaded resources
 
-Not redistributed — the browser loads them from Google Fonts (`fonts.googleapis.com` / `fonts.gstatic.com`), from
-`frontend/src/routes/__root.tsx` and from the payment-page HTML in `src/api/billing_routes.py` (Inter, Lora). Licenses
-from the [google/fonts](https://github.com/google/fonts) repository (`ofl/<family>/METADATA.pb`, `license: "OFL"`).
+Not redistributed — the payment-page HTML in `src/api/billing_routes.py` makes the browser load them from Google Fonts
+(`fonts.googleapis.com` / `fonts.gstatic.com`). Licenses from the [google/fonts](https://github.com/google/fonts)
+repository (`ofl/<family>/METADATA.pb`, `license: "OFL"`).
 
 | Family | Designer | License |
 | --- | --- | --- |
 | [Inter](https://fonts.google.com/specimen/Inter) | Rasmus Andersson | OFL-1.1 |
-| [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) | JetBrains, Philipp Nurullin, Konstantin Bulenkov | OFL-1.1 |
-| [Fraunces](https://fonts.google.com/specimen/Fraunces) | Undercase Type, Phaedra Charles, Flavia Zimbardi | OFL-1.1 |
 | [Lora](https://fonts.google.com/specimen/Lora) | Cyreal | OFL-1.1 |
-| [Source Serif 4](https://fonts.google.com/specimen/Source+Serif+4) | Frank Grießhammer | OFL-1.1 |
 
 ## Data sources and APIs
 
@@ -665,7 +661,7 @@ Canonical texts from [spdx/license-list-data](https://github.com/spdx/license-li
 | [`MIT-0.txt`](./LICENSES/MIT-0.txt) | cffi |
 | [`MIT-CMU.txt`](./LICENSES/MIT-CMU.txt) | pillow |
 | [`MPL-2.0.txt`](./LICENSES/MPL-2.0.txt) | certifi, orjson, lightningcss |
-| [`OFL-1.1.txt`](./LICENSES/OFL-1.1.txt) | KaTeX fonts, vendored and from the `katex` package (and the Google Fonts families above) |
+| [`OFL-1.1.txt`](./LICENSES/OFL-1.1.txt) | Interface fonts; KaTeX fonts, vendored and from the `katex` package (and the Google Fonts families above) |
 | [`PSF-2.0.txt`](./LICENSES/PSF-2.0.txt) | typing_extensions |
 | [`Python-2.0.txt`](./LICENSES/Python-2.0.txt) | argparse (npm port of Python's argparse) |
 | [`Unlicense.txt`](./LICENSES/Unlicense.txt) | isbot |

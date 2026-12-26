@@ -19,7 +19,7 @@ function render(actions?: ProjectFileActions): string {
   return renderToStaticMarkup(
     createElement(
       LocaleContext.Provider,
-      { value: { locale: "en", setLocale: nothing, ready: true } },
+      { value: { locale: "en", setLocale: nothing } },
       createElement(ProjectFileTree, {
         files: [
           { path: "main.tex", content: "" },

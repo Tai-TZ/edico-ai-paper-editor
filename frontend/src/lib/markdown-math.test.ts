@@ -4,19 +4,21 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { ChatMessages, type ChatMessage } from "@/components/chat-overlay";
 import { DefenseCouncilMarkdown } from "@/components/defense/defense-council-markdown";
 import { LocaleContext } from "@/components/locale-context";
+import { ChatMarkdown } from "@/features/editor/lazy-parts";
 import { loadMarkdownMath, mayContainMath } from "@/lib/markdown-math";
 import { isTexMathSpan } from "@/lib/markdown-math-plugins";
 
 // Components pick the plugins up synchronously once loaded (a browser loads them on the first `$`).
 beforeAll(async () => {
   await loadMarkdownMath();
+  await ChatMarkdown.preload();
 });
 
 function renderChat(messages: ChatMessage[]): string {
   return renderToStaticMarkup(
     createElement(
       LocaleContext.Provider,
-      { value: { locale: "en", setLocale: () => {}, ready: true } },
+      { value: { locale: "en", setLocale: () => {} } },
       createElement(ChatMessages, { messages, chatEndRef: { current: null } }),
     ),
   );

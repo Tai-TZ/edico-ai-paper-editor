@@ -23,11 +23,9 @@ export function ThemeToggle({
       aria-label={isDark ? t.switchToLight : t.switchToDark}
       title={isDark ? t.lightMode : t.darkMode}
     >
-      {isDark ? (
-        <Sun className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-      ) : (
-        <Moon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-      )}
+      {/* Picked by CSS: the page is painted before React knows the stored theme. */}
+      <Sun className="hidden h-4 w-4 shrink-0 dark:block" strokeWidth={1.5} />
+      <Moon className="h-4 w-4 shrink-0 dark:hidden" strokeWidth={1.5} />
       {!compact && (
         <span className="font-sans-ui text-[11px] uppercase tracking-widest">
           {isDark ? t.light : t.dark}

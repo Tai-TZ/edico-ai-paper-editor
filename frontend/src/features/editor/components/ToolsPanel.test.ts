@@ -27,7 +27,7 @@ describe("ToolsPanel", () => {
     const html = renderToStaticMarkup(
       createElement(
         LocaleContext.Provider,
-        { value: { locale: "en", setLocale: () => {}, ready: true } },
+        { value: { locale: "en", setLocale: () => {} } },
         createElement(ToolsPanel, props),
       ),
     );

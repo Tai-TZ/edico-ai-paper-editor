@@ -4,13 +4,18 @@ import { UserGuideContent } from "@/components/workspace/user-guide-content";
 import { useLocale } from "@/components/locale-context";
 import { guideCopy } from "@/lib/guide-i18n";
 
+// `head` ships in the script every page loads: literals, not the page's whole copy.
 export const Route = createFileRoute("/_workspace/guide")({
-  head: () => {
-    const en = guideCopy("en");
-    return {
-      meta: [{ title: `${en.title} — Edico` }, { name: "description", content: en.lede }],
-    };
-  },
+  head: () => ({
+    meta: [
+      { title: "User Guide — Edico" },
+      {
+        name: "description",
+        content:
+          "A six-step tour, then slash commands, Tools, compile, scoring, and defense rehearsal.",
+      },
+    ],
+  }),
   component: WorkspaceGuidePage,
 });
 

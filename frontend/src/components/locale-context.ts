@@ -5,7 +5,6 @@ import type { UiLanguage } from "@/lib/locale-store";
 export type LocaleContextValue = {
   locale: UiLanguage;
   setLocale: (locale: UiLanguage) => void;
-  ready: boolean;
 };
 
 export const LocaleContext = createContext<LocaleContextValue | null>(null);

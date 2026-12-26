@@ -126,7 +126,13 @@ jobs:
             curl -fsS -o /dev/null http://localhost:8080/ && break
             sleep 2
           done
-          curl -fsS http://localhost:8080/ | grep -qi "<html"
+          curl -fsS http://localhost:8080/ > page.html
+          grep -qi "<html" page.html
+          # Pages, scripts and styles leave the server compressed (a first visit is 2 to 3 times lighter)
+          for path in / $(grep -oE '/assets/(index|styles)-[^"]+\.(js|css)' page.html | sort -u); do
+            echo "$path"
+            curl -fsS -o /dev/null -D - -H "Accept-Encoding: br" "http://localhost:8080$path" | grep -qi "^content-encoding: br"
+          done
 
       - name: Container logs
         if: always()
