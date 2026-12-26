@@ -131,7 +131,7 @@ const EN: GuidePageContent = {
         step: "03",
         title: "Chat with Dico, then accept or refuse",
         description:
-          "Ask Dico to polish style, check citations, or review logic. Style edits show as a diff. Nothing is saved until you Accept. Refuse to dismiss.",
+          "Ask Dico to polish style, check citations, or review logic. Each edit is shown first and reaches the paper only when you accept it.",
       },
       {
         id: "compile",
@@ -309,7 +309,7 @@ const VI: GuidePageContent = {
         step: "03",
         title: "Chat với Dico, rồi chấp nhận hoặc từ chối",
         description:
-          "Nhờ Dico chỉnh văn phong, kiểm tra trích dẫn hoặc logic. Style edit hiện diff, chỉ lưu khi bạn Accept. Refuse để bỏ qua.",
+          "Nhờ Dico chỉnh văn phong, kiểm tra trích dẫn hoặc logic. Mỗi chỗ sửa hiện ra để bạn xem, chỉ vào bài khi bạn chấp nhận.",
       },
       {
         id: "compile",
@@ -364,7 +364,7 @@ const VI: GuidePageContent = {
           "Cấu trúc: section IMRAD thiếu/sai thứ tự; nhảy tới nguồn hoặc nhờ Dico sửa",
           "Logic: chạy Quick audit, theo dõi tiến độ, nhảy tới dòng lỗi, hỏi Dico từng issue",
           "Trích dẫn: xác minh key với metadata; sửa từng key hoặc nhờ Dico sửa hết",
-          "Phiên bản: các edit AI đã Accept/Refuse kèm diff và thời gian",
+          "Phiên bản: các chỗ sửa của AI bạn đã chấp nhận hoặc từ chối, kèm nội dung và thời gian",
           "Không biết một công cụ nằm ở đâu? Bấm Alt+/ (Option+/ trên Mac) hoặc nút la bàn ở trên cùng, rồi gõ điều bạn muốn làm",
         ],
       },

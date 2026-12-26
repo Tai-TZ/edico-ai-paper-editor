@@ -51,17 +51,19 @@ function PricingPage() {
   const [billing, setBilling] = useState<BillingStatus | null>(null);
   const [loading, setLoading] = useState(false);
   const [billingLoadFailed, setBillingLoadFailed] = useState(false);
-  const isLoggedIn = Boolean(getAccessToken());
+  // Known only in the browser: read after the first render, which must match the server's.
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   useEffect(() => {
-    if (!isLoggedIn) return;
+    if (!getAccessToken()) return;
+    setIsLoggedIn(true);
     setLoading(true);
     setBillingLoadFailed(false);
     fetchBillingStatus()
       .then(setBilling)
       .catch(() => setBillingLoadFailed(true))
       .finally(() => setLoading(false));
-  }, [isLoggedIn]);
+  }, []);
 
   return (
     <MarketingLayout>

@@ -68,7 +68,8 @@ function hasChatHistory(messages: ChatMessage[]): boolean {
 
 /** Floor while dragging — keep toolbar + a few message lines readable. */
 const CHAT_MIN_H = 160;
-const CHAT_DEFAULT_RATIO = 0.62;
+/** Less than half: a proposed change is read in the editor above, not in the chat. */
+const CHAT_DEFAULT_RATIO = 0.42;
 const CHAT_MAX_RATIO = 0.86;
 const CHAT_HEIGHT_STORAGE_KEY = "dico-chat-panel-height";
 
