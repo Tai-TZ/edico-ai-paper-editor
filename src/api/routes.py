@@ -46,8 +46,6 @@ from src.models.schemas import (
     SessionUpdate,
     StyleEditRequest,
     StyleEditResponse,
-    SyncTeXLookupRequest,
-    SyncTeXLookupResponse,
 )
 from src.services.auth_service import decode_access_token
 from src.services.chat_stream import AGENT_NAME, flush_sse_stream, stream_chat
@@ -63,8 +61,6 @@ from src.services.latex_compile import (
     compile_latex,
     compile_status,
     in_compile_pool,
-    parse_synctex_inverse_disambiguated,
-    resolve_synctex_line_from_request,
 )
 from src.services.llm import list_providers
 from src.services.llm_errors import friendly_llm_error
@@ -569,7 +565,6 @@ async def get_compile_status():
 
 # Upper bound for the compile request body, both as sent and after gzip decompression.
 COMPILE_MAX_BODY_BYTES = MAX_BODY_BYTES
-_SYNCTEX_LIMIT = SlidingWindow(limit=120, window_sec=60)  # one per click on the PDF
 
 
 def _payload_too_large() -> HTTPException:
@@ -672,54 +667,6 @@ def _compile_client_key(request: Request) -> str:
             return f"user:{sub}"
     ip = _client_ip(request)
     return f"ip:{ip}" if ip else "ip:unknown"
-
-
-@router.post("/compile/synctex", response_model=SyncTeXLookupResponse)
-async def synctex_lookup(body: SyncTeXLookupRequest, request: Request):
-    # Same server-derived identity the compile route uses: a cached workspace belongs to the
-    # caller that created it, so SyncTeX must look it up under that caller, not by cache_id alone.
-    client_key = _compile_client_key(request)
-    try:
-        _SYNCTEX_LIMIT.check(client_key)
-    except RateLimitedError as e:
-        raise HTTPException(status_code=429, detail="Too many lookups. Wait a moment and try again.") from e
-    hit = await asyncio.to_thread(
-        partial(
-            parse_synctex_inverse_disambiguated,
-            body.synctex_base64,
-            body.pdf_base64,
-            body.page,
-            body.x,
-            body.y,
-            body.jobname,
-            body.word,
-            body.latex,
-            body.context,
-            body.cache_id,
-            owner_key=client_key,
-        )
-    )
-    if not hit:
-        return SyncTeXLookupResponse(found=False, page=body.page)
-    raw_line = int(hit.get("line", 0))
-    resolved_line = await asyncio.to_thread(
-        resolve_synctex_line_from_request,
-        body.cache_id,
-        body.jobname,
-        body.latex,
-        raw_line,
-        body.word,
-        body.context,
-        client_key,
-    )
-    return SyncTeXLookupResponse(
-        found=True,
-        file=str(hit.get("file", "")),
-        line=resolved_line,
-        synctex_line=raw_line,
-        column=int(hit.get("column", -1)),
-        page=body.page,
-    )
 
 
 @router.post("/revisions/{session_id}/{revision_id}")

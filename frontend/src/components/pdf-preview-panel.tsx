@@ -1,16 +1,8 @@
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type RefObject,
-} from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
   ChevronLeft,
   ChevronRight,
+  LocateFixed,
   RefreshCw,
   Search,
   Sparkles,
@@ -19,12 +11,12 @@ import {
   ZoomOut,
 } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { fetchCompileStatus, lookupSynctexInverse, type LatexCompiler } from "@/lib/api/academic";
-import { unreachableServerMessage } from "@/lib/api/api-errors";
+import { fetchCompileStatus, type LatexCompiler } from "@/lib/api/academic";
 import { CompileLogPanel } from "@/components/compile-log-panel";
 import { CompileProblemList } from "@/components/compile-problem-list";
 import type { CompileProblem } from "@/lib/compile-problems";
 import { compileProblemsCopy } from "@/lib/compile-problems-i18n";
+import type { PdfClick } from "@/lib/pdf-jump";
 import {
   NO_PAGES,
   PAGE_GAP,
@@ -46,6 +38,7 @@ import { useStableCallback } from "@/lib/use-stable-callback";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useLocale } from "@/components/locale-context";
 import { PdfPageView } from "@/components/pdf-page-view";
+import { SHOW_IN_PDF_KEYS, formatKeys, isMac } from "@/features/editor/palette/shortcut";
 import { editorCopy } from "@/lib/editor-i18n";
 import type { DefensePdfCitationFocus } from "@/lib/defense-pdf-links";
 import { isValidPdfCitationSearch } from "@/lib/defense-pdf-stopwords";
@@ -71,29 +64,21 @@ type PdfPreviewPanelProps = {
   compileProblems?: CompileProblem[];
   onOpenProblem?: (problem: CompileProblem) => void;
   canOpenProblem?: (problem: CompileProblem) => boolean;
-  synctexBase64?: string | null;
-  pdfBase64?: string | null;
-  mainFile?: string;
   compiler?: LatexCompiler;
   compilersAvailable?: Partial<Record<LatexCompiler, boolean>>;
   onCompilerChange?: (compiler: LatexCompiler) => void;
-  onSynctexHit?: (
-    file: string,
-    line: number,
-    word?: string,
-    column?: number,
-    context?: string,
-  ) => void;
+  /** Open the source of what was double-clicked; resolves to what to tell the reader. */
+  onSourceClick?: (click: PdfClick) => Promise<string>;
+  /** Go to the line being written. */
+  onShowCaret?: () => void;
   onCompile: () => void;
   onAskDicoFix?: () => void;
   mobile?: boolean;
-  projectName?: string;
-  /** The main file as it is now, to tell repeated words apart when jumping to the source. */
-  getLatexSource?: () => string;
   /** Hide compile/tools; show PDF with search/zoom/navigation only (shared view). */
   readOnly?: boolean;
-  /** Reuse backend compile workspace for SyncTeX (avoids re-uploading PDF blobs). */
-  compileCacheId?: string;
+  /** A place to go to, once: asked for before the panel or its PDF was here, maybe. */
+  placeAsked?: PdfPlace | null;
+  onPlaceShown?: () => void;
   /** Scroll to and highlight a citation from defense chat links. */
   citationFocus?: DefensePdfCitationFocus | null;
   /** Called when a citation link could not be located in the PDF. */
@@ -135,6 +120,8 @@ function roundFitScale(scale: number): number {
 }
 
 const SEARCH_DEBOUNCE_MS = 320;
+/** How long the outcome of a double click is shown. */
+const HINT_MS = 4000;
 
 function readView(viewport: HTMLElement | null): PageView | null {
   const firstPage = viewport?.querySelector("[data-page]");
@@ -181,23 +168,20 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
   compileProblems = NO_PROBLEMS,
   onOpenProblem,
   canOpenProblem,
-  synctexBase64 = null,
-  pdfBase64 = null,
-  mainFile = "main.tex",
   compiler = "auto",
   compilersAvailable,
   onCompilerChange,
-  onSynctexHit,
+  onSourceClick,
+  onShowCaret,
   onCompile,
   onAskDicoFix,
   mobile = false,
-  projectName = "document",
-  getLatexSource,
   readOnly = false,
   citationFocus = null,
   onCitationMiss,
   viewRef,
-  compileCacheId,
+  placeAsked = null,
+  onPlaceShown,
 }: PdfPreviewPanelProps) {
   const { locale } = useLocale();
   const t = useMemo(() => editorCopy(locale), [locale]);
@@ -236,12 +220,11 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
   const [enginesInfo, setEnginesInfo] = useState<Partial<Record<string, boolean>>>({});
   const [logOpen, setLogOpen] = useState(false);
   const [synctexHint, setSynctexHint] = useState<string | null>(null);
-  const synctexBusyRef = useRef(false);
-
-  const flashSynctexHint = useCallback((message: string, ms = 2800) => {
-    setSynctexHint(message);
-    window.setTimeout(() => setSynctexHint(null), ms);
-  }, []);
+  useEffect(() => {
+    if (!synctexHint) return;
+    const timer = window.setTimeout(() => setSynctexHint(null), HINT_MS);
+    return () => window.clearTimeout(timer);
+  }, [synctexHint]);
 
   // Another screen or browser zoom has another ratio, which makes the query false: render again.
   const pixelRatio = window.devicePixelRatio || 1;
@@ -256,9 +239,6 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
     () => (doc ? pageBoxes(doc.sizes, scale, pixelRatio) : []),
     [doc, scale, pixelRatio],
   );
-
-  const synctexEnabled =
-    !readOnly && Boolean(onSynctexHit && (synctexBase64 || compileCacheId?.trim()));
 
   useEffect(() => {
     let cancelled = false;
@@ -507,76 +487,20 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
     };
   }, [citationFocus, pdf, goToPlace, onCitationMiss]);
 
+  useEffect(() => {
+    if (!placeAsked || !pdf) return;
+    goToPlace(placeAsked);
+    onPlaceShown?.();
+  }, [placeAsked, pdf, goToPlace, onPlaceShown]);
+
   // The hint floats over the top of the pages, exactly where those notices are: they come first.
-  const synctexMessage =
-    synctexHint ?? (showStalePdf || showCompileWarning ? null : t.pdf.synctexIdle);
+  const idleHint = mobile ? t.pdf.synctexIdleTouch : t.pdf.synctexIdle;
+  const synctexMessage = synctexHint ?? (showStalePdf || showCompileWarning ? null : idleHint);
 
-  const lookupSynctex = useCallback(
-    async (
-      page: number,
-      x: number,
-      y: number,
-      word: string | undefined,
-      context: string | undefined,
-      jobname: string,
-    ) => {
-      const hit = await lookupSynctexInverse(
-        synctexBase64 ?? "",
-        pdfBase64 ?? "",
-        page,
-        x,
-        y,
-        jobname,
-        word ?? "",
-        getLatexSource?.() ?? "",
-        context ?? "",
-        compileCacheId ? { cacheId: compileCacheId } : undefined,
-      );
-      if (hit.found && hit.line > 0) return hit;
-      return null;
-    },
-    [synctexBase64, pdfBase64, getLatexSource, compileCacheId],
-  );
-
-  const handleSynctexClick = useCallback(
-    async (page: number, x: number, y: number, word?: string, context?: string) => {
-      const canUseCache = Boolean(compileCacheId?.trim());
-      if ((!synctexBase64 || !pdfBase64) && !canUseCache) return;
-      if (!onSynctexHit) return;
-      if (synctexBusyRef.current) return;
-      synctexBusyRef.current = true;
-      setSynctexHint(t.pdf.synctexBusy);
-      try {
-        const jobname = mainFile.replace(/\.(tex|latex)$/i, "") || "main";
-        const hit = await lookupSynctex(page, x, y, word, context, jobname);
-        if (hit) {
-          onSynctexHit(hit.file || mainFile, hit.line, word, hit.column, context);
-          const label = word
-            ? `${hit.file || mainFile}:${hit.line} (“${word}”)`
-            : `${hit.file || mainFile}:${hit.line}`;
-          flashSynctexHint(t.pdf.synctexJumped(label));
-        } else {
-          flashSynctexHint(t.pdf.synctexNoLine);
-        }
-      } catch {
-        flashSynctexHint(
-          unreachableServerMessage("SyncTeX lookup failed: check that the backend is running"),
-        );
-      } finally {
-        synctexBusyRef.current = false;
-      }
-    },
-    [
-      synctexBase64,
-      pdfBase64,
-      mainFile,
-      onSynctexHit,
-      lookupSynctex,
-      flashSynctexHint,
-      compileCacheId,
-      t.pdf,
-    ],
-  );
+  const openSource = useStableCallback((click: PdfClick) => {
+    setSynctexHint(t.pdf.synctexBusy);
+    onSourceClick?.(click).then(setSynctexHint, () => setSynctexHint(t.pdf.synctexNoLine));
+  });
 
   const compilerOptions: { value: LatexCompiler; label: string }[] = [
     { value: "auto", label: t.pdf.compilerAuto },
@@ -678,6 +602,15 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
               ) : null}
             </button>
           )}
+          {onShowCaret && !searchOpen && (
+            <IconBtn
+              title={`${t.pdf.showCaret} (${formatKeys(SHOW_IN_PDF_KEYS, isMac())})`}
+              onClick={onShowCaret}
+              disabled={!pdf}
+            >
+              <LocateFixed className="pdf-preview-toolbar-muted h-3.5 w-3.5" />
+            </IconBtn>
+          )}
           {searchOpen ? (
             <div className="pdf-preview-toolbar-search flex min-w-0 grow items-center gap-0.5 rounded px-1.5 py-0.5">
               <input
@@ -761,8 +694,11 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
           ) : null}
         </div>
 
-        {synctexEnabled && pdf && synctexMessage && (
-          <div className="pointer-events-none absolute inset-x-0 top-full z-10 mx-auto mt-1 w-fit rounded bg-[#333]/80 px-2 py-0.5 text-[10px] text-white/80">
+        {onSourceClick && pdf && synctexMessage && (
+          <div
+            role="status"
+            className="pointer-events-none absolute inset-x-0 top-full z-10 mx-auto mt-1 w-fit rounded bg-[#333]/80 px-2 py-0.5 text-[10px] text-white/80"
+          >
             {synctexMessage}
           </div>
         )}
@@ -871,7 +807,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
                   matches={found?.matches ?? NO_MATCHES}
                   place={place?.page === pageNumber ? place.rects : undefined}
                   linkService={linkService}
-                  onPageClick={synctexEnabled ? handleSynctexClick : undefined}
+                  onSourceClick={onSourceClick ? openSource : undefined}
                 />
               );
             })}

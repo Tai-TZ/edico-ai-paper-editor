@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import gzip
 import os
 import re
 import shutil
@@ -229,42 +230,20 @@ def test_located_error_pattern_is_linear():
     assert time.perf_counter() - started < 1
 
 
-def test_synctex_inverse_when_available():
-    if not lc.find_pdflatex() or not lc.find_synctex():
+def test_a_compile_brings_the_synctex_file_for_the_browser():
+    if not lc.find_pdflatex():
         return
-    req = CompileRequest(
-        latex="\\documentclass{article}\\begin{document}\nTarget line here\n\\end{document}",
-        compiler="pdflatex",
+    result = lc.compile_latex(
+        CompileRequest(
+            latex="\\documentclass{article}\\begin{document}\nTarget line here\n\\end{document}",
+            compiler="pdflatex",
+        )
     )
-    result = lc.compile_latex(req)
-    assert result.success and result.synctex_base64
-    hit = lc.parse_synctex_inverse_disambiguated(result.synctex_base64, result.pdf_base64, 1, 200.0, 650.0, "main")
-    assert hit is not None
-    assert hit["line"] >= 1
-
-
-def test_synctex_inverse_uses_cached_workspace():
-    if not lc.find_pdflatex() or not lc.find_synctex():
-        return
-    cache_id = "test-synctex-cache"
-    req = CompileRequest(
-        latex="\\documentclass{article}\\begin{document}\nTarget line here\n\\end{document}",
-        compiler="pdflatex",
-        cache_id=cache_id,
-    )
-    result = lc.compile_latex(req)
-    assert result.success and result.synctex_base64
-    hit = lc.parse_synctex_inverse_disambiguated(
-        "",
-        "",
-        1,
-        200.0,
-        650.0,
-        "main",
-        cache_id=cache_id,
-    )
-    assert hit is not None
-    assert hit["line"] >= 1
+    assert result.success
+    synctex = gzip.decompress(base64.b64decode(result.synctex_base64)).decode("utf-8", errors="replace")
+    assert synctex.startswith("SyncTeX Version:1")
+    # The browser finds a project file by its path from the compile folder.
+    assert re.search(r"^Input:\d+:.*/main\.tex$", synctex, re.M)
 
 
 def test_assets_fingerprint_changes_with_asset_content():
@@ -608,54 +587,6 @@ def test_collect_all_tex_sources_ignores_inputs_outside_workspace(tmp_path):
     merged = lc._collect_all_tex_sources(latex, work, "main.tex")
     assert "INSIDE" in merged
     assert "OUTSIDE" not in merged
-
-
-# _get_cached_compile_workspace used to hand-build its own "proj:{id}" key instead of calling
-# _workspace_cache_key. When the owner component was added to the latter, this lookup silently
-# stopped matching any stored workspace — breaking SyncTeX's cached-workspace path without a
-# single test failing, because test_synctex_inverse_uses_cached_workspace early-returns when
-# pdflatex is absent (it is, in CI's unit job; only the TeX Live workflow would have caught it).
-# These two tests need no TeX at all, so they fail everywhere the bug exists.
-def test_cached_workspace_lookup_finds_what_acquire_workspace_stored():
-    owner = "user:alice"
-    acquired, _ = lc._acquire_workspace("proj-synctex", [], assets_key="k", owner_key=owner)
-    found = lc._get_cached_compile_workspace("proj-synctex", owner_key=owner)
-    assert found == acquired
-
-
-def test_cached_workspace_lookup_is_scoped_to_the_owner():
-    alice_dir, _ = lc._acquire_workspace("proj-synctex", [], assets_key="k", owner_key="user:alice")
-    assert lc._get_cached_compile_workspace("proj-synctex", owner_key="user:bob") is None
-    assert lc._get_cached_compile_workspace("proj-synctex", owner_key="user:alice") == alice_dir
-
-
-def test_normalize_match_text_is_linear_on_a_brace_heavy_line():
-    """A hostile single line must not take superlinear time.
-
-    `_normalize_match_text` is reached from the UNAUTHENTICATED POST /compile/synctex, whose
-    `latex` field accepts 2 MB and is only split on newlines — so one line can be the whole
-    payload — and it is called once per candidate phrase inside `_resolve_line_by_context`'s
-    double loop. With an unbounded `[^}]*` the regex scanned to end-of-line, failed for want of a
-    closing brace, and was retried from every starting offset: measured 469 ms at 8 KB, clean
-    quadratic, which puts the 2 MB field limit in the hours of CPU for a single request.
-
-    Asserted as a ratio rather than an absolute time, so a slow CI machine cannot fail it: a
-    quadratic implementation gives ~4x per doubling, a linear one ~2x.
-    """
-    import time
-
-    def elapsed(repetitions: int) -> float:
-        line = "\\*{{|" * repetitions
-        start = time.perf_counter()
-        lc._normalize_match_text(line)
-        return time.perf_counter() - start
-
-    elapsed(2000)  # warm up, so the first call's import/compile cost is not in the measurement
-    small = elapsed(4000)
-    large = elapsed(16000)
-    # 4x the input. Linear predicts ~4x the time; the old quadratic predicted ~16x. 8x leaves
-    # generous headroom for timer noise while still failing a quadratic regression.
-    assert large < small * 8, f"{small=} {large=} — growth looks superlinear"
 
 
 @pytest.mark.parametrize(
