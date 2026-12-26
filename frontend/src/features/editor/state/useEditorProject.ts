@@ -1,4 +1,4 @@
-import { useCollabSync } from "./useCollabSync";
+import { useCollabSync, type PaperChange } from "./useCollabSync";
 import { getSession } from "@/lib/auth-store";
 import { useContentSaves } from "./useContentSaves";
 import { onPaperSaveConflict } from "@/lib/api/papers-api";
@@ -284,6 +284,21 @@ export function useEditorProject({
     },
     [mainFile, activeFile, projectFiles, showText, locale, onRemoteMoves],
   );
+  const handleRemotePaper = useCallback(
+    ({ mainFile: main, images }: PaperChange) => {
+      if (main) setMainFile(main);
+      if (!images || !projectId) return;
+      invalidateFetchKey(`papers:${projectId}`);
+      fetchPaper(projectId)
+        .then(({ assets: images = [] }) => {
+          const names = images.map((image) => normalizeAssetName(image.name));
+          setAssets(images);
+          setViewedAsset((shown) => (shown && names.includes(shown) ? shown : null));
+        })
+        .catch(() => {}); // the old images stay until the next change or reload
+    },
+    [projectId],
+  );
   const collab = useCollabSync({
     paperId: projectId,
     enabled: paperShared,
@@ -295,7 +310,9 @@ export function useEditorProject({
     onRemoteFiles: setProjectFiles,
     onRemoteActive: setLatex,
     onRemoteMoves: handleRemoteMoves,
+    onRemotePaper: handleRemotePaper,
   });
+  const { announce } = collab;
   // The public share link (read-only viewers). While the paper is edited live, the owner's other tabs
   // already follow through the collab room, so the share room is only pushed to, never read back.
   useYjsShareSync({
@@ -393,10 +410,11 @@ export function useEditorProject({
       immediate: boolean,
     ) => {
       if (!(await send(patch, { immediate }))) return;
+      announce({ mainFile: patch.mainFile, images: Boolean(patch.assetChanges) });
       if (activeFileRef.current === sent.openFile) setSavedLatex(sent.openText);
       setUnsentPaths((paths) => (paths === sent.unsentPaths ? [] : paths));
     },
-    [send, activeFileRef],
+    [send, announce, activeFileRef],
   );
 
   const persistProjectFiles = useCallback(
@@ -556,9 +574,11 @@ export function useEditorProject({
       for (let i = 0; i < uploaded.length; i += batchSize) {
         await addPaperAssets(projectId, uploaded.slice(i, i + batchSize));
       }
-      if (uploaded.length) setAssets((current) => mergeProjectAssets(current, uploaded));
+      if (!uploaded.length) return;
+      setAssets((current) => mergeProjectAssets(current, uploaded));
+      announce({ images: true });
     },
-    [projectId],
+    [projectId, announce],
   );
 
   const applyImportedFiles = useCallback(
@@ -609,6 +629,7 @@ export function useEditorProject({
         mainFile: nextMain,
         compiler: nextCompiler,
       });
+      announce({ mainFile: nextMain });
       await uploadAssets(imported.assets);
 
       onImportComplete?.();
@@ -623,6 +644,7 @@ export function useEditorProject({
       compiler,
       collab.live,
       resetHistory,
+      announce,
       uploadAssets,
       onImportComplete,
     ],
