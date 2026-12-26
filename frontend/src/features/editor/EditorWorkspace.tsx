@@ -3,6 +3,7 @@ import type { ResearchSnapshot } from "@/lib/research";
 import { citeTargetFromSelection } from "@/lib/cite-insert";
 import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type InputHTMLAttributes } from "react";
+import { flushSync } from "react-dom";
 
 import { AskContext } from "@/components/ask-context";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -14,7 +15,7 @@ import { EditorDesktopPanels } from "@/components/editor-desktop-panels";
 import { PaperScoreDownloadDialog } from "@/components/editor/paper-score-download-dialog";
 import { ShareLinkDialog } from "@/components/editor/share-link-dialog";
 import { PanelErrorBoundary } from "@/components/panel-error-boundary";
-import { PdfPreviewPanel } from "@/components/pdf-preview-panel";
+import { PdfPreviewPanel, type PdfPreviewView } from "@/components/pdf-preview-panel";
 import { SuggestionPanel } from "@/components/suggestion-panel";
 import { useLocale } from "@/components/locale-context";
 import { CommentsPanel } from "@/components/editor/comments-panel";
@@ -46,8 +47,11 @@ import type { EditorSelectionContext, SelectionAnchor } from "@/lib/editor-selec
 import { isImageAssetFile, type LatexCompiler, type ProjectFile } from "@/lib/project-store";
 import type { FileChange } from "@/lib/project-file-changes";
 import { useLatestRef } from "@/lib/use-latest-ref";
+import { caretAfterStep } from "@/lib/use-latex-history";
+import { useStableCallback } from "@/lib/use-stable-callback";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { isOtherEditableTarget } from "@/lib/editable-target";
-import type { LatexCodeEditorHandle } from "@/components/latex-code-editor";
+import type { EditorPlace, LatexCodeEditorHandle } from "@/components/latex-code-editor";
 import { Route } from "@/routes/editor";
 import { persistChatThreads } from "./lib/editor-thread-storage";
 import { toInlineSuggestion } from "./lib/editor-inline-suggestion";
@@ -95,6 +99,8 @@ export function EditorWorkspace() {
   const t = useMemo(() => editorCopy(locale), [locale]);
   const shellCopy = useMemo(() => editorShellCopy(locale), [locale]);
   const { projectId } = Route.useSearch();
+  /** Only the layout in use is mounted; the breakpoint is Tailwind's `md`. */
+  const isDesktop = useMediaQuery("(min-width: 768px)");
 
   const [sidebarTab, setSidebarTab] = useState<"files" | "chats">("files");
   const [sidebarExpanded, setSidebarExpanded] = useState(readSidebarExpanded);
@@ -114,7 +120,8 @@ export function EditorWorkspace() {
   const [bootAudit, setBootAudit] = useState<EditorProjectBootPayload | null>(null);
 
   const latexEditorRef = useRef<LatexCodeEditorHandle>(null);
-  const persistActiveThreadNowRef = useRef<() => void>(() => {});
+  const editorPlaceRef = useRef<EditorPlace | null>(null);
+  const pdfViewRef = useRef<PdfPreviewView | null>(null);
   const resetCompileCacheRef = useRef<() => void>(() => {});
   const followFileChangesRef = useRef<(changes: FileChange[]) => void>(() => {});
   const chatHydratedForProjectRef = useRef<string | null>(null);
@@ -135,6 +142,9 @@ export function EditorWorkspace() {
     ),
   });
 
+  // The project's version saves the text being left, so it changes with every key.
+  const switchActiveFile = useStableCallback(project.switchActiveFile);
+
   const providersState = useEditorProviders();
 
   const latexWs = useLatexWorkspace({
@@ -146,7 +156,7 @@ export function EditorWorkspace() {
     mainFile: project.mainFile,
     compiler: project.compiler,
     assets: project.assets,
-    switchActiveFile: project.switchActiveFile,
+    switchActiveFile,
     latexEditorRef,
     synctexHighlightMs: project.synctexHighlightMs,
     setMobileTab,
@@ -174,7 +184,7 @@ export function EditorWorkspace() {
     llmProvider: providersState.llmProvider,
     llmModel: providersState.llmModel,
     providers: providersState.providers,
-    switchActiveFile: project.switchActiveFile,
+    switchActiveFile,
     jumpToOutlineLine: latexWs.jumpToOutlineLine,
     exportOpen,
     chatBridgeRef,
@@ -228,7 +238,7 @@ export function EditorWorkspace() {
     locale,
     mainFile: project.mainFile,
     projectFiles: project.projectFiles,
-    switchActiveFile: project.switchActiveFile,
+    switchActiveFile,
     jumpToOutlineLine: latexWs.jumpToOutlineLine,
     pdfData: latexWs.pdfData,
     serverProfile: bootAudit?.preflightProfile ?? null,
@@ -244,6 +254,18 @@ export function EditorWorkspace() {
     },
     [saveProjectAfterEdit],
   );
+
+  /** Undo or redo, then go to what it changed: the browser leaves the caret at the end of the text. */
+  const stepThroughHistory = (step: () => void) => {
+    const ta = visibleLatexTextarea();
+    if (!ta) return step();
+    const { value: before, selectionEnd } = ta;
+    flushSync(step);
+    const caret = caretAfterStep(before, ta.value, selectionEnd);
+    if (caret !== null) latexEditorRef.current?.moveCaret(caret);
+  };
+  const undo = useStableCallback(() => stepThroughHistory(project.undo));
+  const redo = useStableCallback(() => stepThroughHistory(project.redo));
 
   const chat = useEditorChat({
     projectId,
@@ -262,8 +284,8 @@ export function EditorWorkspace() {
     setLlmProvider: providersState.setLlmProvider,
     setLlmModel: providersState.setLlmModel,
     autoCompile: project.autoCompile,
-    undo: project.undo,
-    redo: project.redo,
+    undo,
+    redo,
     canUndo: project.canUndo,
     canRedo: project.canRedo,
     recordNow: project.recordNow,
@@ -322,8 +344,6 @@ export function EditorWorkspace() {
     setChatInput,
   } = chat;
 
-  persistActiveThreadNowRef.current = persistActiveThreadNow;
-
   const inlineSuggestion = useMemo(
     () =>
       toInlineSuggestion(
@@ -342,20 +362,10 @@ export function EditorWorkspace() {
     openChatPanel,
     proposeLocalEdits: chat.proposeLocalEdits,
     resolveFileContent: chat.resolveFileContent,
-    openFile: project.switchActiveFile,
+    openFile: switchActiveFile,
   };
 
-  const {
-    persistProjectFiles,
-    autoCompile: projectAutoCompile,
-    latex: projectLatex,
-    undo: projectUndo,
-    redo: projectRedo,
-    switchActiveFile,
-    viewingAsset,
-    setCompiler: setProjectCompiler,
-  } = project;
-  const { scheduleCompile: scheduleWorkspaceCompile } = latexWs;
+  const { viewingAsset, setCompiler: setProjectCompiler } = project;
   const { tryStartScoreGateAudit } = tools;
 
   // Desktop and mobile PDF panels share one handler so the choice is always persisted.
@@ -388,14 +398,12 @@ export function EditorWorkspace() {
     withResolver: true,
   });
 
-  const handleSave = useCallback(() => {
+  const handleSave = useStableCallback(() => {
     if (!projectId) return;
-    persistActiveThreadNowRef.current();
-    persistProjectFiles({ immediate: true });
-    if (projectAutoCompile) {
-      scheduleWorkspaceCompile(projectLatex);
-    }
-  }, [projectId, persistProjectFiles, projectAutoCompile, projectLatex, scheduleWorkspaceCompile]);
+    persistActiveThreadNow();
+    project.persistProjectFiles({ immediate: true });
+    if (project.autoCompile) latexWs.scheduleCompile();
+  });
 
   useEffect(() => {
     if (project.bootState !== "ready" || project.showSplash || onboardingScheduledRef.current) {
@@ -455,18 +463,18 @@ export function EditorWorkspace() {
       if (viewingAsset) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
-        if (e.shiftKey) projectRedo();
-        else projectUndo();
+        if (e.shiftKey) redo();
+        else undo();
         return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
         e.preventDefault();
-        projectRedo();
+        redo();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleSave, projectUndo, projectRedo, viewingAsset]);
+  }, [handleSave, undo, redo, viewingAsset]);
 
   const openProjectFile = useCallback(
     (path: string) => {
@@ -516,8 +524,7 @@ export function EditorWorkspace() {
     setSelectionPick(null);
   }, [selectionPick, openChatPanel, setChatSelectionContext, setChatComposerMode]);
 
-  const { openCite } = tools;
-  const handleCiteSelection = useCallback(() => {
+  const handleCiteSelection = useStableCallback(() => {
     if (!selectionPick) return;
     const target = citeTargetFromSelection(
       project.latex,
@@ -525,9 +532,9 @@ export function EditorWorkspace() {
       selectionPick.context.start,
       selectionPick.context.end,
     );
-    if (target) openCite(target);
+    if (target) tools.openCite(target);
     setSelectionPick(null);
-  }, [selectionPick, project.latex, project.activeFile, openCite]);
+  });
 
   const ask = useAskActions({
     projectId,
@@ -567,7 +574,7 @@ export function EditorWorkspace() {
     openQuickEditFromPick(selectionPick);
   }, [selectionPick, openQuickEditFromPick]);
 
-  const handleAskDicoFixCompile = useCallback(() => {
+  const handleAskDicoFixCompile = useStableCallback(() => {
     if (!latexWs.compileError || !latexWs.canAskDicoFixCompile) return;
     setChatComposerMode("quick-edit");
     setChatSelectionContext(null);
@@ -577,14 +584,7 @@ export function EditorWorkspace() {
       latexWs.setHighlightLine(latexWs.compileErrorLine);
     }
     openChatPanel();
-  }, [
-    latexWs,
-    openChatPanel,
-    setChatInput,
-    setChatSelectionContext,
-    setChatComposerMode,
-    shellCopy,
-  ]);
+  });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -636,10 +636,10 @@ export function EditorWorkspace() {
     setCommentDraft({ file: project.activeFile, start, end, quote: text });
     setToolsTab("comments");
     // The tools panel is a column on desktop and a full-screen sheet on phones.
-    if (window.matchMedia("(max-width: 767px)").matches) setMobileToolsOpen(true);
-    else setToolsOpen(true);
+    if (isDesktop) setToolsOpen(true);
+    else setMobileToolsOpen(true);
     setSelectionPick(null);
-  }, [selectionPick, project.activeFile, setCommentDraft, setToolsOpen, setToolsTab]);
+  }, [selectionPick, project.activeFile, isDesktop, setCommentDraft, setToolsOpen, setToolsTab]);
   const canCommentSelection = project.paperShared && comments.canComment;
   /** A viewer or commenter on a shared paper: read-only text, no edits offered. */
   const readOnlyRole =
@@ -653,7 +653,7 @@ export function EditorWorkspace() {
   );
 
   const { activeFile: currentFile, latex: currentLatex } = project;
-  const handleJumpToComment = useCallback(
+  const handleJumpToComment = useStableCallback(
     (thread: { file: string }, range: { start: number; end: number } | null) => {
       if (thread.file !== currentFile || viewingAsset) {
         switchActiveFile(thread.file);
@@ -668,7 +668,6 @@ export function EditorWorkspace() {
         ta.setSelectionRange(range.start, range.end);
       }
     },
-    [currentFile, currentLatex, viewingAsset, switchActiveFile],
   );
 
   // Where the table goes: the caret when the dialog opens (the dialog then takes focus).
@@ -683,7 +682,7 @@ export function EditorWorkspace() {
    * the main file (two edits in one file would shift each other), else as a second edit.
    */
   const { proposeLocalEdits } = chat;
-  const handleInsertTable = useCallback(
+  const handleInsertTable = useStableCallback(
     ({ latex: block, rows, cols, booktabs }: InsertTableRequest): boolean => {
       const copy = tableCopy(locale);
       const file = currentFile;
@@ -765,16 +764,6 @@ export function EditorWorkspace() {
       ]);
       return true;
     },
-    [
-      locale,
-      currentFile,
-      currentLatex,
-      project.viewingAsset,
-      project.canEdit,
-      project.mainFile,
-      resolveFileContent,
-      proposeLocalEdits,
-    ],
   );
 
   /**
@@ -784,59 +773,46 @@ export function EditorWorkspace() {
    */
   const { setResolved: setCommentResolved } = comments;
   const { resolveCollabAnchor, collabLive } = project;
-  const handleApplySuggestion = useCallback(
-    (thread: CommentThread) => {
-      const copy = collabText.comments;
-      if (thread.suggestion === null) return;
-      if (!project.canEdit) {
-        toast.error(copy.applyCannot);
-        return;
-      }
-      const file = thread.file;
-      const content = file === currentFile ? currentLatex : resolveFileContent(file);
-      let range: { start: number; end: number } | null = null;
-      if (collabLive && thread.anchor_start && thread.anchor_end) {
-        range = resolveCollabAnchor(file, { start: thread.anchor_start, end: thread.anchor_end });
-      }
-      if (!range || content.slice(range.start, range.end) !== thread.quote) {
-        const at = thread.quote ? content.indexOf(thread.quote) : -1;
-        range = at >= 0 ? { start: at, end: at + thread.quote.length } : null;
-      }
-      if (!range) {
-        toast.error(copy.applyStale);
-        return;
-      }
-      proposeLocalEdits([
-        {
-          id: `${SUGGESTION_EDIT_PREFIX}${thread.id}`,
-          file,
-          section: copy.suggested,
-          applyMode: "selection",
-          exact: true,
-          selectionStart: range.start,
-          selectionEnd: range.end,
-          originalText: thread.quote,
-          replacementText: thread.suggestion,
-          description: copy.applyDescription(thread.author?.name ?? copy.formerMember),
-          flags: [],
-          accepted: false,
-          sourceFingerprint: contentFingerprint(content),
-        },
-      ]);
-      if (file !== currentFile) switchActiveFile(file);
-    },
-    [
-      collabText,
-      project.canEdit,
-      currentFile,
-      currentLatex,
-      resolveFileContent,
-      collabLive,
-      resolveCollabAnchor,
-      proposeLocalEdits,
-      switchActiveFile,
-    ],
-  );
+  const handleApplySuggestion = useStableCallback((thread: CommentThread) => {
+    const copy = collabText.comments;
+    if (thread.suggestion === null) return;
+    if (!project.canEdit) {
+      toast.error(copy.applyCannot);
+      return;
+    }
+    const file = thread.file;
+    const content = file === currentFile ? currentLatex : resolveFileContent(file);
+    let range: { start: number; end: number } | null = null;
+    if (collabLive && thread.anchor_start && thread.anchor_end) {
+      range = resolveCollabAnchor(file, { start: thread.anchor_start, end: thread.anchor_end });
+    }
+    if (!range || content.slice(range.start, range.end) !== thread.quote) {
+      const at = thread.quote ? content.indexOf(thread.quote) : -1;
+      range = at >= 0 ? { start: at, end: at + thread.quote.length } : null;
+    }
+    if (!range) {
+      toast.error(copy.applyStale);
+      return;
+    }
+    proposeLocalEdits([
+      {
+        id: `${SUGGESTION_EDIT_PREFIX}${thread.id}`,
+        file,
+        section: copy.suggested,
+        applyMode: "selection",
+        exact: true,
+        selectionStart: range.start,
+        selectionEnd: range.end,
+        originalText: thread.quote,
+        replacementText: thread.suggestion,
+        description: copy.applyDescription(thread.author?.name ?? copy.formerMember),
+        flags: [],
+        accepted: false,
+        sourceFingerprint: contentFingerprint(content),
+      },
+    ]);
+    if (file !== currentFile) switchActiveFile(file);
+  });
   useEffect(() => {
     suggestionsAcceptedRef.current = (editIds) => {
       for (const id of editIds) {
@@ -905,7 +881,7 @@ export function EditorWorkspace() {
     [projectFiles, resolveFileContent],
   );
 
-  const { assets: projectAssets, changeFiles } = project;
+  const { changeFiles } = project;
   const fileActions = useFileActions({
     paperId: projectId,
     locale,
@@ -913,7 +889,7 @@ export function EditorWorkspace() {
     shared: project.paperShared,
     mainFile: project.mainFile,
     activeFile: currentFile,
-    assets: projectAssets,
+    assets: project.assets,
     currentFiles: currentProjectText,
     changeFiles,
     pendingEdits: chat.pendingEdits,
@@ -921,14 +897,11 @@ export function EditorWorkspace() {
     proposeLocalEdits,
     showEditor: useCallback(() => setMobileTab("editor"), []),
   });
-  const getCompletionSource = useCallback(
-    (): CompletionSource => ({
-      files: currentProjectText(),
-      activeFile: currentFile,
-      images: projectAssets.map((asset) => asset.name).filter(isImageAssetFile),
-    }),
-    [currentProjectText, currentFile, projectAssets],
-  );
+  const getCompletionSource = useStableCallback((): CompletionSource => ({
+    files: currentProjectText(),
+    activeFile: currentFile,
+    images: project.assets.map((asset) => asset.name).filter(isImageAssetFile),
+  }));
 
   const { revealInFile } = latexWs;
   const search = useProjectSearch({
@@ -939,6 +912,7 @@ export function EditorWorkspace() {
     onReveal: revealInFile,
     proposeLocalEdits,
   });
+  const searchPanel = search.open ? <ProjectSearchPanel search={search} /> : null;
   const { show: showSearch } = search;
   const handleOpenSearch = useCallback(() => {
     const ta = visibleLatexTextarea();
@@ -972,74 +946,68 @@ export function EditorWorkspace() {
    * and accepted like any other change. The text now is saved as a version first, so a restore can
    * itself be undone. A file deleted since then comes back right away: it replaces nothing.
    */
-  const handleRestoreVersion = useCallback(
-    async (version: SnapshotDetail, label: string) => {
-      const copy = historyCopy(locale);
-      if (!projectId) return;
-      const paths = new Set(projectFiles.map((file) => file.path));
-      const deleted: ProjectFile[] = [];
-      const edits: PendingEdit[] = [];
-      for (const file of version.files) {
-        if (!paths.has(file.path)) {
-          deleted.push({ path: file.path, content: file.content });
-          continue;
-        }
-        const current = resolveFileContent(file.path);
-        if (current === file.content) continue;
-        edits.push({
-          id: `restore-${version.id}-${file.path}`,
-          file: file.path,
-          section: copy.restoreSection,
-          applyMode: "document",
-          originalText: current,
-          replacementText: file.content,
-          description: copy.restoreDescription(label),
-          flags: [],
-          accepted: false,
-          sourceFingerprint: contentFingerprint(current),
-        });
+  const handleRestoreVersion = useStableCallback(async (version: SnapshotDetail, label: string) => {
+    const copy = historyCopy(locale);
+    if (!projectId) return;
+    const paths = new Set(projectFiles.map((file) => file.path));
+    const deleted: ProjectFile[] = [];
+    const edits: PendingEdit[] = [];
+    for (const file of version.files) {
+      if (!paths.has(file.path)) {
+        deleted.push({ path: file.path, content: file.content });
+        continue;
       }
-      if (!edits.length && !deleted.length) {
-        toast.info(copy.restoreNothing);
-        return;
-      }
-      try {
-        await saveSnapshot(projectId, copy.beforeRestore(label));
-      } catch {
-        // Not fatal: the restore is still reviewed edit by edit, and the next save checkpoints.
-        toast.warning(historyCopy(locale).failed);
-      }
-      const recreated = copy.restoreRecreated(deleted.map((file) => file.path).join(", "));
-      if (!edits.length) {
-        changeFiles({ added: deleted });
-        toast.success(recreated);
-        return;
-      }
-      proposeLocalEdits(edits);
-      const inOpenFile = edits.some((edit) => edit.file === currentFile);
-      changeFiles({ added: deleted, open: inOpenFile ? currentFile : edits[0]!.file });
-      toast.success(copy.restoreQueued(edits.length), {
-        description: deleted.length ? recreated : undefined,
+      const current = resolveFileContent(file.path);
+      if (current === file.content) continue;
+      edits.push({
+        id: `restore-${version.id}-${file.path}`,
+        file: file.path,
+        section: copy.restoreSection,
+        applyMode: "document",
+        originalText: current,
+        replacementText: file.content,
+        description: copy.restoreDescription(label),
+        flags: [],
+        accepted: false,
+        sourceFingerprint: contentFingerprint(current),
       });
-    },
-    [
-      locale,
-      projectId,
-      projectFiles,
-      resolveFileContent,
-      proposeLocalEdits,
-      currentFile,
-      changeFiles,
-    ],
-  );
+    }
+    if (!edits.length && !deleted.length) {
+      toast.info(copy.restoreNothing);
+      return;
+    }
+    try {
+      await saveSnapshot(projectId, copy.beforeRestore(label));
+    } catch {
+      // Not fatal: the restore is still reviewed edit by edit, and the next save checkpoints.
+      toast.warning(historyCopy(locale).failed);
+    }
+    const recreated = copy.restoreRecreated(deleted.map((file) => file.path).join(", "));
+    if (!edits.length) {
+      changeFiles({ added: deleted });
+      toast.success(recreated);
+      return;
+    }
+    proposeLocalEdits(edits);
+    const inOpenFile = edits.some((edit) => edit.file === currentFile);
+    changeFiles({ added: deleted, open: inOpenFile ? currentFile : edits[0]!.file });
+    toast.success(copy.restoreQueued(edits.length), {
+      description: deleted.length ? recreated : undefined,
+    });
+  });
 
-  const historyPanel = projectId ? (
-    <HistoryPanel
-      paperId={projectId}
-      currentFiles={currentProjectText}
-      onRestore={handleRestoreVersion}
-    />
-  ) : null;
+  const readProjectText = useStableCallback(currentProjectText);
+  const historyPanel = useMemo(
+    () =>
+      projectId ? (
+        <HistoryPanel
+          paperId={projectId}
+          currentFiles={readProjectText}
+          onRestore={handleRestoreVersion}
+        />
+      ) : null,
+    [projectId, readProjectText, handleRestoreVersion],
+  );
 
   const commentsLabel = comments.openCount
     ? collabText.comments.tabCount(comments.openCount)
@@ -1052,6 +1020,7 @@ export function EditorWorkspace() {
     () => (projectId ? () => void navigate({ to: "/defense", search: { projectId } }) : undefined),
     [navigate, projectId],
   );
+  const getMainLatexSource = useStableCallback(() => project.mainLatexSource);
   const pdfPreviewProps = useMemo(
     () => ({
       pdfData: latexWs.pdfData,
@@ -1067,11 +1036,12 @@ export function EditorWorkspace() {
       mainFile: project.mainFile,
       compiler: project.compiler,
       onSynctexHit: latexWs.handleSynctexHit,
-      onCompile: () => void latexWs.handleCompile(),
+      onCompile: latexWs.handleCompile,
       onAskDicoFix: latexWs.canAskDicoFixCompile ? handleAskDicoFixCompile : undefined,
       compileCacheId: projectId,
       projectName: project.projectName,
-      latexSource: project.mainLatexSource,
+      getLatexSource: getMainLatexSource,
+      viewRef: pdfViewRef,
     }),
     [
       latexWs,
@@ -1079,7 +1049,7 @@ export function EditorWorkspace() {
       project.mainFile,
       project.compiler,
       project.projectName,
-      project.mainLatexSource,
+      getMainLatexSource,
       handleAskDicoFixCompile,
       canOpenProblem,
       handleOpenProblem,
@@ -1235,121 +1205,9 @@ export function EditorWorkspace() {
             {...({ webkitdirectory: "", directory: "" } as InputHTMLAttributes<HTMLInputElement>)}
             onChange={project.handleUpload}
           />
-          <div className="hidden md:flex flex-1 min-h-0 overflow-hidden">
-            <LeftSidebar
-              projectName={project.projectName}
-              outlineLatex={project.mainLatexSource}
-              highlightLine={latexWs.highlightLine}
-              onRenameProject={project.handleRenameProject}
-              onOutlineJump={handleOutlineJump}
-              files={project.projectFiles}
-              activeFile={project.shownFile}
-              mainFile={project.mainFile}
-              assets={project.assets}
-              tab={sidebarTab}
-              onTabChange={setSidebarTab}
-              expanded={sidebarExpanded}
-              onExpandedChange={handleSidebarExpandedChange}
-              onSelectFile={openProjectFile}
-              onUpload={handleUploadClick}
-              onUploadFolder={handleUploadFolderClick}
-              onUploadZip={handleUploadZipClick}
-              isDirty={project.isDirty}
-              activity={fileActivity}
-              fileActions={fileActions}
-              chatThreads={chatThreads}
-              activeChatId={activeChatId}
-              onNewChat={handleNewChat}
-              onSwitchChat={handleSwitchChat}
-              onRenameChat={handleRenameChat}
-              onDeleteChat={handleDeleteChat}
-            />
-            <EditorDesktopPanels
-              center={
-                <AskContext.Provider value={ask}>
-                  <CenterPanel
-                    latex={project.latex}
-                    activeFile={project.shownFile}
-                    activeAsset={project.activeAsset}
-                    viewingAsset={project.viewingAsset}
-                    highlightLine={latexWs.highlightLine}
-                    synctexHighlight={latexWs.synctexHighlight}
-                    editorRef={latexEditorRef}
-                    onLatexChange={project.setLatex}
-                    onSelectionChange={setSelection}
-                    onSelectionContextChange={handleSelectionContextChange}
-                    selectionPick={selectionPick}
-                    onAddSelectionToChat={handleAddSelectionToChat}
-                    onQuickEditSelection={handleQuickEditSelection}
-                    onCiteSelection={project.canEdit ? handleCiteSelection : undefined}
-                    onCommentSelection={canCommentSelection ? handleCommentSelection : undefined}
-                    commentLabel={collabText.comments.toolbar}
-                    commentTitle={collabText.comments.toolbarTitle}
-                    editorMarks={editorMarks}
-                    collabStatus={project.collabStatus}
-                    collabPeers={project.collabPeers}
-                    readOnlyRole={readOnlyRole}
-                    onDismissSelectionToolbar={handleDismissSelectionToolbar}
-                    onQuickEditRequest={openQuickEditFromPick}
-                    chatOpen={chatOpen}
-                    toolsOpen={tools.toolsOpen}
-                    onToggleTools={handleToggleTools}
-                    onInsertTable={project.canEdit ? handleOpenTable : undefined}
-                    onOpenSearch={handleOpenSearch}
-                    searchPanel={<ProjectSearchPanel search={search} />}
-                    getCompletionSource={getCompletionSource}
-                    onShare={handleOpenShare}
-                    onExport={handleOpenExport}
-                    onDefense={handleOpenDefense}
-                    exportEnabled={Boolean(latexWs.pdfData)}
-                    shareEnabled={Boolean(project.shareStatus?.enabled)}
-                    pendingEdits={pendingEdits}
-                    activeEditId={activeEditId}
-                    onSelectEdit={setActiveEditId}
-                    onAcceptEdit={handleAcceptEdit}
-                    onRejectEdit={handleRejectEdit}
-                    onAcceptAllEdits={handleAcceptAllEdits}
-                    onRejectAllEdits={handleRejectAllEdits}
-                    mainFile={project.mainFile}
-                    resolveFileContent={resolveFileContent}
-                    {...chatProps}
-                  />
-                </AskContext.Provider>
-              }
-              right={
-                tools.toolsOpen ? (
-                  <ToolsPanel
-                    latex={project.mainLatexSource}
-                    projectId={projectId ?? ""}
-                    autoCompile={project.autoCompile}
-                    onAutoCompileChange={project.setAutoCompile}
-                    onRunLogicAudit={runLogicAuditFromPanel}
-                    logicAuditLoading={auditInProgress}
-                    logicAuditSectionProgress={auditSectionProgress}
-                    onCancelLogicAudit={handleStopChat}
-                    onClose={handleCloseTools}
-                    {...toolsPanelBindings}
-                    commentsPanel={commentsPanel}
-                    historyPanel={historyPanel}
-                    compiledBbl={latexWs.compiledBbl}
-                    commentsLabel={commentsLabel}
-                  />
-                ) : (
-                  <PanelErrorBoundary
-                    panel="pdf"
-                    resetKeys={[latexWs.pdfData]}
-                    fallbackClassName="h-full"
-                  >
-                    <PdfPreviewPanel {...pdfPreviewProps} onCompilerChange={handleCompilerChange} />
-                  </PanelErrorBoundary>
-                )
-              }
-            />
-          </div>
-
-          <div className="flex md:hidden flex-1 min-h-0 flex-col overflow-hidden">
-            {mobileTab === "files" && (
-              <MobileFilesPanel
+          {isDesktop ? (
+            <div className="flex flex-1 min-h-0 overflow-hidden">
+              <LeftSidebar
                 projectName={project.projectName}
                 outlineLatex={project.mainLatexSource}
                 highlightLine={latexWs.highlightLine}
@@ -1359,116 +1217,236 @@ export function EditorWorkspace() {
                 activeFile={project.shownFile}
                 mainFile={project.mainFile}
                 assets={project.assets}
+                tab={sidebarTab}
+                onTabChange={setSidebarTab}
+                expanded={sidebarExpanded}
+                onExpandedChange={handleSidebarExpandedChange}
                 onSelectFile={openProjectFile}
-                onUpload={() => project.fileInputRef.current?.click()}
-                onUploadFolder={() => project.folderInputRef.current?.click()}
-                onUploadZip={() => project.zipInputRef.current?.click()}
+                onUpload={handleUploadClick}
+                onUploadFolder={handleUploadFolderClick}
+                onUploadZip={handleUploadZipClick}
                 isDirty={project.isDirty}
                 activity={fileActivity}
                 fileActions={fileActions}
                 chatThreads={chatThreads}
                 activeChatId={activeChatId}
                 onNewChat={handleNewChat}
-                onSwitchChat={(id) => {
-                  handleSwitchChat(id);
-                  setMobileChatOpen(true);
-                }}
+                onSwitchChat={handleSwitchChat}
                 onRenameChat={handleRenameChat}
                 onDeleteChat={handleDeleteChat}
               />
-            )}
-            {mobileTab === "editor" && (
-              <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-                <ProjectSearchPanel search={search} />
-                {project.viewingAsset ? (
-                  project.activeAsset ? (
-                    <ProjectAssetPreview path={project.shownFile} asset={project.activeAsset} />
-                  ) : (
-                    <div className="project-asset-preview-missing p-6 text-sm text-muted-foreground">
-                      {editorCopy(locale).assetPreview.missing}
-                    </div>
-                  )
-                ) : (
-                  <>
-                    <LatexEditor
-                      editorRef={latexEditorRef}
-                      readOnly={!project.canEdit}
+              <EditorDesktopPanels
+                center={
+                  <AskContext.Provider value={ask}>
+                    <CenterPanel
                       latex={project.latex}
+                      activeFile={project.shownFile}
+                      activeAsset={project.activeAsset}
+                      viewingAsset={project.viewingAsset}
+                      highlightLine={latexWs.highlightLine}
+                      synctexHighlight={latexWs.synctexHighlight}
+                      editorRef={latexEditorRef}
+                      editorPlaceRef={editorPlaceRef}
                       onLatexChange={project.setLatex}
                       onSelectionChange={setSelection}
                       onSelectionContextChange={handleSelectionContextChange}
+                      selectionPick={selectionPick}
+                      onAddSelectionToChat={handleAddSelectionToChat}
+                      onQuickEditSelection={handleQuickEditSelection}
+                      onCiteSelection={project.canEdit ? handleCiteSelection : undefined}
+                      onCommentSelection={canCommentSelection ? handleCommentSelection : undefined}
+                      commentLabel={collabText.comments.toolbar}
+                      commentTitle={collabText.comments.toolbarTitle}
+                      editorMarks={editorMarks}
+                      collabStatus={project.collabStatus}
+                      collabPeers={project.collabPeers}
+                      readOnlyRole={readOnlyRole}
+                      onDismissSelectionToolbar={handleDismissSelectionToolbar}
                       onQuickEditRequest={openQuickEditFromPick}
-                      fullHeight
-                      highlightLine={latexWs.highlightLine}
-                      synctexHighlight={latexWs.synctexHighlight}
-                      inlineSuggestion={inlineSuggestion}
-                      marks={editorMarks}
+                      chatOpen={chatOpen}
+                      toolsOpen={tools.toolsOpen}
+                      onToggleTools={handleToggleTools}
+                      onInsertTable={project.canEdit ? handleOpenTable : undefined}
+                      onOpenSearch={handleOpenSearch}
+                      searchPanel={searchPanel}
                       getCompletionSource={getCompletionSource}
+                      onShare={handleOpenShare}
+                      onExport={handleOpenExport}
+                      onDefense={handleOpenDefense}
+                      exportEnabled={Boolean(latexWs.pdfData)}
+                      shareEnabled={Boolean(project.shareStatus?.enabled)}
+                      pendingEdits={pendingEdits}
+                      activeEditId={activeEditId}
+                      onSelectEdit={setActiveEditId}
+                      onAcceptEdit={handleAcceptEdit}
+                      onRejectEdit={handleRejectEdit}
+                      onAcceptAllEdits={handleAcceptAllEdits}
+                      onRejectAllEdits={handleRejectAllEdits}
+                      mainFile={project.mainFile}
+                      resolveFileContent={resolveFileContent}
+                      {...chatProps}
                     />
-                    {readOnlyRole ? (
-                      <p
-                        className="absolute right-3 top-2 z-10 rounded-full border border-border bg-card/95 px-2.5 py-1 text-[11px] text-muted-foreground shadow-sm"
-                        role="status"
-                      >
-                        {t.collab.readOnly[readOnlyRole]}
-                      </p>
-                    ) : null}
-                    {selectionPick && (!readOnlyRole || canCommentSelection) && (
-                      <EditorSelectionToolbar
-                        context={selectionPick.context}
-                        anchor={selectionPick.anchor}
-                        copy={t.selectionToolbar}
-                        onAskSelection={readOnlyRole ? undefined : handleAddSelectionToChat}
-                        onEditSelection={readOnlyRole ? undefined : handleQuickEditSelection}
-                        onCommentSelection={
-                          canCommentSelection ? handleCommentSelection : undefined
-                        }
-                        commentLabel={collabText.comments.toolbar}
-                        commentTitle={collabText.comments.toolbarTitle}
-                        onDismiss={() => setSelectionPick(null)}
+                  </AskContext.Provider>
+                }
+                right={
+                  tools.toolsOpen ? (
+                    <ToolsPanel
+                      latex={project.mainLatexSource}
+                      projectId={projectId ?? ""}
+                      autoCompile={project.autoCompile}
+                      onAutoCompileChange={project.setAutoCompile}
+                      onRunLogicAudit={runLogicAuditFromPanel}
+                      logicAuditLoading={auditInProgress}
+                      logicAuditSectionProgress={auditSectionProgress}
+                      onCancelLogicAudit={handleStopChat}
+                      onClose={handleCloseTools}
+                      {...toolsPanelBindings}
+                      commentsPanel={commentsPanel}
+                      historyPanel={historyPanel}
+                      compiledBbl={latexWs.compiledBbl}
+                      commentsLabel={commentsLabel}
+                    />
+                  ) : (
+                    <PanelErrorBoundary
+                      panel="pdf"
+                      resetKeys={[latexWs.pdfData]}
+                      fallbackClassName="h-full"
+                    >
+                      <PdfPreviewPanel
+                        {...pdfPreviewProps}
+                        onCompilerChange={handleCompilerChange}
                       />
-                    )}
-                    {readOnlyRole ? null : pendingEdits?.length ? (
-                      <PendingEditsPanel
-                        pendingEdits={pendingEdits}
-                        activeEditId={activeEditId}
-                        mainFile={project.mainFile}
-                        resolveFileContent={resolveFileContent}
-                        onSelectEdit={setActiveEditId}
-                        onAcceptEdit={handleAcceptEdit}
-                        onRejectEdit={handleRejectEdit}
-                        onAcceptAll={handleAcceptAllEdits}
-                        onRejectAll={handleRejectAllEdits}
-                      />
-                    ) : pendingSuggestion ? (
-                      <SuggestionPanel
-                        originalText={pendingSuggestion.originalText}
-                        suggestion={pendingSuggestion.suggestion}
-                        diff={pendingSuggestion.diff}
-                        flags={pendingSuggestion.flags}
-                        applyMode={pendingSuggestion.applyMode}
-                        onAccept={handleAcceptSuggestion}
-                        onReject={handleRejectSuggestion}
-                      />
-                    ) : null}
-                  </>
-                )}
-              </div>
-            )}
-            {mobileTab === "preview" && (
-              <PanelErrorBoundary
-                panel="pdf"
-                resetKeys={[latexWs.pdfData]}
-                fallbackClassName="flex-1"
-              >
-                <PdfPreviewPanel
-                  {...pdfPreviewProps}
-                  onCompilerChange={handleCompilerChange}
-                  mobile
+                    </PanelErrorBoundary>
+                  )
+                }
+              />
+            </div>
+          ) : (
+            <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
+              {mobileTab === "files" && (
+                <MobileFilesPanel
+                  projectName={project.projectName}
+                  outlineLatex={project.mainLatexSource}
+                  highlightLine={latexWs.highlightLine}
+                  onRenameProject={project.handleRenameProject}
+                  onOutlineJump={handleOutlineJump}
+                  files={project.projectFiles}
+                  activeFile={project.shownFile}
+                  mainFile={project.mainFile}
+                  assets={project.assets}
+                  onSelectFile={openProjectFile}
+                  onUpload={() => project.fileInputRef.current?.click()}
+                  onUploadFolder={() => project.folderInputRef.current?.click()}
+                  onUploadZip={() => project.zipInputRef.current?.click()}
+                  isDirty={project.isDirty}
+                  activity={fileActivity}
+                  fileActions={fileActions}
+                  chatThreads={chatThreads}
+                  activeChatId={activeChatId}
+                  onNewChat={handleNewChat}
+                  onSwitchChat={(id) => {
+                    handleSwitchChat(id);
+                    setMobileChatOpen(true);
+                  }}
+                  onRenameChat={handleRenameChat}
+                  onDeleteChat={handleDeleteChat}
                 />
-              </PanelErrorBoundary>
-            )}
-          </div>
+              )}
+              {mobileTab === "editor" && (
+                <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+                  {searchPanel}
+                  {project.viewingAsset ? (
+                    project.activeAsset ? (
+                      <ProjectAssetPreview path={project.shownFile} asset={project.activeAsset} />
+                    ) : (
+                      <div className="project-asset-preview-missing p-6 text-sm text-muted-foreground">
+                        {editorCopy(locale).assetPreview.missing}
+                      </div>
+                    )
+                  ) : (
+                    <>
+                      <LatexEditor
+                        editorRef={latexEditorRef}
+                        readOnly={!project.canEdit}
+                        latex={project.latex}
+                        file={project.activeFile}
+                        onLatexChange={project.setLatex}
+                        onSelectionChange={setSelection}
+                        onSelectionContextChange={handleSelectionContextChange}
+                        onQuickEditRequest={openQuickEditFromPick}
+                        fullHeight
+                        highlightLine={latexWs.highlightLine}
+                        synctexHighlight={latexWs.synctexHighlight}
+                        inlineSuggestion={inlineSuggestion}
+                        marks={editorMarks}
+                        getCompletionSource={getCompletionSource}
+                        placeRef={editorPlaceRef}
+                      />
+                      {readOnlyRole ? (
+                        <p
+                          className="absolute right-3 top-2 z-10 rounded-full border border-border bg-card/95 px-2.5 py-1 text-[11px] text-muted-foreground shadow-sm"
+                          role="status"
+                        >
+                          {t.collab.readOnly[readOnlyRole]}
+                        </p>
+                      ) : null}
+                      {selectionPick && (!readOnlyRole || canCommentSelection) && (
+                        <EditorSelectionToolbar
+                          context={selectionPick.context}
+                          anchor={selectionPick.anchor}
+                          copy={t.selectionToolbar}
+                          onAskSelection={readOnlyRole ? undefined : handleAddSelectionToChat}
+                          onEditSelection={readOnlyRole ? undefined : handleQuickEditSelection}
+                          onCommentSelection={
+                            canCommentSelection ? handleCommentSelection : undefined
+                          }
+                          commentLabel={collabText.comments.toolbar}
+                          commentTitle={collabText.comments.toolbarTitle}
+                          onDismiss={() => setSelectionPick(null)}
+                        />
+                      )}
+                      {readOnlyRole ? null : pendingEdits?.length ? (
+                        <PendingEditsPanel
+                          pendingEdits={pendingEdits}
+                          activeEditId={activeEditId}
+                          mainFile={project.mainFile}
+                          resolveFileContent={resolveFileContent}
+                          onSelectEdit={setActiveEditId}
+                          onAcceptEdit={handleAcceptEdit}
+                          onRejectEdit={handleRejectEdit}
+                          onAcceptAll={handleAcceptAllEdits}
+                          onRejectAll={handleRejectAllEdits}
+                        />
+                      ) : pendingSuggestion ? (
+                        <SuggestionPanel
+                          originalText={pendingSuggestion.originalText}
+                          suggestion={pendingSuggestion.suggestion}
+                          diff={pendingSuggestion.diff}
+                          flags={pendingSuggestion.flags}
+                          applyMode={pendingSuggestion.applyMode}
+                          onAccept={handleAcceptSuggestion}
+                          onReject={handleRejectSuggestion}
+                        />
+                      ) : null}
+                    </>
+                  )}
+                </div>
+              )}
+              {mobileTab === "preview" && (
+                <PanelErrorBoundary
+                  panel="pdf"
+                  resetKeys={[latexWs.pdfData]}
+                  fallbackClassName="flex-1"
+                >
+                  <PdfPreviewPanel
+                    {...pdfPreviewProps}
+                    onCompilerChange={handleCompilerChange}
+                    mobile
+                  />
+                </PanelErrorBoundary>
+              )}
+            </div>
+          )}
 
           <MobileBottomBar
             activeFile={project.shownFile}

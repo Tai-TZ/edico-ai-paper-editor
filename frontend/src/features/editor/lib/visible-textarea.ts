@@ -1,10 +1,4 @@
-/**
- * The LaTeX textarea the user sees. Desktop and phone layouts each mount one and hide the other
- * with CSS, so the first one in the document is not always it.
- */
+/** The LaTeX textarea on screen; none while an image or, on a phone, another tab is open. */
 export function visibleLatexTextarea(): HTMLTextAreaElement | null {
-  for (const ta of document.querySelectorAll<HTMLTextAreaElement>("textarea.latex-input")) {
-    if (ta.offsetParent) return ta;
-  }
-  return null;
+  return document.querySelector<HTMLTextAreaElement>("textarea.latex-input");
 }

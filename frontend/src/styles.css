@@ -610,6 +610,9 @@
 }
 
 .editor-shell .pdf-highlight {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
   background-color: color-mix(in oklch, var(--editorial-accent) 18%, transparent);
   box-shadow: 0 0 0 1px color-mix(in oklch, var(--editorial-accent) 30%, transparent);
   border-radius: 2px;
@@ -4589,33 +4592,27 @@ html[lang="vi"] .hero-headline {
   overflow: auto;
 }
 
-.editor-shell .pdf-preview-pages {
-  gap: 20px;
-}
-
 .editor-shell .pdf-preview-page-sheet {
-  margin: 0 auto 20px;
+  position: relative;
   background: #ffffff;
   box-shadow:
     0 4px 8px rgba(0, 0, 0, 0.1),
     0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
-.editor-shell .pdf-preview-page-inner {
-  position: relative;
-  overflow: hidden;
-  background: #ffffff;
-}
-
 .editor-shell .pdf-preview-canvas {
   display: block;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
-/* PDF.js text layer — aligned with pdf_viewer.css; scoped under editor-shell */
+/* PDF.js text layer — aligned with pdf_viewer.css; scoped under editor-shell. pdf.js 6 gives each
+   span --font-height, --scale-x and --rotate and leaves it to these rules to use them. */
 .editor-shell .pdf-preview-text-layer {
   --user-unit: 1;
-  --total-scale-factor: calc(var(--scale-factor, 1) * var(--user-unit, 1));
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--scale-factor, 1) * var(--user-unit, 1) * var(--min-font-size, 1));
   position: absolute;
   text-align: initial;
   inset: 0;
@@ -4649,11 +4646,15 @@ html[lang="vi"] .hero-headline {
 .editor-shell .pdf-preview-text-layer > :not(.markedContent),
 .editor-shell .pdf-preview-text-layer .markedContent span:not(.markedContent) {
   z-index: 1;
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(calc(1 / var(--min-font-size)));
 }
 
 .editor-shell .pdf-preview-text-layer span.markedContent {
-  top: 0;
-  height: 0;
+  display: contents;
 }
 
 .editor-shell .pdf-preview-text-layer ::-moz-selection {

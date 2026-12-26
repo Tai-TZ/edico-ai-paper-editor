@@ -32,10 +32,14 @@ function measurePrefixWidth(textarea: HTMLTextAreaElement, prefix: string): numb
   return ctx.measureText(prefix.replace(/\t/g, "    ")).width;
 }
 
-/** Caret anchor at end of selection, relative to textarea padding box (scroll-adjusted). */
+/**
+ * Caret anchor at end of selection, relative to textarea padding box (scroll-adjusted).
+ * `lineHeight` is the laid-out height of a line (see `LineView` in the code editor).
+ */
 export function getSelectionAnchor(
   textarea: HTMLTextAreaElement,
   selectionEnd: number,
+  lineHeight: number,
 ): SelectionAnchor {
   const value = textarea.value;
   const { line, col } = lineColAtOffset(value, selectionEnd);
@@ -43,7 +47,6 @@ export function getSelectionAnchor(
   const lineText = (lines[line - 1] ?? "").slice(0, col);
 
   const style = getComputedStyle(textarea);
-  const lineHeight = parseFloat(style.lineHeight) || 21.45;
   const paddingTop = parseFloat(style.paddingTop) || 0;
   const paddingLeft = parseFloat(style.paddingLeft) || 0;
 
@@ -58,6 +61,7 @@ export function getSelectionAnchor(
 
 export function readEditorSelection(
   textarea: HTMLTextAreaElement,
+  lineHeight: number,
 ): { context: EditorSelectionContext; anchor: SelectionAnchor } | null {
   const start = textarea.selectionStart ?? 0;
   const end = textarea.selectionEnd ?? 0;
@@ -77,6 +81,6 @@ export function readEditorSelection(
       lineStart: startPos.line,
       lineEnd: endPos.line,
     },
-    anchor: getSelectionAnchor(textarea, end),
+    anchor: getSelectionAnchor(textarea, end, lineHeight),
   };
 }

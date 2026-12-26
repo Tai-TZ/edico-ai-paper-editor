@@ -69,7 +69,6 @@ export type EditorCopy = {
     findInPdf: string;
     search: string;
     searching: string;
-    searchNoMatches: string;
     searchMatchOf: (current: number, total: number) => string;
     searchPrev: string;
     searchNext: string;
@@ -85,7 +84,6 @@ export type EditorCopy = {
     synctexBusy: string;
     synctexJumped: (place: string) => string;
     synctexNoLine: string;
-    synctexPageLoading: string;
   };
   tools: {
     projectInfo: string;
@@ -429,7 +427,6 @@ const EN: EditorCopy = {
     findInPdf: "Find in PDF…",
     search: "Search",
     searching: "Searching…",
-    searchNoMatches: "No matches",
     searchMatchOf: (current, total) => `${current} of ${total}`,
     searchPrev: "Previous match",
     searchNext: "Next match",
@@ -446,7 +443,6 @@ const EN: EditorCopy = {
     synctexBusy: "Finding the source line…",
     synctexJumped: (place) => `Jumped to ${place}`,
     synctexNoLine: "No source line here. Compile again, then double-click directly on the text.",
-    synctexPageLoading: "This page is still loading. Wait a moment and try again.",
   },
   tools: {
     projectInfo: "Project Info",
@@ -824,7 +820,6 @@ const VI: EditorCopy = {
     findInPdf: "Tìm trong PDF…",
     search: "Tìm",
     searching: "Đang tìm…",
-    searchNoMatches: "Không có kết quả",
     searchMatchOf: (current, total) => `${current}/${total}`,
     searchPrev: "Kết quả trước",
     searchNext: "Kết quả sau",
@@ -841,7 +836,6 @@ const VI: EditorCopy = {
     synctexBusy: "Đang tìm dòng mã nguồn…",
     synctexJumped: (place) => `Đã tới ${place}`,
     synctexNoLine: "Chỗ này không có dòng mã nguồn. Biên dịch lại rồi nhấp đúp ngay trên chữ.",
-    synctexPageLoading: "Trang này đang tải. Đợi một chút rồi thử lại.",
   },
   tools: {
     projectInfo: "Thông tin dự án",

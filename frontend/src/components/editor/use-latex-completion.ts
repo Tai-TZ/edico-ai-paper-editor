@@ -35,11 +35,14 @@ type OpenList = {
 export function useLatexCompletion({
   textareaRef,
   text,
+  lineHeight,
   onChange,
   getSource,
 }: {
   textareaRef: RefObject<HTMLTextAreaElement | null>;
   text: string;
+  /** Laid-out height of one line, to place the list under its line. */
+  lineHeight: number;
   onChange: (next: string) => void;
   getSource: (() => CompletionSource) | undefined;
 }) {
@@ -60,10 +63,16 @@ export function useLatexCompletion({
       ta && context && getSource ? completionItems(context, ta.value, getSource(), index) : [];
     setOpen(
       ta && context && items.length
-        ? { context, items, active: 0, caret, anchor: getSelectionAnchor(ta, context.start) }
+        ? {
+            context,
+            items,
+            active: 0,
+            caret,
+            anchor: getSelectionAnchor(ta, context.start, lineHeight),
+          }
         : null,
     );
-  }, [textareaRef, getSource, index]);
+  }, [textareaRef, getSource, index, lineHeight]);
 
   // The caret can only be placed once React has written the completed text into the textarea.
   useLayoutEffect(() => {
@@ -125,7 +134,9 @@ export function useLatexCompletion({
   /** Keep the list on its line while the editor scrolls. */
   const reposition = () => {
     const ta = textareaRef.current;
-    if (open && ta) setOpen({ ...open, anchor: getSelectionAnchor(ta, open.context.start) });
+    if (open && ta) {
+      setOpen({ ...open, anchor: getSelectionAnchor(ta, open.context.start, lineHeight) });
+    }
   };
 
   return { listId, open, refresh, close, pick, onKeyDown, onCaretMove, reposition };
