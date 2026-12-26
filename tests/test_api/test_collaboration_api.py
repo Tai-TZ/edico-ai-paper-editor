@@ -401,6 +401,29 @@ async def test_session_routes_respect_metadata_rules(client, team):
     assert set(public["metadata"]) <= {"files", "mainFile", "compiler", "assets"}
 
 
+@pytest.mark.asyncio
+async def test_the_cover_letter_is_for_people_who_write_the_paper(client, team):
+    paper_id, people = team
+    url = f"/api/v1/papers/{paper_id}"
+    letter = {"study": "What we asked", "notes": "An earlier review said no"}
+    saved = await client.patch(url, headers=people["editor"][1], json={"metadata": {"cover_letter": letter}})
+    assert saved.status_code == 200 and saved.json()["metadata"]["cover_letter"] == letter
+    for path in (url, f"/api/v1/sessions/{paper_id}"):
+        for role, seen in (("owner", letter), ("editor", letter), ("commenter", None), ("viewer", None)):
+            body = (await client.get(path, headers=people[role][1])).json()
+            assert body["metadata"].get("cover_letter") == seen, (path, role)
+
+    # A commenter saving a chat must not take the letter away.
+    chat = await client.patch(url, headers=people["commenter"][1], json={"metadata": {"chat_threads": []}})
+    assert chat.status_code == 200 and "cover_letter" not in chat.json()["metadata"]
+    owner = (await client.get(url, headers=people["owner"][1])).json()
+    assert owner["metadata"]["cover_letter"] == letter
+
+    share = (await client.post(f"{url}/share", headers=people["owner"][1])).json()
+    public = await client.get(f"/api/v1/share/{share['token']}")
+    assert public.status_code == 200 and "earlier review" not in public.text
+
+
 # --- document history ------------------------------------------------------------------------------
 
 

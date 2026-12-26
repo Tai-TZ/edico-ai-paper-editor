@@ -12,12 +12,12 @@ import {
   TEXT_LIMITS,
   TITLE_LIMIT,
   coverLetterFilename,
+  letterAdvice,
   letterLanguage,
   letterSubject,
   letterText,
   missingParts,
   newCoverLetter,
-  publisherAdvice,
   repeats,
   wordCount,
   type ArticleType,
@@ -101,7 +101,7 @@ function LetterForm({ saved, onSave, venue, currentFiles, mainFile, onAskDico }:
   };
   const { title, journal } = letterSubject(letter, source);
   const language = letterLanguage(letter, source);
-  const advice = publisherAdvice(source.publisher);
+  const advice = letterAdvice(letter, source);
   const update = (patch: Partial<CoverLetter>) => change({ ...letter, ...patch });
 
   const textField = (key: "editor" | "name" | "affiliation" | "email") => (

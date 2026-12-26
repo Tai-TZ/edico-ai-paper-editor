@@ -37,6 +37,8 @@ CHATS_BY_USER_KEY = "chat_threads_by_user"
 # Never written through PATCH: the share link has its own owner-only routes, and other people's
 # chats are kept per user server-side.
 PROTECTED_KEYS = frozenset({"share", CHATS_BY_USER_KEY})
+# The letter to the editor (frontend lib/cover-letter.ts): between the authors and the journal.
+COVER_LETTER_KEY = "cover_letter"
 
 
 def _paper_id(paper_id: str) -> uuid.UUID:
@@ -65,13 +67,16 @@ def _to_summary(paper: Paper, role: Role = "owner", owner_name: str = "") -> Pap
 
 
 def visible_metadata(metadata: dict, role: Role, user_id: uuid.UUID) -> dict:
-    """The metadata this user sees: their own chat threads; the share token only for the owner."""
+    """The metadata this user sees: their own chat threads, the share token only for the owner, the
+    cover letter only for people who write the paper."""
     visible = {k: v for k, v in metadata.items() if k != CHATS_BY_USER_KEY}
     if role != "owner":
         visible.pop("share", None)
         by_user = metadata.get(CHATS_BY_USER_KEY)
         own = by_user.get(str(user_id)) if isinstance(by_user, dict) else None
         visible[CHAT_KEY] = own if isinstance(own, list) else []
+    if RANK[role] < RANK["editor"]:
+        visible.pop(COVER_LETTER_KEY, None)
     return visible
 
 

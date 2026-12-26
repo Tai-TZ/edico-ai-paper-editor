@@ -223,9 +223,15 @@ export const COVER_LETTER_PUBLISHERS: readonly (PublisherAdvice & { name: RegExp
   },
 ];
 
-/** What the publisher of the target journal says about cover letters, if it is one we have read. */
+/** What a publisher says about cover letters, if it is one we have read. */
 export function publisherAdvice(publisher: string): PublisherAdvice | null {
   return COVER_LETTER_PUBLISHERS.find(({ name }) => name.test(publisher)) ?? null;
+}
+
+/** The advice for this letter: none when the author typed another journal than the paper's target. */
+export function letterAdvice(letter: CoverLetter, source: LetterSource): PublisherAdvice | null {
+  const { journal } = letterSubject(letter, source);
+  return journal === line(source.journal) ? publisherAdvice(source.publisher) : null;
 }
 
 export type LetterPart = "title" | "journal" | "study" | "findings" | "fit" | "name" | StatementId;
@@ -235,9 +241,7 @@ export function missingParts(letter: CoverLetter, source: LetterSource): LetterP
   const parts = ["title", "journal", "study", "findings", "fit", "name"] as const;
   return [
     ...parts.filter((part) => !has[part].trim()),
-    ...(publisherAdvice(source.publisher)?.wants ?? []).filter(
-      (id) => !letter.statements.includes(id),
-    ),
+    ...(letterAdvice(letter, source)?.wants ?? []).filter((id) => !letter.statements.includes(id)),
   ];
 }
 

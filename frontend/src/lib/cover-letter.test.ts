@@ -4,6 +4,7 @@ import {
   COVER_LETTER_PUBLISHERS,
   STATEMENTS,
   coverLetterFilename,
+  letterAdvice,
   letterLanguage,
   letterText,
   missingParts,
@@ -115,6 +116,17 @@ describe("what is missing", () => {
     expect(from("Elsevier BV")).toEqual([]);
     expect(from("Some University Press")).toEqual([]);
   });
+});
+
+it("the publisher's advice goes away when the author names another journal", () => {
+  const source = { ...PAPER, publisher: "Springer Nature" };
+  expect(letterAdvice(FULL, source)?.id).toBe("springerNature");
+  expect(letterAdvice({ ...FULL, journal: " Journal of  Tests " }, source)?.id).toBe(
+    "springerNature",
+  );
+  const other = { ...FULL, statements: [], journal: "Another Journal" };
+  expect(letterAdvice(other, source)).toBeNull();
+  expect(missingParts(other, source)).toEqual([]);
 });
 
 describe("publishers", () => {

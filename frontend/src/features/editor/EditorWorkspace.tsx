@@ -120,6 +120,11 @@ export function EditorWorkspace() {
   const [mobileTab, setMobileTab] = useState<MobileTab>("editor");
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+  // The tools lie over the chat: a question asked from there would be written out of sight.
+  const showMobileChat = useCallback(() => {
+    setMobileToolsOpen(false);
+    setMobileChatOpen(true);
+  }, []);
   const [shareOpen, setShareOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [tableOpen, setTableOpen] = useState(false);
@@ -319,7 +324,7 @@ export function EditorWorkspace() {
     compileNow: latexWs.handleCompile,
     onCompileAfterEdit: latexWs.markCompileAfterEdit,
     onAfterEditAccepted: handleAfterEditAccepted,
-    setMobileChatOpen,
+    showMobileChat,
     scoreAuditLoading: tools.scoreAuditLoading,
     liveEditing: project.collabLive,
     sideEffects: tools.chatSideEffects,
