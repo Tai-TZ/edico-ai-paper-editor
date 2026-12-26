@@ -151,14 +151,14 @@ class ChatResponse(BaseModel):
 
 class SessionCreate(BaseModel):
     id: str | None = None
-    name: str = "Untitled"
-    latex_content: str = ""
+    name: str = Field(default="Untitled", max_length=512)
+    latex_content: str = Field(default="", max_length=500_000)
     metadata: dict = Field(default_factory=dict)
 
 
 class SessionUpdate(BaseModel):
-    name: str | None = None
-    latex_content: str | None = None
+    name: str | None = Field(default=None, max_length=512)
+    latex_content: str | None = Field(default=None, max_length=500_000)
     metadata: dict | None = None
 
 

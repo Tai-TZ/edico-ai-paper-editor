@@ -43,6 +43,7 @@ MAX_PDF_FIGURE_BYTES = 25 * 1024 * 1024
 MIN_FIGURE_WIDTH = 60.0
 MIN_FIGURE_HEIGHT = 40.0
 FIGURE_DPI = 150
+MAX_PAGE_PIXELS = 40_000_000  # drawn at a lower resolution above this
 MAX_TABLE_CELL_CHARS = 300
 HEADING_SIZE_RATIO = 1.15
 PDF_X_TOLERANCE = 1.5
@@ -901,6 +902,9 @@ def _page_tables(page, index: int, words: list[PdfWord]) -> list[PdfTable]:
 
 def _page_images(page, index: int, budget: int) -> list[PdfImage]:
     out: list[PdfImage] = []
+    # The whole page is drawn before the figure is cut out, and a page can be 200 inches wide.
+    square_inches = float(page.width) * float(page.height) / 72**2
+    resolution = min(FIGURE_DPI, int(math.sqrt(MAX_PAGE_PIXELS / max(square_inches, 1))))
     for raw in page.images or []:
         if len(out) >= budget:
             break
@@ -912,7 +916,7 @@ def _page_images(page, index: int, budget: int) -> list[PdfImage]:
         if x1 - x0 < MIN_FIGURE_WIDTH or bottom - top < MIN_FIGURE_HEIGHT:
             continue
         try:
-            rendered = page.crop((x0, top, x1, bottom)).to_image(resolution=FIGURE_DPI).original
+            rendered = page.crop((x0, top, x1, bottom)).to_image(resolution=resolution).original
             buffer = io.BytesIO()
             rendered.save(buffer, format="PNG", optimize=True)
         except Exception:

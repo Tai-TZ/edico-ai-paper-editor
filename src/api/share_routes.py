@@ -3,15 +3,17 @@ from __future__ import annotations
 import asyncio
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, WebSocket
+from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket
 from sqlalchemy.orm import Session
 
 from src.api.deps import DB_SESSION, get_current_user
 from src.db.engine import db_is_ready, get_db
 from src.db.models import User
 from src.models.schemas import PaperSharePublicResponse, PaperShareStatusResponse
+from src.services.auth_limits import client_ip
 from src.services.auth_service import decode_access_token, user_for_token
 from src.services.paper_assets import load_assets
+from src.services.rate_window import RateLimitedError, SlidingWindow
 from src.services.share_room import (
     CLOSE_FORBIDDEN,
     CLOSE_UNAUTHENTICATED,
@@ -82,14 +84,20 @@ def revoke_paper_share_link(
         raise HTTPException(status_code=404, detail="Paper not found.") from e
 
 
+_SHARE_READS_PER_IP = SlidingWindow(limit=60, window_sec=60)
 PUBLIC_SHARE_KEYS = ("files", "mainFile", "compiler", "assets")
 
 
 @router.get("/share/{token}", response_model=PaperSharePublicResponse)
 def read_shared_paper(
     token: str,
+    request: Request,
     db: Session = DB_SESSION,
 ):
+    try:
+        _SHARE_READS_PER_IP.check(client_ip(request))
+    except RateLimitedError as e:  # each read loads every image of the paper
+        raise HTTPException(status_code=429, detail="Too many requests. Wait a minute and try again.") from e
     paper = get_shared_paper(db, token)
     if not paper:
         raise HTTPException(status_code=404, detail="Shared link not found or disabled.")

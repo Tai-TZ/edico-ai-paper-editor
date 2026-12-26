@@ -9,7 +9,7 @@ import {
   useMemo,
 } from "react";
 import { createPortal } from "react-dom";
-import ReactMarkdown, { type Components } from "react-markdown";
+import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ArrowUp, ChevronDown, ChevronUp, Maximize2, PencilLine, Square, X } from "lucide-react";
 
@@ -43,6 +43,7 @@ import { useMarkdownMath } from "@/lib/markdown-math";
 import type { PaperPassage } from "@/lib/paper-passages";
 import { remarkSourceNumbers, sourceOfHref } from "@/lib/source-numbers";
 import { AiLoadingState } from "@/components/ai-loading-state";
+import { AiMarkdown, ReplyLink } from "@/components/ai-markdown";
 import { cn } from "@/lib/utils";
 
 export type ChatMessage = {
@@ -446,13 +447,12 @@ function ChatAiStatePanel(props: {
 const REMARK_PLUGINS = [remarkGfm];
 const NUMBER_LINK = "text-[0.85em] font-medium text-primary no-underline hover:underline";
 
-/** An image address in a reply was made up by the model or planted in a text it read. */
-const NO_IMAGES: Components = { img: () => null };
-
-/** In an answer written from papers, the only links are its source numbers. */
+/**
+ * In an answer written from papers, the only links are its source numbers: any other address was made
+ * up by the model or planted in an abstract.
+ */
 function sourceComponents(sources: AskSource[], locale: UiLanguage): Components {
   return {
-    ...NO_IMAGES,
     a: ({ href, children }) => {
       const source = sourceOfHref(href, sources);
       if (!source) return <>{children}</>;
@@ -475,10 +475,13 @@ function sourceComponents(sources: AskSource[], locale: UiLanguage): Components 
 /** In an answer about the user's paper, a number opens the passage it names. */
 function passageComponents(passages: PaperPassage[]): Components {
   return {
-    ...NO_IMAGES,
     a: ({ href, children }) => {
       const passage = sourceOfHref(href, passages);
-      return passage ? <PassageNumber passage={passage} /> : <a href={href}>{children}</a>;
+      return passage ? (
+        <PassageNumber passage={passage} />
+      ) : (
+        <ReplyLink href={href}>{children}</ReplyLink>
+      );
     },
   };
 }
@@ -522,16 +525,16 @@ const ChatMarkdown = memo(function ChatMarkdown({
   const numbered = sources ?? passages;
   const components = useMemo(() => {
     if (sources) return sourceComponents(sources, locale);
-    return passages ? passageComponents(passages) : NO_IMAGES;
+    return passages ? passageComponents(passages) : undefined;
   }, [sources, passages, locale]);
   return (
-    <ReactMarkdown
+    <AiMarkdown
       remarkPlugins={numbered ? [...plugins, [remarkSourceNumbers, numbered]] : plugins}
       rehypePlugins={math?.rehypePlugins}
       components={components}
     >
       {content}
-    </ReactMarkdown>
+    </AiMarkdown>
   );
 });
 

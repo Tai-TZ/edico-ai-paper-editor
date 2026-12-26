@@ -360,6 +360,26 @@ async def test_signup_code_attempts_are_capped(client, auth_db):
     assert res.status_code == 400 and "Too many" in res.json()["detail"]
 
 
+@pytest.mark.asyncio
+async def test_a_stranger_cannot_choose_the_password_of_a_pending_sign_up(client, auth_db, monkeypatch):
+    monkeypatch.setattr(get_settings(), "auth_signup_resend_cooldown_seconds", 0, raising=False)
+    body = {"name": "Vic", "email": "vic@university.edu", "password": "SecurePass1"}
+    await client.post("/api/v1/auth/register/send-code", json=body)
+    # The stranger asks for the same address: only the newest code works, and the person has it by e-mail.
+    theirs = await client.post("/api/v1/auth/register/send-code", json={**body, "password": "Strangers1"})
+    code = theirs.json()["dev_verification_code"]
+
+    verify = {"email": body["email"], "code": code, "password": body["password"]}
+    refused = await client.post("/api/v1/auth/register/verify", json=verify)
+    assert refused.status_code == 400 and "Request a new code" in refused.json()["detail"]
+
+    again = await client.post("/api/v1/auth/register/send-code", json=body)
+    verify["code"] = again.json()["dev_verification_code"]
+    assert (await client.post("/api/v1/auth/register/verify", json=verify)).status_code == 200
+    login = {"email": body["email"], "password": body["password"]}
+    assert (await client.post("/api/v1/auth/login", json=login)).status_code == 200
+
+
 NONCE = "n" * 24
 
 

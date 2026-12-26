@@ -198,7 +198,7 @@ const EN: GuidePageContent = {
         bullets: [
           "Toolbar Compile — full PDF build; status and log appear in the preview header",
           "SyncTeX — double-click a word in the PDF to jump to the matching LaTeX line",
-          "Compiler auto-detect — pdflatex / xelatex / lualatex from your preamble",
+          "Compiler auto-detect — pdflatex or xelatex from your preamble",
           "Find in PDF — search text inside the preview panel",
           "Export — download PDF; if no fresh build exists you are prompted to compile first",
         ],
@@ -375,7 +375,7 @@ const VI: GuidePageContent = {
         bullets: [
           "Biên dịch trên toolbar — build PDF đầy đủ; trạng thái và log ở header preview",
           "SyncTeX — double-click từ trong PDF để nhảy tới dòng LaTeX tương ứng",
-          "Tự nhận compiler — pdflatex / xelatex / lualatex từ preamble",
+          "Tự nhận compiler — pdflatex hoặc xelatex từ preamble",
           "Tìm trong PDF — search nội dung trong panel preview",
           "Xuất — tải PDF; nếu chưa build mới sẽ được nhắc biên dịch trước",
         ],

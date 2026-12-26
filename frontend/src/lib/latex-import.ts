@@ -30,8 +30,7 @@ function fileRelativePath(file: File): string {
 
 export function detectCompilerFromSource(source: string): LatexCompiler {
   const lowered = source.toLowerCase();
-  if (lowered.includes("fontspec") || lowered.includes("polyglossia")) return "xelatex";
-  if (lowered.includes("unicode-math")) return "lualatex";
+  if (/fontspec|polyglossia|unicode-math/.test(lowered)) return "xelatex";
   return "auto";
 }
 

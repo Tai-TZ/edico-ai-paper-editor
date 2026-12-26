@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import functools
+import logging
 import random
 import time
 from collections.abc import Callable, Generator
@@ -15,6 +16,8 @@ from sqlalchemy.pool import NullPool
 
 from src.config import get_settings
 from src.db.models import Base
+
+logger = logging.getLogger(__name__)
 
 _T = TypeVar("_T")
 
@@ -61,16 +64,11 @@ def retry_on_lock_timeout(
 _engine: Engine | None = None
 _SessionLocal: sessionmaker[Session] | None = None
 _db_ready: bool = False
-_db_error: str | None = None
 
 
 def is_db_enabled() -> bool:
     url = get_settings().sqlalchemy_database_url()
     return bool(url) and not url.startswith("memory://")
-
-
-def db_error_detail() -> str | None:
-    return _db_error
 
 
 def _enable_sqlite_foreign_keys(dbapi_connection, _record) -> None:
@@ -118,8 +116,7 @@ def _get_engine() -> Engine:
 def init_db() -> bool:
     """Verify the DB connection. PostgreSQL schema comes from Prisma migrations
     (``prisma migrate deploy``); only the SQLite test database is created here."""
-    global _db_ready, _db_error
-    _db_error = None
+    global _db_ready
     if not is_db_enabled():
         _db_ready = False
         return False
@@ -133,9 +130,9 @@ def init_db() -> bool:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
             conn.commit()
-    except Exception as exc:
+    except Exception:
+        logger.exception("The database is not ready")
         _db_ready = False
-        _db_error = str(exc)
         return False
 
     _db_ready = True
@@ -170,10 +167,9 @@ def get_db() -> Generator[Session, None, None]:
 
 def reset_db_state() -> None:
     """Test helper — reset singleton engine."""
-    global _engine, _SessionLocal, _db_ready, _db_error
+    global _engine, _SessionLocal, _db_ready
     if _engine is not None:
         _engine.dispose()
     _engine = None
     _SessionLocal = None
     _db_ready = False
-    _db_error = None

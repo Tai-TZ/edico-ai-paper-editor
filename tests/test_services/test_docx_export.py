@@ -91,6 +91,16 @@ def test_inputs_are_bounded_and_broken_latex_still_converts():
     assert result.data[:2] == b"PK"
 
 
+def test_files_that_read_each_other_many_times_stay_within_the_size_limit(monkeypatch):
+    monkeypatch.setattr("src.services.docx_export.MAX_SOURCE_CHARS", 50_000)
+    files = {
+        "main.tex": "\\input{a}" * 1000,
+        "a.tex": "\\input{b}" * 1000,
+        "b.tex": "x" * 30_000,
+    }
+    assert len(expand_inputs(files, "main.tex", [])) <= 50_000
+
+
 def test_images_from_assets_reads_data_urls():
     import base64
 
