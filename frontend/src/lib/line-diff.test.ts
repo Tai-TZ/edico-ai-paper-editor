@@ -76,7 +76,8 @@ describe("lineAfter", () => {
 describe("offsetAfter", () => {
   /** Where the caret `|` of `before` is in `after`, drawn the same way. */
   const move = (before: string, after: string) => {
-    const at = offsetAfter(before.replace("|", ""), after, before.indexOf("|"));
+    const [left = "", right = ""] = before.split("|");
+    const at = offsetAfter(left + right, after, left.length);
     return `${after.slice(0, at)}|${after.slice(at)}`;
   };
 
