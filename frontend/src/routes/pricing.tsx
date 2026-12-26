@@ -23,12 +23,7 @@ export const Route = createFileRoute("/pricing")({
 
 const pageCopy = {
   vi: {
-    lede: (
-      <>
-        Dùng Dico không giới hạn cho biên tập LaTeX. Nâng cấp Pro để mở khoá thêm &nbsp;
-        <strong>lượt phản biện</strong>&nbsp;AI và các tính năng cao cấp.
-      </>
-    ),
+    lede: "Hai gói dùng chung một trình soạn thảo. Pro có thêm lượt tập phản biện và chỗ cho cả nhóm.",
     signupLink: "Đăng ký miễn phí",
     loginLink: "đăng nhập",
     authNote: (signup: React.ReactNode, login: React.ReactNode) => (
@@ -38,12 +33,7 @@ const pageCopy = {
     ),
   },
   en: {
-    lede: (
-      <>
-        Use Dico without limits for LaTeX editing. Upgrade to Pro to unlock more&nbsp;
-        <strong>Defense Rehearsal</strong>&nbsp;turns and premium features.
-      </>
-    ),
+    lede: "Both plans use the same editor. Pro adds defense rehearsal turns and room for a whole team.",
     signupLink: "Sign up for free",
     loginLink: "sign in",
     authNote: (signup: React.ReactNode, login: React.ReactNode) => (
@@ -75,13 +65,13 @@ function PricingPage() {
 
   return (
     <MarketingLayout>
-      <article className="border-b-4 border-foreground newsprint-texture">
+      <article>
         <div className="max-w-4xl mx-auto px-4 py-16 lg:py-24">
           <header className="text-center">
-            <h1 className="marketing-page-title font-serif-display font-black text-4xl sm:text-5xl lg:text-[3.5rem] tracking-tight leading-[0.95]">
+            <h1 className="mx-auto max-w-[20ch] text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">
               {plans.sectionTitle}
             </h1>
-            <p className="mx-auto mt-5 max-w-xl font-body text-lg leading-relaxed text-muted-foreground">
+            <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
               {t.lede}
             </p>
           </header>
@@ -99,7 +89,7 @@ function PricingPage() {
             />
 
             {!isLoggedIn && (
-              <p className="mt-12 text-center font-body text-sm text-muted-foreground">
+              <p className="mt-12 text-center text-sm text-muted-foreground">
                 {t.authNote(
                   <Link
                     to="/signup"

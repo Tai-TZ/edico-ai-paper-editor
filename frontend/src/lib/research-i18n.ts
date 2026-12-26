@@ -265,7 +265,7 @@ const EN: ResearchCopy = {
     noCitations: "No \\cite commands in the manuscript.",
     allClear: (n) => `All ${n} cited references were found, and none is retracted.`,
     summary: (ok, blockers, warnings) =>
-      `${ok} verified · ${blockers} need your attention · ${warnings} to look at`,
+      `${ok} verified, ${blockers} need your attention, ${warnings} to look at`,
     status: {
       ok: "Verified",
       retracted: "Retracted",
@@ -321,7 +321,7 @@ const EN: ResearchCopy = {
     queryLabel: "Search",
     queryPlaceholder: "Leave empty to use your title and keywords",
     queryHint: "Optional. Words only, no quotes or operators needed.",
-    usedQuery: (query, total) => `Searched “${query}” · ${total} matching works`,
+    usedQuery: (query, total) => `Searched “${query}”, ${total} matching works`,
     summary: (high, moderate, uncitedClose) =>
       `${high} close and ${moderate} related papers among the top results. ${uncitedClose} of the close ones are not in your .bib.`,
     noHigh:
@@ -367,7 +367,7 @@ const EN: ResearchCopy = {
       emerging: "Emerging",
       common: "Well studied",
     },
-    pairCount: (n, share) => `${n} works · ${share} of the smaller topic`,
+    pairCount: (n, share) => `${n} works, ${share} of the smaller topic`,
     rareHint:
       "Both topics are established but few papers combine them. Check these few papers, then consider whether the combination makes sense for your question.",
     examples: "Papers that combine them",
@@ -395,7 +395,7 @@ const EN: ResearchCopy = {
     noDoi: "No DOI for this venue: update the entry by hand.",
     ageTitle: "How recent are your references",
     age: (median, recent, old) =>
-      `Median year ${median} · ${recent} from the last 5 years · ${old} older than 15 years`,
+      `Median year ${median}, ${recent} from the last 5 years, ${old} older than 15 years`,
     ageOld: "Few references are from the last 5 years. Reviewers often ask for recent work.",
     ageStale: "Many references are older than 15 years.",
     notFound: (keys) => `Not found in OpenAlex: ${keys}. Check the DOI or arXiv ID.`,
@@ -499,7 +499,7 @@ const VI: ResearchCopy = {
     noCitations: "Bản thảo chưa có lệnh \\cite nào.",
     allClear: (n) => `Đã tìm thấy cả ${n} tài liệu được trích dẫn, không có bài nào bị rút.`,
     summary: (ok, blockers, warnings) =>
-      `${ok} đã xác minh · ${blockers} cần bạn xử lý · ${warnings} nên xem lại`,
+      `${ok} đã xác minh, ${blockers} cần bạn xử lý, ${warnings} nên xem lại`,
     status: {
       ok: "Đã xác minh",
       retracted: "Đã bị rút",
@@ -554,7 +554,7 @@ const VI: ResearchCopy = {
     queryLabel: "Tìm kiếm",
     queryPlaceholder: "Để trống để dùng tiêu đề và từ khóa của bạn",
     queryHint: "Không bắt buộc. Chỉ cần nhập từ, không cần dấu ngoặc kép hay toán tử.",
-    usedQuery: (query, total) => `Đã tìm “${query}” · ${total} công trình khớp`,
+    usedQuery: (query, total) => `Đã tìm “${query}”, ${total} công trình khớp`,
     summary: (high, moderate, uncitedClose) =>
       `${high} bài rất gần và ${moderate} bài liên quan trong các kết quả đầu. ${uncitedClose} bài rất gần chưa có trong .bib.`,
     noHigh:
@@ -600,7 +600,7 @@ const VI: ResearchCopy = {
       emerging: "Đang nổi lên",
       common: "Đã nghiên cứu nhiều",
     },
-    pairCount: (n, share) => `${n} công trình · ${share} của chủ đề nhỏ hơn`,
+    pairCount: (n, share) => `${n} công trình, ${share} của chủ đề nhỏ hơn`,
     rareHint:
       "Cả hai chủ đề đều đã phổ biến nhưng ít bài kết hợp chúng. Hãy xem vài bài này, rồi cân nhắc sự kết hợp đó có hợp với câu hỏi nghiên cứu của bạn không.",
     examples: "Các bài kết hợp hai chủ đề",
@@ -628,7 +628,7 @@ const VI: ResearchCopy = {
     noDoi: "Nơi công bố này không có DOI: hãy sửa mục thủ công.",
     ageTitle: "Độ mới của tài liệu tham khảo",
     age: (median, recent, old) =>
-      `Năm trung vị ${median} · ${recent} trong 5 năm gần đây · ${old} cũ hơn 15 năm`,
+      `Năm trung vị ${median}, ${recent} trong 5 năm gần đây, ${old} cũ hơn 15 năm`,
     ageOld: "Ít tài liệu trong 5 năm gần đây. Reviewer thường yêu cầu bổ sung công trình mới.",
     ageStale: "Nhiều tài liệu cũ hơn 15 năm.",
     notFound: (keys) => `Không tìm thấy trên OpenAlex: ${keys}. Hãy kiểm tra DOI hoặc arXiv ID.`,

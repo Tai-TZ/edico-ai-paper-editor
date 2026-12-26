@@ -72,9 +72,7 @@ export function MobileFilesPanel({
           type="button"
           onClick={() => setTab("files")}
           className={`flex flex-1 items-center justify-center gap-1.5 py-2.5 text-sm font-medium transition ${
-            tab === "files"
-              ? "border-b-2 border-foreground text-foreground"
-              : "text-muted-foreground"
+            tab === "files" ? "border-b-2 border-primary text-foreground" : "text-muted-foreground"
           }`}
         >
           <Folder className="h-4 w-4" />
@@ -84,9 +82,7 @@ export function MobileFilesPanel({
           type="button"
           onClick={() => setTab("chats")}
           className={`flex flex-1 items-center justify-center gap-1.5 py-2.5 text-sm font-medium transition ${
-            tab === "chats"
-              ? "border-b-2 border-foreground text-foreground"
-              : "text-muted-foreground"
+            tab === "chats" ? "border-b-2 border-primary text-foreground" : "text-muted-foreground"
           }`}
         >
           <MessageSquare className="h-4 w-4" />

@@ -29,19 +29,19 @@ const EN: SlashCopy = {
       command: "research",
       task: "research",
       description: "Deep research: a cited report on a topic",
-      detail: "Splits it into sub-questions · up to 5 searches · can draft Related Work",
+      detail: "Splits it into sub-questions, up to 5 searches, can draft Related Work",
     },
     {
       command: "logic",
       task: "logic",
       description: "Logic audit Quick: fast claim–evidence scan",
-      detail: "Gemini 2.5 Flash · ~1–2 min · default 3 IMRAD sections · comment-only",
+      detail: "Gemini 2.5 Flash, ~1–2 min, default 3 IMRAD sections, comment-only",
     },
     {
       command: "logic full",
       task: "logic",
       description: "Logic audit: full manuscript",
-      detail: "Gemini 3.5 Flash · ~3–8 min · up to 20 sections · Logic Audit tab",
+      detail: "Gemini 3.5 Flash, ~3–8 min, up to 20 sections, Logic Audit tab",
     },
     {
       command: "structure",
@@ -59,7 +59,7 @@ const EN: SlashCopy = {
       command: "edit",
       task: "edit",
       description: "Edit content with a specific instruction",
-      detail: "Describe the change after the command · optional selection",
+      detail: "Describe the change after the command, optional selection",
     },
     {
       command: "chat",
@@ -93,19 +93,19 @@ const VI: SlashCopy = {
       command: "research",
       task: "research",
       description: "Nghiên cứu sâu: báo cáo có dẫn nguồn về một chủ đề",
-      detail: "Chia thành câu hỏi con · tối đa 5 lượt tìm · viết nháp được Related Work",
+      detail: "Chia thành câu hỏi con, tối đa 5 lượt tìm, viết nháp được Related Work",
     },
     {
       command: "logic",
       task: "logic",
       description: "Logic audit Quick: quét nhanh logic & claim–evidence",
-      detail: "Gemini 2.5 Flash · ~1–2 phút · mặc định 3 phần IMRAD · comment-only",
+      detail: "Gemini 2.5 Flash, ~1–2 phút, mặc định 3 phần IMRAD, comment-only",
     },
     {
       command: "logic full",
       task: "logic",
       description: "Logic audit: toàn bộ bài",
-      detail: "Gemini 3.5 Flash · ~3–8 phút · tối đa 20 section · tab Logic Audit",
+      detail: "Gemini 3.5 Flash, ~3–8 phút, tối đa 20 section, tab Logic Audit",
     },
     {
       command: "structure",
@@ -123,7 +123,7 @@ const VI: SlashCopy = {
       command: "edit",
       task: "edit",
       description: "Chỉnh sửa nội dung theo yêu cầu cụ thể",
-      detail: "Mô tả thay đổi sau lệnh · có thể kèm vùng chọn",
+      detail: "Mô tả thay đổi sau lệnh, có thể kèm vùng chọn",
     },
     {
       command: "chat",

@@ -8,7 +8,7 @@ import {
 import { type ReactNode } from "react";
 
 import dicoAvatar from "../../assets/avatar/dico-mark.svg?url";
-import headlineFont from "../../assets/fonts/fraunces-normal-latin.woff2?url";
+import textFont from "../../assets/fonts/inter-normal-latin.woff2?url";
 import appCss from "../styles.css?url";
 import { AppNotFound } from "../components/app-not-found";
 import { LocaleProvider } from "../components/locale-provider";
@@ -48,12 +48,12 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
-      // The headline face. Without this the browser finds it only after the stylesheet.
+      // The one face of the interface. Without this the browser finds it only after the stylesheet.
       {
         rel: "preload",
         as: "font",
         type: "font/woff2",
-        href: headlineFont,
+        href: textFont,
         crossOrigin: "anonymous",
       },
       {

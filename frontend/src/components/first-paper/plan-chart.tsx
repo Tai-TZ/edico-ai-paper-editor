@@ -43,7 +43,7 @@ function Row({
         <span className="flex h-6 w-6 shrink-0 items-center justify-center">{box}</span>
         {/* On a phone the names sit above the bars, so they stop short of the deadline line. */}
         <span className="min-w-0 max-w-[74%] leading-snug lg:max-w-none">
-          <span className="font-serif-display text-lg font-black">
+          <span className="font-display text-lg font-semibold">
             {number}. {title}
           </span>
           <span className="block font-sans-ui text-sm text-muted-foreground">{when}</span>
@@ -109,7 +109,7 @@ export function PlanChart({
           .map((tick) => (
             <span
               key={tick.date}
-              className="absolute bottom-0 top-8 border-l border-foreground/15 pl-1 font-sans-ui text-xs text-muted-foreground"
+              className="absolute bottom-0 top-8 border-l border-border pl-1 font-sans-ui text-xs text-muted-foreground"
               style={{ left: `${at(tick.at)}%` }}
             >
               {show(tick.date, { day: "numeric", month })}
@@ -120,7 +120,7 @@ export function PlanChart({
           className="absolute inset-y-0 w-0.5 bg-[color:var(--editorial-accent)]"
           style={{ left: `${BEFORE}%` }}
         >
-          <span className="absolute right-0 top-0 whitespace-nowrap bg-[color:var(--editorial-accent)] px-2 py-1 font-sans-ui text-xs font-semibold text-background">
+          <span className="absolute right-0 top-0 whitespace-nowrap rounded-md rounded-br-none bg-[color:var(--editorial-accent)] px-2 py-1 font-sans-ui text-xs font-semibold text-background">
             {t.submit} {date(deadline)}
           </span>
           <span className="absolute left-2 top-8 whitespace-nowrap font-sans-ui text-xs text-muted-foreground">
@@ -153,8 +153,8 @@ export function PlanChart({
                   <>
                     <span
                       className={cn(
-                        "absolute inset-y-0 min-w-1 transition-[left,width] duration-300 motion-reduce:transition-none",
-                        step === plan.steps[0] ? "text-foreground" : "text-foreground/45",
+                        "absolute inset-y-0 min-w-1 overflow-hidden rounded-sm transition-[left,width] duration-300 motion-reduce:transition-none",
+                        step === plan.steps[0] ? "text-primary" : "text-primary/45",
                       )}
                       style={{
                         left: `${at(step.from)}%`,
@@ -165,7 +165,7 @@ export function PlanChart({
                     />
                     {step === lastStep && plan.spare > 0 ? (
                       <span
-                        className="absolute inset-y-0 text-foreground/60"
+                        className="absolute inset-y-0 text-primary/60"
                         style={{
                           left: `${at(step.to)}%`,
                           width: `${at(plan.spare)}%`,
@@ -187,7 +187,7 @@ export function PlanChart({
             when={afterText[id]}
             bar={
               <span
-                className="absolute inset-y-0 right-0 border-2 border-r-0 border-dashed border-foreground/50"
+                className="absolute inset-y-0 right-0 border border-r-0 border-dashed border-border"
                 style={{ left: `${BEFORE + 2 + i * 7}%` }}
               />
             }

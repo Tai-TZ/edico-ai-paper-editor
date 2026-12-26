@@ -60,10 +60,8 @@ function InvitePage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-16">
-      <p className="font-sans-ui text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-        Edico
-      </p>
-      <h1 className="mt-2 font-serif-display text-2xl font-bold tracking-tight text-foreground">
+      <p className="font-sans-ui text-xs text-muted-foreground">Edico</p>
+      <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-foreground">
         {t.acceptTitle}
       </h1>
 
@@ -72,7 +70,7 @@ function InvitePage() {
           <p className="text-muted-foreground">{t.signInFirst}</p>
           <Link
             to="/signin"
-            className="inline-flex items-center gap-2 border border-foreground bg-foreground px-4 py-2 text-xs uppercase tracking-[0.14em] text-background"
+            className="inline-flex items-center gap-2 border border-primary bg-primary px-4 py-2 text-xs text-primary-foreground rounded-md hover:bg-primary/90"
           >
             {t.signIn}
           </Link>
@@ -99,7 +97,7 @@ function InvitePage() {
               type="button"
               onClick={() => void accept()}
               disabled={joining}
-              className="inline-flex items-center gap-2 border border-foreground bg-foreground px-4 py-2 text-xs uppercase tracking-[0.14em] text-background disabled:opacity-60"
+              className="inline-flex items-center gap-2 border border-primary bg-primary px-4 py-2 text-xs text-primary-foreground disabled:opacity-60 rounded-md hover:bg-primary/90"
             >
               {joining ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden />

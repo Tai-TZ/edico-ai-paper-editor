@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
 import { useMemo } from "react";
 import { useLocale } from "@/components/locale-context";
 import { GuideStepDemo } from "@/components/workspace/guide-step-demos";
@@ -16,18 +15,14 @@ function GuideStepItem({
   return (
     <li className="guide-step">
       <div className="flex items-baseline gap-3">
-        <span className="font-mono-data text-xs tracking-widest text-[color:var(--editorial-accent)]">
-          {step.step}
+        <span className="text-lg font-semibold tabular-nums text-primary md:text-xl">
+          {Number(step.step)}
         </span>
-        <h3 className="font-serif-display text-lg font-bold tracking-tight md:text-xl">
-          {step.title}
-        </h3>
+        <h3 className="text-lg font-semibold tracking-tight md:text-xl">{step.title}</h3>
       </div>
-      <p className="mt-2 font-body text-sm leading-relaxed text-muted-foreground">
-        {step.description}
-      </p>
+      <p className="mt-2 text-base leading-relaxed text-muted-foreground">{step.description}</p>
       {step.bullets?.length ? (
-        <ul className="guide-step-bullets mt-3 space-y-1.5 font-body text-sm leading-relaxed text-muted-foreground">
+        <ul className="guide-step-bullets mt-3 space-y-1.5 text-base leading-relaxed text-muted-foreground">
           {step.bullets.map((bullet) => (
             <li key={bullet}>{bullet}</li>
           ))}
@@ -48,11 +43,9 @@ function GuideSectionBlock({
   labels: ReturnType<typeof guideCopy>["demo"];
 }) {
   return (
-    <section className="mt-14 border-t border-foreground/15 pt-10 first:mt-8 first:border-t-0 first:pt-0">
-      <h2 className="font-serif-display text-xl font-bold tracking-tight md:text-2xl">
-        {section.title}
-      </h2>
-      <p className="mt-2 font-body text-sm leading-relaxed text-muted-foreground md:text-base">
+    <section className="mt-14 border-t border-border pt-10 first:mt-8 first:border-t-0 first:pt-0">
+      <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">{section.title}</h2>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-base">
         {section.lede}
       </p>
       <ol className="mt-8 space-y-10">
@@ -71,12 +64,10 @@ export function UserGuideContent() {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto w-full max-w-3xl px-4 py-6 md:px-8 md:py-8">
-        <p className="font-body text-sm leading-relaxed text-muted-foreground md:text-base">
-          {g.lede}
-        </p>
+        <p className="text-sm leading-relaxed text-muted-foreground md:text-base">{g.lede}</p>
         <Link
           to="/first-paper"
-          className="mt-3 inline-flex min-h-11 items-center font-body text-base underline underline-offset-4 hover:text-[color:var(--editorial-accent)]"
+          className="mt-3 inline-flex min-h-11 items-center text-base underline underline-offset-4 hover:text-[color:var(--editorial-accent)]"
         >
           {commonCopy(locale).nav.firstPaperInvite}
         </Link>
@@ -84,12 +75,12 @@ export function UserGuideContent() {
         <GuideSectionBlock section={g.intro} labels={g.demo} />
         <GuideSectionBlock section={g.editor} labels={g.demo} />
 
-        <div className="mt-10 border-t border-foreground/20 pt-8">
+        <div className="mt-10 border-t border-border pt-8">
           <Link
             to="/projects"
-            className="inline-flex min-h-[44px] items-center gap-2 border border-foreground bg-foreground px-5 py-2.5 font-sans-ui text-xs uppercase tracking-widest text-background transition-colors hover:bg-background hover:text-foreground"
+            className="inline-flex min-h-12 items-center rounded-md bg-primary px-6 text-base font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            {g.cta} <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+            {g.cta}
           </Link>
         </div>
       </div>

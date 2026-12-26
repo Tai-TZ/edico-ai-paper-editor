@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { EdicoWordmark } from "@/components/edico-wordmark";
 import { FileText } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -192,7 +193,7 @@ function ShareViewerPage() {
   if (bootState === "error") {
     return (
       <div className="flex h-[100dvh] flex-col items-center justify-center gap-3 bg-background px-6 text-center">
-        <p className="font-serif-display text-2xl font-bold">{t.unavailable}</p>
+        <p className="font-display text-2xl font-bold">{t.unavailable}</p>
         <p className="max-w-md text-sm text-muted-foreground">{bootError}</p>
         <Link to="/" className="text-sm underline underline-offset-4">
           {t.backToEdico}
@@ -203,25 +204,20 @@ function ShareViewerPage() {
 
   return (
     <div className="editor-shell flex h-[100dvh] w-full flex-col overflow-hidden bg-background text-foreground">
-      <div className="editor-masthead flex shrink-0 items-center justify-between border-b border-foreground/20 bg-foreground px-4 py-1 text-[10px] font-mono-data uppercase tracking-widest text-background">
-        <div className="flex items-center gap-3">
-          <Link to="/" className="hover:text-[color:var(--editorial-accent)] transition-colors">
-            Edico
+      <header className="editor-masthead flex justify-between">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link to="/" className="editor-masthead-brand">
+            <EdicoWordmark />
           </Link>
-          <span className="opacity-40">·</span>
-          <span>{t.sharedView}</span>
+          <span className="truncate text-sm font-medium">{projectName}</span>
         </div>
-        <span className="text-[color:var(--editorial-accent)]">{t.readOnly}</span>
-      </div>
+        <span className="shrink-0 rounded-md bg-secondary px-2 py-1 text-xs text-muted-foreground">
+          {t.readOnly}
+        </span>
+      </header>
 
       <div className="hidden md:flex flex-1 min-h-0 overflow-hidden">
         <aside className="flex w-56 shrink-0 min-h-0 flex-col border-r border-border/60 bg-sidebar/90 lg:w-60">
-          <div className="shrink-0 border-b border-border p-3">
-            <p className="truncate font-serif-display text-base font-semibold">{projectName}</p>
-            <p className="mt-1 text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
-              {t.readOnly}
-            </p>
-          </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
             {projectFiles.map((file) => (
               <button
@@ -231,7 +227,7 @@ function ShareViewerPage() {
                   setActiveFile(file.path);
                   setLatex(file.content);
                 }}
-                className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] transition ${
+                className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition ${
                   file.path === activeFile
                     ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
@@ -240,7 +236,7 @@ function ShareViewerPage() {
                 <FileText className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">{file.path}</span>
                 {file.path === mainFile ? (
-                  <span className="ml-auto rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-mono uppercase text-primary">
+                  <span className="ml-auto rounded bg-card px-1.5 py-0.5 text-xs font-medium text-primary">
                     {editorCopy(locale).sidebar.mainBadge}
                   </span>
                 ) : null}
@@ -256,7 +252,7 @@ function ShareViewerPage() {
           center={
             <section className="editor-code-panel flex h-full min-h-0 flex-col overflow-hidden min-w-0">
               <div className="flex h-11 shrink-0 items-center border-b border-border/60 bg-card/80 px-4 backdrop-blur-sm">
-                <div className="editor-file-tab flex items-center gap-2 rounded-lg border border-border/80 bg-background px-3 py-1.5 text-xs font-medium text-foreground shadow-sm">
+                <div className="editor-file-tab flex items-center gap-2 rounded-lg border border-border/80 bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-sm">
                   <span>{activeFile}</span>
                 </div>
               </div>

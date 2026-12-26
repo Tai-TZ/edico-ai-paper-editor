@@ -338,9 +338,16 @@ function ProjectsPage() {
       />
 
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="projects-workspace-header workspace-main-header flex shrink-0 items-center justify-between border-b border-border/50">
+        <header className="projects-workspace-header workspace-main-header flex shrink-0 items-center justify-between">
           <div className="projects-header-title">
-            <h1>{t.headerTitle}</h1>
+            <h1>
+              {t.headerTitle}
+              {!loading && filtered.length > 0 ? (
+                <span className="projects-desk-count">
+                  {filtered.length} {filtered.length === 1 ? t.projectCountOne : t.projectCountMany}
+                </span>
+              ) : null}
+            </h1>
           </div>
 
           <div className="projects-header-toolbar">
@@ -473,15 +480,6 @@ function ProjectsPage() {
 
         <div className="projects-desk soft-scrollbar flex-1 overflow-y-auto">
           <div className="projects-desk-inner">
-            {!loading && filtered.length > 0 && (
-              <div className="projects-desk-meta">
-                <p className="projects-desk-eyebrow">{t.manuscriptDesk}</p>
-                <p className="projects-desk-count">
-                  {filtered.length} {filtered.length === 1 ? t.projectCountOne : t.projectCountMany}
-                </p>
-              </div>
-            )}
-
             {loading ? (
               <ProjectsListSkeleton className="flex-1 overflow-y-auto" />
             ) : loadError ? (
@@ -539,9 +537,7 @@ function ProjectsPage() {
                     <div className="icon-box">
                       <FileText className="h-5 w-5" strokeWidth={1.5} />
                     </div>
-                    <p className="mt-3 truncate font-serif-body text-sm font-semibold">
-                      {project.name}
-                    </p>
+                    <p className="mt-3 truncate text-sm font-semibold">{project.name}</p>
                     <p className="projects-row-date mt-1">
                       {t.created} {formatProjectDateTime(project.createdAt, locale)}
                     </p>
@@ -623,7 +619,7 @@ function EmptyProjects({
 
       <Link
         to="/first-paper"
-        className="mt-4 inline-flex min-h-11 items-center font-body underline underline-offset-4 hover:text-[color:var(--editorial-accent)]"
+        className="mt-4 inline-flex min-h-11 items-center underline underline-offset-4 hover:text-[color:var(--editorial-accent)]"
       >
         {commonCopy(locale).nav.firstPaperInvite}
       </Link>
@@ -698,11 +694,11 @@ function ProjectRow({
         </div>
         {shared ? (
           <span
-            className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground"
+            className="shrink-0 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground"
             title={project.ownerName ? collab.sharedBy(project.ownerName) : collab.shared}
           >
             {collab.roles[project.role ?? "viewer"]}
-            {project.ownerName ? ` · ${project.ownerName}` : ""}
+            {project.ownerName ? `, ${project.ownerName}` : ""}
           </span>
         ) : null}
       </div>

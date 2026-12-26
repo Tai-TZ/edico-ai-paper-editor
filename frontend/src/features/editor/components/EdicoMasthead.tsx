@@ -1,22 +1,52 @@
-import { EdicoWordmark } from "@/components/edico-wordmark";
+import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Compass } from "lucide-react";
-import { useLocale } from "@/components/locale-context";
-import { editorCopy, formatMastheadDate } from "@/lib/editor-i18n";
-import { getSession } from "@/lib/auth-store";
-import { paletteCopy } from "@/lib/palette-i18n";
+import {
+  ChevronLeft,
+  Compass,
+  FileOutput,
+  GraduationCap,
+  Share2,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
 import { DefenseMastheadPrefs } from "@/components/defense/defense-masthead-prefs";
+import { EdicoWordmark } from "@/components/edico-wordmark";
+import { EditableProjectName } from "@/components/editable-project-name";
+import { useLocale } from "@/components/locale-context";
+import { getSession } from "@/lib/auth-store";
+import { editorCopy } from "@/lib/editor-i18n";
+import { paletteCopy } from "@/lib/palette-i18n";
 import type { ResearcherProfile } from "@/lib/researcher-profile";
 import { PALETTE_KEYS, formatKeys, isMac } from "../palette/shortcut";
 
+/** What belongs to the whole paper: its name, who is here, scoring, sharing, rehearsing. */
 export function EdicoMasthead({
   className = "",
+  projectName,
+  onRenameProject,
   integrityStrictness = "standard",
   onOpenPalette,
+  onScore,
+  scoreEnabled = false,
+  onShare,
+  shareEnabled = false,
+  onDefense,
+  presence = null,
 }: {
   className?: string;
+  projectName: string;
+  onRenameProject: (name: string) => void | Promise<void>;
   integrityStrictness?: ResearcherProfile["integrity_strictness"];
   onOpenPalette: () => void;
+  onScore: () => void;
+  /** Scoring reads the compiled PDF. */
+  scoreEnabled?: boolean;
+  onShare: () => void;
+  /** A public link exists. */
+  shareEnabled?: boolean;
+  /** Left out until the paper is saved on the server. */
+  onDefense?: () => void;
+  presence?: ReactNode;
 }) {
   const user = getSession();
   const { locale } = useLocale();
@@ -29,32 +59,27 @@ export function EdicoMasthead({
       : integrityStrictness === "relaxed"
         ? t.masthead.integrityRelaxed
         : t.masthead.integrityOn;
+  const integrity = `${t.masthead.integrityGuard}: ${integrityLabel}`;
 
   return (
-    <div
-      className={`editor-masthead flex shrink-0 items-center justify-between border-b px-4 py-1.5 text-[10px] font-mono-data uppercase tracking-widest ${className}`}
-    >
-      <div className="flex items-center gap-3">
-        <Link to="/" className="hover:text-[color:var(--editorial-accent)] transition-colors">
+    <header className={`editor-masthead ${className}`}>
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <Link to="/" className="editor-masthead-brand">
           <EdicoWordmark />
         </Link>
-        <span className="opacity-40">·</span>
-        <Link
-          to="/projects"
-          className="hover:text-[color:var(--editorial-accent)] transition-colors"
-        >
-          {t.masthead.projects}
+        <Link to="/projects" className="editor-masthead-btn" title={t.masthead.projects}>
+          <ChevronLeft aria-hidden className="-ml-1 h-4 w-4" />
+          <span>{t.masthead.projects}</span>
         </Link>
-        <span className="opacity-40">·</span>
-        <Link
-          to="/profile"
-          className="hover:text-[color:var(--editorial-accent)] transition-colors"
-        >
-          {t.masthead.profile}
-        </Link>
-        <span className="hidden xl:inline opacity-40">·</span>
-        <span className="hidden xl:inline">{t.masthead.latexWorkspace}</span>
+        <span aria-hidden className="h-4 w-px shrink-0 bg-border" />
+        <EditableProjectName
+          name={projectName}
+          onRename={onRenameProject}
+          showFolderIcon={false}
+          className="editor-masthead-name"
+        />
       </div>
+
       <button
         type="button"
         onClick={onOpenPalette}
@@ -64,28 +89,64 @@ export function EdicoMasthead({
         aria-haspopup="dialog"
         aria-keyshortcuts="Alt+/"
         title={`${findTool} (${paletteKeys})`}
-        className="flex shrink-0 items-center gap-2 border border-current/35 px-2 py-1 font-sans-ui text-[11px] normal-case tracking-normal transition-colors hover:border-current"
+        className="editor-masthead-find"
       >
-        <Compass aria-hidden className="h-3.5 w-3.5" strokeWidth={1.5} />
+        <Compass aria-hidden className="h-4 w-4" strokeWidth={1.75} />
         <span className="hidden lg:inline">{findTool}</span>
-        <kbd className="hidden font-sans-ui opacity-70 xl:inline">{paletteKeys}</kbd>
+        <kbd className="hidden xl:inline">{paletteKeys}</kbd>
       </button>
-      <div className="flex items-center gap-3">
-        {user && (
-          <>
-            <span className="hidden sm:inline opacity-80 normal-case tracking-normal font-sans-ui text-[11px]">
-              {user.name}
-            </span>
-            <span className="opacity-40">·</span>
-          </>
-        )}
-        <span className="hidden xl:inline opacity-70">{formatMastheadDate(locale)}</span>
-        <span className="hidden xl:inline opacity-40">·</span>
-        <span className="text-[color:var(--editorial-accent)]">
-          {t.masthead.integrityGuard} · {integrityLabel}
+
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-1">
+        {presence}
+        <button
+          type="button"
+          onClick={onScore}
+          disabled={!scoreEnabled}
+          className="editor-masthead-btn"
+          aria-label={t.toolbar.score}
+          title={scoreEnabled ? t.toolbar.score : t.toolbar.compileBeforeExport}
+        >
+          <FileOutput aria-hidden className="h-4 w-4" strokeWidth={1.75} />
+          <span className="hidden xl:inline">{t.toolbar.score}</span>
+        </button>
+        {onDefense ? (
+          <button
+            type="button"
+            onClick={onDefense}
+            className="editor-masthead-btn"
+            aria-label={t.toolbar.defense}
+            title={t.toolbar.defense}
+          >
+            <GraduationCap aria-hidden className="h-4 w-4" strokeWidth={1.75} />
+            <span className="hidden xl:inline">{t.toolbar.defense}</span>
+          </button>
+        ) : null}
+        <button
+          type="button"
+          onClick={onShare}
+          className={`editor-masthead-btn${shareEnabled ? " is-on" : ""}`}
+          aria-label={t.toolbar.share}
+          title={t.toolbar.share}
+        >
+          <Share2 aria-hidden className="h-4 w-4" strokeWidth={1.75} />
+          <span className="hidden xl:inline">{t.toolbar.share}</span>
+        </button>
+        <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />
+        <span className="editor-masthead-guard" role="img" aria-label={integrity} title={integrity}>
+          <ShieldCheck aria-hidden className="h-4 w-4" strokeWidth={1.75} />
         </span>
+        {user ? (
+          <Link
+            to="/profile"
+            className="editor-masthead-btn"
+            aria-label={`${t.masthead.profile}: ${user.name}`}
+            title={`${t.masthead.profile}: ${user.name}`}
+          >
+            <UserRound aria-hidden className="h-4 w-4" strokeWidth={1.75} />
+          </Link>
+        ) : null}
         <DefenseMastheadPrefs />
       </div>
-    </div>
+    </header>
   );
 }

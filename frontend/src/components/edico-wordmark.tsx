@@ -1,8 +1,8 @@
 export function EdicoWordmark() {
   return (
-    <span>
-      <span className="text-inherit">E</span>
-      <span className="text-[color:var(--editorial-accent)]">dico</span>
+    <span className="font-semibold tracking-tight">
+      <span className="text-foreground">E</span>
+      <span className="text-primary">dico</span>
     </span>
   );
 }

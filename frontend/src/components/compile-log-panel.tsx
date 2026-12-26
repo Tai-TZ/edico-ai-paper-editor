@@ -27,7 +27,7 @@ export function CompileLogPanel({
   if (!open) return null;
 
   const raw = (
-    <pre className="soft-scrollbar overflow-auto bg-[#1e1e1e] p-3 font-mono text-[10px] leading-relaxed text-[#d4d4d4] whitespace-pre-wrap">
+    <pre className="soft-scrollbar overflow-auto bg-[#1e1e1e] p-3 font-mono text-xs leading-relaxed text-[#d4d4d4] whitespace-pre-wrap">
       {log || t.noLog}
     </pre>
   );
@@ -45,11 +45,11 @@ export function CompileLogPanel({
         </button>
       </div>
       <div className="soft-scrollbar min-h-0 flex-1 overflow-y-auto">
-        {note ? <p className="px-3 pt-2 text-[11px] text-muted-foreground">{note}</p> : null}
+        {note ? <p className="px-3 pt-2 text-xs text-muted-foreground">{note}</p> : null}
         {problems}
         {problems ? (
           <details>
-            <summary className="cursor-pointer px-3 py-2 text-[11px] text-muted-foreground">
+            <summary className="cursor-pointer px-3 py-2 text-xs text-muted-foreground">
               {t.rawLog}
             </summary>
             {raw}

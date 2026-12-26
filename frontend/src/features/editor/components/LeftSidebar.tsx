@@ -1,7 +1,6 @@
 import { memo } from "react";
 import { ChevronLeft, ChevronRight, Folder, MessageSquare, ShieldCheck } from "lucide-react";
 import { useLocale } from "@/components/locale-context";
-import { EditableProjectName } from "@/components/editable-project-name";
 import { SidebarFileOutlineSplit } from "@/components/editor/sidebar-file-outline-split";
 import { editorCopy } from "@/lib/editor-i18n";
 import type { ChatThread, ProjectAsset, ProjectFile } from "@/lib/project-store";
@@ -10,10 +9,8 @@ import type { ProjectFileActions } from "../state/useFileActions";
 import { ChatThreadList } from "./ChatThreadList";
 
 export const LeftSidebar = memo(function LeftSidebar({
-  projectName,
   outlineLatex,
   highlightLine = null,
-  onRenameProject,
   onOutlineJump,
   files,
   activeFile,
@@ -37,10 +34,8 @@ export const LeftSidebar = memo(function LeftSidebar({
   onRenameChat,
   onDeleteChat,
 }: {
-  projectName: string;
   outlineLatex: string;
   highlightLine?: number | null;
-  onRenameProject: (name: string) => void | Promise<void>;
   onOutlineJump?: (line: number) => void;
   files: ProjectFile[];
   activeFile: string;
@@ -74,29 +69,6 @@ export const LeftSidebar = memo(function LeftSidebar({
 
   return (
     <div className="editor-left-sidebar">
-      <nav className="editor-sidebar-rail" aria-label={t.sidebar.label}>
-        <button
-          type="button"
-          className={`editor-sidebar-rail-btn${tab === "files" ? " is-active" : ""}`}
-          title={t.sidebar.files}
-          aria-label={t.sidebar.files}
-          aria-pressed={tab === "files"}
-          onClick={() => selectTab("files")}
-        >
-          <Folder className="h-4 w-4" strokeWidth={1.75} />
-        </button>
-        <button
-          type="button"
-          className={`editor-sidebar-rail-btn${tab === "chats" ? " is-active" : ""}`}
-          title={t.sidebar.chats}
-          aria-label={t.sidebar.chats}
-          aria-pressed={tab === "chats"}
-          onClick={() => selectTab("chats")}
-        >
-          <MessageSquare className="h-4 w-4" strokeWidth={1.75} />
-        </button>
-      </nav>
-
       {expanded ? (
         <aside className="editor-sidebar-panel relative flex min-h-0 flex-col">
           <button
@@ -108,10 +80,6 @@ export const LeftSidebar = memo(function LeftSidebar({
           >
             <ChevronLeft className="h-3.5 w-3.5" />
           </button>
-
-          <div className="border-b border-border p-3">
-            <EditableProjectName name={projectName} onRename={onRenameProject} />
-          </div>
 
           <div className="flex border-b border-border">
             {(
@@ -164,25 +132,45 @@ export const LeftSidebar = memo(function LeftSidebar({
             />
           )}
 
-          <div className="border-t border-border p-3">
-            <div className="flex items-start gap-2 rounded-md bg-secondary/60 p-2.5">
-              <ShieldCheck className="h-3.5 w-3.5 mt-0.5 text-[color:var(--editorial-accent)] shrink-0" />
-              <p className="text-[10px] leading-snug text-muted-foreground">
-                {t.sidebar.aiDisclaimer}
-              </p>
-            </div>
-          </div>
+          <p className="flex items-start gap-2 border-t border-border px-3 py-2.5 text-xs leading-snug text-muted-foreground">
+            <ShieldCheck aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+            {t.sidebar.aiDisclaimer}
+          </p>
         </aside>
       ) : (
-        <button
-          type="button"
-          className="editor-sidebar-toggle editor-sidebar-toggle--expand"
-          title={locale === "vi" ? "Mở sidebar" : "Expand sidebar"}
-          aria-label={locale === "vi" ? "Mở sidebar" : "Expand sidebar"}
-          onClick={() => onExpandedChange(true)}
-        >
-          <ChevronRight className="h-3.5 w-3.5" />
-        </button>
+        <>
+          <nav className="editor-sidebar-rail" aria-label={t.sidebar.label}>
+            <button
+              type="button"
+              className={`editor-sidebar-rail-btn${tab === "files" ? " is-active" : ""}`}
+              title={t.sidebar.files}
+              aria-label={t.sidebar.files}
+              aria-pressed={tab === "files"}
+              onClick={() => selectTab("files")}
+            >
+              <Folder className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+            <button
+              type="button"
+              className={`editor-sidebar-rail-btn${tab === "chats" ? " is-active" : ""}`}
+              title={t.sidebar.chats}
+              aria-label={t.sidebar.chats}
+              aria-pressed={tab === "chats"}
+              onClick={() => selectTab("chats")}
+            >
+              <MessageSquare className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+          </nav>
+          <button
+            type="button"
+            className="editor-sidebar-toggle editor-sidebar-toggle--expand"
+            title={locale === "vi" ? "Mở sidebar" : "Expand sidebar"}
+            aria-label={locale === "vi" ? "Mở sidebar" : "Expand sidebar"}
+            onClick={() => onExpandedChange(true)}
+          >
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+        </>
       )}
     </div>
   );

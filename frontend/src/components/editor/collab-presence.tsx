@@ -16,7 +16,7 @@ export function CollabPresence({ status, peers }: { status: CollabStatus; peers:
   return (
     <div className="flex shrink-0 items-center gap-2" aria-live="polite">
       <span
-        className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"
+        className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
         title={t.liveHelp[status]}
       >
         <span className={`h-2 w-2 rounded-full ${tone}`} aria-hidden />
@@ -27,7 +27,7 @@ export function CollabPresence({ status, peers }: { status: CollabStatus; peers:
           {peers.slice(0, 5).map((peer) => (
             <li
               key={peer.userId}
-              className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-background text-[10px] font-semibold text-white"
+              className="flex h-6 w-6 items-center justify-center rounded-full border border-background text-xs font-semibold text-white"
               style={{ backgroundColor: peer.color }}
               title={peer.file ? t.peerIn(peer.name, peer.file) : peer.name}
             >
@@ -35,7 +35,7 @@ export function CollabPresence({ status, peers }: { status: CollabStatus; peers:
             </li>
           ))}
           {peers.length > 5 ? (
-            <li className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-background bg-muted text-[10px] text-muted-foreground">
+            <li className="flex h-6 w-6 items-center justify-center rounded-full border border-background bg-muted text-xs text-muted-foreground">
               +{peers.length - 5}
             </li>
           ) : null}

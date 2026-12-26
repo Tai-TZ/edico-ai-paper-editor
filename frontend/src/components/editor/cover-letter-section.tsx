@@ -35,7 +35,7 @@ import { useStableCallback } from "@/lib/use-stable-callback";
 import { useCoverLetter, type LetterSaveState } from "./use-cover-letter";
 
 const INPUT =
-  "w-full rounded-md border border-border/60 bg-background px-2 py-1.5 text-xs text-foreground";
+  "w-full rounded-md border border-border/60 bg-card px-2 py-1.5 text-xs text-foreground";
 const BUTTON =
   "inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-secondary disabled:opacity-50";
 const LINK = "inline-flex items-center gap-1 font-medium text-primary hover:underline";
@@ -70,7 +70,7 @@ export function CoverLetterSection(props: Props) {
             <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden />
             {t.title}
           </h3>
-          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{t.intro}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t.intro}</p>
         </div>
         <button
           type="button"
@@ -138,7 +138,7 @@ function LetterForm({ saved, onSave, venue, currentFiles, mainFile, onAskDico }:
 
   return (
     <div className="mt-3 space-y-4 border-t border-border/60 pt-3">
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
+      <p className="text-xs leading-relaxed text-muted-foreground">
         {advice ? t.advice[advice.id] : t.checkFirst}{" "}
         {advice ? (
           <a href={advice.url} target="_blank" rel="noopener noreferrer" className={LINK}>
@@ -148,7 +148,7 @@ function LetterForm({ saved, onSave, venue, currentFiles, mainFile, onAskDico }:
         ) : null}
       </p>
       {noFacts ? (
-        <p className="text-[11px] text-destructive" role="alert">
+        <p className="text-xs text-destructive" role="alert">
           {t.noFacts}
         </p>
       ) : null}
@@ -198,10 +198,10 @@ function LetterForm({ saved, onSave, venue, currentFiles, mainFile, onAskDico }:
       <div className="space-y-3">
         {facts.abstract ? (
           <details>
-            <summary className="cursor-pointer text-[11px] font-medium text-foreground">
+            <summary className="cursor-pointer text-xs font-medium text-foreground">
               {t.abstract}
             </summary>
-            <p className="mt-1 border-l-2 border-border pl-3 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="mt-1 border-l-2 border-border pl-3 text-xs leading-relaxed text-muted-foreground">
               {facts.abstract}
             </p>
           </details>
@@ -218,14 +218,14 @@ function LetterForm({ saved, onSave, venue, currentFiles, mainFile, onAskDico }:
             <Sparkles className="h-3.5 w-3.5" aria-hidden />
             {t.draft}
           </button>
-          <span className="text-[11px] text-muted-foreground">{t.draftHint}</span>
+          <span className="text-xs text-muted-foreground">{t.draftHint}</span>
         </div>
         {paragraph("notes")}
       </div>
 
       <fieldset>
         <legend className="font-medium text-foreground">{t.statements}</legend>
-        <p className="mt-0.5 text-[11px] text-muted-foreground">{t.statementsHint}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{t.statementsHint}</p>
         <div className="mt-1.5 space-y-1.5">
           {STATEMENTS.map((id) => (
             <label key={id} className="flex items-start gap-2 leading-relaxed text-foreground">
@@ -318,12 +318,12 @@ function LetterPreview({
     <div>
       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
         <h4 className="font-medium text-foreground">{t.preview}</h4>
-        <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
           {t.language}
           <select
             value={language}
             onChange={(event) => onLanguage(event.target.value as UiLanguage)}
-            className="rounded border border-border/60 bg-background px-1.5 py-1 text-xs text-foreground"
+            className="rounded border border-border/60 bg-card px-1.5 py-1 text-xs text-foreground"
           >
             {(["en", "vi"] as const).map((option) => (
               <option key={option} value={option}>
@@ -335,11 +335,11 @@ function LetterPreview({
       </div>
       <div
         lang={language}
-        className="whitespace-pre-wrap break-words rounded-md border border-border/60 bg-background px-4 py-3 font-serif text-[13px] leading-relaxed text-foreground"
+        className="whitespace-pre-wrap break-words rounded-md border border-border/60 bg-card px-4 py-3 font-serif text-sm leading-relaxed text-foreground"
       >
         {text}
       </div>
-      <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground" role="status">
+      <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground" role="status">
         {missing.length ? t.missing(missing) : t.complete}{" "}
         {words > ONE_PAGE_WORDS ? `${t.length(words)} ${t.long}` : t.length(words)}
       </p>
@@ -367,7 +367,7 @@ function LetterPreview({
         </button>
       </div>
       {error ? (
-        <p className="mt-2 text-[11px] text-destructive" role="alert">
+        <p className="mt-2 text-xs text-destructive" role="alert">
           {error}
         </p>
       ) : null}
@@ -380,11 +380,11 @@ function SaveState({ state, onRetry }: { state: LetterSaveState; onRetry: () => 
   const t = coverLetterCopy(locale);
   if (state !== "failed") {
     return (
-      <p className="text-[11px] text-muted-foreground">{state === "saved" ? t.saved : t.saving}</p>
+      <p className="text-xs text-muted-foreground">{state === "saved" ? t.saved : t.saving}</p>
     );
   }
   return (
-    <p className="text-[11px] text-destructive" role="alert">
+    <p className="text-xs text-destructive" role="alert">
       {t.saveFailed}{" "}
       <button type="button" onClick={onRetry} className="font-medium underline">
         {controlsCopy(locale).tryAgain}
@@ -415,14 +415,14 @@ function Field({
       </label>
       {children({ id, "aria-describedby": described || undefined })}
       {hint ? (
-        <p id={`${id}-hint`} className="text-[11px] leading-relaxed text-muted-foreground">
+        <p id={`${id}-hint`} className="text-xs leading-relaxed text-muted-foreground">
           {hint}
         </p>
       ) : null}
       {warning ? (
         <p
           id={`${id}-warning`}
-          className="text-[11px] leading-relaxed text-amber-700 dark:text-amber-400"
+          className="text-xs leading-relaxed text-amber-700 dark:text-amber-400"
         >
           {warning}
         </p>

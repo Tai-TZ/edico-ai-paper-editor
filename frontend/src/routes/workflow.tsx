@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { WorkflowPage } from "@/components/marketing/workflow-page";
+import { MarketingPage } from "@/components/marketing/marketing-page";
 
 // `head` ships in the script every page loads: literals, not the page's whole copy.
 export const Route = createFileRoute("/workflow")({
@@ -13,5 +13,5 @@ export const Route = createFileRoute("/workflow")({
       },
     ],
   }),
-  component: WorkflowPage,
+  component: () => <MarketingPage slug="workflow" />,
 });

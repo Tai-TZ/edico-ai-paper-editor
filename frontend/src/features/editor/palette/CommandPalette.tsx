@@ -92,10 +92,10 @@ function PaletteDialog({ editor, onClose }: { editor: PaletteEditor; onClose: ()
           }
           afterClose.current?.();
         }}
-        className="group/palette fixed inset-0 z-50 flex flex-col bg-background text-foreground outline-none motion-safe:animate-in motion-safe:fade-in-0 md:inset-x-0 md:bottom-auto md:top-[8dvh] md:mx-auto md:h-[min(42rem,84dvh)] md:w-[min(50rem,calc(100vw-3rem))] md:border-2 md:border-foreground md:shadow-[6px_6px_0_0_rgba(0,0,0,0.12)]"
+        className="group/palette fixed inset-0 z-50 flex flex-col bg-card text-card-foreground outline-none motion-safe:animate-in motion-safe:fade-in-0 md:inset-x-0 md:bottom-auto md:top-[8dvh] md:mx-auto md:h-[min(42rem,84dvh)] md:w-[min(50rem,calc(100vw-3rem))] md:overflow-hidden md:rounded-xl md:border md:border-border md:shadow-[var(--shadow-raised)]"
       >
         <Dialog.Title className="sr-only">{t.title}</Dialog.Title>
-        <div className="flex items-center gap-2 border-b-[3px] border-double border-foreground pl-5 pr-3 md:pl-7">
+        <div className="flex items-center gap-2 border-b border-border pl-5 pr-3 md:pl-7">
           <input
             ref={input}
             type="text"
@@ -113,18 +113,18 @@ function PaletteDialog({ editor, onClose }: { editor: PaletteEditor; onClose: ()
             placeholder={t.placeholder}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            className="min-w-0 flex-1 bg-transparent py-4 font-serif-display text-[1.375rem] tracking-tight outline-none placeholder:text-muted-foreground"
+            className="min-w-0 flex-1 bg-transparent py-4 text-lg outline-none placeholder:text-muted-foreground"
           />
           <Dialog.Close
             aria-label={controlsCopy(locale).close}
-            className="flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           >
             <X aria-hidden className="h-5 w-5" strokeWidth={1.5} />
           </Dialog.Close>
         </div>
         <ErrorBoundary
           onError={() => setActiveId(undefined)}
-          fallback={<p className="flex-1 px-7 py-5 font-body text-sm">{t.loadError}</p>}
+          fallback={<p className="flex-1 px-7 py-5 text-sm">{t.loadError}</p>}
         >
           <Suspense fallback={<div className="flex-1" />}>
             <PaletteList
@@ -140,7 +140,7 @@ function PaletteDialog({ editor, onClose }: { editor: PaletteEditor; onClose: ()
             />
           </Suspense>
         </ErrorBoundary>
-        <p className="border-t border-foreground/20 px-7 py-2.5 font-sans-ui text-xs text-muted-foreground max-md:hidden">
+        <p className="border-t border-border px-7 py-2.5 text-xs text-muted-foreground max-md:hidden">
           {t.keys}
         </p>
       </Dialog.Content>

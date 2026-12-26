@@ -648,7 +648,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
     const userDisplay =
       logicLaunch?.userDisplay ??
       editLaunch?.userDisplay ??
-      (parsed.command ? `/${parsed.command} · ${text}` : raw);
+      (parsed.command ? `/${parsed.command} ${text}` : raw);
     const logicAuditMode = logicLaunch?.mode ?? (task === "logic" ? "quick" : undefined);
     const logicAuditScope =
       logicLaunch?.scope ?? parsed.logicAuditScope ?? (task === "logic" ? "selected" : undefined);
@@ -1240,12 +1240,12 @@ export function useEditorChat(options: UseEditorChatOptions) {
       if (!section) return;
       agentEditLaunchRef.current = {
         message: section,
-        userDisplay: userDisplay ?? `/${locale === "vi" ? "edit" : "edit"} · ${section}`,
+        userDisplay: userDisplay ?? `/edit ${section}`,
       };
       openChatPanel();
       void handleSend();
     },
-    [chatLoading, auditInProgress, projectId, locale, openChatPanel, handleSend],
+    [chatLoading, auditInProgress, projectId, openChatPanel, handleSend],
   );
 
   const askQuestion = useCallback(

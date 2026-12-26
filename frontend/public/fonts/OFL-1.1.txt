@@ -1,11 +1,8 @@
 The fonts of this site are licensed under the SIL Open Font License, Version 1.1.
 The license text follows the copyright notices.
 
-Fraunces: Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces)
 Inter: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
 JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
-Lora: Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora".
-Source Serif 4: Copyright 2014 - 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name "Source".
 KaTeX_Main, KaTeX_Typewriter: Copyright (c) 2009-2010, Design Science, Inc. (<www.mathjax.org>)
 Copyright (c) 2014-2018 Khan Academy (<www.khanacademy.org>), with Reserved Font Names "KaTeX_Main" and "KaTeX_Typewriter".
 

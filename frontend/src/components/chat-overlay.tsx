@@ -7,6 +7,7 @@ import {
   useState,
   forwardRef,
   useMemo,
+  type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUp, ChevronDown, ChevronUp, Maximize2, PencilLine, Square, X } from "lucide-react";
@@ -346,7 +347,7 @@ function ChatDock({
         )}
 
         {composerHint && !chatLoading && (
-          <p className="chat-composer-hint px-3 pb-1 text-[11px] leading-snug text-muted-foreground">
+          <p className="chat-composer-hint px-3 pb-1 text-xs leading-snug text-muted-foreground">
             {composerHint}
           </p>
         )}
@@ -385,23 +386,6 @@ function ChatDock({
           </div>
         )}
 
-        <div className="chat-dock-llm-bar">
-          {canUseLlm ? (
-            <LlmSelector
-              providers={providers!}
-              llmProvider={llmProvider!}
-              llmModel={llmModel!}
-              onProviderChange={onProviderChange!}
-              onModelChange={onModelChange!}
-              onNewChat={onNewChat}
-              compact
-              variant="light"
-            />
-          ) : (
-            <p className="chat-dock-llm-hint">{t.chatDock.llmHint}</p>
-          )}
-        </div>
-
         <ChatInput
           ref={chatInputRef}
           chatInput={chatInput}
@@ -412,6 +396,22 @@ function ChatDock({
           disabled={chatDisabled}
           loading={chatLoading}
           placeholder={placeholder}
+          footer={
+            canUseLlm ? (
+              <LlmSelector
+                providers={providers!}
+                llmProvider={llmProvider!}
+                llmModel={llmModel!}
+                onProviderChange={onProviderChange!}
+                onModelChange={onModelChange!}
+                onNewChat={onNewChat}
+                compact
+                variant="light"
+              />
+            ) : (
+              <p className="chat-dock-llm-hint">{t.chatDock.llmHint}</p>
+            )
+          }
         />
       </div>
     </aside>
@@ -695,6 +695,8 @@ export const ChatInput = forwardRef<
     placeholder: string;
     disabled?: boolean;
     loading?: boolean;
+    /** Beside the send button: which model answers. */
+    footer?: ReactNode;
   }
 >(function ChatInput(
   {
@@ -706,6 +708,7 @@ export const ChatInput = forwardRef<
     placeholder,
     disabled,
     loading = false,
+    footer = null,
   },
   ref,
 ) {
@@ -851,6 +854,7 @@ export const ChatInput = forwardRef<
           className="chat-input-field"
         />
         <div className="chat-input-actions">
+          <div className="min-w-0 flex-1">{footer}</div>
           <button
             type="button"
             onClick={handlePrimaryAction}

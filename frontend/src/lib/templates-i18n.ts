@@ -8,8 +8,6 @@ const EN = {
   galleryTitle: "LaTeX templates",
   gallerySubtitle:
     "Journal articles, conference papers, theses, and more: curated starters for Edico Paper IDE.",
-  catalogueEyebrow: "Template catalogue",
-  editorsPick: "Editor's pick",
   resultCountOne: "template",
   resultCountMany: "templates",
   filterAll: "All",
@@ -33,7 +31,6 @@ const EN = {
   signInToOpen: "Sign in to open this template in the editor.",
   opening: "Creating project…",
   preview: "Preview",
-  asideNote: "Paper IDE · LaTeX starters",
   defaultTitle: "Template",
   notFound: "Template not found.",
   openFailed: "Could not open the template.",
@@ -57,8 +54,6 @@ const VI = {
   galleryTitle: "Mẫu LaTeX",
   gallerySubtitle:
     "Bài tạp chí, hội nghị, luận văn và nhiều hơn: mẫu khởi đầu dành cho Paper IDE Edico.",
-  catalogueEyebrow: "Danh mục mẫu",
-  editorsPick: "Mẫu nổi bật",
   resultCountOne: "mẫu",
   resultCountMany: "mẫu",
   filterAll: "Tất cả",
@@ -82,7 +77,6 @@ const VI = {
   signInToOpen: "Đăng nhập để mở mẫu này trong editor.",
   opening: "Đang tạo project…",
   preview: "Xem trước",
-  asideNote: "Paper IDE · Mẫu LaTeX",
   defaultTitle: "Mẫu",
   notFound: "Không tìm thấy mẫu.",
   openFailed: "Không mở được mẫu.",

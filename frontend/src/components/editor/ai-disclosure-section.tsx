@@ -27,16 +27,14 @@ type CopyTarget = "statement" | "latex";
 const LANGUAGES: UiLanguage[] = ["en", "vi"];
 
 const ACTION_BTN =
-  "inline-flex items-center justify-center gap-1.5 border border-foreground/30 px-3 py-2 font-sans-ui text-[10px] uppercase tracking-[0.14em] text-foreground transition hover:border-foreground hover:bg-foreground hover:text-background disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-1.5 border border-border px-3 py-2 font-sans-ui text-xs text-foreground transition hover:border-border hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 rounded-md";
 
 function StatTile({ label, value, note }: { label: string; value: number; note?: string }) {
   return (
     <div className="bg-card px-3 py-2.5">
-      <p className="font-sans-ui text-[9px] uppercase tracking-[0.16em] text-muted-foreground">
-        {label}
-      </p>
+      <p className="font-sans-ui text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 font-mono text-lg tabular-nums leading-none text-foreground">{value}</p>
-      {note ? <p className="mt-1 text-[10px] text-muted-foreground">{note}</p> : null}
+      {note ? <p className="mt-1 text-xs text-muted-foreground">{note}</p> : null}
     </div>
   );
 }
@@ -64,7 +62,7 @@ function DisclosureBody({
   const text = disclosureText(report, shownLang);
   const period = formatDisclosurePeriod(report.period, locale);
   const modelNames = report.models
-    .map((m) => [m.model, m.provider_label].filter(Boolean).join(" · "))
+    .map((m) => [m.model, m.provider_label].filter(Boolean).join(", "))
     .filter(Boolean);
 
   return (
@@ -104,9 +102,7 @@ function DisclosureBody({
 
           {report.by_task.length > 0 ? (
             <div>
-              <p className="mb-1.5 font-sans-ui text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                {t.byTask}
-              </p>
+              <p className="mb-1.5 font-sans-ui text-xs text-muted-foreground">{t.byTask}</p>
               <ul className="divide-y divide-border/60 border-y border-border/60">
                 {report.by_task.map((row) => (
                   <li
@@ -128,12 +124,12 @@ function DisclosureBody({
                 ))}
               </ul>
               {report.attribution.inferred > 0 ? (
-                <p className="mt-1.5 text-[11px] text-muted-foreground">
+                <p className="mt-1.5 text-xs text-muted-foreground">
                   {t.inferred(report.attribution.inferred)}
                 </p>
               ) : null}
               {report.unattributed.proposed > 0 ? (
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   {t.unattributed(report.unattributed.proposed)}
                 </p>
               ) : null}
@@ -146,13 +142,11 @@ function DisclosureBody({
 
       <div>
         <div className="mb-1.5 flex items-center justify-between gap-3">
-          <p className="font-sans-ui text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-            {t.statementLabel}
-          </p>
+          <p className="font-sans-ui text-xs text-muted-foreground">{t.statementLabel}</p>
           <div
             role="group"
             aria-label={t.languageGroup}
-            className="inline-flex items-stretch border border-foreground/30"
+            className="inline-flex items-stretch border border-border"
           >
             {LANGUAGES.map((lang) => {
               const active = shownLang === lang;
@@ -163,8 +157,10 @@ function DisclosureBody({
                   aria-pressed={active}
                   title={t.languageNames[lang]}
                   onClick={() => onLangChange(lang)}
-                  className={`px-2.5 py-1 font-sans-ui text-[10px] uppercase tracking-widest transition-colors ${
-                    active ? "bg-foreground text-background" : "hover:bg-foreground/10"
+                  className={`px-2.5 py-1 font-sans-ui text-xs transition-colors ${
+                    active
+                      ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                      : "hover:bg-foreground/10"
                   }`}
                 >
                   {t.languages[lang]}
@@ -175,15 +171,15 @@ function DisclosureBody({
         </div>
         <blockquote
           lang={shownLang}
-          className="border-l-2 border-foreground/60 bg-muted/30 px-3 py-2.5 text-[13px] leading-relaxed text-foreground/90"
+          className="border-l-2 border-primary bg-muted/30 px-3 py-2.5 text-sm leading-relaxed text-foreground/90 rounded-md"
         >
           {text.statement}
         </blockquote>
         <details className="mt-2">
-          <summary className="cursor-pointer font-sans-ui text-[10px] uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground">
+          <summary className="cursor-pointer font-sans-ui text-xs text-muted-foreground hover:text-foreground">
             {t.latexLabel}
           </summary>
-          <pre className="mt-1.5 max-h-48 overflow-auto whitespace-pre-wrap break-words border border-border/70 bg-muted/30 px-3 py-2 font-mono text-[11px] leading-relaxed text-foreground/85">
+          <pre className="mt-1.5 max-h-48 overflow-auto whitespace-pre-wrap break-words border border-border/70 bg-muted/30 px-3 py-2 font-mono text-xs leading-relaxed text-foreground/85 rounded-md">
             {text.latex}
           </pre>
         </details>
@@ -212,7 +208,7 @@ function DisclosureBody({
         </button>
       </div>
 
-      <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
+      <p className="flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
         <ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
         {t.humanGate}
       </p>
@@ -275,12 +271,10 @@ export function AiDisclosureSection({ paperId }: { paperId: string }) {
     >
       <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <p className="font-sans-ui text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-            {t.eyebrow}
-          </p>
+          <p className="font-sans-ui text-xs text-muted-foreground">{t.eyebrow}</p>
           <h3
             id="ai-disclosure-title"
-            className="mt-1 font-serif-display text-lg font-bold tracking-tight text-foreground"
+            className="mt-1 font-display text-lg font-bold tracking-tight text-foreground"
           >
             {t.title}
           </h3>
@@ -308,14 +302,14 @@ export function AiDisclosureSection({ paperId }: { paperId: string }) {
       {error || report ? (
         <div className="space-y-3 border-t border-border/60 px-4 py-3" aria-live="polite">
           {error ? (
-            <div className="flex items-start gap-2 border border-[color:var(--destructive)]/35 bg-[color:var(--destructive)]/5 px-3 py-2 text-xs text-[color:var(--destructive)]">
+            <div className="flex items-start gap-2 border border-[color:var(--destructive)]/35 bg-[color:var(--destructive)]/5 px-3 py-2 text-xs text-[color:var(--destructive)] rounded-md">
               <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
               <span className="min-w-0 flex-1">{error}</span>
               {!report && !loading ? (
                 <button
                   type="button"
                   onClick={() => void load()}
-                  className="shrink-0 font-sans-ui text-[10px] uppercase tracking-[0.14em] underline underline-offset-2 hover:no-underline"
+                  className="shrink-0 font-sans-ui text-xs underline underline-offset-2 hover:no-underline"
                 >
                   {t.retry}
                 </button>

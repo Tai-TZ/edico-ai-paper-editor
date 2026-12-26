@@ -272,15 +272,15 @@ const EN: AdminCopy = {
     noSessionsTitle: "No AI sessions yet",
     noSessionsHint: "Usage and cost appear after researchers use chat in the editor.",
     totalUsers: "Total users",
-    totalUsersHint: (active, admins) => `${active} active · ${admins} admins`,
+    totalUsersHint: (active, admins) => `${active} active, ${admins} admins`,
     tokensToday: "Tokens today",
     tokensTodayHint: (total, sessions) =>
-      `All-time: ${total.toLocaleString()} tok · ${sessions.toLocaleString()} sessions`,
+      `All-time: ${total.toLocaleString()} tok, ${sessions.toLocaleString()} sessions`,
     monthCost: "Cost this month",
     monthCostHint: (total) => `All-time: ${total}`,
     quotaWarnings: "Quota warnings",
     quotaWarningsHint: (overDaily, overMonthly) =>
-      `${overDaily} over daily token · ${overMonthly} over monthly cost`,
+      `${overDaily} over daily token, ${overMonthly} over monthly cost`,
     newUsersTitle: "New users",
     newUsersRecent: "Recent",
     newUsers7d: "Last 7 days",
@@ -383,7 +383,7 @@ const EN: AdminCopy = {
     maxTemperature: "Max temperature",
     defaultTemperature: "Default temperature",
     serverEnvFoot: (provider, retries) =>
-      `Server env: LLM_PROVIDER=${provider} · max_style_retries=${retries}`,
+      `Server env: LLM_PROVIDER=${provider}, max_style_retries=${retries}`,
   },
   llmKeys: {
     intro:
@@ -526,15 +526,15 @@ const VI: AdminCopy = {
     noSessionsTitle: "Chưa có AI session nào",
     noSessionsHint: "Usage và cost sẽ xuất hiện sau khi researcher dùng chat trong editor.",
     totalUsers: "Tổng users",
-    totalUsersHint: (active, admins) => `${active} hoạt động · ${admins} quản trị`,
+    totalUsersHint: (active, admins) => `${active} hoạt động, ${admins} quản trị`,
     tokensToday: "Tokens hôm nay",
     tokensTodayHint: (total, sessions) =>
-      `Tổng: ${total.toLocaleString("vi-VN")} tok · ${sessions.toLocaleString("vi-VN")} phiên`,
+      `Tổng: ${total.toLocaleString("vi-VN")} tok, ${sessions.toLocaleString("vi-VN")} phiên`,
     monthCost: "Chi phí tháng này",
     monthCostHint: (total) => `Tổng: ${total}`,
     quotaWarnings: "Cảnh báo hạn mức",
     quotaWarningsHint: (overDaily, overMonthly) =>
-      `${overDaily} vượt token/ngày · ${overMonthly} vượt chi phí/tháng`,
+      `${overDaily} vượt token/ngày, ${overMonthly} vượt chi phí/tháng`,
     newUsersTitle: "User mới",
     newUsersRecent: "Gần đây",
     newUsers7d: "7 ngày qua",
@@ -637,7 +637,7 @@ const VI: AdminCopy = {
     maxTemperature: "Nhiệt độ tối đa",
     defaultTemperature: "Nhiệt độ mặc định",
     serverEnvFoot: (provider, retries) =>
-      `Biến server: LLM_PROVIDER=${provider} · max_style_retries=${retries}`,
+      `Biến server: LLM_PROVIDER=${provider}, max_style_retries=${retries}`,
   },
   llmKeys: {
     intro:

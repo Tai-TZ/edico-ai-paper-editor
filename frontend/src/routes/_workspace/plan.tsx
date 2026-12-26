@@ -45,15 +45,15 @@ function WorkspacePlanPage() {
 
   return (
     <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <header className="workspace-main-header flex shrink-0 items-center border-b border-foreground bg-background px-4 md:px-8">
-        <h1 className="truncate font-serif-display text-lg font-bold tracking-tight md:text-xl">
+      <header className="workspace-main-header flex shrink-0 items-center px-4 md:px-8">
+        <h1 className="truncate text-[1.375rem] leading-tight font-semibold">
           {plans.sectionTitle}
         </h1>
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-4xl px-4 py-8 md:px-8 md:py-10">
-          <p className="mx-auto mb-8 max-w-xl text-center font-body text-sm leading-relaxed text-muted-foreground md:text-base">
+          <p className="mx-auto mb-8 max-w-xl text-center text-sm leading-relaxed text-muted-foreground md:text-base">
             {t.lede}
           </p>
           <PricingCards

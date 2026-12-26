@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AboutPage } from "@/components/marketing/about-page";
+import { MarketingPage } from "@/components/marketing/marketing-page";
 
 // `head` ships in the script every page loads: literals, not the page's whole copy.
 export const Route = createFileRoute("/about")({
@@ -9,9 +9,9 @@ export const Route = createFileRoute("/about")({
       {
         name: "description",
         content:
-          "An AI editorial assistant built for researchers who need a fair reading, not a rewrite of their science.",
+          "A LaTeX editor with an AI assistant, made for students and researchers writing in a second language.",
       },
     ],
   }),
-  component: AboutPage,
+  component: () => <MarketingPage slug="about" />,
 });

@@ -58,7 +58,7 @@ const REQUIRED_STATEMENT_IDS: RequiredStatementId[] = [
   "author_contributions",
 ];
 
-const SECONDARY_BTN = "text-[10px] font-medium text-primary hover:underline";
+const SECONDARY_BTN = "text-xs font-medium text-primary hover:underline";
 
 function groupLabelFor(t: ReturnType<typeof preflightCopy>, group: string): string {
   return (t.groupLabel as Record<string, string>)[group] ?? group;
@@ -139,9 +139,7 @@ export function PreflightPanel({
   return (
     <div className="flex flex-col gap-4">
       <div className="space-y-3 rounded-lg border border-border/70 bg-card/60 p-3">
-        <h3 className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-          {t.profile.title}
-        </h3>
+        <h3 className="text-xs font-medium text-muted-foreground">{t.profile.title}</h3>
 
         <div className="tools-setting-row">
           <div className="tools-setting-copy">
@@ -157,10 +155,8 @@ export function PreflightPanel({
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-col gap-0.5">
-            <span className="text-[11px] font-medium text-foreground">
-              {t.profile.wordLimitLabel}
-            </span>
-            <span className="text-[11px] text-muted-foreground">{t.profile.wordLimitHint}</span>
+            <span className="text-xs font-medium text-foreground">{t.profile.wordLimitLabel}</span>
+            <span className="text-xs text-muted-foreground">{t.profile.wordLimitHint}</span>
           </div>
           <input
             type="number"
@@ -169,21 +165,18 @@ export function PreflightPanel({
             inputMode="numeric"
             value={profile.wordLimit ?? ""}
             onChange={(e) => handleWordLimitChange(e.target.value)}
-            className="w-24 rounded-md border border-border/60 bg-background px-2 py-1 text-xs"
+            className="w-24 rounded-md border border-border/60 bg-card px-2 py-1 text-xs"
           />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-col gap-0.5">
-            <label
-              htmlFor="preflight-page-limit"
-              className="text-[11px] font-medium text-foreground"
-            >
+            <label htmlFor="preflight-page-limit" className="text-xs font-medium text-foreground">
               {t.profile.pageLimitLabel}
             </label>
-            <span className="text-[11px] text-muted-foreground">{t.profile.pageLimitHint}</span>
+            <span className="text-xs text-muted-foreground">{t.profile.pageLimitHint}</span>
             {pageCountNote ? (
-              <span className="text-[10px] text-muted-foreground">{pageCountNote}</span>
+              <span className="text-xs text-muted-foreground">{pageCountNote}</span>
             ) : null}
           </div>
           <input
@@ -194,20 +187,20 @@ export function PreflightPanel({
             inputMode="numeric"
             value={profile.pageLimit ?? ""}
             onChange={(e) => handlePageLimitChange(e.target.value)}
-            className="w-24 rounded-md border border-border/60 bg-background px-2 py-1 text-xs"
+            className="w-24 rounded-md border border-border/60 bg-card px-2 py-1 text-xs"
           />
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="preflight-guideline" className="text-[11px] font-medium text-foreground">
+          <label htmlFor="preflight-guideline" className="text-xs font-medium text-foreground">
             {t.profile.guidelineLabel}
           </label>
-          <span className="text-[11px] text-muted-foreground">{t.profile.guidelineHint}</span>
+          <span className="text-xs text-muted-foreground">{t.profile.guidelineHint}</span>
           <select
             id="preflight-guideline"
             value={profile.reportingGuideline ?? ""}
             onChange={(e) => handleGuidelineChange(e.target.value)}
-            className="mt-1 w-full rounded-md border border-border/60 bg-background px-2 py-1.5 text-xs"
+            className="mt-1 w-full rounded-md border border-border/60 bg-card px-2 py-1.5 text-xs"
           >
             <option value="">{t.profile.guidelineNone}</option>
             {REPORTING_GUIDELINES.map((g) => (
@@ -219,10 +212,8 @@ export function PreflightPanel({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-medium text-foreground">
-            {t.profile.statementsLabel}
-          </span>
-          <span className="text-[11px] text-muted-foreground">{t.profile.statementsHint}</span>
+          <span className="text-xs font-medium text-foreground">{t.profile.statementsLabel}</span>
+          <span className="text-xs text-muted-foreground">{t.profile.statementsHint}</span>
           <div className="mt-1 flex flex-wrap gap-3">
             {REQUIRED_STATEMENT_IDS.map((id) => (
               <label key={id} className="flex items-center gap-1.5 text-xs">
@@ -290,7 +281,7 @@ export function PreflightPanel({
               if (!findings.length) return null;
               return (
                 <section key={severity} className="space-y-2">
-                  <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+                  <h3 className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
                     <span className={cn("rounded px-1.5 py-0.5", SEVERITY_CHIP[severity])}>
                       {t.severity[severity]}
                     </span>
@@ -325,18 +316,18 @@ export function PreflightPanel({
                               {ruleCopy?.title ?? finding.rule}
                             </span>
                             {isMeasured ? (
-                              <span className="text-[10px] tabular-nums text-muted-foreground">
+                              <span className="text-xs tabular-nums text-muted-foreground">
                                 {finding.count.toLocaleString(locale)} /{" "}
                                 {Number(finding.symbol).toLocaleString(locale)}
                               </span>
                             ) : finding.count > 1 ? (
-                              <span className="text-[10px] text-muted-foreground">
+                              <span className="text-xs text-muted-foreground">
                                 ×{finding.count}
                               </span>
                             ) : null}
                           </div>
                           {ruleCopy?.hint ? (
-                            <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                               {ruleCopy.hint}
                             </p>
                           ) : null}
@@ -344,19 +335,17 @@ export function PreflightPanel({
                           !isMeasured &&
                           !guideline &&
                           finding.rule !== "length.page_count_unknown" ? (
-                            <code className="mt-1.5 inline-block rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">
+                            <code className="mt-1.5 inline-block rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
                               {finding.symbol}
                             </code>
                           ) : null}
                           {finding.excerpt ? (
-                            <blockquote className="mt-1.5 whitespace-pre-wrap border-l-2 border-border pl-2 text-[11px] italic text-muted-foreground">
+                            <blockquote className="mt-1.5 whitespace-pre-wrap border-l-2 border-border pl-2 text-xs italic text-muted-foreground">
                               {finding.excerpt}
                             </blockquote>
                           ) : null}
                           {isLength ? (
-                            <p className="mt-1.5 text-[10px] text-muted-foreground">
-                              {t.approximate}
-                            </p>
+                            <p className="mt-1.5 text-xs text-muted-foreground">{t.approximate}</p>
                           ) : null}
                           {guideline ? (
                             <a
@@ -388,14 +377,14 @@ export function PreflightPanel({
 
             {report.skipped.length ? (
               <section className="space-y-2">
-                <h3 className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+                <h3 className="text-xs font-medium text-muted-foreground">
                   {t.skippedGroupHeading}
                 </h3>
                 <ul className="flex flex-col gap-1.5">
                   {report.skipped.map((group) => (
                     <li
                       key={group}
-                      className="rounded-md border border-dashed border-border/60 px-3 py-2 text-[11px] text-muted-foreground"
+                      className="rounded-md border border-dashed border-border/60 px-3 py-2 text-xs text-muted-foreground"
                     >
                       <span className="font-medium text-foreground">{groupLabelFor(t, group)}</span>{" "}
                       {skippedReasonFor(t, group)}
@@ -407,7 +396,7 @@ export function PreflightPanel({
 
             {report.suppressed.length ? (
               <section className="space-y-2">
-                <h3 className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+                <h3 className="text-xs font-medium text-muted-foreground">
                   {t.suppressedRuleHeading}
                 </h3>
                 <ul className="flex flex-col gap-1.5">
@@ -422,7 +411,7 @@ export function PreflightPanel({
                     return (
                       <li
                         key={rule}
-                        className="rounded-md border border-dashed border-border/60 px-3 py-2 text-[11px] text-muted-foreground"
+                        className="rounded-md border border-dashed border-border/60 px-3 py-2 text-xs text-muted-foreground"
                       >
                         <span className="font-medium text-foreground">{ruleTitleFor(t, rule)}</span>{" "}
                         {causes.map((cause) => {

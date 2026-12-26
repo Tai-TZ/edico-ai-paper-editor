@@ -27,13 +27,13 @@ export function TrustSection() {
 
   return (
     <GuideChapter id="trust" title={t.trustTitle} lede={t.trustLede}>
-      <ol className="mt-10 border-y border-foreground">
+      <ol className="mt-10 border-y border-border">
         {t.trustQuestions.map((question, index) => (
           <li
             key={index}
-            className="grid items-center gap-3 border-t border-foreground/20 py-4 first:border-t-0 md:grid-cols-[1fr_auto] md:gap-8"
+            className="grid items-center gap-3 border-t border-border py-4 first:border-t-0 md:grid-cols-[1fr_auto] md:gap-8"
           >
-            <p id={`trust-q${index}`} className="font-body text-lg leading-snug">
+            <p id={`trust-q${index}`} className="text-lg leading-snug">
               {question}
             </p>
             <div role="group" aria-labelledby={`trust-q${index}`} className="flex gap-2">
@@ -46,11 +46,11 @@ export function TrustSection() {
                     aria-pressed={active}
                     onClick={() => answer(index, value)}
                     className={cn(
-                      "min-h-11 border px-4 font-sans-ui text-sm transition-colors",
-                      !active && "border-foreground/35 hover:border-foreground",
+                      "min-h-11 border px-4 font-sans-ui text-sm transition-colors rounded-md",
+                      !active && "border-border hover:border-border",
                       active &&
                         value === "yes" &&
-                        "border-foreground bg-foreground text-background",
+                        "border-primary bg-primary text-primary-foreground hover:bg-primary/90",
                       active &&
                         value === "no" &&
                         "border-[color:var(--destructive)] bg-[color:var(--destructive)] text-white",
@@ -67,7 +67,7 @@ export function TrustSection() {
       <div
         role="status"
         className={cn(
-          "mt-6 flex items-start gap-3 border-l-4 py-1 pl-4 font-serif-display text-xl font-bold leading-snug",
+          "mt-6 flex items-start gap-3 border-l-2 py-1 pl-4 font-display text-xl font-bold leading-snug",
           verdict.kind === "warn"
             ? "border-[color:var(--destructive)]"
             : "border-[color:var(--editorial-accent)]",

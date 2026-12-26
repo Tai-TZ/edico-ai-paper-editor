@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { HeroPeerReviewFigure } from "@/components/marketing/hero-figure";
+import { SamplePaper } from "@/components/marketing/sample-paper";
 import type { GuideDemoId, GuideDemoLabels } from "@/lib/guide-i18n";
 
 function Skel({ className }: { className?: string }) {
@@ -7,11 +7,7 @@ function Skel({ className }: { className?: string }) {
 }
 
 function Chrome({ children }: { children: ReactNode }) {
-  return (
-    <div className="guide-demo-chrome font-mono-data text-[10px] uppercase tracking-widest">
-      {children}
-    </div>
-  );
+  return <div className="guide-demo-chrome text-xs">{children}</div>;
 }
 
 function ProjectsDemo({ d }: { d: GuideDemoLabels }) {
@@ -275,7 +271,7 @@ export function GuideStepDemo({ id, labels }: { id: GuideDemoId; labels: GuideDe
     case "chat":
       return (
         <div className="guide-demo guide-demo-chat-wrap">
-          <HeroPeerReviewFigure />
+          <SamplePaper />
         </div>
       );
     case "compile":

@@ -138,7 +138,7 @@ const COPY: Record<UiLanguage, DefenseCopy> = {
       sessionPersistFailed:
         "Could not save session to the server. Progress is kept in this browser only.",
       paperRefreshDone: "Paper is up to date.",
-      composerHint: "Enter to send · Shift+Enter for new line",
+      composerHint: "Enter to send, Shift+Enter for new line",
       composerPlaceholder: "Answer the council's question...",
       send: "Send",
       stop: "Stop",
@@ -210,7 +210,7 @@ const COPY: Record<UiLanguage, DefenseCopy> = {
       sessionPersistFailed:
         "Không lưu được phiên lên server. Tiến độ vẫn được giữ trên trình duyệt này.",
       paperRefreshDone: "Bài đã được đồng bộ mới nhất.",
-      composerHint: "Enter gửi · Shift+Enter xuống dòng",
+      composerHint: "Enter gửi, Shift+Enter xuống dòng",
       composerPlaceholder: "Trả lời câu hỏi của hội đồng...",
       send: "Gửi",
       stop: "Dừng",

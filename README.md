@@ -275,7 +275,7 @@ edico-ai-paper-editor/
 </tr>
 </table>
 
-<sub>Nhận diện: phong cách báo in trên nền giấy, tiêu đề chữ Fraunces, màu nhấn xanh bút chì; màu đỏ chỉ dành cho lỗi và phần bị xóa trong diff.</sub><br>
+<sub>Nhận diện của ứng dụng: tờ giấy trắng trên mặt bàn xám xanh, chữ Inter, màu mực xanh cho việc bấm được, màu bút dạ vàng cho chỗ đang xem. Banner và sơ đồ giữ phong cách báo in cũ.</sub><br>
 <sub>Ảnh chụp từ bản chạy local với dữ liệu demo; phản hồi AI trong ảnh lấy từ một LLM giả lập (OpenAI-compatible) để có thể tái lập.</sub>
 
 ---

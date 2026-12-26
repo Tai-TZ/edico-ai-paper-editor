@@ -44,23 +44,14 @@ function ProfileCard({
   user,
   profile,
   active,
-  tier,
-  tierLoading,
-  planNavLabel,
-  tierLabel,
   onNavigate,
 }: {
   user: AuthUser;
   profile?: ResearcherProfile | null;
   active: WorkspaceNav;
-  tier: UserTier | null;
-  tierLoading: boolean;
-  planNavLabel: string;
-  tierLabel: string;
   onNavigate?: () => void;
 }) {
   const className = `workspace-profile-card${active === "profile" ? " is-active" : ""}`;
-  const badgeText = tierLoading && !tier ? "…" : tier ? tierLabel : "…";
 
   const identity = (
     <div className="flex items-center gap-2.5">
@@ -70,37 +61,22 @@ function ProfileCard({
       </Avatar>
       <div className="min-w-0">
         <p className="truncate text-sm font-medium">{profile?.name ?? user.name}</p>
-        <p className="truncate font-mono-data text-[10px] tracking-wide text-muted-foreground">
-          {user.email}
-        </p>
+        <p className="truncate text-xs text-muted-foreground">{user.email}</p>
       </div>
     </div>
   );
 
   const affiliation =
     (profile?.affiliation ?? user.affiliation) ? (
-      <p className="mt-2 truncate font-sans-ui text-[10px] uppercase tracking-widest text-muted-foreground">
+      <p className="mt-2 truncate font-sans-ui text-xs text-muted-foreground">
         {profile?.affiliation ?? user.affiliation}
       </p>
     ) : null;
-
-  const planRow = (
-    <Link
-      to="/plan"
-      className={`workspace-plan-row${tier === "pro" ? " is-pro" : ""}`}
-      onClick={onNavigate}
-      title={planNavLabel}
-    >
-      <span className="workspace-plan-row-label">{planNavLabel}</span>
-      <span className="workspace-plan-badge">{badgeText}</span>
-    </Link>
-  );
 
   if (active === "profile") {
     return (
       <div className={className}>
         {identity}
-        {planRow}
         {affiliation}
       </div>
     );
@@ -112,7 +88,6 @@ function ProfileCard({
         {identity}
         {affiliation}
       </Link>
-      {planRow}
     </div>
   );
 }
@@ -141,7 +116,7 @@ function NavItem({
   if (active) {
     return (
       <div className={itemClass} title={label}>
-        <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+        <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
         <span className="workspace-nav-label">{label}</span>
         {badge ? <span className="workspace-nav-tier is-pro">{badge}</span> : null}
       </div>
@@ -150,7 +125,7 @@ function NavItem({
 
   return (
     <Link to={to!} className={itemClass} onClick={onNavigate} title={label}>
-      <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+      <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
       <span className="workspace-nav-label">{label}</span>
       {badge ? (
         <span className={`workspace-nav-tier${badge === "Pro" ? " is-pro" : ""}`}>{badge}</span>
@@ -171,7 +146,7 @@ export function WorkspaceSidebar({
   const { locale } = useLocale();
   const i18nLabels = useMemo(() => commonCopy(locale).workspace, [locale]);
   const mergedLabels = { ...i18nLabels, ...labels };
-  const { billing, tierLoading } = useWorkspaceBilling();
+  const { billing } = useWorkspaceBilling();
   const tier = billing?.tier ?? null;
   const tierLabel = tier ? planLabel(tier, mergedLabels) : "";
 
@@ -180,23 +155,14 @@ export function WorkspaceSidebar({
       className={`workspace-sidebar flex h-full w-56 shrink-0 flex-col lg:w-64${className ? ` ${className}` : ""}`}
     >
       <div className="workspace-topbar flex h-14 shrink-0 items-center px-4">
-        <Link to="/" className="font-serif-display text-xl font-bold tracking-tight">
+        <Link to="/" className="font-display ">
           <EdicoWordmark />
         </Link>
       </div>
 
       <div className="p-3">
         {user ? (
-          <ProfileCard
-            user={user}
-            profile={profile}
-            active={active}
-            tier={tier}
-            tierLoading={tierLoading}
-            planNavLabel={mergedLabels.plan ?? "Plan"}
-            tierLabel={tierLabel}
-            onNavigate={onNavigate}
-          />
+          <ProfileCard user={user} profile={profile} active={active} onNavigate={onNavigate} />
         ) : (
           <div className="workspace-profile-card text-xs text-muted-foreground">
             {mergedLabels.loadingAccount}

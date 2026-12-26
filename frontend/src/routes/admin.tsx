@@ -392,8 +392,8 @@ function AdminPage() {
                 {t.saveDefaults}
               </button>
             ) : null}
-            <LanguageToggle compact className="admin-language-toggle" />
-            <ThemeToggle compact className="admin-theme-toggle" />
+            <LanguageToggle />
+            <ThemeToggle />
           </div>
         </header>
 
@@ -912,7 +912,7 @@ function AdminPage() {
                                       </div>
                                       <p className="admin-field-hint">
                                         {t.users.lastActive}:{" "}
-                                        {formatDate(user.last_active_at, localeTag)} ·{" "}
+                                        {formatDate(user.last_active_at, localeTag)}{" "}
                                         {t.users.joined}: {formatDate(user.created_at, localeTag)}
                                       </p>
                                     </div>

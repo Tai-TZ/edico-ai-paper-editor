@@ -39,12 +39,12 @@ export function WordExportSection({ paperId }: Props) {
       <h2 id="word-export-title" className="tools-section-title mt-6">
         {t.title}
       </h2>
-      <p className="text-[11px] leading-relaxed text-muted-foreground">{t.description}</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">{t.description}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
           {t.style}
           <select
-            className="rounded border border-border/60 bg-background px-1.5 py-1 text-xs text-foreground"
+            className="rounded border border-border/60 bg-card px-1.5 py-1 text-xs text-foreground"
             value={style}
             onChange={(e) => setStyle(e.target.value as WordExportStyle)}
           >
@@ -70,7 +70,7 @@ export function WordExportSection({ paperId }: Props) {
         </button>
       </div>
       {warnings.length ? (
-        <div className="mt-2 text-[11px] text-amber-700 dark:text-amber-400" role="status">
+        <div className="mt-2 text-xs text-amber-700 dark:text-amber-400" role="status">
           <p>{t.warnings}</p>
           <ul className="ml-4 list-disc">
             {warnings.map((w) => (
@@ -80,7 +80,7 @@ export function WordExportSection({ paperId }: Props) {
         </div>
       ) : null}
       {error ? (
-        <p className="mt-2 text-[11px] text-destructive" role="alert">
+        <p className="mt-2 text-xs text-destructive" role="alert">
           {error}
         </p>
       ) : null}

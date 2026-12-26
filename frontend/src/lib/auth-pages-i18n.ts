@@ -2,16 +2,9 @@ import type { UiLanguage } from "@/lib/researcher-profile";
 
 type AuthPagesCopy = {
   shell: {
-    bannerEyebrow: string;
-    bannerQuote: string;
-    bannerLede: string;
-    bannerFooter: string;
     mobileBack: string;
-    footerCopyright: string;
-    footerTagline: string;
   };
   signin: {
-    eyebrow: string;
     title: string;
     lede: string;
     emailLabel: string;
@@ -24,10 +17,8 @@ type AuthPagesCopy = {
     createAccount: string;
   };
   forgotPassword: {
-    eyebrow: string;
     title: string;
     lede: string;
-    noticePosted: string;
     checkInbox: string;
     devMode: string;
     openResetLink: string;
@@ -38,11 +29,10 @@ type AuthPagesCopy = {
     createAccount: string;
   };
   resetPassword: {
-    eyebrow: string;
     title: string;
     lede: string;
     newPassword: string;
-    newPasswordPlaceholder: string;
+    passwordRule: string;
     confirmPassword: string;
     confirmPlaceholder: string;
     mismatch: string;
@@ -50,10 +40,8 @@ type AuthPagesCopy = {
     backToSignIn: string;
   };
   signup: {
-    eyebrowForm: string;
     titleForm: string;
     ledeForm: string;
-    eyebrowVerify: string;
     titleVerify: string;
     ledeVerifyDev: (email: string) => string;
     ledeVerify: (email: string) => string;
@@ -74,7 +62,7 @@ type AuthPagesCopy = {
     emailLabel: string;
     emailPlaceholder: string;
     passwordLabel: string;
-    passwordPlaceholder: string;
+    passwordRule: string;
     integrityPolicy: string;
     continue: string;
     acceptPolicyError: string;
@@ -92,7 +80,6 @@ type AuthPagesCopy = {
   };
   googleCallback: {
     pageTitle: string;
-    eyebrow: string;
     title: string;
     lede: string;
     completing: string;
@@ -111,19 +98,11 @@ type AuthPagesCopy = {
 
 const EN: AuthPagesCopy = {
   shell: {
-    bannerEyebrow: "The Editor's Desk",
-    bannerQuote: "“Good writing is rewriting. We just make the second pass faster.”",
-    bannerLede:
-      "Edico reads like a copy-editor and questions like a reviewer, never inventing data, always citing the source.",
-    bannerFooter: "Vol. I · No. 01 · International Edition",
     mobileBack: "Back",
-    footerCopyright: "© Edico Press",
-    footerTagline: "From draft to proof.",
   },
   signin: {
-    eyebrow: "The Reading Room",
-    title: "Sign in to continue.",
-    lede: "Pick up where you left the margins: your drafts, marks and reviewer replies are waiting.",
+    title: "Sign in",
+    lede: "Your papers are where you left them.",
     emailLabel: "Email address",
     passwordLabel: "Password",
     remember: "Remember me",
@@ -134,10 +113,8 @@ const EN: AuthPagesCopy = {
     createAccount: "Create an account",
   },
   forgotPassword: {
-    eyebrow: "Errata & Corrections",
     title: "Forgot your password?",
-    lede: "Send us the email on file. We'll mail back a one-time link to set a new one. No questions, no fanfare.",
-    noticePosted: "Notice posted",
+    lede: "Enter your account email. We will send a link that works once, to set a new password.",
     checkInbox: "Check your inbox.",
     devMode: "Dev mode:",
     openResetLink: "Open reset link",
@@ -148,11 +125,10 @@ const EN: AuthPagesCopy = {
     createAccount: "Create account",
   },
   resetPassword: {
-    eyebrow: "New Credentials",
-    title: "Set a new password.",
+    title: "Set a new password",
     lede: "Choose a strong password you have not used on Edico before. This link works once and expires in 30 minutes.",
     newPassword: "New password",
-    newPasswordPlaceholder: "At least 8 characters, 1 letter & 1 number",
+    passwordRule: "At least 8 characters, 1 letter and 1 number",
     confirmPassword: "Confirm password",
     confirmPlaceholder: "Repeat password",
     mismatch: "Passwords do not match.",
@@ -160,12 +136,9 @@ const EN: AuthPagesCopy = {
     backToSignIn: "Back to sign in",
   },
   signup: {
-    eyebrowForm: "New Submission",
-    titleForm: "Create your account.",
-    ledeForm:
-      "Register once. Carry your manuscripts, marks and reviewer correspondence across every revision.",
-    eyebrowVerify: "Proof of address",
-    titleVerify: "Verify your email.",
+    titleForm: "Create an account",
+    ledeForm: "Your papers are saved to it, and you can open them on any computer.",
+    titleVerify: "Check your email",
     ledeVerifyDev: (email) =>
       `Development mode: no email is sent to ${email}. Enter the code shown below.`,
     ledeVerify: (email) =>
@@ -173,7 +146,7 @@ const EN: AuthPagesCopy = {
     verificationCode: "Verification code",
     devNoEmailSent: "Development: no email sent",
     yourCodeIs: "Your verification code is",
-    verifyAndCreate: "Verify & create account",
+    verifyAndCreate: "Verify and create account",
     backToForm: "Back to form",
     resendCode: "Resend code",
     resendCooldown: (seconds) => `Resend in ${seconds}s`,
@@ -187,7 +160,7 @@ const EN: AuthPagesCopy = {
     emailLabel: "Academic email",
     emailPlaceholder: "name@university.edu",
     passwordLabel: "Password",
-    passwordPlaceholder: "At least 8 characters, 1 letter & 1 number",
+    passwordRule: "At least 8 characters, 1 letter and 1 number",
     integrityPolicy:
       "I agree to Edico's editorial integrity policy: AI assists with language and structure; the author remains responsible for the science.",
     continue: "Continue",
@@ -206,9 +179,8 @@ const EN: AuthPagesCopy = {
   },
   googleCallback: {
     pageTitle: "Signing in - Edico",
-    eyebrow: "Single Sign-On",
-    title: "One moment.",
-    lede: "We are verifying your Google account and opening your editorial desk.",
+    title: "One moment",
+    lede: "We are verifying your Google account and opening your papers.",
     completing: "Completing Google sign-in…",
     noSession: "Google sign-in did not return a session. Please try again.",
     backToSignIn: "Back to sign in",
@@ -227,19 +199,11 @@ const EN: AuthPagesCopy = {
 
 const VI: AuthPagesCopy = {
   shell: {
-    bannerEyebrow: "Bàn biên tập",
-    bannerQuote: "“Viết hay là viết lại. Chúng tôi giúp vòng hai nhanh hơn.”",
-    bannerLede:
-      "Edico đọc như biên tập viên và hỏi như phản biện, không bịa dữ liệu, luôn trích nguồn rõ ràng.",
-    bannerFooter: "Tập I · Số 01 · Ấn bản quốc tế",
     mobileBack: "Quay lại",
-    footerCopyright: "© Edico Press",
-    footerTagline: "Từ bản thảo đến bản in.",
   },
   signin: {
-    eyebrow: "Phòng đọc",
-    title: "Đăng nhập để tiếp\u00A0tục.",
-    lede: "Tiếp tục nơi bạn đã dừng: bản thảo, ghi chú và phản hồi phản biện đang chờ bạn.",
+    title: "Đăng nhập",
+    lede: "Các bài viết của bạn vẫn ở đúng chỗ bạn dừng lại.",
     emailLabel: "Email",
     passwordLabel: "Mật khẩu",
     remember: "Ghi nhớ đăng nhập",
@@ -250,10 +214,8 @@ const VI: AuthPagesCopy = {
     createAccount: "Tạo tài khoản",
   },
   forgotPassword: {
-    eyebrow: "Đính chính",
     title: "Quên mật khẩu?",
-    lede: "Nhập email đã đăng ký. Chúng tôi sẽ gửi một liên kết dùng một lần để đặt lại mật khẩu: nhanh gọn, không rườm rà.",
-    noticePosted: "Thông báo đã gửi",
+    lede: "Nhập email tài khoản. Chúng tôi sẽ gửi một liên kết dùng một lần để đặt mật khẩu mới.",
     checkInbox: "Kiểm tra hộp thư.",
     devMode: "Dev mode:",
     openResetLink: "Mở liên kết đặt lại",
@@ -264,11 +226,10 @@ const VI: AuthPagesCopy = {
     createAccount: "Tạo tài khoản",
   },
   resetPassword: {
-    eyebrow: "Thông tin mới",
-    title: "Đặt mật khẩu mới.",
+    title: "Đặt mật khẩu mới",
     lede: "Chọn mật khẩu mạnh mà bạn chưa từng dùng trên Edico. Liên kết chỉ dùng một lần và hết hạn sau 30 phút.",
     newPassword: "Mật khẩu mới",
-    newPasswordPlaceholder: "Tối thiểu 8 ký tự, 1 chữ cái & 1 số",
+    passwordRule: "Tối thiểu 8 ký tự, 1 chữ cái và 1 số",
     confirmPassword: "Xác nhận mật khẩu",
     confirmPlaceholder: "Nhập lại mật khẩu",
     mismatch: "Mật khẩu không khớp.",
@@ -276,12 +237,9 @@ const VI: AuthPagesCopy = {
     backToSignIn: "Quay lại đăng nhập",
   },
   signup: {
-    eyebrowForm: "Bản thảo mới",
-    titleForm: "Tạo tài khoản.",
-    ledeForm:
-      "Đăng ký một lần. Mang theo bản thảo, ghi chú và trao đổi phản biện qua mọi vòng sửa.",
-    eyebrowVerify: "Xác minh địa chỉ",
-    titleVerify: "Xác minh email.",
+    titleForm: "Tạo tài khoản",
+    ledeForm: "Bài viết được lưu vào tài khoản, mở lại được trên máy nào cũng được.",
+    titleVerify: "Kiểm tra email",
     ledeVerifyDev: (email) =>
       `Chế độ dev: không gửi email tới ${email}. Nhập mã hiển thị bên dưới.`,
     ledeVerify: (email) =>
@@ -289,7 +247,7 @@ const VI: AuthPagesCopy = {
     verificationCode: "Mã xác minh",
     devNoEmailSent: "Development: không gửi email",
     yourCodeIs: "Mã xác minh của bạn là",
-    verifyAndCreate: "Xác minh & tạo tài khoản",
+    verifyAndCreate: "Xác minh và tạo tài khoản",
     backToForm: "Quay lại form",
     resendCode: "Gửi lại mã",
     resendCooldown: (seconds) => `Gửi lại sau ${seconds}s`,
@@ -303,7 +261,7 @@ const VI: AuthPagesCopy = {
     emailLabel: "Email học thuật",
     emailPlaceholder: "name@university.edu",
     passwordLabel: "Mật khẩu",
-    passwordPlaceholder: "Tối thiểu 8 ký tự, 1 chữ cái & 1 số",
+    passwordRule: "Tối thiểu 8 ký tự, 1 chữ cái và 1 số",
     integrityPolicy:
       "Tôi đồng ý với chính sách trung thực biên tập của Edico: AI hỗ trợ ngôn ngữ và cấu trúc; tác giả vẫn chịu trách nhiệm về khoa học.",
     continue: "Tiếp tục",
@@ -322,9 +280,8 @@ const VI: AuthPagesCopy = {
   },
   googleCallback: {
     pageTitle: "Đang đăng nhập - Edico",
-    eyebrow: "Đăng nhập một lần",
-    title: "Chờ một chút.",
-    lede: "Chúng tôi đang xác minh tài khoản Google và mở bàn biên tập của bạn.",
+    title: "Chờ một chút",
+    lede: "Chúng tôi đang xác minh tài khoản Google và mở các bài viết của bạn.",
     completing: "Đang hoàn tất đăng nhập Google…",
     noSession: "Đăng nhập Google không trả về phiên làm việc. Vui lòng thử lại.",
     backToSignIn: "Quay lại đăng nhập",

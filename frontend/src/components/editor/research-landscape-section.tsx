@@ -55,14 +55,14 @@ export function ResearchLandscapeSection({ projectId, suggestions }: LandscapeSe
       <h3 id="research-landscape-title" className="text-sm font-semibold text-foreground">
         {t.title}
       </h3>
-      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{t.description}</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t.description}</p>
 
-      <p className="mt-3 text-[11px] font-medium text-foreground">{t.termsLabel}</p>
+      <p className="mt-3 text-xs font-medium text-foreground">{t.termsLabel}</p>
       <ul className="mt-1 flex flex-wrap gap-1.5">
         {terms.map((term) => (
           <li
             key={term}
-            className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-[11px]"
+            className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-xs"
           >
             {term}
             <button
@@ -95,12 +95,12 @@ export function ResearchLandscapeSection({ projectId, suggestions }: LandscapeSe
             placeholder={t.termPlaceholder}
             maxLength={120}
             autoComplete="off"
-            className="min-w-0 flex-1 rounded-md border border-border/60 bg-background px-2 py-1.5 text-xs"
+            className="min-w-0 flex-1 rounded-md border border-border/60 bg-card px-2 py-1.5 text-xs"
           />
           <button
             type="submit"
             disabled={!draft.trim()}
-            className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-50"
           >
             <Plus className="h-3 w-3" aria-hidden />
             {t.addTerm}
@@ -108,7 +108,7 @@ export function ResearchLandscapeSection({ projectId, suggestions }: LandscapeSe
         </form>
       ) : null}
       {offered.length && terms.length < MAX_TERMS ? (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           <span>{t.suggested}</span>
           {offered.map((s) => (
             <button
@@ -133,7 +133,7 @@ export function ResearchLandscapeSection({ projectId, suggestions }: LandscapeSe
       >
         <YearFilter id="research-landscape-year" value={fromYear} onChange={setFromYear} />
         <div className="flex items-center gap-2">
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {terms.length >= 2 ? t.cost(requests) : t.needTwo}
           </span>
           <RunButton loading={loading} disabled={terms.length < 2} />
@@ -141,7 +141,7 @@ export function ResearchLandscapeSection({ projectId, suggestions }: LandscapeSe
       </form>
 
       {error ? (
-        <p className="mt-2 text-[11px] text-destructive" role="alert">
+        <p className="mt-2 text-xs text-destructive" role="alert">
           {error}
         </p>
       ) : null}
@@ -158,14 +158,14 @@ export function ResearchLandscapeSection({ projectId, suggestions }: LandscapeSe
                 >
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="font-medium text-foreground">{term.term}</span>
-                    <span className="text-[11px] tabular-nums text-muted-foreground">
+                    <span className="text-xs tabular-nums text-muted-foreground">
                       {t.works(compactCount(term.total, locale))}
                     </span>
                   </div>
                   <div className="mt-1.5">
                     <YearBars series={term.series} label={`${term.term}: ${t.trendHelp}`} />
                   </div>
-                  <div className="mt-0.5 flex justify-between text-[10px] text-muted-foreground">
+                  <div className="mt-0.5 flex justify-between text-xs text-muted-foreground">
                     <span>{term.series[0]?.year}</span>
                     {trend ? (
                       <span className="inline-flex items-center gap-0.5" title={t.trendHelp}>
@@ -197,21 +197,21 @@ export function ResearchLandscapeSection({ projectId, suggestions }: LandscapeSe
                       {pair.a} + {pair.b}
                     </span>
                     <span
-                      className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium ${LEVEL_STYLE[pair.level]}`}
+                      className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium ${LEVEL_STYLE[pair.level]}`}
                     >
                       {t.level[pair.level]}
                     </span>
                   </div>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {t.pairCount(compactCount(pair.count, locale), formatShare(pair.share))}
                   </p>
                   {pair.level === "rare" ? (
-                    <p className="mt-1 text-[11px] text-foreground/85">{t.rareHint}</p>
+                    <p className="mt-1 text-xs text-foreground/85">{t.rareHint}</p>
                   ) : null}
                   {pair.level !== "common" && pair.examples.length ? (
                     <div className="mt-1.5">
-                      <p className="text-[10px] font-medium text-muted-foreground">{t.examples}</p>
-                      <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-[11px]">
+                      <p className="text-xs font-medium text-muted-foreground">{t.examples}</p>
+                      <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-xs">
                         {pair.examples.map((ex) => (
                           <li key={ex.id}>
                             <a
@@ -234,7 +234,7 @@ export function ResearchLandscapeSection({ projectId, suggestions }: LandscapeSe
               ))}
             </ul>
           </div>
-          <p className="text-[10px] leading-relaxed text-muted-foreground">{t.disclaimer}</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">{t.disclaimer}</p>
         </div>
       ) : null}
     </section>

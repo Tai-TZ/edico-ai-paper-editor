@@ -78,7 +78,7 @@ export function ChatThreadList({
                   {isRenaming ? (
                     <input
                       ref={renameInputRef}
-                      className="min-w-0 flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[12px] outline-none focus:border-primary"
+                      className="min-w-0 flex-1 rounded border border-border bg-card px-1.5 py-0.5 text-xs outline-none focus:border-primary"
                       value={renameValue}
                       onChange={(e) => setRenameValue(e.target.value)}
                       onBlur={commitRename}
@@ -92,7 +92,7 @@ export function ChatThreadList({
                     />
                   ) : (
                     <button
-                      className={`min-w-0 flex-1 truncate text-left text-[13px] ${
+                      className={`min-w-0 flex-1 truncate text-left text-sm ${
                         isActive ? "font-medium text-foreground" : "text-foreground/70"
                       }`}
                       onClick={() => onSwitchChat(thread.id)}
@@ -140,7 +140,7 @@ export function ChatThreadList({
         </div>
         <div className="shrink-0 border-t border-border p-2">
           <button
-            className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-border px-3 py-2 text-[12px] text-muted-foreground transition hover:border-primary hover:text-foreground"
+            className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted-foreground transition hover:border-primary hover:text-foreground"
             onClick={onNewChat}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -159,7 +159,7 @@ export function ChatThreadList({
           <DialogHeader>
             <DialogTitle className="text-[15px]">{t.sidebar.deleteChat}</DialogTitle>
           </DialogHeader>
-          <p className="text-[13px] text-muted-foreground leading-relaxed">
+          <p className="text-sm text-muted-foreground leading-relaxed">
             {t.sidebar.deleteChatConfirm}
             {deleteTargetTitle ? (
               <>
@@ -170,13 +170,13 @@ export function ChatThreadList({
           </p>
           <DialogFooter className="mt-1 gap-2">
             <button
-              className="rounded-md border border-border px-3 py-1.5 text-[13px] transition hover:bg-secondary"
+              className="rounded-md border border-border px-3 py-1.5 text-sm transition hover:bg-secondary"
               onClick={() => setDeleteTargetId(null)}
             >
               {locale === "vi" ? "Hủy" : "Cancel"}
             </button>
             <button
-              className="rounded-md bg-destructive px-3 py-1.5 text-[13px] font-medium text-destructive-foreground transition hover:opacity-90"
+              className="rounded-md bg-destructive px-3 py-1.5 text-sm font-medium text-destructive-foreground transition hover:opacity-90"
               onClick={confirmDelete}
             >
               {t.sidebar.deleteChat}

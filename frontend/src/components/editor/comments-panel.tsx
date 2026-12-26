@@ -37,11 +37,11 @@ type Props = {
 };
 
 const inputClass =
-  "w-full resize-y rounded border border-border/60 bg-background px-2 py-1.5 text-xs leading-relaxed";
+  "w-full resize-y rounded border border-border/60 bg-card px-2 py-1.5 text-xs leading-relaxed";
 const primaryButton =
-  "rounded bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50";
+  "rounded bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50";
 const quietButton =
-  "rounded px-2 py-1 text-[11px] text-muted-foreground transition hover:bg-secondary hover:text-foreground";
+  "rounded px-2 py-1 text-xs text-muted-foreground transition hover:bg-secondary hover:text-foreground";
 const iconButton =
   "rounded p-1 text-muted-foreground transition hover:bg-secondary hover:text-foreground";
 
@@ -218,7 +218,7 @@ function DraftComposer({
       }}
     >
       <label
-        className="flex items-start gap-2 text-[11px]"
+        className="flex items-start gap-2 text-xs"
         title={canSuggest ? c.suggestHint : c.tooLongToSuggest}
       >
         <input
@@ -297,7 +297,7 @@ function SuggestionBlock({
   return (
     <div className="space-y-1 rounded border border-emerald-600/30 bg-emerald-500/5 p-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10px] font-medium uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+        <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
           {c.suggested}
         </span>
         {canApply && !thread.resolved ? (
@@ -312,7 +312,7 @@ function SuggestionBlock({
           </button>
         ) : null}
       </div>
-      <p className="line-clamp-6 whitespace-pre-wrap break-words font-mono text-[11px] text-emerald-800 dark:text-emerald-300">
+      <p className="line-clamp-6 whitespace-pre-wrap break-words font-mono text-xs text-emerald-800 dark:text-emerald-300">
         {thread.suggestion ? thread.suggestion : <em>{c.deletes}</em>}
       </p>
     </div>
@@ -339,7 +339,7 @@ function CommentBody({
   return (
     <div className="space-y-1">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="min-w-0 truncate text-[11px]">
+        <p className="min-w-0 truncate text-xs">
           <span className="font-medium text-foreground">
             {comment.author?.name ?? c.formerMember}
           </span>
@@ -440,10 +440,8 @@ export function CommentsPanel({
       <h2 id="comments-title" className="tools-section-title">
         {c.tab}
       </h2>
-      {!live ? (
-        <p className="text-[11px] leading-relaxed text-muted-foreground">{c.notLive}</p>
-      ) : null}
-      {!canComment ? <p className="text-[11px] text-muted-foreground">{c.readOnly}</p> : null}
+      {!live ? <p className="text-xs leading-relaxed text-muted-foreground">{c.notLive}</p> : null}
+      {!canComment ? <p className="text-xs text-muted-foreground">{c.readOnly}</p> : null}
       {error ? (
         <p className="text-xs text-destructive" role="alert">
           {c.failed}
@@ -452,10 +450,10 @@ export function CommentsPanel({
 
       {draft && canComment ? (
         <div className="space-y-2 rounded border border-primary/40 bg-card p-2.5">
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {c.composerLabel} <span className="font-mono">{draft.file}</span>
           </p>
-          <blockquote className="line-clamp-3 border-l-2 border-amber-500 pl-2 font-mono text-[11px] text-muted-foreground">
+          <blockquote className="line-clamp-3 border-l-2 border-amber-500 pl-2 font-mono text-xs text-muted-foreground">
             {draft.quote}
           </blockquote>
           <DraftComposer
@@ -496,14 +494,14 @@ export function CommentsPanel({
                   onClick={() => onJump(thread, range ?? null)}
                   title={c.jump}
                 >
-                  <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
                     <LocateFixed className="h-3 w-3 shrink-0" aria-hidden />
                     <span className="truncate font-mono">{thread.file}</span>
-                    {thread.resolved ? <span>· {c.resolved}</span> : null}
+                    {thread.resolved ? <span>{c.resolved}</span> : null}
                   </span>
                   {thread.quote ? (
                     <span
-                      className={`mt-1 line-clamp-2 border-l-2 pl-2 font-mono text-[11px] ${
+                      className={`mt-1 line-clamp-2 border-l-2 pl-2 font-mono text-xs ${
                         gone
                           ? "border-border text-muted-foreground line-through"
                           : "border-amber-500 text-muted-foreground"
@@ -513,7 +511,7 @@ export function CommentsPanel({
                     </span>
                   ) : null}
                   {gone ? (
-                    <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
                       {c.passageGone}
                     </span>
                   ) : null}

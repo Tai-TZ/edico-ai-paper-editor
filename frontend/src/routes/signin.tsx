@@ -71,14 +71,14 @@ function SignInPage() {
 
   if (disabledEmail !== null) {
     return (
-      <AuthShell eyebrow={t.eyebrow} title={t.title} lede={t.lede}>
+      <AuthShell title={t.title} lede={t.lede}>
         <AuthDisabledAccount email={disabledEmail} onUseAnotherAccount={resetDisabledState} />
       </AuthShell>
     );
   }
 
   return (
-    <AuthShell eyebrow={t.eyebrow} title={t.title} lede={t.lede}>
+    <AuthShell title={t.title} lede={t.lede}>
       {error && <AuthAlert message={error} />}
 
       <form className="space-y-5" onSubmit={handleSubmit} noValidate>
@@ -106,38 +106,33 @@ function SignInPage() {
           showToggle
         />
 
-        <div className="flex items-center justify-between text-xs font-sans-ui uppercase tracking-widest">
+        <div className="flex items-center justify-between text-sm">
           <label className="inline-flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox"
               checked={remember}
               onChange={(e) => setRemember(e.target.checked)}
-              className="h-4 w-4 border border-foreground accent-foreground"
+              className="h-4 w-4 border border-border accent-primary rounded-md"
             />
             <span>{t.remember}</span>
           </label>
-          <Link
-            to="/forgot-password"
-            className="underline underline-offset-4 hover:text-[color:var(--editorial-accent)]"
-          >
+          <Link to="/forgot-password" className="underline underline-offset-4 hover:text-primary">
             {t.forgot}
           </Link>
         </div>
 
-        <AuthSubmitButton loading={loading}>
-          {t.submit} <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-        </AuthSubmitButton>
+        <AuthSubmitButton loading={loading}>{t.submit}</AuthSubmitButton>
       </form>
 
       <AuthDivider>{t.dividerGoogle}</AuthDivider>
 
       <AuthSsoButtons onError={setError} remember={remember} />
 
-      <p className="mt-8 text-center text-sm font-serif-body">
+      <p className="mt-8 text-center text-sm">
         {t.newHere}{" "}
         <Link
           to="/signup"
-          className="underline underline-offset-4 font-semibold hover:text-[color:var(--editorial-accent)]"
+          className="underline underline-offset-4 font-semibold hover:text-primary"
         >
           {t.createAccount}
         </Link>

@@ -108,7 +108,6 @@ export function TemplateGalleryContent() {
 
   const meta = (
     <div className="template-catalog-meta">
-      <p className="projects-desk-eyebrow">{t.catalogueEyebrow}</p>
       <p className="projects-desk-count">{loading ? "…" : resultLabel}</p>
     </div>
   );
@@ -136,7 +135,6 @@ export function TemplateGalleryContent() {
             <TemplateFeaturedCard
               item={featured}
               locale={locale}
-              label={t.editorsPick}
               officialLabel={t.official}
               ctaLabel={t.viewTemplate}
             />
@@ -179,19 +177,11 @@ export function TemplateGalleryContent() {
 
   return (
     <article className="template-catalog-page">
-      <header className="template-catalog-masthead newsprint-texture border-b border-foreground">
+      <header className="template-catalog-masthead border-b border-border">
         <div className="template-catalog-masthead-inner">
           <div className="template-catalog-masthead-copy">
-            <p className="template-catalog-eyebrow">{t.catalogueEyebrow}</p>
             <h1 className="template-catalog-title">{t.galleryTitle}</h1>
             <p className="template-catalog-lede">{t.gallerySubtitle}</p>
-          </div>
-          <div className="template-catalog-masthead-aside" aria-hidden>
-            <span className="template-catalog-aside-label">
-              <EdicoWordmark />
-            </span>
-            <span className="template-catalog-aside-rule" />
-            <span className="template-catalog-aside-note">{t.asideNote}</span>
           </div>
         </div>
       </header>
@@ -206,13 +196,11 @@ export function TemplateGalleryContent() {
 function TemplateFeaturedCard({
   item,
   locale,
-  label,
   officialLabel,
   ctaLabel,
 }: {
   item: PaperTemplateSummary;
   locale: "en" | "vi";
-  label: string;
   officialLabel: string;
   ctaLabel: string;
 }) {
@@ -232,7 +220,6 @@ function TemplateFeaturedCard({
         ) : (
           <div className="template-catalog-cover-placeholder">{templatesCopy(locale).preview}</div>
         )}
-        <span className="template-catalog-featured-label">{label}</span>
       </div>
       <div className="template-catalog-featured-body">
         <p className="template-catalog-featured-eyebrow">{templateEyebrow(item, locale)}</p>
@@ -241,9 +228,7 @@ function TemplateFeaturedCard({
           {item.is_official ? <TemplateOfficialBadge label={officialLabel} /> : null}
         </h2>
         <p className="template-catalog-featured-desc">{description}</p>
-        <span className="template-catalog-featured-cta">
-          {ctaLabel} <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
-        </span>
+        <span className="template-catalog-featured-cta">{ctaLabel}</span>
       </div>
     </Link>
   );

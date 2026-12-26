@@ -77,7 +77,7 @@ const EN: GuidePageContent = {
   demo: {
     projectsChrome: "Your Projects",
     newBtn: "+ New",
-    editorChrome: "Editor · main.tex",
+    editorChrome: "main.tex",
     files: "Files",
     source: "LaTeX",
     preview: "PDF",
@@ -89,7 +89,7 @@ const EN: GuidePageContent = {
     accountChrome: "Workspace sidebar",
     plan: "Plan",
     profile: "Profile",
-    slashChrome: "Dico chat · slash commands",
+    slashChrome: "Dico chat, slash commands",
     slashInput: "/logic",
     slashMenuLogic: "/logic: quick claim–evidence scan",
     slashMenuLogicFull: "/logic full: full manuscript scan",
@@ -129,7 +129,7 @@ const EN: GuidePageContent = {
       {
         id: "chat",
         step: "03",
-        title: "Chat with Dico · Accept or Refuse",
+        title: "Chat with Dico, then accept or refuse",
         description:
           "Ask Dico to polish style, check citations, or review logic. Style edits show as a diff. Nothing is saved until you Accept. Refuse to dismiss.",
       },
@@ -255,7 +255,7 @@ const VI: GuidePageContent = {
   demo: {
     projectsChrome: "Dự án của bạn",
     newBtn: "+ Mới",
-    editorChrome: "Editor · main.tex",
+    editorChrome: "main.tex",
     files: "File",
     source: "LaTeX",
     preview: "PDF",
@@ -267,7 +267,7 @@ const VI: GuidePageContent = {
     accountChrome: "Sidebar workspace",
     plan: "Gói",
     profile: "Hồ sơ",
-    slashChrome: "Chat Dico · lệnh slash",
+    slashChrome: "Chat Dico, lệnh slash",
     slashInput: "/logic",
     slashMenuLogic: "/logic: quét nhanh claim–evidence",
     slashMenuLogicFull: "/logic full: quét toàn bộ bài",
@@ -307,7 +307,7 @@ const VI: GuidePageContent = {
       {
         id: "chat",
         step: "03",
-        title: "Chat Dico · Accept hoặc Refuse",
+        title: "Chat với Dico, rồi chấp nhận hoặc từ chối",
         description:
           "Nhờ Dico chỉnh văn phong, kiểm tra trích dẫn hoặc logic. Style edit hiện diff, chỉ lưu khi bạn Accept. Refuse để bỏ qua.",
       },

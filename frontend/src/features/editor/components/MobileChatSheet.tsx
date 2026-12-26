@@ -144,22 +144,6 @@ export function MobileChatSheet({
               )}
             </div>
           )}
-          <div className="chat-dock-llm-bar mb-1.5">
-            {canUseLlm ? (
-              <LlmSelector
-                providers={providers!}
-                llmProvider={llmProvider!}
-                llmModel={llmModel!}
-                onProviderChange={onProviderChange!}
-                onModelChange={onModelChange!}
-                onNewChat={onNewChat}
-                compact
-                variant="light"
-              />
-            ) : (
-              <p className="chat-dock-llm-hint">{t.chatDock.llmHint}</p>
-            )}
-          </div>
           <ChatInput
             ref={chatInputRef}
             chatInput={chatInput}
@@ -169,6 +153,22 @@ export function MobileChatSheet({
             disabled={chatDisabled}
             loading={chatLoading}
             placeholder={placeholder}
+            footer={
+              canUseLlm ? (
+                <LlmSelector
+                  providers={providers!}
+                  llmProvider={llmProvider!}
+                  llmModel={llmModel!}
+                  onProviderChange={onProviderChange!}
+                  onModelChange={onModelChange!}
+                  onNewChat={onNewChat}
+                  compact
+                  variant="light"
+                />
+              ) : (
+                <p className="chat-dock-llm-hint">{t.chatDock.llmHint}</p>
+              )
+            }
           />
         </div>
       </div>

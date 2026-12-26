@@ -16,7 +16,7 @@ type AddReferencePanelProps = {
 };
 
 const SECONDARY_BTN =
-  "inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-[10px] font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-50";
+  "inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-xs font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-50";
 
 /** DOI / arXiv ID → BibTeX entry from the registry record, added to the project's .bib via a diff. */
 export function AddReferencePanel({ projectFiles, onAddBibEntry }: AddReferencePanelProps) {
@@ -89,7 +89,7 @@ export function AddReferencePanel({ projectFiles, onAddBibEntry }: AddReferenceP
       <h3 id="add-reference-title" className="text-sm font-semibold text-foreground">
         {t.title}
       </h3>
-      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{t.description}</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t.description}</p>
 
       <form
         className="mt-3 flex gap-2"
@@ -108,7 +108,7 @@ export function AddReferencePanel({ projectFiles, onAddBibEntry }: AddReferenceP
           placeholder={t.placeholder}
           autoComplete="off"
           spellCheck={false}
-          className="min-w-0 flex-1 rounded-md border border-border/60 bg-background px-2 py-1.5 font-mono text-xs"
+          className="min-w-0 flex-1 rounded-md border border-border/60 bg-card px-2 py-1.5 font-mono text-xs"
         />
         <button
           type="submit"
@@ -125,7 +125,7 @@ export function AddReferencePanel({ projectFiles, onAddBibEntry }: AddReferenceP
       </form>
 
       {error ? (
-        <p className="mt-2 text-[11px] text-destructive" role="alert">
+        <p className="mt-2 text-xs text-destructive" role="alert">
           {error}
         </p>
       ) : null}
@@ -136,24 +136,24 @@ export function AddReferencePanel({ projectFiles, onAddBibEntry }: AddReferenceP
           aria-live="polite"
         >
           <p className="text-xs font-medium leading-snug text-foreground">{result.title}</p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {[
               result.authors.slice(0, 3).join(", ") + (result.authors.length > 3 ? " et al." : ""),
               result.container,
               result.year,
             ]
               .filter(Boolean)
-              .join(" · ")}
+              .join(", ")}
           </p>
-          <p className="text-[10px] text-muted-foreground">
-            {result.source ? t.sources[result.source] : ""} ·{" "}
+          <p className="text-xs text-muted-foreground">
+            {result.source ? t.sources[result.source] : ""}{" "}
             <code className="rounded bg-muted px-1 py-0.5 font-mono">
               {result.duplicate_key || result.key}
             </code>
           </p>
           {result.is_retracted ? (
             <p
-              className="flex items-start gap-1.5 rounded border border-destructive/40 bg-destructive/5 px-2 py-1.5 text-[11px] font-medium text-destructive"
+              className="flex items-start gap-1.5 rounded border border-destructive/40 bg-destructive/5 px-2 py-1.5 text-xs font-medium text-destructive"
               role="alert"
             >
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -161,11 +161,11 @@ export function AddReferencePanel({ projectFiles, onAddBibEntry }: AddReferenceP
             </p>
           ) : null}
           {result.duplicate_key ? (
-            <p className="text-[11px] text-amber-700 dark:text-amber-300">
+            <p className="text-xs text-amber-700 dark:text-amber-300">
               {t.duplicate(result.duplicate_key)}
             </p>
           ) : null}
-          <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded bg-muted/40 px-2 py-1.5 font-mono text-[10px] leading-relaxed text-foreground/85">
+          <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded bg-muted/40 px-2 py-1.5 font-mono text-xs leading-relaxed text-foreground/85">
             {result.bibtex}
           </pre>
           <div className="flex flex-wrap gap-2">
@@ -184,8 +184,8 @@ export function AddReferencePanel({ projectFiles, onAddBibEntry }: AddReferenceP
               {t.copyCite}
             </button>
           </div>
-          {!targetBib ? <p className="text-[11px] text-muted-foreground">{t.noBibFile}</p> : null}
-          {notice ? <p className="text-[11px] text-muted-foreground">{notice}</p> : null}
+          {!targetBib ? <p className="text-xs text-muted-foreground">{t.noBibFile}</p> : null}
+          {notice ? <p className="text-xs text-muted-foreground">{notice}</p> : null}
         </div>
       ) : null}
     </section>

@@ -170,34 +170,32 @@ export function LogicAuditPanel({
               <Icon className="h-3.5 w-3.5 shrink-0 text-primary" />
               <span className="text-xs font-semibold">{label}</span>
             </div>
-            <span className="mt-1 block text-[10px] leading-snug text-muted-foreground">
+            <span className="mt-1 block text-xs leading-snug text-muted-foreground">
               {subtitle}
             </span>
           </button>
         ))}
       </div>
 
-      <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
+      <p className="mt-2 text-xs leading-snug text-muted-foreground">
         {logicAuditModeHint(locale, scope)}
       </p>
 
       {!auditFull ? (
         <div className="mt-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-              {t.pickSections}
-            </span>
+            <span className="text-xs font-medium text-muted-foreground">{t.pickSections}</span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                className="text-[10px] text-primary hover:underline"
+                className="text-xs text-primary hover:underline"
                 onClick={() => setSelected(sectionOptions)}
               >
                 {t.selectAll}
               </button>
               <button
                 type="button"
-                className="text-[10px] text-primary hover:underline"
+                className="text-xs text-primary hover:underline"
                 onClick={() => setSelected(defaultQuickSectionSelection(sectionOptions))}
               >
                 {t.imradDefault}
@@ -263,7 +261,7 @@ export function LogicAuditPanel({
 
       {loading && sectionProgress && sectionProgress.total > 0 ? (
         <div className="mt-3 space-y-1">
-          <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>{t.sectionProgress(sectionProgress.completed, sectionProgress.total)}</span>
             <span>{progressPct}%</span>
           </div>
@@ -277,25 +275,23 @@ export function LogicAuditPanel({
       ) : null}
 
       {loading && progressDetail ? (
-        <p className="mt-2 text-[11px] leading-snug text-muted-foreground">{progressDetail}</p>
+        <p className="mt-2 text-xs leading-snug text-muted-foreground">{progressDetail}</p>
       ) : null}
 
       {report?.sections?.length ? (
         <div className="mt-4 space-y-4 border-t border-border/60 pt-4">
           {report.summary ? <p className="text-sm text-foreground">{report.summary}</p> : null}
           {typeof report.meta?.audit_mode === "string" ? (
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {String(report.meta.audit_mode)}
               {typeof report.meta.audit_scope === "string"
-                ? ` · ${String(report.meta.audit_scope)}`
+                ? `, ${String(report.meta.audit_scope)}`
                 : ""}
             </p>
           ) : null}
           {report.sections.map((section) => (
             <div key={section.section} className="rounded-md border border-border/60 p-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {section.section}
-              </h3>
+              <h3 className="text-xs font-medium text-muted-foreground">{section.section}</h3>
               {(section.conflicts ?? []).length === 0 && !(section.weak_claims ?? []).length ? (
                 <p className="mt-2 text-xs text-muted-foreground">{t.noIssues}</p>
               ) : (
@@ -315,7 +311,7 @@ export function LogicAuditPanel({
                           {c.comment}
                         </div>
                         {c.claim_text?.trim() ? (
-                          <p className="mt-1 text-[11px] text-muted-foreground">
+                          <p className="mt-1 text-xs text-muted-foreground">
                             <span className="font-medium text-foreground">{t.claimLabel}</span>{" "}
                             {c.claim_text.trim()}
                           </p>
@@ -325,7 +321,7 @@ export function LogicAuditPanel({
                             {onJumpToIssue && jumpable ? (
                               <button
                                 type="button"
-                                className="text-[10px] text-primary hover:underline"
+                                className="text-xs text-primary hover:underline"
                                 onClick={() => onJumpToIssue(section.section, excerpt)}
                               >
                                 {t.jumpToIssue}
@@ -334,7 +330,7 @@ export function LogicAuditPanel({
                             {onAskDico ? (
                               <button
                                 type="button"
-                                className="text-[10px] text-primary hover:underline"
+                                className="text-xs text-primary hover:underline"
                                 onClick={() =>
                                   onAskDico(
                                     buildLogicConflictAskPrompt({
@@ -370,7 +366,7 @@ export function LogicAuditPanel({
                             {onJumpToIssue && jumpable ? (
                               <button
                                 type="button"
-                                className="text-[10px] text-primary hover:underline"
+                                className="text-xs text-primary hover:underline"
                                 onClick={() => onJumpToIssue(section.section, w)}
                               >
                                 {t.jumpToIssue}
@@ -379,7 +375,7 @@ export function LogicAuditPanel({
                             {onAskDico ? (
                               <button
                                 type="button"
-                                className="text-[10px] text-primary hover:underline"
+                                className="text-xs text-primary hover:underline"
                                 onClick={() =>
                                   onAskDico(
                                     buildLogicWeakClaimAskPrompt(section.section, w),
@@ -416,7 +412,7 @@ export function LogicAuditPanel({
                     {jumpable && onJumpToIssue ? (
                       <button
                         type="button"
-                        className="text-[10px] font-medium text-primary hover:underline"
+                        className="text-xs font-medium text-primary hover:underline"
                         onClick={() => onJumpToIssue(jumpSection, jumpExcerpt)}
                       >
                         {t.jumpToIssue}
@@ -425,7 +421,7 @@ export function LogicAuditPanel({
                     {onAskDico ? (
                       <button
                         type="button"
-                        className="text-[10px] font-medium text-primary hover:underline"
+                        className="text-xs font-medium text-primary hover:underline"
                         onClick={() =>
                           onAskDico(
                             buildLogicCrossSectionAskPrompt(cross.description, jumpSection),

@@ -16,17 +16,15 @@ export function GuideChapter({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="scroll-mt-28 border-t border-foreground py-14 lg:py-20"
+      className="scroll-mt-28 border-t border-border py-14 lg:py-20"
     >
       <h2
         id={`${id}-title`}
-        className="max-w-3xl font-serif-display text-3xl font-black leading-tight tracking-tight text-balance lg:text-[2.75rem]"
+        className="max-w-3xl font-display text-3xl font-semibold leading-tight tracking-tight text-balance lg:text-[2.75rem]"
       >
         {title}
       </h2>
-      <p className="mt-4 max-w-2xl font-body text-lg leading-relaxed text-muted-foreground">
-        {lede}
-      </p>
+      <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">{lede}</p>
       {children}
     </section>
   );

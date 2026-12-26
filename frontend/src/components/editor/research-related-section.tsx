@@ -146,7 +146,7 @@ export function ResearchRelatedSection({
       <h3 id="research-related-title" className="text-sm font-semibold text-foreground">
         {t.title}
       </h3>
-      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{t.description}</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t.description}</p>
 
       <form
         className="mt-3 space-y-2"
@@ -155,7 +155,7 @@ export function ResearchRelatedSection({
           search();
         }}
       >
-        <label htmlFor="research-query" className="block text-[11px] font-medium text-foreground">
+        <label htmlFor="research-query" className="block text-xs font-medium text-foreground">
           {t.queryLabel}
         </label>
         <div className="flex gap-2">
@@ -166,12 +166,12 @@ export function ResearchRelatedSection({
             placeholder={t.queryPlaceholder}
             aria-describedby="research-query-hint"
             autoComplete="off"
-            className="min-w-0 flex-1 rounded-md border border-border/60 bg-background px-2 py-1.5 text-xs"
+            className="min-w-0 flex-1 rounded-md border border-border/60 bg-card px-2 py-1.5 text-xs"
           />
           <RunButton loading={loading} />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p id="research-query-hint" className="text-[10px] text-muted-foreground">
+          <p id="research-query-hint" className="text-xs text-muted-foreground">
             {t.queryHint}
           </p>
           <YearFilter id="research-related-year" value={fromYear} onChange={setFromYear} />
@@ -179,26 +179,26 @@ export function ResearchRelatedSection({
       </form>
 
       {error ? (
-        <p className="mt-2 text-[11px] text-destructive" role="alert">
+        <p className="mt-2 text-xs text-destructive" role="alert">
           {error}
         </p>
       ) : null}
 
       {result ? (
         <div className="mt-3 space-y-3" aria-live="polite">
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {t.usedQuery(result.query, compactCount(result.total, locale))}
           </p>
           {snapshot && onSnapshotChange ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/60 px-2 py-1.5">
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {t.savedOn(snapshot.savedAt.slice(0, 10))}
               </span>
               <button
                 type="button"
                 onClick={() => void checkNew.current(false)}
                 disabled={watch.loading}
-                className="inline-flex items-center gap-1 rounded border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-50"
               >
                 {watch.loading ? (
                   <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
@@ -209,7 +209,7 @@ export function ResearchRelatedSection({
               </button>
               {watch.message ? (
                 <p
-                  className={`w-full text-[11px] ${watch.error ? "text-destructive" : "text-foreground"}`}
+                  className={`w-full text-xs ${watch.error ? "text-destructive" : "text-foreground"}`}
                   role={watch.error ? "alert" : undefined}
                 >
                   {watch.message}
@@ -221,17 +221,17 @@ export function ResearchRelatedSection({
             </div>
           ) : null}
           {result.works.length === 0 ? (
-            <p className="text-[11px] text-muted-foreground">{t.empty}</p>
+            <p className="text-xs text-muted-foreground">{t.empty}</p>
           ) : (
             <>
               {canScore ? (
-                <p className="rounded-md bg-muted/40 px-2 py-1.5 text-[11px] text-foreground">
+                <p className="rounded-md bg-muted/40 px-2 py-1.5 text-xs text-foreground">
                   {stats.high
                     ? t.summary(stats.high, stats.moderate, stats.uncitedClose)
                     : t.noHigh}
                 </p>
               ) : null}
-              <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <input
                   type="checkbox"
                   checked={onlyUncited}
@@ -251,26 +251,26 @@ export function ResearchRelatedSection({
                     badge={
                       canScore ? (
                         <span
-                          className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium ${OVERLAP_STYLE[work.overlap]}`}
+                          className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium ${OVERLAP_STYLE[work.overlap]}`}
                           title={t.overlapHelp}
                         >
-                          {t.overlap[work.overlap]} · {Math.round(work.similarity * 100)}%
+                          {t.overlap[work.overlap]}, {Math.round(work.similarity * 100)}%
                         </span>
                       ) : null
                     }
                   >
                     {newIds.has(work.id) ? (
-                      <span className="mt-1 inline-block rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-primary-foreground">
+                      <span className="mt-1 inline-block rounded-full bg-primary px-1.5 py-0.5 text-xs font-medium text-primary-foreground">
                         {t.newBadge}
                       </span>
                     ) : null}
                     {work.same_title ? (
-                      <p className="mt-1 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                      <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">
                         {t.sameTitle}
                       </p>
                     ) : null}
                     {canScore && work.shared_terms.length ? (
-                      <p className="mt-1 text-[10px] text-muted-foreground">
+                      <p className="mt-1 text-xs text-muted-foreground">
                         {t.shared}:{" "}
                         {work.shared_terms.map((term) => (
                           <span
@@ -283,9 +283,7 @@ export function ResearchRelatedSection({
                       </p>
                     ) : null}
                     {canScore && !work.has_abstract ? (
-                      <p className="mt-1 text-[10px] italic text-muted-foreground">
-                        {t.noAbstract}
-                      </p>
+                      <p className="mt-1 text-xs italic text-muted-foreground">{t.noAbstract}</p>
                     ) : null}
                   </ResearchWorkCard>
                 ))}
@@ -293,19 +291,19 @@ export function ResearchRelatedSection({
               {result.venues.length ? (
                 <div>
                   <h4 className="text-xs font-semibold text-foreground">{t.venuesTitle}</h4>
-                  <p className="text-[10px] text-muted-foreground">{t.venuesHelp}</p>
-                  <ul className="mt-1 space-y-0.5 text-[11px]">
+                  <p className="text-xs text-muted-foreground">{t.venuesHelp}</p>
+                  <ul className="mt-1 space-y-0.5 text-xs">
                     {result.venues.map((venue) => (
                       <li key={venue.name} className="flex justify-between gap-2">
                         <span className="text-foreground">
                           {venue.name}
                           {venue.is_oa ? (
-                            <span className="ml-1 text-[10px] text-emerald-700 dark:text-emerald-400">
+                            <span className="ml-1 text-xs text-emerald-700 dark:text-emerald-400">
                               {t.oa}
                             </span>
                           ) : null}
                           {venue.in_doaj ? (
-                            <span className="ml-1 text-[10px] text-muted-foreground">{t.doaj}</span>
+                            <span className="ml-1 text-xs text-muted-foreground">{t.doaj}</span>
                           ) : null}
                         </span>
                         <span className="tabular-nums text-muted-foreground">{venue.count}</span>
@@ -318,7 +316,7 @@ export function ResearchRelatedSection({
                 <div>
                   <h4 className="mb-1 text-xs font-semibold text-foreground">{t.yearsTitle}</h4>
                   <YearBars series={result.years} label={t.yearsTitle} />
-                  <div className="mt-0.5 flex justify-between text-[10px] text-muted-foreground">
+                  <div className="mt-0.5 flex justify-between text-xs text-muted-foreground">
                     <span>{result.years[0].year}</span>
                     <span>{result.years[result.years.length - 1].year}</span>
                   </div>

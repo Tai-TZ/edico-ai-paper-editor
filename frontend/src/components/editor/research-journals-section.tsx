@@ -15,7 +15,7 @@ import { researchCopy } from "@/lib/research-i18n";
 import { RunButton, YearFilter } from "./research-controls";
 import { useResearchRequest } from "./use-research";
 
-const CHIP = "rounded bg-muted px-1.5 py-0.5 text-[10px] text-foreground/80";
+const CHIP = "rounded bg-muted px-1.5 py-0.5 text-xs text-foreground/80";
 
 /** Where to submit: venues from every publisher that publish work like the manuscript. */
 export function ResearchJournalsSection({
@@ -44,7 +44,7 @@ export function ResearchJournalsSection({
       <h3 id="research-journals-title" className="text-sm font-semibold text-foreground">
         {t.title}
       </h3>
-      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{t.description}</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t.description}</p>
       <form
         className="mt-3 flex flex-wrap items-center justify-between gap-2"
         onSubmit={(e) => {
@@ -65,14 +65,14 @@ export function ResearchJournalsSection({
       </form>
 
       {error ? (
-        <p className="mt-2 text-[11px] text-destructive" role="alert">
+        <p className="mt-2 text-xs text-destructive" role="alert">
           {error}
         </p>
       ) : null}
 
       {result ? (
         <div className="mt-3 space-y-2" aria-live="polite">
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {t.searched(result.query, result.pool, result.from_year)}
           </p>
           {result.venues.length ? (
@@ -91,9 +91,9 @@ export function ResearchJournalsSection({
               ))}
             </ul>
           ) : (
-            <p className="text-[11px] text-muted-foreground">{t.empty}</p>
+            <p className="text-xs text-muted-foreground">{t.empty}</p>
           )}
-          <p className="text-[10px] leading-relaxed text-muted-foreground">{t.caveat}</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">{t.caveat}</p>
         </div>
       ) : null}
     </section>
@@ -124,14 +124,14 @@ function VenueCard({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-medium leading-snug text-foreground">{venue.name}</p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {[t.types[venue.type] ?? venue.type, venue.publisher, venue.issn]
               .filter(Boolean)
-              .join(" · ")}
+              .join(", ")}
           </p>
         </div>
         <div className="w-16 shrink-0 text-right" title={t.fitHelp}>
-          <p className="text-[10px] text-muted-foreground">{t.fit}</p>
+          <p className="text-xs text-muted-foreground">{t.fit}</p>
           <div className="mt-1 h-1.5 w-full rounded-full bg-muted" aria-hidden>
             <div
               className="h-1.5 rounded-full bg-primary/70"
@@ -160,10 +160,8 @@ function VenueCard({
       </div>
       {venue.examples.length ? (
         <details className="mt-1.5">
-          <summary className="cursor-pointer text-[10px] text-muted-foreground">
-            {t.examples}
-          </summary>
-          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px]">
+          <summary className="cursor-pointer text-xs text-muted-foreground">{t.examples}</summary>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs">
             {venue.examples.map((ex) => (
               <li key={ex.id}>
                 <a
@@ -182,7 +180,7 @@ function VenueCard({
       ) : null}
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {isTarget ? (
-          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-primary">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
             <CheckCircle2 className="h-3 w-3" aria-hidden />
             {t.isTarget}
           </span>
@@ -190,7 +188,7 @@ function VenueCard({
           <button
             type="button"
             onClick={onSetTarget}
-            className="inline-flex items-center gap-1 rounded border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground transition hover:bg-secondary"
+            className="inline-flex items-center gap-1 rounded border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground transition hover:bg-secondary"
           >
             <Target className="h-3 w-3" aria-hidden />
             {t.setTarget}
@@ -201,7 +199,7 @@ function VenueCard({
             href={venue.homepage}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground transition hover:bg-secondary"
+            className="inline-flex items-center gap-1 rounded border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground transition hover:bg-secondary"
           >
             <ExternalLink className="h-3 w-3" aria-hidden />
             {t.homepage}

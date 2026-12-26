@@ -526,7 +526,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
       <header className="pdf-preview-toolbar-top relative flex min-h-11 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5">
         <div className="flex min-w-0 items-center gap-2">
           {readOnly ? (
-            <span className="pdf-preview-toolbar-muted inline-flex items-center gap-2 whitespace-nowrap font-mono text-[11px]">
+            <span className="pdf-preview-toolbar-muted inline-flex items-center gap-2 whitespace-nowrap text-xs tabular-nums">
               {isCompiling ? (
                 <span className="inline-flex items-center gap-1.5">
                   <RefreshCw className="h-3 w-3 animate-spin" aria-hidden />
@@ -542,7 +542,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
                   type="button"
                   onClick={onCompile}
                   disabled={isCompiling}
-                  className="pdf-preview-compile-btn inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-semibold text-white transition disabled:opacity-60"
+                  className="pdf-preview-compile-btn inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium transition disabled:opacity-60"
                 >
                   <RefreshCw className={`h-3 w-3 ${isCompiling ? "animate-spin" : ""}`} />
                   {t.pdf.compile}
@@ -555,7 +555,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
                 type="button"
                 onClick={onCompile}
                 disabled={isCompiling}
-                className="pdf-preview-compile-btn inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-3 py-1.5 text-xs font-semibold text-white transition disabled:opacity-60"
+                className="pdf-preview-compile-btn inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm font-medium transition disabled:opacity-60"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 shrink-0 ${isCompiling ? "animate-spin" : ""}`}
@@ -566,7 +566,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
                 <select
                   value={compiler}
                   onChange={(e) => onCompilerChange(e.target.value as LatexCompiler)}
-                  className="pdf-preview-toolbar-select min-w-0 rounded px-1.5 py-0.5 font-mono text-[10px] outline-none"
+                  className="pdf-preview-toolbar-select h-8 min-w-0 rounded-md px-2 text-xs tabular-nums outline-none"
                   title={t.pdf.compilerTitle}
                 >
                   {availableCompilerOptions.map((opt) => (
@@ -590,7 +590,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
               aria-expanded={logOpen}
               aria-label={compileProblems.length ? `${t.pdf.log}: ${problemsTitle}` : t.pdf.log}
               title={problemsTitle}
-              className="pdf-preview-toolbar-btn flex shrink-0 items-center gap-1 rounded px-1 py-1 font-mono text-[10px] whitespace-nowrap"
+              className="pdf-preview-toolbar-btn flex shrink-0 items-center gap-1 rounded px-1 py-1 text-xs tabular-nums whitespace-nowrap"
             >
               {t.pdf.log}
               {compileProblems.length ? (
@@ -626,11 +626,11 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
                   if (e.key === "Escape") closeSearch();
                 }}
                 placeholder={t.pdf.findInPdf}
-                className="min-w-0 flex-1 bg-transparent text-[11px] outline-none"
+                className="min-w-0 flex-1 bg-transparent text-xs outline-none"
                 aria-label={t.pdf.findInPdf}
               />
               {query && (
-                <span className="pdf-preview-toolbar-muted shrink-0 text-[10px] tabular-nums">
+                <span className="pdf-preview-toolbar-muted shrink-0 text-xs tabular-nums">
                   {found
                     ? t.pdf.searchMatchOf(
                         found.matches.length ? found.active + 1 : 0,
@@ -673,7 +673,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
           )}
 
           {readOnly ? (
-            <span className="pdf-preview-toolbar-muted font-mono text-[11px]">{displayZoom}%</span>
+            <span className="pdf-preview-toolbar-muted text-xs tabular-nums">{displayZoom}%</span>
           ) : !searchOpen ? (
             <select
               value={zoomMode}
@@ -682,7 +682,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
                   e.target.value === "fit" ? "fit" : (Number(e.target.value) as ZoomPreset),
                 )
               }
-              className="pdf-preview-toolbar-btn pdf-preview-toolbar-select min-w-0 rounded px-1 py-1 font-mono text-[11px] outline-none"
+              className="pdf-preview-toolbar-btn pdf-preview-toolbar-select h-8 min-w-0 rounded-md px-2 text-xs tabular-nums outline-none"
             >
               <option value="fit">{t.pdf.fit}</option>
               {ZOOM_PRESETS.map((preset) => (
@@ -697,7 +697,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
         {onSourceClick && pdf && synctexMessage && (
           <div
             role="status"
-            className="pointer-events-none absolute inset-x-0 top-full z-10 mx-auto mt-1 w-fit rounded bg-[#333]/80 px-2 py-0.5 text-[10px] text-white/80"
+            className="pointer-events-none absolute inset-x-0 top-full z-10 mx-auto mt-1 w-fit rounded bg-[#333]/90 px-2 py-0.5 text-xs text-white"
           >
             {synctexMessage}
           </div>
@@ -711,7 +711,15 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
       >
         {!pdf && !isCompiling && (
           <div className="flex h-full min-h-[24rem] flex-col items-center justify-center px-6 text-center">
-            <p className="pdf-preview-toolbar-muted max-w-sm text-sm">
+            <div aria-hidden className="pdf-preview-blank-page">
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+            </div>
+            <p className="mt-6 max-w-sm text-sm text-foreground">
               {readOnly ? t.pdf.readOnlyEmptyHint : t.pdf.emptyHint}
             </p>
             {engineReady === false && !compileError && (
@@ -731,7 +739,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
                     {problemList}
                   </div>
                 ) : (
-                  <pre className="max-h-48 w-full max-w-lg overflow-auto rounded border border-red-200 bg-red-50 p-3 text-left text-[10px] text-red-700 whitespace-pre-wrap">
+                  <pre className="max-h-48 w-full max-w-lg overflow-auto rounded border border-destructive/30 bg-card p-3 text-left text-xs text-destructive whitespace-pre-wrap">
                     {compileError || loadError}
                   </pre>
                 )}
@@ -740,7 +748,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
                     type="button"
                     onClick={onCompile}
                     disabled={isCompiling}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-800 shadow-sm transition hover:bg-red-50 disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium transition hover:bg-secondary disabled:opacity-60"
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${isCompiling ? "animate-spin" : ""}`} />
                     {t.pdf.compile}
@@ -770,7 +778,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
         {showStalePdf && (
           <div
             role="status"
-            className="sticky top-3 z-10 mx-auto my-3 flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-1 rounded border border-red-300 bg-red-50 px-3 py-2 text-left text-[11px] text-red-900 shadow-sm"
+            className="sticky top-3 z-10 mx-auto my-3 flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-1 rounded border border-destructive/40 bg-card px-3 py-2 text-left text-xs text-destructive shadow-sm"
           >
             <span>{problemsCopy.stalePdf}</span>
             <button
@@ -784,7 +792,7 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
         )}
 
         {showCompileWarning && (
-          <div className="mx-auto mb-3 max-w-2xl rounded border border-amber-300 bg-amber-50 px-3 py-2 text-left text-[11px] text-amber-900">
+          <div className="mx-auto mb-3 max-w-2xl rounded border border-amber-300 bg-amber-50 px-3 py-2 text-left text-xs text-amber-900">
             {compileWarning}
           </div>
         )}
@@ -818,15 +826,15 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
       </div>
 
       <footer className="pdf-preview-toolbar-bottom @container pointer-events-none absolute bottom-3 left-0 right-0 z-10 flex justify-center">
-        <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-black/10 bg-[#1C1C1E]/80 px-1.5 py-1 backdrop-blur-md">
+        <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-border bg-card px-1.5 py-1 text-muted-foreground shadow-lg">
           <IconBtn
             title={controls.previousPage}
             onClick={() => goToPage(currentPage - 1)}
             disabled={!pdf || currentPage <= 1}
           >
-            <ChevronLeft className="h-4 w-4 text-white/90" />
+            <ChevronLeft className="h-4 w-4" />
           </IconBtn>
-          <span className="min-w-[4rem] text-center font-mono text-[11px] text-white/80">
+          <span className="min-w-[4rem] text-center text-xs tabular-nums">
             {numPages > 0 ? `${currentPage} / ${numPages}` : "— / —"}
           </span>
           <IconBtn
@@ -834,17 +842,17 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
             onClick={() => goToPage(currentPage + 1)}
             disabled={!pdf || currentPage >= numPages}
           >
-            <ChevronRight className="h-4 w-4 text-white/90" />
+            <ChevronRight className="h-4 w-4" />
           </IconBtn>
-          <div className="mx-1 h-3.5 w-px bg-white/20 @max-3xs:hidden" />
+          <div className="mx-1 h-3.5 w-px bg-border @max-3xs:hidden" />
           <IconBtn title={controls.zoomOut} onClick={handleZoomOut} disabled={!pdf}>
-            <ZoomOut className="h-3.5 w-3.5 text-white/90" />
+            <ZoomOut className="h-3.5 w-3.5" />
           </IconBtn>
-          <span className="min-w-[2.25rem] text-center font-mono text-[10px] text-white/70 @max-3xs:hidden">
+          <span className="min-w-[2.25rem] text-center text-xs tabular-nums @max-3xs:hidden">
             {displayZoom}%
           </span>
           <IconBtn title={controls.zoomIn} onClick={handleZoomIn} disabled={!pdf}>
-            <ZoomIn className="h-3.5 w-3.5 text-white/90" />
+            <ZoomIn className="h-3.5 w-3.5" />
           </IconBtn>
         </div>
       </footer>

@@ -78,7 +78,7 @@ export function PlanSection({
             min={today ?? undefined}
             value={text}
             onChange={(event) => setDeadline(event.target.value)}
-            className="mt-2 h-11 border border-foreground bg-background px-3 font-sans-ui text-base"
+            className="mt-2 h-11 border border-border bg-card px-3 font-sans-ui text-base rounded-md"
           />
         </div>
         <div role="group" aria-label={t.quick}>
@@ -92,7 +92,7 @@ export function PlanSection({
                 type="button"
                 disabled={!today}
                 onClick={() => today && setDeadline(addMonths(today, months))}
-                className="min-h-11 border border-foreground/35 px-4 font-sans-ui text-sm transition-colors hover:border-foreground"
+                className="min-h-11 border border-border px-4 font-sans-ui text-sm transition-colors hover:border-border rounded-md"
               >
                 {t.months(months)}
               </button>
@@ -113,21 +113,19 @@ export function PlanSection({
           <>
             <div aria-live="polite">
               {plan.status === "ok" || plan.status === "tight" ? (
-                <p className="font-serif-display text-2xl font-black tracking-tight lg:text-3xl">
+                <p className="font-display text-2xl font-semibold tracking-tight lg:text-3xl">
                   {t.summary(plan.days, plan.spare)}
                 </p>
               ) : null}
               {message ? (
-                <p className="mt-3 max-w-2xl border-l-4 border-[color:var(--editorial-accent)] pl-4 font-body text-lg leading-relaxed">
+                <p className="mt-3 max-w-2xl border-l-2 border-[color:var(--editorial-accent)] pl-4 text-lg leading-relaxed">
                   {message}
                 </p>
               ) : null}
             </div>
             {plan.status === "passed" ? null : (
               <>
-                <p className="mt-2 font-body text-muted-foreground">
-                  {deadline ? t.tick : t.example}
-                </p>
+                <p className="mt-2 text-muted-foreground">{deadline ? t.tick : t.example}</p>
                 <PlanChart
                   today={today}
                   deadline={target}
@@ -140,13 +138,13 @@ export function PlanSection({
                   <button
                     type="button"
                     onClick={exportCalendar}
-                    className="mt-8 inline-flex min-h-11 items-center gap-2 border border-foreground bg-foreground px-4 font-sans-ui text-sm text-background transition-colors hover:bg-[color:var(--editorial-accent)]"
+                    className="mt-8 inline-flex min-h-11 items-center gap-2 border border-primary bg-primary px-4 font-sans-ui text-sm text-primary-foreground transition-colors rounded-md hover:bg-primary/90"
                   >
                     <CalendarPlus className="h-4 w-4" strokeWidth={2} aria-hidden />
                     {t.calendar}
                   </button>
                 ) : null}
-                <div className="mt-8 grid gap-4 font-body text-sm leading-relaxed text-muted-foreground lg:grid-cols-2 lg:gap-14">
+                <div className="mt-8 grid gap-4 text-sm leading-relaxed text-muted-foreground lg:grid-cols-2 lg:gap-14">
                   <p>{t.method}</p>
                   {aoe ? (
                     <p>

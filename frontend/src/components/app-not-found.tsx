@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { useMemo } from "react";
 
 import { EdicoWordmark } from "@/components/edico-wordmark";
 import { LanguageToggle } from "@/components/language-toggle";
@@ -9,57 +8,37 @@ import { commonCopy } from "@/lib/common-i18n";
 
 export function AppNotFound() {
   const { locale } = useLocale();
-  const t = useMemo(() => commonCopy(locale).shell.notFound, [locale]);
+  const t = commonCopy(locale).shell.notFound;
 
   return (
-    <div className="app-not-found min-h-[100dvh] bg-background text-foreground">
-      <div className="app-not-found-masthead flex items-center justify-between border-b border-foreground/15 px-4 py-3 md:px-6">
-        <Link to="/" className="font-serif-display text-xl font-black tracking-tight md:text-2xl">
+    <div className="flex min-h-[100dvh] flex-col bg-background text-foreground">
+      <header className="flex items-center justify-between px-4 py-3 sm:px-6">
+        <Link to="/" className="flex min-h-11 items-center text-2xl">
           <EdicoWordmark />
         </Link>
         <div className="flex items-center gap-2">
-          <LanguageToggle compact className="masthead-language-toggle shrink-0" />
-          <ThemeToggle compact className="masthead-theme-toggle" />
+          <LanguageToggle />
+          <ThemeToggle />
         </div>
-      </div>
-
-      <div className="app-not-found-body grid min-h-[calc(100dvh-3.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <aside className="app-not-found-aside hidden lg:flex flex-col justify-between border-r-4 border-foreground bg-foreground p-10 text-background">
-          <p className="font-serif-display text-3xl font-bold leading-tight">{t.asideQuote}</p>
-          <p className="font-mono-data text-[11px] uppercase tracking-widest opacity-60">
-            {t.asideFooter}
-          </p>
-        </aside>
-
-        <main className="flex flex-col items-center justify-center px-6 py-12 text-center lg:px-12">
-          <p className="font-sans-ui text-[11px] uppercase tracking-[0.22em] text-[color:var(--editorial-accent)]">
-            {t.eyebrow}
-          </p>
-          <p className="mt-4 font-serif-display text-[clamp(4.5rem,16vw,8rem)] font-black leading-none tracking-tight">
-            {t.code}
-          </p>
-          <h1 className="mt-4 font-serif-display text-3xl font-bold tracking-tight md:text-4xl">
-            {t.title}
-          </h1>
-          <p className="mt-4 max-w-md font-serif-body text-base leading-relaxed text-foreground/70">
-            {t.body}
-          </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              to="/"
-              className="inline-flex min-h-[44px] items-center justify-center border border-foreground bg-foreground px-5 py-2.5 font-sans-ui text-[11px] uppercase tracking-[0.16em] text-background transition hover:bg-background hover:text-foreground"
-            >
-              {t.home}
-            </Link>
-            <Link
-              to="/projects"
-              className="inline-flex min-h-[44px] items-center justify-center border border-foreground/30 px-5 py-2.5 font-sans-ui text-[11px] uppercase tracking-[0.16em] text-foreground transition hover:border-foreground"
-            >
-              {t.projects}
-            </Link>
-          </div>
-        </main>
-      </div>
+      </header>
+      <main className="flex flex-1 flex-col items-center justify-center px-6 pb-24 text-center">
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t.title}</h1>
+        <p className="mt-3 max-w-md text-base leading-relaxed text-muted-foreground">{t.body}</p>
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <Link
+            to="/projects"
+            className="inline-flex min-h-11 items-center rounded-md bg-primary px-5 text-base font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            {t.projects}
+          </Link>
+          <Link
+            to="/"
+            className="inline-flex min-h-11 items-center rounded-md border border-border bg-card px-5 text-base font-medium transition-colors hover:bg-secondary"
+          >
+            {t.home}
+          </Link>
+        </div>
+      </main>
     </div>
   );
 }

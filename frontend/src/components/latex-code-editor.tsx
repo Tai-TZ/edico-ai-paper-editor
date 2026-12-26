@@ -543,7 +543,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
             : "flex-1 rounded-xl border border-border/50 shadow-[0_4px_24px_-8px_rgba(15,23,42,0.12)]"
         }`}
       >
-        <div className="latex-gutter shrink-0 overflow-hidden select-none py-4 pr-2 pl-3 md:pr-3 md:pl-4 text-right font-mono text-[11px] leading-[1.65]">
+        <div className="latex-gutter shrink-0 overflow-hidden select-none py-4 pr-2 pl-3 md:pr-3 md:pl-4 text-right font-mono text-xs leading-[1.65]">
           <div ref={numbersRef}>
             {/* Keeps the column as wide as the last number, which is rarely one of those drawn. */}
             <div className="latex-line-num" style={{ height: 0, visibility: "hidden" }}>

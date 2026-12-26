@@ -2,10 +2,7 @@ import type { UiLanguage } from "@/lib/researcher-profile";
 
 type CommonCopy = {
   masthead: {
-    vol: string;
-    internationalEdition: string;
-    guestSignIn: string;
-    signedIn: string;
+    signIn: string;
     openEditor: string;
     back: string;
   };
@@ -21,14 +18,11 @@ type CommonCopy = {
   };
   footer: {
     tagline: string;
-    edition: string;
-    copyright: string;
     credit: string;
-    motto: string;
     sections: {
-      desk: string;
-      authors: string;
-      bureau: string;
+      product: string;
+      writing: string;
+      about: string;
       legal: string;
     };
     links: {
@@ -47,7 +41,6 @@ type CommonCopy = {
       dataUse: string;
     };
   };
-  ticker: string[];
   workspace: {
     projects: string;
     templates: string;
@@ -63,7 +56,6 @@ type CommonCopy = {
   auth: {
     pleaseWait: string;
     disabledAccount: {
-      eyebrow: string;
       title: string;
       body: string;
       useAnother: string;
@@ -75,17 +67,9 @@ type CommonCopy = {
     loadingProject: string;
     openingEditor: string;
     loadingShared: string;
-    loadingEyebrow: string;
-    loadingMasthead: string;
-    loadingSubline: string;
-    loadingFooter: string;
     notFound: {
-      code: string;
-      eyebrow: string;
       title: string;
       body: string;
-      asideQuote: string;
-      asideFooter: string;
       home: string;
       projects: string;
     };
@@ -94,11 +78,8 @@ type CommonCopy = {
 
 const EN: CommonCopy = {
   masthead: {
-    vol: "Vol. I · No. 01",
-    internationalEdition: "International Edition",
-    guestSignIn: "Guest · Sign in to save",
-    signedIn: "Signed in ·",
-    openEditor: "Open Editor",
+    signIn: "Sign in",
+    openEditor: "Open the editor",
     back: "Back",
   },
   nav: {
@@ -111,19 +92,16 @@ const EN: CommonCopy = {
     pricing: "Pricing",
   },
   footer: {
-    tagline: "AI Academic Writing & Editing Assistant.",
-    edition: "Edition Vol. I · Printed for the web ·",
-    copyright: "Edico Editorial Co.",
-    credit: "Designed & built by",
-    motto: "All the science that's fit to publish.",
-    sections: { desk: "Desk", authors: "Authors", bureau: "Bureau", legal: "Legal" },
+    tagline: "A LaTeX editor for research papers, with an AI assistant.",
+    credit: "Designed and built by",
+    sections: { product: "Product", writing: "Writing", about: "Edico", legal: "Legal" },
     links: {
       features: "Features",
       workflow: "Workflow",
       guide: "User Guide",
       integrity: "Integrity",
       templates: "Templates",
-      openEditor: "Open Editor",
+      openEditor: "Open the editor",
       latexGuide: "LaTeX Guide",
       about: "About",
       contact: "Contact",
@@ -133,13 +111,6 @@ const EN: CommonCopy = {
       dataUse: "Data Use",
     },
   },
-  ticker: [
-    "From draft to proof",
-    "AI academic writing & editing assistant",
-    "LaTeX upload · edit · compile · preview",
-    "Helps with wording, never invents data or results",
-    "For researchers who are not native English speakers",
-  ],
   workspace: {
     projects: "Projects",
     templates: "Templates",
@@ -155,7 +126,6 @@ const EN: CommonCopy = {
   auth: {
     pleaseWait: "Please wait…",
     disabledAccount: {
-      eyebrow: "Account disabled",
       title: "Sign-in blocked",
       body: "This account has been temporarily locked by an administrator. If you believe this is a mistake, contact the platform admin.",
       useAnother: "Sign in with another account",
@@ -167,17 +137,9 @@ const EN: CommonCopy = {
     loadingProject: "Loading manuscript…",
     openingEditor: "Opening desk session…",
     loadingShared: "Loading shared manuscript…",
-    loadingEyebrow: "Desk session",
-    loadingMasthead: "Manuscript desk · Loading",
-    loadingSubline: "Preparing your session",
-    loadingFooter: "Vol. I · No. 01 · From draft to proof",
     notFound: {
-      code: "404",
-      eyebrow: "Missing manuscript",
-      title: "This page is not in our catalogue.",
-      body: "The address may be mistyped, expired, or the page may have moved. Return to the desk and continue from there.",
-      asideQuote: "“Not every draft finds its folder, but every good paper finds its way.”",
-      asideFooter: "Vol. I · No. 01 · Errata",
+      title: "This page does not exist",
+      body: "The address may be mistyped, or the page may have moved.",
       home: "Back to home",
       projects: "Open projects",
     },
@@ -186,11 +148,8 @@ const EN: CommonCopy = {
 
 const VI: CommonCopy = {
   masthead: {
-    vol: "Tập I · Số 01",
-    internationalEdition: "Ấn bản Quốc tế",
-    guestSignIn: "Khách · Đăng nhập để lưu",
-    signedIn: "Đã đăng nhập ·",
-    openEditor: "Mở Trình biên tập",
+    signIn: "Đăng nhập",
+    openEditor: "Mở trình soạn thảo",
     back: "Quay lại",
   },
   nav: {
@@ -203,19 +162,16 @@ const VI: CommonCopy = {
     pricing: "Bảng giá",
   },
   footer: {
-    tagline: "AI Trợ Lý Viết & Biên Tập Bài Báo Khoa Học.",
-    edition: "Ấn bản Tập I · In trên web ·",
-    copyright: "Edico Editorial Co.",
-    credit: "Thiết kế & phát triển bởi",
-    motto: "Mọi khoa học xứng đáng được xuất bản.",
-    sections: { desk: "Ban biên tập", authors: "Tác giả", bureau: "Văn phòng", legal: "Pháp lý" },
+    tagline: "Trình soạn LaTeX cho bài báo khoa học, có trợ lý AI.",
+    credit: "Thiết kế và phát triển bởi",
+    sections: { product: "Sản phẩm", writing: "Viết bài", about: "Edico", legal: "Pháp lý" },
     links: {
       features: "Tính năng",
       workflow: "Quy trình",
       guide: "Hướng dẫn sử dụng",
       integrity: "Toàn vẹn",
       templates: "Mẫu bài",
-      openEditor: "Mở Trình biên tập",
+      openEditor: "Mở trình soạn thảo",
       latexGuide: "Hướng dẫn LaTeX",
       about: "Giới thiệu",
       contact: "Liên hệ",
@@ -225,13 +181,6 @@ const VI: CommonCopy = {
       dataUse: "Sử dụng dữ liệu",
     },
   },
-  ticker: [
-    "Từ bản thảo đến bản in",
-    "Trợ lý AI viết & biên tập học thuật",
-    "LaTeX tải lên · chỉnh sửa · biên dịch · xem trước",
-    "Hỗ trợ diễn đạt, không bao giờ bịa dữ liệu hay kết quả",
-    "Dành cho nhà nghiên cứu không phải người bản ngữ tiếng Anh",
-  ],
   workspace: {
     projects: "Dự án",
     templates: "Mẫu bài",
@@ -247,7 +196,6 @@ const VI: CommonCopy = {
   auth: {
     pleaseWait: "Vui lòng đợi…",
     disabledAccount: {
-      eyebrow: "Tài khoản bị vô hiệu hóa",
       title: "Không thể đăng nhập",
       body: "Tài khoản này đã bị quản trị viên tạm khóa. Nếu bạn cho rằng đây là nhầm lẫn, hãy liên hệ admin của nền tảng.",
       useAnother: "Đăng nhập tài khoản khác",
@@ -259,18 +207,9 @@ const VI: CommonCopy = {
     loadingProject: "Đang tải bản thảo…",
     openingEditor: "Đang mở phiên biên tập…",
     loadingShared: "Đang tải bản thảo được chia sẻ…",
-    loadingEyebrow: "Phiên biên tập",
-    loadingMasthead: "Bàn biên tập · Đang tải",
-    loadingSubline: "Đang chuẩn bị phiên làm việc",
-    loadingFooter: "Tập I · Số 01 · Từ bản thảo đến bản in",
     notFound: {
-      code: "404",
-      eyebrow: "Không tìm thấy",
-      title: "Trang này không có trong mục lục.",
-      body: "Địa chỉ có thể sai, hết hạn, hoặc trang đã được chuyển đi. Quay lại bàn biên tập và tiếp tục từ đó.",
-      asideQuote:
-        "“Không phải bản thảo nào cũng nằm đúng ngăn, nhưng bài tốt luôn tìm được lối ra.”",
-      asideFooter: "Tập I · Số 01 · Đính chính",
+      title: "Không có trang này",
+      body: "Có thể địa chỉ bị gõ sai, hoặc trang đã được chuyển đi.",
       home: "Về trang chủ",
       projects: "Mở dự án",
     },

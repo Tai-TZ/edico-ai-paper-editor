@@ -18,7 +18,6 @@ export type EditorShellCopy = {
   };
   /** `/editor` route error boundary. */
   routeError: {
-    eyebrow: string;
     title: string;
     body: string;
     retry: string;
@@ -46,7 +45,6 @@ const EN: EditorShellCopy = {
     leave: "Leave anyway",
   },
   routeError: {
-    eyebrow: "Editor error",
     title: "The editor ran into a problem",
     body: "Your last saved version is safe on the server. Try again, or go back to your projects.",
     retry: "Try again",
@@ -73,7 +71,6 @@ const VI: EditorShellCopy = {
     leave: "Vẫn rời đi",
   },
   routeError: {
-    eyebrow: "Lỗi trình biên tập",
     title: "Trình biên tập gặp sự cố",
     body: "Bản đã lưu gần nhất vẫn an toàn trên server. Hãy thử lại, hoặc quay về danh sách dự án.",
     retry: "Thử lại",

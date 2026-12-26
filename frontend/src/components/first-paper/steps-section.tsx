@@ -9,7 +9,7 @@ import { JourneySheet } from "./journey-sheet";
 import { GuideChapter } from "./section";
 
 const BUTTON =
-  "inline-flex min-h-11 items-center gap-2 border px-4 font-sans-ui text-sm transition-colors disabled:pointer-events-none disabled:opacity-35";
+  "inline-flex min-h-11 items-center gap-2 border px-4 font-sans-ui text-sm transition-colors disabled:pointer-events-none disabled:opacity-35 rounded-md";
 
 export function StepsSection({
   role,
@@ -46,22 +46,24 @@ export function StepsSection({
 
   return (
     <GuideChapter id="steps" title={t.stepsTitle} lede={t.stepsLede}>
-      <ol className="mt-10 grid grid-cols-8 border-y border-foreground">
+      <ol className="mt-10 grid grid-cols-8 border-y border-border">
         {STEP_IDS.map((id, i) => {
           const active = id === current;
           const finished = done.includes(id);
           return (
-            <li key={id} className={cn(i > 0 && "border-l border-foreground/20")}>
+            <li key={id} className={cn(i > 0 && "border-l border-border")}>
               <button
                 type="button"
                 onClick={() => setCurrent(id)}
                 aria-current={active ? "step" : undefined}
                 className={cn(
                   "relative flex h-full min-h-12 w-full flex-col items-center gap-2 px-1 py-3 transition-colors lg:items-start lg:px-3 lg:py-4 lg:text-left",
-                  active ? "bg-foreground text-background" : "hover:bg-foreground/5",
+                  active
+                    ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                    : "hover:bg-foreground/5",
                 )}
               >
-                <span className="flex h-6 items-center gap-1.5 font-serif-display text-xl font-black leading-none">
+                <span className="flex h-6 items-center gap-1.5 font-display text-xl font-semibold leading-none">
                   {i + 1}
                   {finished ? (
                     <Check
@@ -93,16 +95,16 @@ export function StepsSection({
         </div>
 
         <div className="lg:min-h-[40rem]">
-          <h3 className="font-serif-display text-2xl font-black leading-tight tracking-tight lg:text-3xl">
+          <h3 className="font-display text-2xl font-semibold leading-tight tracking-tight lg:text-3xl">
             {index + 1}. {step.title}
           </h3>
-          <p className="mt-1 font-body text-lg italic text-muted-foreground">{step.summary}</p>
+          <p className="mt-1 text-lg italic text-muted-foreground">{step.summary}</p>
 
           <h4 className="mt-6 font-sans-ui text-sm font-semibold">{t.todoLabel}</h4>
-          <ol className="mt-2 space-y-2 font-body leading-relaxed">
+          <ol className="mt-2 space-y-2 leading-relaxed">
             {step.todo.map((item, i) => (
               <li key={item} className="grid grid-cols-[1.5rem_1fr]">
-                <span className="font-serif-display font-bold text-[color:var(--editorial-accent)]">
+                <span className="font-display font-bold text-[color:var(--editorial-accent)]">
                   {String.fromCharCode(97 + i)}
                 </span>
                 {item}
@@ -110,7 +112,7 @@ export function StepsSection({
             ))}
           </ol>
 
-          <dl className="mt-6 divide-y divide-foreground/15 border-y border-foreground/15 font-body leading-relaxed">
+          <dl className="mt-6 divide-y divide-foreground/15 border-y border-border leading-relaxed">
             {[
               [t.outputLabel, step.output],
               [t.mistakeLabel, step.mistake],
@@ -131,8 +133,8 @@ export function StepsSection({
               className={cn(
                 BUTTON,
                 isDone
-                  ? "border-foreground hover:bg-foreground/5"
-                  : "border-foreground bg-foreground text-background hover:bg-[color:var(--editorial-accent)]",
+                  ? "border-border hover:bg-foreground/5"
+                  : "border-primary bg-primary text-primary-foreground hover:bg-primary/90",
               )}
             >
               <Check className="h-4 w-4" strokeWidth={2} aria-hidden />
@@ -142,7 +144,7 @@ export function StepsSection({
               type="button"
               disabled={index === 0}
               onClick={() => setCurrent(STEP_IDS[index - 1])}
-              className={cn(BUTTON, "border-foreground/35 hover:border-foreground")}
+              className={cn(BUTTON, "border-border hover:border-border")}
             >
               {t.previous}
             </button>
@@ -150,7 +152,7 @@ export function StepsSection({
               type="button"
               disabled={index === STEP_IDS.length - 1}
               onClick={() => setCurrent(STEP_IDS[index + 1])}
-              className={cn(BUTTON, "border-foreground/35 hover:border-foreground")}
+              className={cn(BUTTON, "border-border hover:border-border")}
             >
               {t.next}
             </button>

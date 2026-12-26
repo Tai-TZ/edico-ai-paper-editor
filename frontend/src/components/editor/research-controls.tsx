@@ -19,13 +19,13 @@ export function YearFilter({
   const t = researchCopy(locale);
   const thisYear = new Date().getFullYear();
   return (
-    <label htmlFor={id} className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+    <label htmlFor={id} className="flex items-center gap-1.5 text-xs text-muted-foreground">
       {t.fromYear}
       <select
         id={id}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
-        className="rounded-md border border-border/60 bg-background px-1.5 py-1 text-[11px] text-foreground"
+        className="rounded-md border border-border/60 bg-card px-1.5 py-1 text-xs text-foreground"
       >
         <option value="">{t.anyYear}</option>
         {SPANS.map((span) => (

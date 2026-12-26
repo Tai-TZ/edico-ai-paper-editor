@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import type { ReferenceGate } from "./use-reference-gate";
 
 const ACTION_BTN =
-  "inline-flex items-center justify-center gap-1.5 border border-foreground/30 px-3 py-2 font-sans-ui text-[10px] uppercase tracking-[0.14em] text-foreground transition hover:border-foreground hover:bg-foreground hover:text-background disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-1.5 border border-border px-3 py-2 font-sans-ui text-xs text-foreground transition hover:border-border hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 rounded-md";
 
 const SEVERITY_STYLE: Record<ReferenceGateItem["severity"], string> = {
   blocker: "border-destructive/40 bg-destructive/5",
@@ -41,12 +41,10 @@ export function ReferenceGateSection({
     >
       <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <p className="font-sans-ui text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-            {t.eyebrow}
-          </p>
+          <p className="font-sans-ui text-xs text-muted-foreground">{t.eyebrow}</p>
           <h3
             id="reference-gate-title"
-            className="mt-1 font-serif-display text-lg font-bold tracking-tight text-foreground"
+            className="mt-1 font-display text-lg font-bold tracking-tight text-foreground"
           >
             {t.title}
           </h3>
@@ -128,22 +126,15 @@ function GateItem({ item }: { item: ReferenceGateItem }) {
   return (
     <li className={cn("rounded border px-3 py-2", SEVERITY_STYLE[item.severity])}>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span
-          className={cn(
-            "font-sans-ui text-[10px] font-semibold uppercase tracking-[0.12em]",
-            LABEL_STYLE[item.severity],
-          )}
-        >
+        <span className={cn("font-sans-ui text-xs font-medium", LABEL_STYLE[item.severity])}>
           {t.status[item.status]}
         </span>
-        <code className="rounded bg-muted px-1 py-0.5 font-mono text-[10px]">{item.key}</code>
+        <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{item.key}</code>
         {item.title ? <span className="text-foreground">{item.title}</span> : null}
       </div>
-      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-        {t.explain[item.status]}
-      </p>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t.explain[item.status]}</p>
       {showFound ? (
-        <p className="mt-0.5 text-[11px] italic text-muted-foreground">
+        <p className="mt-0.5 text-xs italic text-muted-foreground">
           {item.status === "not_found"
             ? t.closestMatch(item.found_title)
             : t.actualPaper(item.found_title)}

@@ -24,7 +24,7 @@ export function MobileTabBar({
           onClick={() => onChange(t.id)}
           className={`flex-1 py-3 text-sm font-medium transition ${
             tab === t.id
-              ? "border-b-2 border-foreground text-foreground"
+              ? "border-b-2 border-primary text-foreground"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >

@@ -27,12 +27,5 @@ export function ShellBootstrap() {
 
   if (!covering) return null;
   const t = commonCopy(locale).shell;
-  return (
-    <AppLoadingScreen
-      label={t.loadingRoute}
-      eyebrow={t.loadingEyebrow}
-      variant="fullscreen"
-      exiting={hydrated}
-    />
-  );
+  return <AppLoadingScreen label={t.loadingRoute} variant="fullscreen" exiting={hydrated} />;
 }

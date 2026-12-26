@@ -87,7 +87,7 @@ export function PaperScoreAuditAnimation({
   return (
     <div className="flex flex-col items-center gap-5 select-none">
       <div className="relative flex h-20 w-16 items-end justify-center">
-        <div className="relative w-full h-[4.5rem] rounded-sm border-2 border-foreground/20 bg-background shadow-sm overflow-hidden">
+        <div className="relative w-full h-[4.5rem] rounded-sm border border-border bg-card shadow-sm overflow-hidden">
           <div
             className="absolute inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-primary/70 to-transparent"
             style={{ animation: "scan-beam 2s ease-in-out infinite" }}
@@ -126,9 +126,7 @@ export function PaperScoreAuditAnimation({
       <ScanningLines />
 
       <div className="text-center">
-        <p className="font-sans-ui text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-1.5">
-          {label}
-        </p>
+        <p className="font-sans-ui text-xs text-muted-foreground mb-1.5">{label}</p>
         <p className="text-sm text-foreground/80 min-h-[1.5em] leading-snug">
           {displayed}
           {isTyping && <BlinkingCursor />}

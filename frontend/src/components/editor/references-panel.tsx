@@ -27,7 +27,7 @@ type ReferencesPanelProps = {
 };
 
 const SECONDARY_BTN =
-  "inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-[10px] font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-50";
+  "inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-xs font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-50";
 
 /** Deterministic IEEE / APA / Vancouver reference list from the project's .bib files. */
 export function ReferencesPanel({
@@ -150,7 +150,7 @@ export function ReferencesPanel({
       <h3 id="references-title" className="text-sm font-semibold text-foreground">
         {t.title}
       </h3>
-      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{t.description}</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t.description}</p>
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-1" role="radiogroup" aria-label={t.styleLabel}>
@@ -162,7 +162,7 @@ export function ReferencesPanel({
               aria-checked={style === s}
               onClick={() => changeStyle(s)}
               className={cn(
-                "rounded-md border px-2 py-1 text-[11px] font-medium transition",
+                "rounded-md border px-2 py-1 text-xs font-medium transition",
                 style === s
                   ? "border-primary bg-primary/10 text-primary"
                   : "border-border text-muted-foreground hover:bg-secondary",
@@ -172,7 +172,7 @@ export function ReferencesPanel({
             </button>
           ))}
         </div>
-        <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
           <Switch
             checked={includeUncited}
             onCheckedChange={changeIncludeUncited}
@@ -182,7 +182,7 @@ export function ReferencesPanel({
         </label>
         {style === "apa" || style === "vancouver" ? (
           <label
-            className="flex items-center gap-2 text-[11px] text-muted-foreground"
+            className="flex items-center gap-2 text-xs text-muted-foreground"
             title={t.sentenceCaseHint}
           >
             <Switch
@@ -195,9 +195,7 @@ export function ReferencesPanel({
         ) : null}
       </div>
       {sentenceCase && (style === "apa" || style === "vancouver") ? (
-        <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
-          {t.sentenceCaseHint}
-        </p>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t.sentenceCaseHint}</p>
       ) : null}
 
       <button
@@ -214,9 +212,9 @@ export function ReferencesPanel({
         {loading ? t.formatting : t.format}
       </button>
 
-      {!hasBib ? <p className="mt-2 text-[11px] text-muted-foreground">{t.noBib}</p> : null}
+      {!hasBib ? <p className="mt-2 text-xs text-muted-foreground">{t.noBib}</p> : null}
       {error ? (
-        <p className="mt-2 text-[11px] text-destructive" role="alert">
+        <p className="mt-2 text-xs text-destructive" role="alert">
           {error}
         </p>
       ) : null}
@@ -224,13 +222,13 @@ export function ReferencesPanel({
       {result ? (
         <div className="mt-3 space-y-3" aria-live="polite">
           {result.missing_keys.length ? (
-            <p className="rounded-md border border-destructive/30 bg-destructive/5 px-2.5 py-1.5 text-[11px] text-destructive">
+            <p className="rounded-md border border-destructive/30 bg-destructive/5 px-2.5 py-1.5 text-xs text-destructive">
               {t.missingKeys(result.missing_keys.join(", "))}
             </p>
           ) : null}
 
           {result.references.length === 0 ? (
-            <p className="text-[11px] text-muted-foreground">{t.empty}</p>
+            <p className="text-xs text-muted-foreground">{t.empty}</p>
           ) : (
             <>
               <ol className="space-y-2">
@@ -253,7 +251,7 @@ export function ReferencesPanel({
                         ),
                       )}
                     </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       <code className="rounded bg-muted px-1 py-0.5 font-mono">{ref.key}</code>
                       {!ref.cited ? <span>{t.uncited}</span> : null}
                       {ref.warnings.length ? (
@@ -286,8 +284,8 @@ export function ReferencesPanel({
                   </button>
                 ) : null}
               </div>
-              {notice ? <p className="text-[11px] text-muted-foreground">{notice}</p> : null}
-              <p className="text-[10px] leading-relaxed text-muted-foreground">
+              {notice ? <p className="text-xs text-muted-foreground">{notice}</p> : null}
+              <p className="text-xs leading-relaxed text-muted-foreground">
                 {t.bibtexHint(result.bibtex_style)} {t.urlHint}
                 {style !== "ieee" ? ` ${t.titleCaseNote}` : ""}
               </p>

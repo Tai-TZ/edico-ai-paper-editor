@@ -75,11 +75,11 @@ function ResetPasswordPage() {
   };
 
   return (
-    <AuthShell eyebrow={t.eyebrow} title={t.title} lede={t.lede}>
+    <AuthShell title={t.title} lede={t.lede}>
       {error && <AuthAlert message={error} />}
       {success && (
-        <div className="mb-5 border border-foreground/30 bg-background px-4 py-3">
-          <p className="font-serif-body text-sm text-foreground">{success}</p>
+        <div className="mb-5 border border-border bg-card px-4 py-3 rounded-md">
+          <p className="text-sm text-foreground">{success}</p>
         </div>
       )}
 
@@ -93,7 +93,7 @@ function ResetPasswordPage() {
             required
             value={password}
             onChange={setPassword}
-            placeholder={t.newPasswordPlaceholder}
+            helper={password ? undefined : t.passwordRule}
             showToggle
             error={passwordHint ?? undefined}
           />
@@ -112,9 +112,7 @@ function ResetPasswordPage() {
                 ))}
               </div>
               {strength.label && (
-                <span className="font-sans-ui text-[10px] uppercase tracking-widest text-foreground/50">
-                  {strength.label}
-                </span>
+                <span className="font-sans-ui text-xs text-foreground/50">{strength.label}</span>
               )}
             </div>
           )}
@@ -134,14 +132,14 @@ function ResetPasswordPage() {
         />
 
         <AuthSubmitButton loading={loading} disabled={Boolean(success)}>
-          {t.updatePassword} <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+          {t.updatePassword}
         </AuthSubmitButton>
       </form>
 
-      <p className="mt-8 text-center text-sm font-serif-body">
+      <p className="mt-8 text-center text-sm">
         <Link
           to="/signin"
-          className="underline underline-offset-4 font-semibold hover:text-[color:var(--editorial-accent)]"
+          className="underline underline-offset-4 font-semibold hover:text-primary"
         >
           {t.backToSignIn}
         </Link>

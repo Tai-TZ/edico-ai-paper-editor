@@ -12,7 +12,7 @@ import type { PaperPassage } from "@/lib/paper-passages";
 import { researchCopy } from "@/lib/research-i18n";
 
 const ACTION =
-  "inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-medium transition disabled:opacity-50";
+  "inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-medium transition disabled:opacity-50";
 
 function SourceCard({ source }: { source: AskSource }) {
   const { locale } = useLocale();
@@ -35,7 +35,7 @@ function SourceCard({ source }: { source: AskSource }) {
       onAdd={() => undefined}
       addState={state}
       badge={
-        <span className="shrink-0 rounded-full border border-border bg-muted px-2 py-0.5 text-[10px] font-medium text-foreground">
+        <span className="shrink-0 rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
           {source.n}
         </span>
       }
@@ -57,7 +57,7 @@ function SourceCard({ source }: { source: AskSource }) {
             </button>
           ) : null}
           {source.in_bib_key ? (
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               {copy.work.inBib(source.in_bib_key)}
             </span>
           ) : addToBib ? (
@@ -75,7 +75,7 @@ function SourceCard({ source }: { source: AskSource }) {
       }
     >
       {source.abstract_snippet ? (
-        <p className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-muted-foreground">
+        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
           {source.abstract_snippet}
         </p>
       ) : null}
@@ -91,11 +91,11 @@ export function ChatSources({ sources }: { sources: AskSource[] }) {
   const others = sources.filter((s) => !s.cited);
   return (
     <section className="mt-3 space-y-2" aria-label={t.sources(cited.length)}>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         {cited.length ? (
           <>
             <span className="font-semibold text-foreground">{t.sources(cited.length)}</span>
-            {" · "}
+            {", "}
             {t.abstractsOnly}
           </>
         ) : (
@@ -111,7 +111,7 @@ export function ChatSources({ sources }: { sources: AskSource[] }) {
       ) : null}
       {others.length ? (
         <details>
-          <summary className="cursor-pointer text-[11px] text-muted-foreground hover:text-foreground">
+          <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
             {t.othersRead(others.length)}
           </summary>
           <ul className="mt-2 space-y-2">
@@ -132,7 +132,7 @@ export function ChatPassages({ passages }: { passages: PaperPassage[] }) {
   const open = useAsk()?.openPassage;
   return (
     <section className="mt-3" aria-label={t.title}>
-      <p className="text-[11px] font-semibold text-foreground">{t.title}</p>
+      <p className="text-xs font-semibold text-foreground">{t.title}</p>
       <ul className="mt-1 divide-y divide-border/50">
         {passages.map((passage) => (
           <li key={passage.n}>
@@ -204,7 +204,7 @@ export function ChatResearchDraft({
       </div>
       <p
         role="status"
-        className={`mt-1 text-[11px] ${mine?.status === "error" ? "text-destructive" : "text-muted-foreground"}`}
+        className={`mt-1 text-xs ${mine?.status === "error" ? "text-destructive" : "text-muted-foreground"}`}
       >
         {mine?.message ?? t.hint}
       </p>
@@ -219,7 +219,7 @@ export function ChatFollowUps({ questions }: { questions: string[] }) {
   const ask = useAsk()?.ask;
   return (
     <section className="mt-3" aria-label={t.followUps}>
-      <p className="text-[11px] font-semibold text-foreground">{t.followUps}</p>
+      <p className="text-xs font-semibold text-foreground">{t.followUps}</p>
       <ul className="mt-1 divide-y divide-border/50">
         {questions.map((question) => (
           <li key={question}>
@@ -251,14 +251,14 @@ export function AskOptionsBar() {
     <div className="mb-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
       <label
         htmlFor={`${id}-scope`}
-        className="flex items-center gap-1.5 text-[11px] text-muted-foreground"
+        className="flex items-center gap-1.5 text-xs text-muted-foreground"
       >
         {t.searchIn}
         <select
           id={`${id}-scope`}
           value={options.scope}
           onChange={(e) => setOptions({ ...options, scope: e.target.value as AskOptions["scope"] })}
-          className="rounded-md border border-border/60 bg-background px-1.5 py-1 text-[11px] text-foreground"
+          className="rounded-md border border-border/60 bg-card px-1.5 py-1 text-xs text-foreground"
         >
           <option value="all">{t.scopeAll}</option>
           <option value="library">{t.scopeLibrary}</option>

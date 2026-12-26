@@ -40,7 +40,7 @@ export function ConfirmDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent {...(description ? {} : { "aria-describedby": undefined })}>
         <AlertDialogHeader>
-          <AlertDialogTitle className="font-serif-display">{title}</AlertDialogTitle>
+          <AlertDialogTitle className="font-display">{title}</AlertDialogTitle>
           {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
         </AlertDialogHeader>
         <AlertDialogFooter>

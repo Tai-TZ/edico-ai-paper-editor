@@ -146,7 +146,7 @@ function bibCitations(content: string): CompletionItem[] {
     return {
       value: entry.key,
       label: entry.key,
-      detail: [who, year, readableBibText(entry.title)].filter(Boolean).join(" · "),
+      detail: [who, year, readableBibText(entry.title)].filter(Boolean).join(", "),
     };
   });
 }

@@ -36,13 +36,13 @@ function RelevanceResultRow({
     <li className="rounded-md border border-border/50 bg-card px-3 py-2 text-xs">
       <div className="flex flex-wrap items-center gap-2">
         <span
-          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${relevanceBadgeClass(item.verdict)}`}
+          className={`rounded px-1.5 py-0.5 text-xs font-semibold ${relevanceBadgeClass(item.verdict)}`}
         >
           {t.verdict[item.verdict]}
         </span>
         <span className="font-medium text-foreground">{item.key}</span>
         {judged ? (
-          <span className="ml-auto text-[10px] text-muted-foreground">
+          <span className="ml-auto text-xs text-muted-foreground">
             {t.confidence(confidencePercent(item.confidence))}
           </span>
         ) : null}
@@ -55,16 +55,16 @@ function RelevanceResultRow({
       {item.claim_snippets.map((snippet, index) => (
         <blockquote
           key={`${item.key}-claim-${index}`}
-          className="mt-2 border-l-2 border-border pl-2 text-[11px] text-muted-foreground"
+          className="mt-2 border-l-2 border-border pl-2 text-xs text-muted-foreground"
         >
           <span className="font-medium text-foreground/80">{t.claim}: </span>
           {snippet}
         </blockquote>
       ))}
       {item.source_title ? (
-        <p className="mt-2 text-[10px] text-muted-foreground">
+        <p className="mt-2 text-xs text-muted-foreground">
           {t.source}: {item.source_title}
-          {item.source ? ` · ${t.sourceLabel[item.source]}` : ""}
+          {item.source ? `, ${t.sourceLabel[item.source]}` : ""}
         </p>
       ) : null}
     </li>
@@ -129,14 +129,14 @@ export function CitationRelevancePanel({
           type="button"
           onClick={handleRun}
           disabled={loading || !projectId || !keys.length}
-          className="rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary transition hover:bg-primary/15 disabled:opacity-50"
+          className="rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary transition hover:bg-primary/15 disabled:opacity-50"
         >
           {loading ? t.running : t.run}
         </button>
       </div>
-      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{t.intro}</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t.intro}</p>
       {!keys.length ? (
-        <p className="mt-2 text-[11px] text-muted-foreground">{t.needsVerification}</p>
+        <p className="mt-2 text-xs text-muted-foreground">{t.needsVerification}</p>
       ) : null}
       {error ? (
         <p role="alert" className="mt-2 text-xs text-destructive">
@@ -149,7 +149,7 @@ export function CitationRelevancePanel({
             {t.summary(countRelevanceVerdicts(response.results))}
           </p>
           {verifiedTotal > checkedCount ? (
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               {t.capped(checkedCount, verifiedTotal)}
             </p>
           ) : null}

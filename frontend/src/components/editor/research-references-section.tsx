@@ -54,7 +54,7 @@ export function ResearchReferencesSection({
       <h3 id="research-references-title" className="text-sm font-semibold text-foreground">
         {t.title}
       </h3>
-      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{t.description}</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t.description}</p>
       <form
         className="mt-3 flex items-center justify-end gap-2"
         onSubmit={(e) => {
@@ -64,19 +64,19 @@ export function ResearchReferencesSection({
           );
         }}
       >
-        {!hasBib ? <span className="text-[11px] text-muted-foreground">{t.noBib}</span> : null}
+        {!hasBib ? <span className="text-xs text-muted-foreground">{t.noBib}</span> : null}
         <RunButton loading={loading} disabled={!hasBib} />
       </form>
 
       {error ? (
-        <p className="mt-2 text-[11px] text-destructive" role="alert">
+        <p className="mt-2 text-xs text-destructive" role="alert">
           {error}
         </p>
       ) : null}
 
       {result ? (
         <div className="mt-3 space-y-4" aria-live="polite">
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {t.summary(result.checked, result.total, result.found)}
           </p>
 
@@ -86,8 +86,8 @@ export function ResearchReferencesSection({
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
                 {t.retractedTitle}
               </h4>
-              <p className="mt-1 text-[11px] text-foreground/85">{t.retractedBody}</p>
-              <ul className="mt-1.5 space-y-1 text-[11px]">
+              <p className="mt-1 text-xs text-foreground/85">{t.retractedBody}</p>
+              <ul className="mt-1.5 space-y-1 text-xs">
                 {retracted.map((entry) => (
                   <EntryLine key={entry.key} entry={entry} />
                 ))}
@@ -126,7 +126,7 @@ export function ResearchReferencesSection({
                 <BookUp className="h-3.5 w-3.5" aria-hidden />
                 {t.doiFoundTitle}
               </h4>
-              <p className="mt-1 text-[11px] text-muted-foreground">{t.doiFoundBody}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{t.doiFoundBody}</p>
               <ul className="mt-1.5 space-y-2">
                 {doiFound.map((entry) => (
                   <ReplaceFromDoiRow
@@ -144,7 +144,7 @@ export function ResearchReferencesSection({
           ) : null}
 
           {!retracted.length && !published.length ? (
-            <p className="flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-400">
+            <p className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400">
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
               {t.allGood}
             </p>
@@ -153,7 +153,7 @@ export function ResearchReferencesSection({
           {result.age.median_year ? (
             <div>
               <h4 className="text-xs font-semibold text-foreground">{t.ageTitle}</h4>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 {t.age(
                   String(result.age.median_year),
                   pct(result.age.recent_share),
@@ -161,21 +161,21 @@ export function ResearchReferencesSection({
                 )}
               </p>
               {result.age.with_year >= 5 && result.age.recent_share < 0.2 ? (
-                <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-300">{t.ageOld}</p>
+                <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">{t.ageOld}</p>
               ) : null}
               {result.age.with_year >= 5 && result.age.old_share > 0.5 ? (
-                <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-300">{t.ageStale}</p>
+                <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">{t.ageStale}</p>
               ) : null}
             </div>
           ) : null}
 
           {notFound.length ? (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {t.notFound(notFound.map((e) => e.key).join(", "))}
             </p>
           ) : null}
           {noIdentifier.length ? (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {t.noIdentifier(noIdentifier.map((e) => e.key).join(", "))}
             </p>
           ) : null}
@@ -201,7 +201,7 @@ export function ResearchReferencesSection({
 function EntryLine({ entry }: { entry: ReferenceHealthEntry }) {
   return (
     <li>
-      <code className="rounded bg-muted px-1 py-0.5 font-mono text-[10px]">{entry.key}</code>{" "}
+      <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{entry.key}</code>{" "}
       <span className="text-foreground">{entry.title}</span>
       {entry.year ? <span className="text-muted-foreground"> ({entry.year})</span> : null}
     </li>
@@ -258,7 +258,7 @@ function ReplaceFromDoiRow({
       <ul>
         <EntryLine entry={entry} />
       </ul>
-      <p className="mt-1 text-[11px] text-muted-foreground">
+      <p className="mt-1 text-xs text-muted-foreground">
         {body}
         {doi ? (
           <>
@@ -279,7 +279,7 @@ function ReplaceFromDoiRow({
           type="button"
           onClick={() => void replace()}
           disabled={state.loading || !onReplaceBibEntry}
-          className="mt-1.5 inline-flex items-center gap-1 rounded border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-50"
+          className="mt-1.5 inline-flex items-center gap-1 rounded border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-50"
         >
           {state.loading ? (
             <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
@@ -289,11 +289,11 @@ function ReplaceFromDoiRow({
           {actionLabel}
         </button>
       ) : (
-        <p className="mt-1 text-[10px] text-muted-foreground">{copy.references.noDoi}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{copy.references.noDoi}</p>
       )}
       {state.message ? (
         <p
-          className={`mt-1 text-[10px] ${state.error ? "text-destructive" : "text-muted-foreground"}`}
+          className={`mt-1 text-xs ${state.error ? "text-destructive" : "text-muted-foreground"}`}
           role={state.error ? "alert" : undefined}
         >
           {state.message}
@@ -320,7 +320,7 @@ function SuggestionList({
   return (
     <div>
       <h4 className="text-xs font-semibold text-foreground">{title}</h4>
-      <p className="text-[10px] text-muted-foreground">{help}</p>
+      <p className="text-xs text-muted-foreground">{help}</p>
       <ul className="mt-1.5 space-y-2">
         {works.map((work) => (
           <ResearchWorkCard
@@ -330,7 +330,7 @@ function SuggestionList({
             canAdd={adder.canAdd}
             onAdd={() => void adder.add(work)}
             badge={
-              <span className="shrink-0 rounded-full border border-border bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+              <span className="shrink-0 rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                 {t.sharedBy(work.shared_by)}
               </span>
             }

@@ -37,7 +37,7 @@ const EN = {
   modifiedNote: (n: number) => `incl. ${n} modified`,
   byTask: "By task",
   taskSummary: (interactions: number, proposed: number, accepted: number, rejected: number) =>
-    `${interactions} interaction${interactions === 1 ? "" : "s"} · ${proposed} proposed · ${accepted} accepted · ${rejected} rejected`,
+    `${interactions} interaction${interactions === 1 ? "" : "s"}, ${proposed} proposed, ${accepted} accepted, ${rejected} rejected`,
   tasks: {
     style: "Language & style",
     edit: "Text edits",
@@ -90,7 +90,7 @@ const VI: AiDisclosureCopy = {
   modifiedNote: (n: number) => `gồm ${n} đã sửa`,
   byTask: "Theo tác vụ",
   taskSummary: (interactions: number, proposed: number, accepted: number, rejected: number) =>
-    `${interactions} lượt · ${proposed} đề xuất · ${accepted} chấp nhận · ${rejected} từ chối`,
+    `${interactions} lượt, ${proposed} đề xuất, ${accepted} chấp nhận, ${rejected} từ chối`,
   tasks: {
     style: "Ngôn ngữ & văn phong",
     edit: "Chỉnh sửa văn bản",

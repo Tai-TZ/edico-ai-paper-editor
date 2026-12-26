@@ -20,7 +20,7 @@ function Track({ name, marks }: { name: string; marks: Mark[] }) {
       <ol className="relative mt-3 h-28">
         <li
           aria-hidden
-          className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-foreground"
+          className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-primary"
           style={{ width: at(last) }}
         />
         {marks.map((mark) => (
@@ -56,8 +56,8 @@ export function VenueClocks() {
   const t = firstPaperCopy(locale).clocks;
   return (
     <div>
-      <h3 className="font-serif-display text-2xl font-black tracking-tight">{t.title}</h3>
-      <p className="mt-1 font-body text-muted-foreground">{t.lede}</p>
+      <h3 className="font-display text-2xl font-semibold tracking-tight">{t.title}</h3>
+      <p className="mt-1 text-muted-foreground">{t.lede}</p>
       <div className="mt-6 space-y-4 px-2">
         <Track
           name={t.neurips}
@@ -75,11 +75,11 @@ export function VenueClocks() {
             { day: CLOCKS.plos.published, label: t.published, side: "below", align: "end" },
           ]}
         />
-        <div aria-hidden className="relative h-6 border-t border-foreground/25">
+        <div aria-hidden className="relative h-6 border-t border-border">
           {TICKS.map((tick) => (
             <span
               key={tick}
-              className="absolute top-0 border-l border-foreground/25 pl-1 pt-1 font-sans-ui text-xs tabular-nums text-muted-foreground"
+              className="absolute top-0 border-l border-border pl-1 pt-1 font-sans-ui text-xs tabular-nums text-muted-foreground"
               style={{ left: at(tick) }}
             >
               {tick}
@@ -87,9 +87,7 @@ export function VenueClocks() {
           ))}
         </div>
       </div>
-      <p className="mt-3 max-w-2xl font-body text-sm leading-relaxed text-muted-foreground">
-        {t.note}
-      </p>
+      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">{t.note}</p>
       <SourceLink ids={["neurips", "plos"]} />
     </div>
   );

@@ -7,7 +7,6 @@ export type EditorCopy = {
   masthead: {
     projects: string;
     profile: string;
-    latexWorkspace: string;
     integrityGuard: string;
     integrityOn: string;
     integrityStrict: string;
@@ -153,12 +152,9 @@ export type EditorCopy = {
     citationFixAll: string;
   };
   share: {
-    circulationDesk: string;
     title: string;
     description: string;
-    viewOnly: string;
     viewOnlyHint: string;
-    stableLink: string;
     stableLinkHint: string;
     viewOnlyLink: string;
     copied: string;
@@ -224,7 +220,6 @@ export type EditorCopy = {
     chooseModel: string;
   };
   scoreGate: {
-    eyebrow: string;
     title: string;
     description: string;
     totalScore: string;
@@ -365,7 +360,6 @@ const EN: EditorCopy = {
   masthead: {
     projects: "Projects",
     profile: "Profile",
-    latexWorkspace: "LaTeX Workspace",
     integrityGuard: "Integrity Guard",
     integrityOn: "On",
     integrityStrict: "Strict",
@@ -522,13 +516,10 @@ const EN: EditorCopy = {
     citationFixAll: "Fix unverified citations",
   },
   share: {
-    circulationDesk: "Circulation desk",
     title: "Share manuscript",
     description:
       "Invite people to work on this paper, or send a view-only link: readers see the LaTeX and PDF, with no editing and no tools.",
-    viewOnly: "View only",
     viewOnlyHint: "Readers cannot edit or run Dico.",
-    stableLink: "Stable link",
     stableLinkHint: "Same URL after compile and save until you disable sharing.",
     viewOnlyLink: "View-only link",
     copied: "Copied to clipboard",
@@ -559,10 +550,10 @@ const EN: EditorCopy = {
     partialChatTimeout: (count) =>
       `Logic audit timed out: **${count}** section(s) scanned. See **Logic Audit** tab; try fewer sections or Quick mode.`,
     scanQuick: "Quick scan",
-    scanQuickSubtitle: "/logic · 2–3 IMRAD sections · Gemini 2.5 Flash · ~1–2 min",
+    scanQuickSubtitle: "/logic, 2–3 IMRAD sections, Gemini 2.5 Flash, ~1–2 min",
     scanFull: "Full manuscript",
     scanFullSubtitle: (count) =>
-      `/logic full · up to 20 sections · Gemini 3.5 Flash · ${count} parts in file`,
+      `/logic full, up to 20 sections, Gemini 3.5 Flash, ${count} parts in file`,
     hintQuickSelected:
       "Quick scan of 2–3 sections via Gemini 2.5 Flash, about 1–2 min. Independent of chat provider.",
     hintQuickFull: "Full-manuscript scan (max 20 sections) via Gemini 3.5 Flash, usually 3–8 min.",
@@ -586,8 +577,8 @@ const EN: EditorCopy = {
       "Logic audit needs Google (Gemini) configured on the server. Add GOOGLE_API_KEY in Settings.",
     sectionProgress: (completed, total) => `Sections scanned: ${completed}/${total}`,
     panelLaunch: {
-      displayQuick: "Logic audit · Quick",
-      displayQuickFull: "Logic audit · full manuscript",
+      displayQuick: "Logic audit, Quick",
+      displayQuickFull: "Logic audit, full manuscript",
       messageFull: "Run a logic audit on the full manuscript",
       messageQuickSelected: "Quick logic audit on the manuscript",
     },
@@ -602,7 +593,6 @@ const EN: EditorCopy = {
     chooseModel: "Choose the AI model",
   },
   scoreGate: {
-    eyebrow: "Pre-publication gate",
     title: "Score manuscript",
     description:
       "Dico evaluates your manuscript before you export PDF, combining AI peer review and technical checks. Score is indicative; final judgement belongs to the author.",
@@ -661,8 +651,8 @@ const EN: EditorCopy = {
   },
   collab: {
     readOnly: {
-      commenter: "Commenter · read-only (you can ask Dico)",
-      viewer: "Viewer · read-only",
+      commenter: "Commenter, read-only (you can ask Dico)",
+      viewer: "Viewer, read-only",
     },
   },
   selectionToolbar: {
@@ -706,13 +696,13 @@ const EN: EditorCopy = {
   suggestion: {
     documentMode: "Dico suggests a change, inline in the editor (red = remove, green = add)",
     selectionMode: "Dico suggests an edit, inline in the editor (red = remove, green = add)",
-    shortcutHint: "Ctrl+Enter Accept · Esc Reject",
+    shortcutHint: "Ctrl+Enter Accept, Esc Reject",
     reject: "Reject",
     accept: "Accept",
   },
   pendingEdits: {
     title: (count) => `Changes from Dico (${count})`,
-    hint: "Click to preview · Ctrl+Enter Accept · Esc Reject",
+    hint: "Click to preview, Ctrl+Enter Accept, Esc Reject",
     rejectAll: "Reject all",
     acceptAll: "Accept all",
     reject: "Reject",
@@ -762,7 +752,6 @@ const VI: EditorCopy = {
   masthead: {
     projects: "Dự án",
     profile: "Hồ sơ",
-    latexWorkspace: "Không gian LaTeX",
     integrityGuard: "Integrity Guard",
     integrityOn: "Bật",
     integrityStrict: "Chặt",
@@ -919,13 +908,10 @@ const VI: EditorCopy = {
     citationFixAll: "Sửa trích dẫn chưa xác minh",
   },
   share: {
-    circulationDesk: "Bàn phát hành",
     title: "Chia sẻ bản thảo",
     description:
       "Mời người cùng làm bài này, hoặc gửi liên kết chỉ xem: người đọc thấy LaTeX và PDF, không chỉnh sửa, không dùng công cụ.",
-    viewOnly: "Chỉ xem",
     viewOnlyHint: "Người đọc không thể chỉnh sửa hay chạy Dico.",
-    stableLink: "Liên kết ổn định",
     stableLinkHint: "Cùng URL sau khi biên dịch và lưu cho đến khi bạn tắt chia sẻ.",
     viewOnlyLink: "Liên kết chỉ xem",
     copied: "Đã sao chép",
@@ -956,10 +942,10 @@ const VI: EditorCopy = {
     partialChatTimeout: (count) =>
       `Logic audit timeout: **${count}** phần đã quét. Xem tab **Logic Audit**; thử ít section hơn hoặc chế độ Nhanh.`,
     scanQuick: "Quét nhanh",
-    scanQuickSubtitle: "/logic · 2–3 phần IMRAD · Gemini 2.5 Flash · ~1–2 phút",
+    scanQuickSubtitle: "/logic, 2–3 phần IMRAD, Gemini 2.5 Flash, ~1–2 phút",
     scanFull: "Toàn bộ bài",
     scanFullSubtitle: (count) =>
-      `/logic full · tối đa 20 section · Gemini 3.5 Flash · ${count} phần trong file`,
+      `/logic full, tối đa 20 section, Gemini 3.5 Flash, ${count} phần trong file`,
     hintQuickSelected:
       "Quét nhanh 2–3 phần bằng Gemini 2.5 Flash, khoảng 1–2 phút. Không phụ thuộc provider chat.",
     hintQuickFull: "Quét toàn bộ bài (tối đa 20 phần) bằng Gemini 3.5 Flash, thường 3–8 phút.",
@@ -983,8 +969,8 @@ const VI: EditorCopy = {
       "Logic audit cần Google (Gemini) trên server. Thêm GOOGLE_API_KEY trong Cài đặt.",
     sectionProgress: (completed, total) => `Đã quét: ${completed}/${total} phần`,
     panelLaunch: {
-      displayQuick: "Logic audit · Quick",
-      displayQuickFull: "Logic audit · toàn bộ bài",
+      displayQuick: "Logic audit, Quick",
+      displayQuickFull: "Logic audit, toàn bộ bài",
       messageFull: "Kiểm tra logic toàn bộ bài báo",
       messageQuickSelected: "Kiểm tra logic bài báo",
     },
@@ -999,7 +985,6 @@ const VI: EditorCopy = {
     chooseModel: "Chọn model AI",
   },
   scoreGate: {
-    eyebrow: "Pre-publication gate",
     title: "Chấm điểm bài báo",
     description:
       "Dico đánh giá bản thảo trước khi bạn xuất PDF, kết hợp phản biện AI và kiểm tra kỹ thuật. Điểm số mang tính gợi ý, quyết định cuối thuộc về tác giả.",
@@ -1057,8 +1042,8 @@ const VI: EditorCopy = {
   },
   collab: {
     readOnly: {
-      commenter: "Người bình luận · chỉ đọc (vẫn hỏi được Dico)",
-      viewer: "Người xem · chỉ đọc",
+      commenter: "Người bình luận, chỉ đọc (vẫn hỏi được Dico)",
+      viewer: "Người xem, chỉ đọc",
     },
   },
   selectionToolbar: {
@@ -1102,13 +1087,13 @@ const VI: EditorCopy = {
   suggestion: {
     documentMode: "Dico đề xuất thay đổi, inline trong editor (đỏ = xóa, xanh = thêm)",
     selectionMode: "Dico đề xuất chỉnh sửa, inline trong editor (đỏ = xóa, xanh = thêm)",
-    shortcutHint: "Ctrl+Enter Accept · Esc Reject",
+    shortcutHint: "Ctrl+Enter Accept, Esc Reject",
     reject: "Từ chối",
     accept: "Chấp nhận",
   },
   pendingEdits: {
     title: (count) => `Các thay đổi từ Dico (${count})`,
-    hint: "Click để preview · Ctrl+Enter Accept · Esc Reject",
+    hint: "Click để preview, Ctrl+Enter Accept, Esc Reject",
     rejectAll: "Từ chối tất cả",
     acceptAll: "Chấp nhận tất cả",
     reject: "Từ chối",
@@ -1157,15 +1142,6 @@ const VI: EditorCopy = {
 
 export function editorCopy(lang: UiLanguage): EditorCopy {
   return lang === "vi" ? VI : EN;
-}
-
-export function formatMastheadDate(locale: UiLanguage): string {
-  return new Date().toLocaleDateString(localeBcp47(locale), {
-    weekday: "short",
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
 }
 
 export function logicAuditModeHint(
