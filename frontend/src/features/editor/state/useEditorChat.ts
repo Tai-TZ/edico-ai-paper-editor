@@ -1284,7 +1284,8 @@ export function useEditorChat(options: UseEditorChatOptions) {
   );
 
   const handleAcceptSuggestion = useCallback(() => {
-    if (!pendingSuggestion || hasBlockingIntegrityFlags(pendingSuggestion.flags)) return;
+    // The rule of the Accept button, for the keys too: an empty answer would delete the passage.
+    if (!pendingSuggestion?.suggestion || hasBlockingIntegrityFlags(pendingSuggestion.flags)) return;
     const fileContent = resolveFileContent(pendingSuggestion.file || mainFile);
     if (
       pendingSuggestion.sourceFingerprint &&
