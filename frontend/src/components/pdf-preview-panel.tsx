@@ -587,174 +587,171 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
         mobile ? "flex-1 w-full" : "h-full w-full"
       }`}
     >
-      <header className="pdf-preview-toolbar-top editor-toolbar-scroll h-11 shrink-0 px-3 md:px-4">
-        <div className="flex h-full w-max min-w-full items-center justify-between gap-3">
-          <div className="flex shrink-0 items-center gap-2.5">
-            {readOnly ? (
-              <span className="pdf-preview-toolbar-muted inline-flex items-center gap-2 whitespace-nowrap font-mono text-[11px]">
-                {isCompiling ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    <RefreshCw className="h-3 w-3 animate-spin" aria-hidden />
-                    {t.pdf.compiling}
-                  </span>
-                ) : numPages > 0 ? (
-                  t.pdf.pagesOf(currentPage, numPages)
-                ) : (
-                  t.pdf.noPdfYet
-                )}
-                {compileError && (
-                  <button
-                    type="button"
-                    onClick={onCompile}
-                    disabled={isCompiling}
-                    className="pdf-preview-compile-btn inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-semibold text-white transition disabled:opacity-60"
-                  >
-                    <RefreshCw className={`h-3 w-3 ${isCompiling ? "animate-spin" : ""}`} />
-                    {t.pdf.compile}
-                  </button>
-                )}
-              </span>
-            ) : (
-              <>
+      {/* Wraps where one row is too narrow, so that no control is cut off. */}
+      <header className="pdf-preview-toolbar-top relative flex min-h-11 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5">
+        <div className="flex min-w-0 items-center gap-2">
+          {readOnly ? (
+            <span className="pdf-preview-toolbar-muted inline-flex items-center gap-2 whitespace-nowrap font-mono text-[11px]">
+              {isCompiling ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <RefreshCw className="h-3 w-3 animate-spin" aria-hidden />
+                  {t.pdf.compiling}
+                </span>
+              ) : numPages > 0 ? (
+                t.pdf.pagesOf(currentPage, numPages)
+              ) : (
+                t.pdf.noPdfYet
+              )}
+              {compileError && (
                 <button
                   type="button"
                   onClick={onCompile}
                   disabled={isCompiling}
-                  className="pdf-preview-compile-btn inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-3 py-1.5 text-xs font-semibold text-white transition disabled:opacity-60"
+                  className="pdf-preview-compile-btn inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-semibold text-white transition disabled:opacity-60"
                 >
-                  <RefreshCw
-                    className={`h-3.5 w-3.5 shrink-0 ${isCompiling ? "animate-spin" : ""}`}
-                  />
-                  {isCompiling ? t.pdf.compiling : t.pdf.compile}
+                  <RefreshCw className={`h-3 w-3 ${isCompiling ? "animate-spin" : ""}`} />
+                  {t.pdf.compile}
                 </button>
-                {/* With a PDF, the bar under the pages already shows the page number. */}
-                {numPages === 0 && !compileLog ? (
-                  <span className="pdf-preview-toolbar-muted whitespace-nowrap font-mono text-[11px]">
-                    {t.pdf.noPdfYet}
-                  </span>
-                ) : null}
-                {onCompilerChange && (
-                  <select
-                    value={compiler}
-                    onChange={(e) => onCompilerChange(e.target.value as LatexCompiler)}
-                    className="pdf-preview-toolbar-select shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] outline-none"
-                    title={t.pdf.compilerTitle}
-                  >
-                    {availableCompilerOptions.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </>
-            )}
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1.5">
-            {!readOnly && compileLog && !searchOpen && (
+              )}
+            </span>
+          ) : (
+            <>
               <button
                 type="button"
-                onClick={() => setLogOpen((v) => !v)}
-                aria-expanded={logOpen}
-                aria-label={compileProblems.length ? `${t.pdf.log}: ${problemsTitle}` : t.pdf.log}
-                title={problemsTitle}
-                className="pdf-preview-toolbar-btn flex items-center gap-1 rounded px-2 py-1 font-mono text-[10px]"
+                onClick={onCompile}
+                disabled={isCompiling}
+                className="pdf-preview-compile-btn inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-3 py-1.5 text-xs font-semibold text-white transition disabled:opacity-60"
               >
-                {t.pdf.log}
-                {compileProblems.length ? (
-                  <span
-                    className={`rounded-full px-1.5 leading-4 ${hasErrors ? "bg-destructive text-destructive-foreground" : "bg-amber-200 text-amber-950"}`}
-                  >
-                    {hasErrors ? errorCount : compileProblems.length}
-                  </span>
-                ) : null}
-              </button>
-            )}
-            {searchOpen ? (
-              <div className="pdf-preview-toolbar-search mr-1 flex items-center gap-0.5 rounded px-1.5 py-0.5">
-                <input
-                  ref={searchInputRef}
-                  value={searchQuery}
-                  onChange={(e) => changeSearch(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      if (e.shiftKey) handleSearchPrev();
-                      else handleSearchNext();
-                    }
-                    if (e.key === "Escape") closeSearch();
-                  }}
-                  placeholder={t.pdf.findInPdf}
-                  className="w-28 bg-transparent text-[11px] outline-none md:w-36"
-                  aria-label={t.pdf.findInPdf}
+                <RefreshCw
+                  className={`h-3.5 w-3.5 shrink-0 ${isCompiling ? "animate-spin" : ""}`}
                 />
-                {found?.matches.length ? (
-                  <span className="pdf-preview-toolbar-muted shrink-0 font-mono text-[10px]">
-                    {t.pdf.searchMatchOf(found.active + 1, found.matches.length)}
-                  </span>
-                ) : query ? (
-                  <span className="pdf-preview-toolbar-muted shrink-0 text-[10px]">
-                    {found ? t.pdf.searchNoMatches : t.pdf.searching}
-                  </span>
-                ) : null}
-                <button
-                  type="button"
-                  title={t.pdf.searchPrev}
-                  onClick={handleSearchPrev}
-                  disabled={!found?.matches.length}
-                  className="pdf-preview-toolbar-muted inline-flex h-5 w-5 items-center justify-center rounded disabled:opacity-40"
+                {isCompiling ? t.pdf.compiling : t.pdf.compile}
+              </button>
+              {onCompilerChange && !searchOpen && (
+                <select
+                  value={compiler}
+                  onChange={(e) => onCompilerChange(e.target.value as LatexCompiler)}
+                  className="pdf-preview-toolbar-select min-w-0 rounded px-1.5 py-0.5 font-mono text-[10px] outline-none"
+                  title={t.pdf.compilerTitle}
                 >
-                  <ChevronLeft className="h-3 w-3" />
-                </button>
-                <button
-                  type="button"
-                  title={t.pdf.searchNext}
-                  onClick={handleSearchNext}
-                  disabled={!found?.matches.length}
-                  className="pdf-preview-toolbar-muted inline-flex h-5 w-5 items-center justify-center rounded disabled:opacity-40"
-                >
-                  <ChevronRight className="h-3 w-3" />
-                </button>
-                <button
-                  type="button"
-                  onClick={closeSearch}
-                  className="pdf-preview-toolbar-muted inline-flex h-5 w-5 items-center justify-center rounded"
-                  aria-label={t.tools.close}
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-            ) : (
-              <IconBtn title={t.pdf.search} onClick={() => setSearchOpen(true)} disabled={!pdf}>
-                <Search className="pdf-preview-toolbar-muted h-3.5 w-3.5" />
-              </IconBtn>
-            )}
-
-            {readOnly ? (
-              <span className="pdf-preview-toolbar-muted font-mono text-[11px]">
-                {displayZoom}%
-              </span>
-            ) : !searchOpen ? (
-              <select
-                value={zoomMode}
-                onChange={(e) =>
-                  setZoomMode(
-                    e.target.value === "fit" ? "fit" : (Number(e.target.value) as ZoomPreset),
-                  )
-                }
-                className="pdf-preview-toolbar-btn pdf-preview-toolbar-select rounded px-1 py-1 font-mono text-[11px] outline-none"
-              >
-                <option value="fit">{t.pdf.fit}</option>
-                {ZOOM_PRESETS.map((preset) => (
-                  <option key={preset} value={preset}>
-                    {preset}%
-                  </option>
-                ))}
-              </select>
-            ) : null}
-          </div>
+                  {availableCompilerOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </>
+          )}
         </div>
+
+        <div className="ml-auto flex min-w-0 items-center gap-1">
+          {!readOnly && compileLog && !searchOpen && (
+            <button
+              type="button"
+              onClick={() => setLogOpen((v) => !v)}
+              aria-expanded={logOpen}
+              aria-label={compileProblems.length ? `${t.pdf.log}: ${problemsTitle}` : t.pdf.log}
+              title={problemsTitle}
+              className="pdf-preview-toolbar-btn flex shrink-0 items-center gap-1 rounded px-1 py-1 font-mono text-[10px] whitespace-nowrap"
+            >
+              {t.pdf.log}
+              {compileProblems.length ? (
+                <span
+                  className={`rounded-full px-1.5 leading-4 ${hasErrors ? "bg-destructive text-destructive-foreground" : "bg-amber-200 text-amber-950"}`}
+                >
+                  {hasErrors ? errorCount : compileProblems.length}
+                </span>
+              ) : null}
+            </button>
+          )}
+          {searchOpen ? (
+            <div className="pdf-preview-toolbar-search mr-1 flex min-w-0 items-center gap-0.5 rounded px-1.5 py-0.5">
+              <input
+                ref={searchInputRef}
+                value={searchQuery}
+                onChange={(e) => changeSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (e.shiftKey) handleSearchPrev();
+                    else handleSearchNext();
+                  }
+                  if (e.key === "Escape") closeSearch();
+                }}
+                placeholder={t.pdf.findInPdf}
+                className="w-28 min-w-0 bg-transparent text-[11px] outline-none"
+                aria-label={t.pdf.findInPdf}
+              />
+              {found?.matches.length ? (
+                <span className="pdf-preview-toolbar-muted shrink-0 font-mono text-[10px]">
+                  {t.pdf.searchMatchOf(found.active + 1, found.matches.length)}
+                </span>
+              ) : query ? (
+                <span className="pdf-preview-toolbar-muted shrink-0 text-[10px]">
+                  {found ? t.pdf.searchNoMatches : t.pdf.searching}
+                </span>
+              ) : null}
+              <button
+                type="button"
+                title={t.pdf.searchPrev}
+                onClick={handleSearchPrev}
+                disabled={!found?.matches.length}
+                className="pdf-preview-toolbar-muted inline-flex h-5 w-5 items-center justify-center rounded disabled:opacity-40"
+              >
+                <ChevronLeft className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                title={t.pdf.searchNext}
+                onClick={handleSearchNext}
+                disabled={!found?.matches.length}
+                className="pdf-preview-toolbar-muted inline-flex h-5 w-5 items-center justify-center rounded disabled:opacity-40"
+              >
+                <ChevronRight className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                onClick={closeSearch}
+                className="pdf-preview-toolbar-muted inline-flex h-5 w-5 items-center justify-center rounded"
+                aria-label={t.tools.close}
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          ) : (
+            <IconBtn title={t.pdf.search} onClick={() => setSearchOpen(true)} disabled={!pdf}>
+              <Search className="pdf-preview-toolbar-muted h-3.5 w-3.5" />
+            </IconBtn>
+          )}
+
+          {readOnly ? (
+            <span className="pdf-preview-toolbar-muted font-mono text-[11px]">{displayZoom}%</span>
+          ) : !searchOpen ? (
+            <select
+              value={zoomMode}
+              onChange={(e) =>
+                setZoomMode(
+                  e.target.value === "fit" ? "fit" : (Number(e.target.value) as ZoomPreset),
+                )
+              }
+              className="pdf-preview-toolbar-btn pdf-preview-toolbar-select min-w-0 rounded px-1 py-1 font-mono text-[11px] outline-none"
+            >
+              <option value="fit">{t.pdf.fit}</option>
+              {ZOOM_PRESETS.map((preset) => (
+                <option key={preset} value={preset}>
+                  {preset}%
+                </option>
+              ))}
+            </select>
+          ) : null}
+        </div>
+
+        {synctexEnabled && pdf && synctexMessage && (
+          <div className="pointer-events-none absolute inset-x-0 top-full z-10 mx-auto mt-1 w-fit rounded bg-[#333]/80 px-2 py-0.5 text-[10px] text-white/80">
+            {synctexMessage}
+          </div>
+        )}
       </header>
 
       <div
@@ -908,12 +905,6 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
         problems={problemList}
         note={pdf && !compileError && hasErrors ? problemsCopy.pdfWithErrors : undefined}
       />
-
-      {synctexEnabled && pdf && synctexMessage && (
-        <div className="pointer-events-none absolute top-12 left-1/2 z-10 -translate-x-1/2 rounded bg-[#333]/80 px-2 py-0.5 text-[10px] text-white/80">
-          {synctexMessage}
-        </div>
-      )}
     </section>
   );
 });
