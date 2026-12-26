@@ -9,11 +9,13 @@ from contextlib import contextmanager
 import pytest
 from sqlalchemy import event
 
+from src.body_limit import MAX_BODY_BYTES
 from src.config import get_settings
 from src.db import engine as engine_mod
 from src.db.engine import get_db, init_db, reset_db_state
 from src.db.models import Paper, PaperAsset, User
-from src.services.paper_assets import load_assets
+from src.services import paper_assets
+from src.services.paper_assets import AssetsTooLargeError, load_assets
 from src.services.paper_service import apply_paper_update, create_paper, delete_paper
 
 
@@ -192,3 +194,48 @@ def test_deleting_the_paper_deletes_its_images():
     with get_db() as db:
         assert delete_paper(db, db.get(Paper, paper_id).user_id, paper_id)
     assert _rows(paper_id) == []
+
+
+@pytest.fixture
+def room_for_two(monkeypatch):
+    """Two images of this size fit in one paper, a third does not."""
+    monkeypatch.setattr(paper_assets, "MAX_TOTAL_CHARS", 2 * len(_image("a.png")["dataUrl"]))
+
+
+@pytest.mark.parametrize("make", [_new_paper, lambda *images: _old_paper([*images])])
+def test_a_paper_has_room_for_so_many_images(make, room_for_two):
+    paper = make(_image("a.png"))
+    _update(paper, assets=[_image("b.png")])
+    with pytest.raises(AssetsTooLargeError):
+        _update(paper, assets=[_image("c.png")])
+    assert [image["name"] for image in _listed(paper)] == ["a.png", "b.png"]
+    _update(paper, assets=[_image("b.png", "BBBB")])  # in place of another one
+    _update(paper, asset_changes=[("a.png", None)], assets=[_image("c.png")])
+    assert [image["name"] for image in _listed(paper)] == ["b.png", "c.png"]
+
+
+def test_a_new_paper_cannot_start_with_too_many_images(room_for_two):
+    with pytest.raises(AssetsTooLargeError):
+        _new_paper(_image("a.png"), _image("b.png"), _image("c.png"))
+
+
+@pytest.mark.parametrize("make", [_new_paper, lambda *images: _old_paper([*images])])
+def test_a_paper_that_has_more_already_can_do_all_but_grow(make, monkeypatch):
+    images = [_image("a.png"), _image("b.png"), _image("c.png")]
+    paper = make(*images)
+    monkeypatch.setattr(paper_assets, "MAX_TOTAL_CHARS", len(images[0]["dataUrl"]))
+    _update(paper, latex="new text", metadata={"mainFile": "b.tex"})
+    _update(paper, asset_changes=[("a.png", "z.png")])
+    _update(paper, metadata={"assets": [_image("y.png"), *images[1:]]})  # an older client renames like this
+    _update(paper, assets=[_image("c.png", "CCCC")])
+    with pytest.raises(AssetsTooLargeError):
+        _update(paper, assets=[_image("d.png")])
+    with pytest.raises(AssetsTooLargeError):
+        _update(paper, metadata={"assets": [*images, _image("d.png")]})
+    _update(paper, asset_changes=[("b.png", None)])
+    assert [image["name"] for image in _listed(paper)] == ["y.png", "c.png"]
+
+
+def test_images_that_fit_in_a_paper_fit_in_one_request_to_compile():
+    text_of_a_thesis = 5 * 1024 * 1024
+    assert paper_assets.MAX_TOTAL_CHARS + text_of_a_thesis < MAX_BODY_BYTES
