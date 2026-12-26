@@ -9,7 +9,7 @@ import {
   useMemo,
 } from "react";
 import { createPortal } from "react-dom";
-import ReactMarkdown, { type Components } from "react-markdown";
+import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ArrowUp, ChevronDown, ChevronUp, Maximize2, PencilLine, Square, X } from "lucide-react";
 
@@ -39,6 +39,7 @@ import type { UiLanguage } from "@/lib/locale-store";
 import { editorCopy } from "@/lib/editor-i18n";
 import { useMarkdownMath } from "@/lib/markdown-math";
 import { AiLoadingState } from "@/components/ai-loading-state";
+import { AiMarkdown } from "@/components/ai-markdown";
 import { cn } from "@/lib/utils";
 
 export type ChatMessage = {
@@ -440,8 +441,8 @@ function ChatAiStatePanel(props: {
 const REMARK_PLUGINS = [remarkGfm];
 
 /**
- * In an answer written from papers, the only links are its source numbers: a URL or an image in the
- * text was made up by the model or planted in an abstract.
+ * In an answer written from papers, the only links are its source numbers: any other address was made
+ * up by the model or planted in an abstract.
  */
 function sourceComponents(sources: AskSource[], locale: UiLanguage): Components {
   return {
@@ -461,7 +462,6 @@ function sourceComponents(sources: AskSource[], locale: UiLanguage): Components 
         </a>
       );
     },
-    img: () => null,
   };
 }
 
@@ -485,13 +485,13 @@ const ChatMarkdown = memo(function ChatMarkdown({
     [sources, locale],
   );
   return (
-    <ReactMarkdown
+    <AiMarkdown
       remarkPlugins={math?.remarkPlugins ?? REMARK_PLUGINS}
       rehypePlugins={math?.rehypePlugins}
       components={components}
     >
       {sources ? linkSourceNumbers(content, sources) : content}
-    </ReactMarkdown>
+    </AiMarkdown>
   );
 });
 

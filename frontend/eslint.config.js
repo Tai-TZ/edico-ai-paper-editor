@@ -46,6 +46,12 @@ export default tseslint.config(
         {
           paths: [
             {
+              name: "react-markdown",
+              importNames: ["default", "Markdown", "MarkdownAsync", "MarkdownHooks"],
+              message:
+                "AI text goes through `AiMarkdown` (`@/components/ai-markdown`): it never loads an image a planted instruction asked for.",
+            },
+            {
               name: "server-only",
               message:
                 "TanStack Start does not use the Next.js `server-only` package. Rename the module to `*.server.ts` or mark it with `@tanstack/react-start/server-only`.",
@@ -63,6 +69,10 @@ export default tseslint.config(
     // eslint-plugin-react-refresh >= 0.5 can't see that and flags every local component.
     files: ["src/routes/**/*.tsx"],
     rules: { "react-refresh/only-export-components": "off" },
+  },
+  {
+    files: ["src/components/ai-markdown.tsx"],
+    rules: { "no-restricted-imports": "off" },
   },
   {
     files: ["src/**/*.tsx"],
