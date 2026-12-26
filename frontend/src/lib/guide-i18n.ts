@@ -124,7 +124,7 @@ const EN: GuidePageContent = {
         step: "02",
         title: "Edit in the desk layout",
         description:
-          "Left — file tree and outline. Center — LaTeX source with undo/redo. Right — PDF preview after Compile. Dico chat sits in the bottom-right dock.",
+          "The file tree is on the left: its New file button adds a section or a reference list, and the menu on each file renames, moves or deletes it. The LaTeX source is in the center, the PDF on the right after Compile, and the Dico chat below the source.",
       },
       {
         id: "chat",
@@ -187,6 +187,7 @@ const EN: GuidePageContent = {
           "Logic — run Quick audit, track progress, jump to flagged lines, ask Dico per issue",
           "Citations — verify keys against metadata; fix one key or ask Dico to fix all gaps",
           "Versions — accepted/refused AI edits with diff stats and timestamps",
+          "Cannot find something? Press Alt+/ (Option+/ on a Mac) or the compass button at the top, then type what you want to do",
         ],
       },
       {
@@ -198,7 +199,7 @@ const EN: GuidePageContent = {
         bullets: [
           "Toolbar Compile — full PDF build; status and log appear in the preview header",
           "SyncTeX — double-click a word in the PDF to jump to the matching LaTeX line",
-          "Compiler auto-detect — pdflatex / xelatex / lualatex from your preamble",
+          "Compiler auto-detect — pdflatex or xelatex from your preamble",
           "Find in PDF — search text inside the preview panel",
           "Export — download PDF; if no fresh build exists you are prompted to compile first",
         ],
@@ -301,7 +302,7 @@ const VI: GuidePageContent = {
         step: "02",
         title: "Biên tập trên bàn làm việc",
         description:
-          "Trái — cây file và outline. Giữa — nguồn LaTeX với undo/redo. Phải — xem trước PDF sau Biên dịch. Chat Dico ở góc dưới-phải.",
+          "Cây tệp ở bên trái: nút Tạo tệp mới thêm một phần hoặc danh sách tài liệu tham khảo, còn menu ở mỗi tệp để đổi tên, chuyển chỗ hoặc xoá. Nguồn LaTeX ở giữa, PDF ở bên phải sau khi Biên dịch, và khung chat Dico nằm dưới phần nguồn.",
       },
       {
         id: "chat",
@@ -364,6 +365,7 @@ const VI: GuidePageContent = {
           "Logic — chạy Quick audit, theo dõi tiến độ, nhảy tới dòng lỗi, hỏi Dico từng issue",
           "Trích dẫn — xác minh key với metadata; sửa từng key hoặc nhờ Dico sửa hết",
           "Phiên bản — các edit AI đã Accept/Refuse kèm diff và thời gian",
+          "Không biết một công cụ nằm ở đâu? Bấm Alt+/ (Option+/ trên Mac) hoặc nút la bàn ở trên cùng, rồi gõ điều bạn muốn làm",
         ],
       },
       {
@@ -375,7 +377,7 @@ const VI: GuidePageContent = {
         bullets: [
           "Biên dịch trên toolbar — build PDF đầy đủ; trạng thái và log ở header preview",
           "SyncTeX — double-click từ trong PDF để nhảy tới dòng LaTeX tương ứng",
-          "Tự nhận compiler — pdflatex / xelatex / lualatex từ preamble",
+          "Tự nhận compiler — pdflatex hoặc xelatex từ preamble",
           "Tìm trong PDF — search nội dung trong panel preview",
           "Xuất — tải PDF; nếu chưa build mới sẽ được nhắc biên dịch trước",
         ],

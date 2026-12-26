@@ -86,10 +86,14 @@ const EDIT_VERB_RE =
 const HELP_ME_EDIT_RE =
   /giúp\s+tôi\s+(?:rút|sửa|chỉnh|viết|đổi|thay|bổ|thêm|xóa|bỏ|làm)|help\s+me\s+(?:shorten|edit|fix|rewrite|update|change|trim|condense|expand)/i;
 
+/** "Why did you change the introduction?" wants a reason, not another change. */
+const ASKS_WHY_RE =
+  /^(?:why(?!\s+(?:not|don'?t)\b)|explain|giải\s+thích|(?:tại|vì)\s+sao(?!\s+không(?:\s|$)))(?=\s|$)/i;
+
 /** Infer edit task from natural-language manuscript requests (no slash command). */
 export function inferManuscriptEditTask(message: string): ChatSlashTask | null {
   const q = message.trim();
-  if (!q) return null;
+  if (!q || ASKS_WHY_RE.test(q)) return null;
   if (SHORTEN_RE.test(q) || EXPAND_RE.test(q)) return "edit";
   if (HELP_ME_EDIT_RE.test(q)) return "edit";
   if (MANUSCRIPT_SECTION_RE.test(q) && EDIT_VERB_RE.test(q)) return "edit";

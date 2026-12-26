@@ -17,6 +17,7 @@ from src.services.citations.lookup import LookupResult
 from src.services.research import ask, deep, draft
 from src.services.research.manuscript import Manuscript
 from src.services.research.openalex_api import WorksPage
+from src.services.sessions import InMemorySessionStore
 from tests.test_services.ask_fakes import FakeLlm as _FakeLlm
 from tests.test_services.ask_fakes import done_payload as _done
 from tests.test_services.ask_fakes import error_message as _error
@@ -241,6 +242,21 @@ async def test_a_draft_cites_only_papers_with_a_registry_record(setup, registry)
     assert "10.1000/known" not in asked
     # The report's numbers follow the sources the model gets: W3 is gone and W4 is now source 3.
     assert "First [1], third , last [3]." in llm.answer_messages[1].content
+
+
+@pytest.mark.asyncio
+async def test_a_draft_is_saved_in_a_thread(setup, registry, monkeypatch):
+    """As in ``test_saves_off_the_event_loop.py``: a save can wait for a lock on the paper."""
+    on_the_loop = []
+    monkeypatch.setattr(
+        InMemorySessionStore,
+        "add_revision",
+        lambda *_args: on_the_loop.append(asyncio._get_running_loop() is not None),
+    )
+    setup(_FakeLlm(answer=["Recall rose 12 percent [1]."]), WORKS)
+    registry({"10.1/a": ("Lee", "Dense methods")})
+    await draft.write_draft(_draft_request(["W1"]), user_id=None)
+    assert on_the_loop == [False]
 
 
 @pytest.mark.asyncio

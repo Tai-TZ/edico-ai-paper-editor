@@ -79,6 +79,18 @@ jobs:
           # TeX Live must be usable inside the image for PDF compile
           curl -fsS http://localhost:8000/api/v1/compile/status | tee status.json
           grep -q '"available":true' status.json
+          # Papers are compiled by the same user: it must not be able to change the code
+          docker exec api sh -c '! touch src/main.py 2>/dev/null && touch data/probe && rm data/probe'
+          # A paper can open its own file and nothing of the server's (TeX Live 2026 ignores openin_any)
+          docker exec api python -c "
+          from src.models.schemas import CompileRequest
+          from src.services.latex_compile import compile_latex
+          probe = r'\openin\f=%s \ifeof\f\typeout{%s: CLOSED}\else\typeout{%s: OPEN}\fi\closein\f'
+          probes = ''.join(probe % (path, name, name) for path, name in [('main.tex', 'OWN'), ('/etc/passwd', 'SERVER')])
+          paper = r'\documentclass{article}\newread\f' + probes + r'\begin{document}x\end{document}'
+          log = compile_latex(CompileRequest(latex=paper, compiler='pdflatex')).log
+          assert 'OWN: OPEN' in log and 'SERVER: CLOSED' in log, log
+          "
           # License notices must travel with the image
           docker exec api sh -c 'test -f LICENSE && test -f THIRD_PARTY_NOTICES.md && test -f LICENSES/MIT.txt'
 
@@ -114,7 +126,13 @@ jobs:
             curl -fsS -o /dev/null http://localhost:8080/ && break
             sleep 2
           done
-          curl -fsS http://localhost:8080/ | grep -qi "<html"
+          curl -fsS http://localhost:8080/ > page.html
+          grep -qi "<html" page.html
+          # Pages, scripts and styles leave the server compressed (a first visit is 2 to 3 times lighter)
+          for path in / $(grep -oE '/assets/(index|styles)-[^"]+\.(js|css)' page.html | sort -u); do
+            echo "$path"
+            curl -fsS -o /dev/null -D - -H "Accept-Encoding: br" "http://localhost:8080$path" | grep -qi "^content-encoding: br"
+          done
 
       - name: Container logs
         if: always()

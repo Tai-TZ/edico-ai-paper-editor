@@ -57,7 +57,6 @@ export type UseEditorToolsOptions = {
   locale: UiLanguage;
   mainLatexSource: string;
   mainFile: string;
-  activeFile: string;
   integrityStrictness: ResearcherProfile["integrity_strictness"];
   llmProvider: LLMProvider;
   llmModel: string;
@@ -80,7 +79,6 @@ export function useEditorTools({
   locale,
   mainLatexSource,
   mainFile,
-  activeFile,
   integrityStrictness,
   llmProvider,
   llmModel,
@@ -159,6 +157,16 @@ export function useEditorTools({
     panelAuditFingerprintFromBoot,
     gateAuditFingerprintFromBoot,
   ]);
+
+  // New results bring their tab forward. Not from the panel: it mounts each time it opens, so
+  // results that were already there would take it away from the tab it was opened on.
+  useEffect(() => {
+    if (logicAuditReport?.sections?.length) setToolsTab("logic");
+  }, [logicAuditReport]);
+
+  useEffect(() => {
+    if (structureSuggestions.length) setToolsTab("structure");
+  }, [structureSuggestions]);
 
   const chatSideEffects = useMemo<EditorChatSideEffects>(
     () => ({
@@ -627,23 +635,19 @@ export function useEditorTools({
   const jumpToStructureSection = useCallback(
     (sectionName: string) => {
       const line = findSectionOutlineLine(mainLatexSource, sectionName);
-      if (mainFile !== activeFile) {
-        switchActiveFile(mainFile);
-      }
+      switchActiveFile(mainFile);
       if (line) jumpToOutlineLine(line);
     },
-    [mainLatexSource, mainFile, activeFile, switchActiveFile, jumpToOutlineLine],
+    [mainLatexSource, mainFile, switchActiveFile, jumpToOutlineLine],
   );
 
   const jumpToCitation = useCallback(
     (citeKey: string) => {
       const line = findCiteKeyLine(mainLatexSource, citeKey);
-      if (mainFile !== activeFile) {
-        switchActiveFile(mainFile);
-      }
+      switchActiveFile(mainFile);
       if (line) jumpToOutlineLine(line);
     },
-    [mainLatexSource, mainFile, activeFile, switchActiveFile, jumpToOutlineLine],
+    [mainLatexSource, mainFile, switchActiveFile, jumpToOutlineLine],
   );
 
   const askDicoCitation = useCallback(
@@ -659,12 +663,10 @@ export function useEditorTools({
   const jumpToLogicIssue = useCallback(
     (sectionName: string, excerpt?: string) => {
       const line = resolveLogicIssueLine(mainLatexSource, sectionName, excerpt);
-      if (mainFile !== activeFile) {
-        switchActiveFile(mainFile);
-      }
+      switchActiveFile(mainFile);
       if (line) jumpToOutlineLine(line);
     },
-    [mainLatexSource, mainFile, activeFile, switchActiveFile, jumpToOutlineLine],
+    [mainLatexSource, mainFile, switchActiveFile, jumpToOutlineLine],
   );
 
   const canJumpToLogicIssue = useCallback(

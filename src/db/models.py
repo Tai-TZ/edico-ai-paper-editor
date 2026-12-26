@@ -329,9 +329,8 @@ class AiSession(Base):
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
-    paper_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("papers.id", ondelete="CASCADE"), nullable=False
-    )
+    # None: AI used outside a paper, or on one deleted since (see ``usage_tracking.keep_usage_of``).
+    paper_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("papers.id", ondelete="CASCADE"))
     section_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("paper_sections.id", ondelete="SET NULL")
     )
@@ -344,7 +343,7 @@ class AiSession(Base):
     confidence_score: Mapped[float | None] = mapped_column(Float)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
-    paper: Mapped[Paper] = relationship(back_populates="ai_sessions")
+    paper: Mapped[Paper | None] = relationship(back_populates="ai_sessions")
     section: Mapped[PaperSection | None] = relationship(back_populates="ai_sessions")
     user: Mapped[User | None] = relationship(back_populates="ai_sessions")
     suggestions: Mapped[list[Suggestion]] = relationship(back_populates="ai_session", cascade="all, delete-orphan")
@@ -583,6 +582,28 @@ class PaperInvite(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
     paper: Mapped[Paper] = relationship(back_populates="invites")
+
+
+class PaperAsset(Base):
+    """An uploaded file of a paper that is not text it edits (figure, class, style), as a data URL.
+
+    Read and written through ``services/paper_assets.py`` only. ``Paper`` has no relationship to it on
+    purpose: loading one would pull megabytes of images."""
+
+    __tablename__ = "paper_assets"
+    __table_args__ = (UniqueConstraint("paper_id", "name", name="paper_assets_paper_id_name_key"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    paper_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("papers.id", ondelete="CASCADE"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(512), nullable=False)
+    mime_type: Mapped[str | None] = mapped_column(Text)
+    data_url: Mapped[str] = mapped_column(Text, nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    paper: Mapped[Paper] = relationship()
 
 
 class PaperYDoc(Base):

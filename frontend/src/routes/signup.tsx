@@ -119,7 +119,7 @@ function SignUpPage() {
     setError("");
     setLoading(true);
 
-    const result = await verifySignupCode(email, verificationCode);
+    const result = await verifySignupCode(email, verificationCode, password);
     setLoading(false);
 
     if (!result.ok) {

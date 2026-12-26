@@ -202,3 +202,13 @@ async def test_citation_relevance_passes_caller_to_quota(client, quota_db, monke
 
     assert res.status_code == 429
     assert seen == [(paper_id, user_id)]
+
+
+@pytest.mark.asyncio
+async def test_a_defense_turn_is_charged_to_whoever_asked(client, quota_db):
+    """The turn is counted while the answer streams, when the request's own session has already ended."""
+    _, headers = await _register(client, "viva@uni.edu")
+    res = await client.post("/api/v1/defense/stream", headers=headers, json={"latex_content": "A paper."})
+    assert res.status_code == 200, res.text
+    quota = await client.get("/api/v1/defense/quota", headers=headers)
+    assert quota.json()["used"] == 1

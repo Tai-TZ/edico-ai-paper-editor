@@ -15,7 +15,6 @@ export function ProjectSearchPanel({ search }: { search: ProjectSearch }) {
   const { locale } = useLocale();
   const t = projectSearchCopy(locale);
   const ids = useId();
-  if (!search.open) return null;
   const { result, options, setOptions, current } = search;
 
   return (

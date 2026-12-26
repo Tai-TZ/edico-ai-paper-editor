@@ -9,8 +9,6 @@ import {
   useMemo,
 } from "react";
 import { createPortal } from "react-dom";
-import ReactMarkdown, { type Components } from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { ArrowUp, ChevronDown, ChevronUp, Maximize2, PencilLine, Square, X } from "lucide-react";
 
 import { dicoAvatar } from "@/lib/dico-avatar";
@@ -18,6 +16,7 @@ import { LlmSelector } from "@/components/llm-selector";
 import {
   AskOptionsBar,
   ChatFollowUps,
+  ChatPassages,
   ChatResearchDraft,
   ChatSources,
 } from "@/components/chat-sources";
@@ -33,12 +32,11 @@ import { getChatSlashHints } from "@/lib/chat-commands-i18n";
 import { useChatStreamProgress, type ChatStreamProgressSnapshot } from "@/lib/chat-stream-progress";
 import type { ChatAiStep, LLMProvider, ProviderInfo } from "@/lib/api/academic";
 import { filterDisplaySteps } from "@/lib/api/academic";
-import { isAskInput, linkSourceNumbers, sourceOfHref, type AskSource } from "@/lib/ask";
-import { askCopy } from "@/lib/ask-i18n";
-import type { UiLanguage } from "@/lib/locale-store";
+import { isAskInput, type AskSource } from "@/lib/ask";
 import { editorCopy } from "@/lib/editor-i18n";
-import { useMarkdownMath } from "@/lib/markdown-math";
+import type { PaperPassage } from "@/lib/paper-passages";
 import { AiLoadingState } from "@/components/ai-loading-state";
+import { ChatMarkdown } from "@/features/editor/lazy-parts";
 import { cn } from "@/lib/utils";
 
 export type ChatMessage = {
@@ -56,6 +54,8 @@ export type ChatMessage = {
   isError?: boolean;
   /** `/ask` replies: the papers behind the numbers (empty until they are known), and what to ask next. */
   sources?: AskSource[];
+  /** Replies about the paper: the places behind the numbers. */
+  passages?: PaperPassage[];
   followUps?: string[];
   /** A finished `/research` report: what a Related Work draft can be written from. */
   researchTopic?: string;
@@ -437,64 +437,6 @@ function ChatAiStatePanel(props: {
   return <AiLoadingState {...props} />;
 }
 
-const REMARK_PLUGINS = [remarkGfm];
-
-/**
- * In an answer written from papers, the only links are its source numbers: a URL or an image in the
- * text was made up by the model or planted in an abstract.
- */
-function sourceComponents(sources: AskSource[], locale: UiLanguage): Components {
-  return {
-    a: ({ href, children }) => {
-      const source = sourceOfHref(href, sources);
-      if (!source) return <>{children}</>;
-      return (
-        <a
-          href={source.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={source.title}
-          aria-label={askCopy(locale).openSource(source.n, source.title)}
-          className="text-[0.85em] font-medium text-primary no-underline hover:underline"
-        >
-          {children}
-        </a>
-      );
-    },
-    img: () => null,
-  };
-}
-
-/**
- * Markdown is the costly part of a message; re-parse only when its text changes (or when the reply
- * finishes streaming). Math (`$…$`, KaTeX) renders only on finished replies — see useMarkdownMath.
- */
-const ChatMarkdown = memo(function ChatMarkdown({
-  content,
-  isStreaming,
-  sources,
-}: {
-  content: string;
-  isStreaming: boolean;
-  sources?: AskSource[];
-}) {
-  const { locale } = useLocale();
-  const math = useMarkdownMath(content, !isStreaming);
-  const components = useMemo(
-    () => (sources ? sourceComponents(sources, locale) : undefined),
-    [sources, locale],
-  );
-  return (
-    <ReactMarkdown
-      remarkPlugins={math?.remarkPlugins ?? REMARK_PLUGINS}
-      rehypePlugins={math?.rehypePlugins}
-      components={components}
-    >
-      {sources ? linkSourceNumbers(content, sources) : content}
-    </ReactMarkdown>
-  );
-});
-
 /**
  * One chat message. Memoized so a streamed token re-renders only the reply being streamed; the
  * live-progress props are passed to that reply only and stay constant for every other message.
@@ -567,9 +509,11 @@ const ChatMessageRow = memo(function ChatMessageRow({
               content={m.content}
               isStreaming={Boolean(m.isStreaming)}
               sources={m.sources}
+              passages={m.passages}
             />
           </div>
         )}
+        {m.passages?.length ? <ChatPassages passages={m.passages} /> : null}
         {m.sources?.length ? <ChatSources sources={m.sources} /> : null}
         {m.sources?.length && m.researchTopic ? (
           <ChatResearchDraft topic={m.researchTopic} report={m.content} sources={m.sources} />

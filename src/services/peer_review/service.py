@@ -41,18 +41,17 @@ def _usage_output(response: PeerReviewResponse) -> str:
 async def respond_to_reviews(request: PeerReviewRequest, *, user_id: uuid.UUID | None) -> PeerReviewResponse:
     await asyncio.to_thread(enforce_peer_review_quota, user_id, request.session_id)
     run = await run_peer_review_pipeline(request)
-    if request.session_id:
-        try:
-            await asyncio.to_thread(
-                record_ai_usage,
-                paper_id=request.session_id,
-                task_type=USAGE_TASK_TYPE,
-                user_input=request.comments,
-                ai_output=_usage_output(run.response),
-                tokens_used=run.tokens,
-                llm_provider=run.response.provider,
-                llm_model=run.response.model,
-            )
-        except Exception as exc:  # usage tracking must never break the response
-            logger.warning("peer_review: usage tracking failed: %s", exc)
+    try:
+        await asyncio.to_thread(
+            record_ai_usage,
+            paper_id=request.session_id,
+            task_type=USAGE_TASK_TYPE,
+            user_input=request.comments,
+            ai_output=_usage_output(run.response),
+            tokens_used=run.tokens,
+            llm_provider=run.response.provider,
+            llm_model=run.response.model,
+        )
+    except Exception as exc:  # usage tracking must never break the response
+        logger.warning("peer_review: usage tracking failed: %s", exc)
     return run.response

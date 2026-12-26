@@ -9,6 +9,18 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 // Default dev backend port is 8000 (override via VITE_DEV_API_PROXY).
 const DEV_API_PROXY = process.env.VITE_DEV_API_PROXY || "http://127.0.0.1:8000";
 
+// A variable because the config's type names only some of Nitro's options; it passes all of them on.
+const nitro = {
+  // Cloud Run / Docker: standard Node HTTP server (default Lovable preset is cloudflare).
+  preset: "node-server",
+  // Pin the layout the Dockerfile copies (dist/server/index.mjs + dist/client); newer
+  // @lovable.dev/vite-tanstack-config releases no longer set it outside their sandbox.
+  output: { dir: "dist", serverDir: "dist/server", publicDir: "dist/client" },
+  // Write .gz and .br next to every script, stylesheet, SVG…; the server picks one per request.
+  // Rendered pages are compressed in src/lib/compress-html.ts.
+  compressPublicAssets: { gzip: true, brotli: true },
+};
+
 export default defineConfig({
   vite: {
     preview: {
@@ -51,11 +63,5 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
-  nitro: {
-    // Cloud Run / Docker: standard Node HTTP server (default Lovable preset is cloudflare).
-    preset: "node-server",
-    // Pin the layout the Dockerfile copies (dist/server/index.mjs + dist/client); newer
-    // @lovable.dev/vite-tanstack-config releases no longer set it outside their sandbox.
-    output: { dir: "dist", serverDir: "dist/server", publicDir: "dist/client" },
-  },
+  nitro,
 });

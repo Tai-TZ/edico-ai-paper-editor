@@ -13,6 +13,7 @@ import type {
   StoredProject,
 } from "@/lib/project-store";
 import { parseDefenseSession } from "@/lib/defense-session-storage";
+import { followAssets, type FileChange } from "@/lib/project-file-changes";
 import type { LatexImportResult } from "@/lib/latex-import";
 import type { LogicAuditReport } from "@/lib/api/academic";
 
@@ -35,8 +36,18 @@ type PaperResponse = PaperSummaryResponse & {
   shared?: boolean;
 };
 
+/** The short answer to a save. An older server sends the whole paper, which has these fields too. */
+type PaperSavedResponse = Pick<PaperResponse, "id" | "version" | "shared" | "updated_at">;
+
+/** What a save tells its caller; the rest of the paper is what the caller just sent. */
+export type SavedPaper = Pick<StoredProject, "updatedAt">;
+
 // Server version of each paper this tab knows, so a shared paper's save can say what it is based on.
 const paperVersions = new Map<string, { version: number; shared: boolean }>();
+
+function rememberVersion(paper: PaperSavedResponse) {
+  paperVersions.set(paper.id, { version: paper.version ?? 0, shared: Boolean(paper.shared) });
+}
 
 /** Called with the paper id when a save is refused because a collaborator saved first (HTTP 409). */
 const conflictListeners = new Set<(paperId: string) => void>();
@@ -97,7 +108,7 @@ function toStoredProject(paper: PaperResponse): StoredProject {
       : undefined;
   const targetVenue = parseTargetVenue(metadata.target_venue) ?? undefined;
   const researchSnapshot = parseResearchSnapshot(metadata.research_snapshot) ?? undefined;
-  paperVersions.set(paper.id, { version: paper.version ?? 0, shared: Boolean(paper.shared) });
+  rememberVersion(paper);
   return {
     id: paper.id,
     name: paper.name,
@@ -227,8 +238,18 @@ type PaperPatch = Partial<
   Pick<StoredProject, "name" | "latex" | "files" | "mainFile" | "compiler" | "chatThreads">
 > & {
   assets?: ProjectAsset[];
+  /** Text files taken out of the paper: `files` only adds and replaces. */
+  removedFiles?: string[];
+  /** Images renamed or deleted, in this order, before `assets` are added. */
+  assetChanges?: FileChange[];
   metadata?: Record<string, unknown>;
 };
+
+/** The part of a patch that changes what the paper is made of. */
+export type ContentPatch = Pick<
+  PaperPatch,
+  "latex" | "files" | "mainFile" | "removedFiles" | "assetChanges"
+>;
 
 type PaperPatchOptions = {
   /** Flush immediately (e.g. Ctrl+S) instead of debouncing. */
@@ -236,7 +257,7 @@ type PaperPatchOptions = {
 };
 
 type FlushWaiter = {
-  resolve: (value: StoredProject) => void;
+  resolve: (value: SavedPaper) => void;
   reject: (reason?: unknown) => void;
 };
 
@@ -257,20 +278,23 @@ function mergePaperPatch(base: PaperPatch, next: PaperPatch): PaperPatch {
   if (base.metadata || next.metadata) {
     merged.metadata = { ...(base.metadata ?? {}), ...(next.metadata ?? {}) };
   }
-  if (base.files?.length && next.files?.length) {
-    const byPath = new Map(base.files.map((f) => [f.path, f]));
-    for (const f of next.files) {
-      byPath.set(f.path, f);
-    }
-    merged.files = Array.from(byPath.values());
+  if (base.files) {
+    const removed = new Set(next.removedFiles);
+    const files = [...base.files.filter((f) => !removed.has(f.path)), ...(next.files ?? [])];
+    merged.files = [...new Map(files.map((f) => [f.path, f])).values()];
   }
-  // The server appends assets by name, so two queued uploads must both survive the merge.
-  if (base.assets?.length && next.assets?.length) {
-    const byName = new Map(base.assets.map((a) => [a.name, a]));
-    for (const a of next.assets) {
-      byName.set(a.name, a);
-    }
-    merged.assets = Array.from(byName.values());
+  // A file in both lists is replaced, so one written again after its removal may stay in this one.
+  if (base.removedFiles && next.removedFiles) {
+    merged.removedFiles = [...new Set([...base.removedFiles, ...next.removedFiles])];
+  }
+  // The server appends assets by name, so two queued uploads must both survive the merge. The changes
+  // go first there: an upload still waiting here takes its new name now.
+  if (base.assets) {
+    const assets = [...followAssets(base.assets, next.assetChanges ?? []), ...(next.assets ?? [])];
+    merged.assets = [...new Map(assets.map((a) => [a.name, a])).values()];
+  }
+  if (base.assetChanges && next.assetChanges) {
+    merged.assetChanges = [...base.assetChanges, ...next.assetChanges];
   }
   return merged;
 }
@@ -280,6 +304,10 @@ function buildPaperPatchBody(patch: PaperPatch): Record<string, unknown> {
   if (patch.name !== undefined) body.name = patch.name;
   if (patch.latex !== undefined) body.latex = patch.latex;
   if (patch.assets !== undefined) body.assets = patch.assets;
+  if (patch.removedFiles?.length) body.removed_files = patch.removedFiles;
+  if (patch.assetChanges?.length) {
+    body.asset_changes = patch.assetChanges.map(({ from, to }) => ({ name: from, new_name: to }));
+  }
   if (
     patch.metadata !== undefined ||
     patch.files !== undefined ||
@@ -299,27 +327,29 @@ function buildPaperPatchBody(patch: PaperPatch): Record<string, unknown> {
   return body;
 }
 
-async function executePaperPatch(
-  id: string,
-  patch: PaperPatch,
-  attempt = 0,
-): Promise<StoredProject> {
+async function executePaperPatch(id: string, patch: PaperPatch, attempt = 0): Promise<SavedPaper> {
   try {
     const body = buildPaperPatchBody(patch);
     const known = paperVersions.get(id);
     const changesContent =
       patch.latex !== undefined ||
       patch.files !== undefined ||
+      Boolean(patch.removedFiles?.length) ||
       Boolean((patch.metadata as { files?: unknown } | undefined)?.files);
     // A shared paper's content save names the version it starts from: a collaborator's newer save
     // then gets a 409 instead of being overwritten.
     if (known?.shared && changesContent) body.expected_version = known.version;
-    const data = await papersFetch<PaperResponse>(`/papers/${id}`, {
+    const saved = await papersFetch<PaperSavedResponse>(`/papers/${id}`, {
       method: "PATCH",
+      // Otherwise the server sends the whole paper back, images included.
+      headers: { Prefer: "return=minimal" },
       body: JSON.stringify(body),
     });
     invalidateFetchPrefix("papers:");
-    return toStoredProject(data);
+    // Only a content save raises the version. After any other save a newer one is a collaborator's,
+    // and this tab still shows the text of the version it knew.
+    rememberVersion(known && !changesContent ? { ...saved, version: known.version } : saved);
+    return { updatedAt: parseApiDate(saved.updated_at) };
   } catch (err) {
     if (err instanceof PapersRequestError && err.status === 409) {
       conflictListeners.forEach((listener) => listener(id));
@@ -334,7 +364,7 @@ async function executePaperPatch(
 }
 
 /** Client errors (bad input, auth) fail the same way again, so their patch is not kept. */
-function isTransientSaveError(err: unknown): boolean {
+export function isTransientSaveError(err: unknown): boolean {
   const status = err instanceof PapersRequestError ? err.status : undefined;
   return status === undefined || status >= 500 || status === 408 || status === 429;
 }
@@ -404,7 +434,7 @@ export async function updatePaper(
   id: string,
   patch: PaperPatch,
   options?: PaperPatchOptions,
-): Promise<StoredProject> {
+): Promise<SavedPaper> {
   const queue = getPaperQueue(id);
   queue.pending = mergePaperPatch(queue.pending, patch);
   return new Promise((resolve, reject) => {
@@ -418,10 +448,7 @@ export async function deletePaper(id: string): Promise<void> {
   invalidateFetchPrefix("papers:");
 }
 
-export async function addPaperAssets(
-  id: string,
-  newAssets: ProjectAsset[],
-): Promise<StoredProject> {
+export async function addPaperAssets(id: string, newAssets: ProjectAsset[]): Promise<SavedPaper> {
   return updatePaper(id, { assets: newAssets });
 }
 
@@ -431,7 +458,7 @@ export async function createPaperFromImport(imported: LatexImportResult): Promis
     imported.files[0]?.content ??
     "";
 
-  let project = await createPaper(imported.name, mainContent, {
+  const project = await createPaper(imported.name, mainContent, {
     files: imported.files,
     mainFile: imported.mainFile,
     compiler: imported.compiler,
@@ -439,9 +466,9 @@ export async function createPaperFromImport(imported: LatexImportResult): Promis
 
   const assets = imported.assets ?? [];
   for (let i = 0; i < assets.length; i += ASSET_UPLOAD_BATCH) {
-    project = await addPaperAssets(project.id, assets.slice(i, i + ASSET_UPLOAD_BATCH));
+    await addPaperAssets(project.id, assets.slice(i, i + ASSET_UPLOAD_BATCH));
   }
 
   invalidateFetchPrefix(`papers:${project.id}`);
-  return project;
+  return { ...project, assets };
 }

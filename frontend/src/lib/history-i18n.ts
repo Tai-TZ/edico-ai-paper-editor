@@ -32,7 +32,7 @@ export type HistoryCopy = {
   restoreSection: string;
   restoreQueued: (n: number) => string;
   restoreNothing: string;
-  restoreMissing: (paths: string) => string;
+  restoreRecreated: (paths: string) => string;
   readOnly: string;
   markedTitle: string;
   markedHint: string;
@@ -77,7 +77,7 @@ const EN: HistoryCopy = {
   restoreQueued: (n) =>
     `${n} ${n === 1 ? "file is" : "files are"} ready to review. Accept to restore. The current text was saved as a version first.`,
   restoreNothing: "The text already matches this version.",
-  restoreMissing: (paths) => `Not restored (no longer in the project): ${paths}`,
+  restoreRecreated: (paths) => `Back in the project: ${paths}`,
   readOnly: "Viewers and commenters can compare versions; editors save and restore them.",
   markedTitle: "Copy with changes marked",
   markedHint:
@@ -135,7 +135,7 @@ const VI: HistoryCopy = {
   restoreQueued: (n) =>
     `${n} file sẵn sàng để xem lại. Chấp nhận để khôi phục. Văn bản hiện tại đã được lưu thành một phiên bản trước.`,
   restoreNothing: "Văn bản đã giống phiên bản này.",
-  restoreMissing: (paths) => `Không khôi phục (không còn trong dự án): ${paths}`,
+  restoreRecreated: (paths) => `Đã có lại trong dự án: ${paths}`,
   readOnly: "Người xem và người bình luận so sánh được phiên bản; người sửa mới lưu và khôi phục.",
   markedTitle: "Bản đánh dấu thay đổi",
   markedHint:

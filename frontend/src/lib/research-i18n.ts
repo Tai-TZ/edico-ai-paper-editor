@@ -308,7 +308,7 @@ const EN: ResearchCopy = {
     proposed: "Proposed in the editor. Accept the diff to add it.",
     proposedUpdate: "Proposed in the editor. Accept the diff to update the entry.",
     duplicate: (key) => `Already in your .bib as ${key}.`,
-    noBibFile: "Create a .bib file first.",
+    noBibFile: "Create refs.bib first, with New file above the file tree.",
     lookupFailed: "Could not build a BibTeX entry for this paper.",
     open: "Open",
     retractedWarning:
@@ -541,7 +541,7 @@ const VI: ResearchCopy = {
     proposed: "Đã đề xuất trong trình soạn thảo. Accept diff để thêm.",
     proposedUpdate: "Đã đề xuất trong trình soạn thảo. Accept diff để cập nhật mục.",
     duplicate: (key) => `Đã có trong .bib với khóa ${key}.`,
-    noBibFile: "Hãy tạo file .bib trước.",
+    noBibFile: "Hãy tạo refs.bib trước, bằng nút Tạo tệp mới ở cây tệp.",
     lookupFailed: "Không tạo được mục BibTeX cho bài này.",
     open: "Mở",
     retractedWarning:

@@ -45,16 +45,17 @@ class Manuscript:
 _SOURCE_PER_TEXT_CHAR = 4
 
 
-def _plain(fragment: str, limit: int) -> str:
+def _plain(fragment: str, limit: int, *, keep_math: bool = False) -> str:
     text = CITE_RE.sub(" ", fragment[: limit * _SOURCE_PER_TEXT_CHAR])
     text = _DROP_ARG_RE.sub(" ", text)
-    text = _INLINE_MATH_RE.sub(" ", text)
+    if not keep_math:
+        text = _INLINE_MATH_RE.sub(" ", text)
     return " ".join(latex_to_text(text).split())[:limit]
 
 
-def plain_text(fragment: str, limit: int) -> str:
+def plain_text(fragment: str, limit: int, *, keep_math: bool = False) -> str:
     """Plain text of a LaTeX fragment (comments, \\cite, \\ref, inline math dropped), at most ``limit`` chars."""
-    return _plain(_COMMENT_RE.sub("", fragment or ""), limit)
+    return _plain(_COMMENT_RE.sub("", fragment or ""), limit, keep_math=keep_math)
 
 
 def _environment(text: str, name: str) -> str:
@@ -90,10 +91,19 @@ def _split_keywords(raw: str) -> list[str]:
     return out
 
 
+def _title(text: str) -> str:
+    return _plain(_braced_after(_TITLE_OPEN_RE, text), MAX_TITLE_CHARS)
+
+
+def manuscript_title(latex: str) -> str:
+    """The title alone: converting the abstract as well takes several times as long."""
+    return _title(_COMMENT_RE.sub("", latex or ""))
+
+
 def extract_manuscript(latex: str) -> Manuscript:
     """Title / abstract / keywords from the manuscript source (main file first, inputs after)."""
     text = _COMMENT_RE.sub("", latex or "")
-    title = _plain(_braced_after(_TITLE_OPEN_RE, text), MAX_TITLE_CHARS)
+    title = _title(text)
     abstract_raw = _environment(text, "abstract") or _braced_after(re.compile(r"\\abstract\s{0,5}\{"), text)
     abstract = _plain(abstract_raw, MAX_ABSTRACT_CHARS)
     keywords_raw = next((body for name in _KEYWORD_ENVS if (body := _environment(text, name))), "")

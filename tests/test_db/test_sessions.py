@@ -24,8 +24,8 @@ def test_create_and_get_paper_session():
 def test_update_paper_session():
     session_id = str(uuid.uuid4())
     session_store.create(session_id=session_id, name="Draft")
-    updated = session_store.update(session_id, name="Final", latex_content="updated latex")
-    assert updated is not None
+    assert session_store.update(session_id, name="Final", latex_content="updated latex")
+    updated = session_store.get(session_id)
     assert updated.name == "Final"
     assert updated.latex_content == "updated latex"
 
@@ -53,12 +53,8 @@ def test_revision_and_citation_registry():
     ]
     session_store.set_citation_registry(session_id, registry)
 
-    session = session_store.get(session_id)
-    assert session is not None
-    assert len(session.citation_registry) == 1
-    assert session.citation_registry[0]["key"] == "smith2024"
-    assert len(session.revision_history) == 1
-    assert session.revision_history[0].action == "accepted"
+    assert [row["key"] for row in session_store.get_citation_registry(session_id)] == ["smith2024"]
+    assert [record.action for record in session_store.get_revisions(session_id)] == ["accepted"]
 
 
 def test_set_logic_audit_report_persists_in_metadata():

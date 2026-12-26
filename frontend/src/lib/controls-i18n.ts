@@ -24,6 +24,7 @@ export type ControlsCopy = {
   zoomIn: string;
   zoomOut: string;
   notifications: string;
+  tryAgain: string;
 };
 
 const EN: ControlsCopy = {
@@ -49,6 +50,7 @@ const EN: ControlsCopy = {
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
   notifications: "Notifications",
+  tryAgain: "Try again",
 };
 
 const VI: ControlsCopy = {
@@ -74,6 +76,7 @@ const VI: ControlsCopy = {
   zoomIn: "Phóng to",
   zoomOut: "Thu nhỏ",
   notifications: "Thông báo",
+  tryAgain: "Thử lại",
 };
 
 export function controlsCopy(locale: UiLanguage): ControlsCopy {

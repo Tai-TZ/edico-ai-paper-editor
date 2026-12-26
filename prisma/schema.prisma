@@ -233,6 +233,7 @@ model Paper {
   ydoc             PaperYDoc?
   comments         PaperComment[]
   snapshots        PaperSnapshot[]
+  assets           PaperAsset[]
 
   @@index([userId])
   @@map("papers")
@@ -259,7 +260,7 @@ model PaperSection {
 
 model AiSession {
   id              String   @id @default(uuid()) @db.Uuid
-  paperId         String   @map("paper_id") @db.Uuid
+  paperId         String?  @map("paper_id") @db.Uuid
   sectionId       String?  @map("section_id") @db.Uuid
   userId          String?  @map("user_id") @db.Uuid
   taskType        TaskType @map("task_type")
@@ -270,7 +271,7 @@ model AiSession {
   confidenceScore Float?   @map("confidence_score")
   createdAt       DateTime @default(now()) @map("created_at")
 
-  paper               Paper                @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  paper               Paper?               @relation(fields: [paperId], references: [id], onDelete: Cascade)
   section             PaperSection?        @relation(fields: [sectionId], references: [id], onDelete: SetNull)
   user                User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
   suggestions         Suggestion[]
@@ -452,6 +453,24 @@ model PaperInvite {
   @@index([paperId])
   @@index([email])
   @@map("paper_invites")
+}
+
+/// An uploaded file of a paper that is not text it edits (figure, class, style). Kept out of
+/// `papers.metadata`, so saving text never reads or rewrites it.
+model PaperAsset {
+  id        String   @id @default(uuid()) @db.Uuid
+  paperId   String   @map("paper_id") @db.Uuid
+  name      String   @db.VarChar(512)
+  mimeType  String?  @map("mime_type")
+  /// `data:<mime>;base64,...`, exactly as it was uploaded.
+  dataUrl   String   @map("data_url")
+  position  Int
+  createdAt DateTime @default(now()) @map("created_at")
+
+  paper Paper @relation(fields: [paperId], references: [id], onDelete: Cascade)
+
+  @@unique([paperId, name])
+  @@map("paper_assets")
 }
 
 /// Live-editing state of a shared paper (collaboration Phase B): one Yjs document per paper, with a

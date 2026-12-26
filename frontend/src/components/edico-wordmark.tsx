@@ -1,11 +1,6 @@
-import type { ComponentPropsWithoutRef } from "react";
-import { cn } from "@/lib/utils";
-
-type EdicoWordmarkProps = ComponentPropsWithoutRef<"span">;
-
-export function EdicoWordmark({ className, ...props }: EdicoWordmarkProps) {
+export function EdicoWordmark() {
   return (
-    <span className={cn(className)} {...props}>
+    <span>
       <span className="text-inherit">E</span>
       <span className="text-[color:var(--editorial-accent)]">dico</span>
     </span>

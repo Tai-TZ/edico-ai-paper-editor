@@ -48,7 +48,9 @@ from starlette.websockets import WebSocketDisconnect, WebSocketState
 
 from src.db.engine import get_db
 from src.db.models import Paper, PaperYDoc, User
+from src.services.auth_service import credential_fingerprint
 from src.services.paper_access import RANK, Role, paper_access
+from src.services.paper_assets import merge_metadata
 from src.services.snapshot_service import checkpoint_before_change
 
 logger = logging.getLogger(__name__)
@@ -87,6 +89,7 @@ class _Client:
     awareness: dict[int, int] = field(default_factory=dict)
     awareness_message: bytes | None = None
     expires_at: float | None = None  # the access token's ``exp``
+    fingerprint: str | None = None  # and its ``pv``: another one once the password has changed
     tokens: float = field(default_factory=lambda: RATE_BURST)
     stamp: float = field(default_factory=time.monotonic)
 
@@ -134,40 +137,40 @@ def _load(paper_id: uuid.UUID) -> tuple[bytes | None, list[tuple[str, str]], str
         return state, files, main
 
 
-def _current_roles(paper_id: uuid.UUID, user_ids: set[uuid.UUID]) -> dict[uuid.UUID, Role | None]:
-    """Each user's role on the paper now (``None``: removed, deactivated, or the paper is gone)."""
-    out: dict[uuid.UUID, Role | None] = {}
+def _current_access(paper_id: uuid.UUID, user_ids: set[uuid.UUID]) -> dict[uuid.UUID, tuple[Role, str]]:
+    """Each user's role on the paper now, and what their tokens must carry. Someone removed or
+    deactivated is not in it, and nobody is once the paper is gone."""
+    out: dict[uuid.UUID, tuple[Role, str]] = {}
     with get_db() as db:
         for user_id in user_ids:
             user = db.get(User, user_id)
             access = paper_access(db, user_id, paper_id, light=True) if user is not None and user.is_active else None
-            out[user_id] = access.role if access else None
+            if access:
+                out[user_id] = (access.role, credential_fingerprint(user.password_hash))
     return out
 
 
 def _write_back(paper_id: uuid.UUID, state: bytes, contents: dict[str, str]) -> None:
     """Save the Yjs state and the plain text of every file on the paper (one transaction)."""
     with get_db() as db:
-        paper = db.get(Paper, paper_id)
+        paper = db.get(Paper, paper_id, with_for_update={"key_share": True})
         if paper is None:
             return
-        metadata = dict(paper.metadata_ or {})
+        metadata = paper.metadata_ or {}
         previous = {path: content for path, content in _text_files(metadata)}
         changed = previous != contents
         if changed:
-            checkpoint_before_change(db, paper)  # the text before this live-editing spell
+            checkpoint_before_change(db, paper, contents)  # the text before this live-editing spell
             existing = {
                 item.get("path"): item
                 for item in (metadata.get("files") or [])
                 if isinstance(item, dict) and isinstance(item.get("path"), str)
             }
-            metadata["files"] = [
-                {**existing.get(path, {}), "path": path, "content": text} for path, text in contents.items()
-            ]
+            files = [{**existing.get(path, {}), "path": path, "content": text} for path, text in contents.items()]
             main = str(metadata.get("mainFile") or "main.tex")
             if main in contents:
                 paper.raw_latex = contents[main]
-            paper.metadata_ = metadata
+            merge_metadata(db, paper, {"files": files})
             paper.version = (paper.version or 0) + 1
         row = db.get(PaperYDoc, paper_id)
         if row is None:
@@ -306,9 +309,14 @@ class CollabRoom:
                     await self._send(client, other.awareness_message)
 
     async def serve(
-        self, websocket: WebSocket, user_id: uuid.UUID, role: Role, expires_at: float | None = None
+        self,
+        websocket: WebSocket,
+        user_id: uuid.UUID,
+        role: Role,
+        expires_at: float | None = None,
+        fingerprint: str | None = None,
     ) -> None:
-        client = _Client(websocket, user_id, role, expires_at=expires_at)
+        client = _Client(websocket, user_id, role, expires_at=expires_at, fingerprint=fingerprint)
         async with self.lock:
             if len(self.clients) >= MAX_CLIENTS_PER_ROOM:
                 await websocket.close(code=CLOSE_ROOM_FULL)
@@ -358,7 +366,7 @@ class CollabRoom:
                     await client.websocket.close(code=code)
 
     async def recheck(self) -> None:
-        """Close sockets whose token expired or whose role is gone; apply role changes."""
+        """Close sockets whose token expired or was revoked, or whose role is gone; apply role changes."""
         clients = list(self.clients.values())
         if not clients:
             return
@@ -367,12 +375,15 @@ class CollabRoom:
             if client.expires_at is not None and now >= client.expires_at:
                 with contextlib.suppress(Exception):
                     await client.websocket.close(code=CLOSE_UNAUTHENTICATED)
-        roles = await asyncio.to_thread(_current_roles, self.paper_id, {c.user_id for c in clients})
+        access = await asyncio.to_thread(_current_access, self.paper_id, {c.user_id for c in clients})
         for client in clients:
-            role = roles.get(client.user_id)
+            role, fingerprint = access.get(client.user_id, (None, None))
             if role is None:
                 with contextlib.suppress(Exception):
                     await client.websocket.close(code=CLOSE_FORBIDDEN)
+            elif client.fingerprint not in (None, fingerprint):
+                with contextlib.suppress(Exception):
+                    await client.websocket.close(code=CLOSE_UNAUTHENTICATED)
             else:
                 client.role = role
 
@@ -413,7 +424,12 @@ def is_live(paper_id: uuid.UUID) -> bool:
 
 
 async def serve_collab(
-    websocket: WebSocket, paper_id: uuid.UUID, user_id: uuid.UUID, role: Role, expires_at: float | None = None
+    websocket: WebSocket,
+    paper_id: uuid.UUID,
+    user_id: uuid.UUID,
+    role: Role,
+    expires_at: float | None = None,
+    fingerprint: str | None = None,
 ) -> None:
     async with _rooms_lock():
         room = _rooms.get(paper_id)
@@ -427,7 +443,7 @@ async def serve_collab(
             _rooms[paper_id] = room
             room.start_watch()
     try:
-        await room.serve(websocket, user_id, role, expires_at)
+        await room.serve(websocket, user_id, role, expires_at, fingerprint)
     finally:
         with anyio.move_on_after(CLEANUP_TIMEOUT_SEC, shield=True):  # the last one out saves, even when cancelled
             async with _rooms_lock():

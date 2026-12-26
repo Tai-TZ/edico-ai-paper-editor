@@ -1,4 +1,3 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   createRootRouteWithContext,
@@ -9,14 +8,28 @@ import {
 import { type ReactNode } from "react";
 
 import dicoAvatar from "../../assets/avatar/dico-mark.svg?url";
+import headlineFont from "../../assets/fonts/fraunces-normal-latin.woff2?url";
 import appCss from "../styles.css?url";
 import { AppNotFound } from "../components/app-not-found";
-import { Toaster } from "../components/ui/sonner";
 import { LocaleProvider } from "../components/locale-provider";
+import { ShellBootstrap } from "../components/shell-bootstrap";
 import { ThemeProvider } from "../components/theme-provider";
 import { AppErrorFallback } from "../components/app-error-fallback";
+import { lazyPart } from "../lib/lazy-part";
+import type { UiLanguage } from "../lib/locale-store";
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+// Nothing on a page waits for it: toasts raised before it is there are shown once it is.
+const Toaster = lazyPart(
+  () => import("../components/ui/sonner").then((m) => m.Toaster),
+  (retry) => setTimeout(retry, 5000),
+);
+
+type RouterContext = {
+  /** The language the server rendered this page in. */
+  locale: UiLanguage;
+};
+
+export const Route = createRootRouteWithContext<RouterContext>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -35,18 +48,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
+      // The headline face. Without this the browser finds it only after the stylesheet.
       {
-        rel: "preconnect",
-        href: "https://fonts.googleapis.com",
-      },
-      {
-        rel: "preconnect",
-        href: "https://fonts.gstatic.com",
+        rel: "preload",
+        as: "font",
+        type: "font/woff2",
+        href: headlineFont,
         crossOrigin: "anonymous",
-      },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;0,9..144,900;1,9..144,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap",
       },
       {
         rel: "stylesheet",
@@ -66,17 +74,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const { ssr, context } = useRouter().options;
   // The request's CSP nonce on the server; browsers hide it after parsing, hence no hydration check.
-  const nonce = useRouter().options.ssr?.nonce;
+  const nonce = ssr?.nonce;
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={context.locale} suppressHydrationWarning>
       <head>
         <HeadContent />
         <script
           nonce={nonce}
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('edico-theme');if(t==='dark')document.documentElement.classList.add('dark');var l=localStorage.getItem('edico-locale');if(l==='vi'){document.documentElement.lang='vi';document.documentElement.setAttribute('data-locale','vi')}else{document.documentElement.lang='en';document.documentElement.setAttribute('data-locale','en')}}catch(e){}})();`,
+            __html: `try{if(localStorage.getItem('edico-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}`,
           }}
         />
       </head>
@@ -89,16 +98,15 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
+  const { locale } = Route.useRouteContext();
 
   return (
     <ThemeProvider>
-      <LocaleProvider>
-        <QueryClientProvider client={queryClient}>
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-          <Toaster position="top-right" />
-        </QueryClientProvider>
+      <LocaleProvider rendered={locale}>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+        <Toaster position="top-right" />
+        <ShellBootstrap />
       </LocaleProvider>
     </ThemeProvider>
   );

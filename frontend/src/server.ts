@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import { compressHtml } from "./lib/compress-html";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { registerCspNonceSource } from "./lib/csp-nonce";
 import { renderErrorPage } from "./lib/error-page";
@@ -91,7 +92,11 @@ export default {
     try {
       const handler = await getServerEntry();
       const response = await nonceStore.run(nonce ?? "", () => handler.fetch(request, env, ctx));
-      return withSecurityHeaders(await normalizeCatastrophicSsrResponse(response), nonce);
+      const page = compressHtml(
+        await normalizeCatastrophicSsrResponse(response),
+        request.headers.get("accept-encoding"),
+      );
+      return withSecurityHeaders(page, nonce);
     } catch (error) {
       console.error(error);
       return withSecurityHeaders(
