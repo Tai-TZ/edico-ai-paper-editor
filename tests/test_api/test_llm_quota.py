@@ -7,12 +7,15 @@ import os
 import uuid
 
 import pytest
+from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+from langchain_core.messages import AIMessage
 
 from src.api import routes
 from src.config import get_settings
 from src.db.engine import get_db, init_db, reset_db_state
 from src.db.models import User
 from src.models.admin_schemas import LlmLimits
+from src.services import billing_service, defense_stream
 from src.services.llm_policy import set_llm_limits_on_profile
 from src.services.quota_policy import QuotaExceededError, enforce_llm_quota_for_paper, reset_rate_limit_state
 from tests.test_api.auth_helpers import register_user_via_verification
@@ -204,11 +207,45 @@ async def test_citation_relevance_passes_caller_to_quota(client, quota_db, monke
     assert seen == [(paper_id, user_id)]
 
 
-@pytest.mark.asyncio
-async def test_a_defense_turn_is_charged_to_whoever_asked(client, quota_db):
-    """The turn is counted while the answer streams, when the request's own session has already ended."""
-    _, headers = await _register(client, "viva@uni.edu")
+async def _defense_turns_used(client, headers) -> int:
     res = await client.post("/api/v1/defense/stream", headers=headers, json={"latex_content": "A paper."})
     assert res.status_code == 200, res.text
-    quota = await client.get("/api/v1/defense/quota", headers=headers)
-    assert quota.json()["used"] == 1
+    return (await client.get("/api/v1/defense/quota", headers=headers)).json()["used"]
+
+
+@pytest.mark.asyncio
+async def test_a_defense_turn_is_charged_to_whoever_asked(client, quota_db, monkeypatch):
+    """The turn is counted while the answer streams, when the request's own session has already ended."""
+    model = GenericFakeChatModel(messages=iter([AIMessage(content="Why this method?")]))
+    monkeypatch.setattr(defense_stream, "get_llm", lambda **_: model)
+    _, headers = await _register(client, "viva@uni.edu")
+    assert await _defense_turns_used(client, headers) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_defense_turn_is_not_charged_without_a_model(client, quota_db, monkeypatch):
+    def no_key(**_):
+        raise ValueError("GOOGLE_API_KEY is not configured")
+
+    monkeypatch.setattr(defense_stream, "get_llm", no_key)
+    _, headers = await _register(client, "nokey@uni.edu")
+    assert await _defense_turns_used(client, headers) == 0
+
+
+@pytest.mark.asyncio
+async def test_two_first_visits_at_once_share_one_subscription(client, quota_db, monkeypatch):
+    """The second request looked before the first one saved: it must read that row, not answer 500."""
+    _, headers = await _register(client, "twice@uni.edu")
+    first = await client.get("/api/v1/billing/status", headers=headers)
+    assert first.status_code == 200, first.text
+
+    find = billing_service._find_subscription
+    looks = []
+    monkeypatch.setattr(
+        billing_service,
+        "_find_subscription",
+        lambda db, uid: looks.append(uid) or (None if len(looks) == 1 else find(db, uid)),
+    )
+    second = await client.get("/api/v1/billing/status", headers=headers)
+    assert second.status_code == 200, second.text
+    assert len(looks) == 2

@@ -20,6 +20,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import qrcode
 import qrcode.image.pil
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from src.config import get_settings
@@ -70,18 +71,33 @@ def _generate_qr_png_b64(data: str) -> str:
 # ─── Internal helpers ────────────────────────────────────────────────────────
 
 
+def _find_subscription(db: Session, user_id: object) -> UserSubscription | None:
+    return db.query(UserSubscription).filter(UserSubscription.user_id == user_id).first()
+
+
 def get_or_create_subscription(db: Session, user_id: object) -> UserSubscription:
-    """Return existing UserSubscription, or create a FREE one on first access."""
-    sub = db.query(UserSubscription).filter(UserSubscription.user_id == user_id).first()
-    if sub is None:
-        sub = UserSubscription(
-            user_id=user_id,
-            tier=UserTier.FREE,
-            defense_turns_used=0,
-            turns_reset_at=datetime.now(UTC),
-        )
-        db.add(sub)
-        db.flush()
+    """Return existing UserSubscription, or create a FREE one on first access.
+
+    A page may ask twice at the same moment: the request that loses the insert reads the winner's row.
+    """
+    sub = _find_subscription(db, user_id)
+    if sub is not None:
+        return sub
+    sub = UserSubscription(
+        user_id=user_id,
+        tier=UserTier.FREE,
+        defense_turns_used=0,
+        turns_reset_at=datetime.now(UTC),
+    )
+    try:
+        with db.begin_nested():
+            db.add(sub)
+            db.flush()
+    except IntegrityError:
+        existing = _find_subscription(db, user_id)
+        if existing is None:
+            raise
+        return existing
     return sub
 
 
