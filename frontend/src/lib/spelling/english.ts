@@ -44,6 +44,10 @@ function swapCost(a: string, b: string): number {
   return SAME_SOUND.some((pair) => pair.includes(a) && pair.includes(b)) ? 0.8 : 1.1;
 }
 
+/** A letter too many or too few beside the same letter, and two letters the wrong way round. */
+const DOUBLED = 0.6;
+const TURNED_ROUND = 0.6;
+
 /**
  * How far two words are apart. Swapped letters, a doubled letter and a wrong vowel are the usual
  * slips and cost less. Infinity once it is sure to be over `limit`.
@@ -51,21 +55,22 @@ function swapCost(a: string, b: string): number {
 export function wordDistance(a: string, b: string, limit: number): number {
   if (Math.abs(a.length - b.length) > limit) return Infinity;
   let twoBack: number[] = [];
-  let last = Array.from({ length: b.length + 1 }, () => 0);
-  for (let j = 1; j <= b.length; j += 1) last[j] = last[j - 1]! + (b[j - 1] === b[j - 2] ? 0.6 : 1);
-  for (let i = 1; i <= a.length; i += 1) {
-    const row = [last[0]! + (a[i - 1] === a[i - 2] ? 0.6 : 1)];
+  // The cost of making the first letters of `b` from nothing.
+  let last = [0];
+  for (let j = 0; j < b.length; j += 1) last.push(last[j]! + (b[j] === b[j - 1] ? DOUBLED : 1));
+  for (let i = 0; i < a.length; i += 1) {
+    const x = a[i]!;
+    const row = [last[0]! + (x === a[i - 1] ? DOUBLED : 1)];
     let least = row[0]!;
-    for (let j = 1; j <= b.length; j += 1) {
-      const x = a[i - 1]!;
-      const y = b[j - 1]!;
+    for (let j = 0; j < b.length; j += 1) {
+      const y = b[j]!;
       let cost = Math.min(
-        last[j - 1]! + swapCost(x, y),
-        last[j]! + (x === a[i - 2] || x === a[i] ? 0.6 : 1),
-        row[j - 1]! + (y === b[j - 2] || y === b[j] ? 0.6 : 1),
+        last[j]! + swapCost(x, y),
+        last[j + 1]! + (x === a[i - 1] || x === a[i + 1] ? DOUBLED : 1),
+        row[j]! + (y === b[j - 1] || y === b[j + 1] ? DOUBLED : 1),
       );
-      if (i > 1 && j > 1 && x === b[j - 2] && a[i - 2] === y) {
-        cost = Math.min(cost, twoBack[j - 2]! + 0.6);
+      if (i > 0 && j > 0 && x === b[j - 1] && a[i - 1] === y) {
+        cost = Math.min(cost, twoBack[j - 1]! + TURNED_ROUND);
       }
       row.push(cost);
       if (cost < least) least = cost;
@@ -74,7 +79,8 @@ export function wordDistance(a: string, b: string, limit: number): number {
     twoBack = last;
     last = row;
   }
-  return last[b.length]! <= limit ? last[b.length]! : Infinity;
+  const distance = last.at(-1)!;
+  return distance <= limit ? distance : Infinity;
 }
 
 function unpack(block: string): string[] {
