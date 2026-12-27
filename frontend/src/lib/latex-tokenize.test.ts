@@ -316,7 +316,10 @@ describe("cutAtSpans", () => {
     cutAtSpans(
       tokenizeLatex(line),
       spans.map(([start, end]) => ({ start, end })),
-    ).map(({ inSpan, tokens }) => [inSpan, ...tokens.map(({ type, text }) => `${type} ${text}`)]);
+    ).map(({ span, tokens }) => [
+      span !== null,
+      ...tokens.map(({ type, text }) => `${type} ${text}`),
+    ]);
 
   it("keeps the colours on both sides of a cut", () => {
     expect(cut("a \\emph{big tree} % old tree", [8, 11], [20, 23])).toEqual([

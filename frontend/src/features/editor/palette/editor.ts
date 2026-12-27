@@ -42,6 +42,7 @@ export type PaletteEditor = {
   findSelected: () => void;
   save: () => void;
   format: (action: EditingAction) => void;
+  nextMisspelling: () => void;
   quickEdit: (pick: { context: EditorSelectionContext }) => void;
   insertTable: () => void;
   insertImage: () => void;

@@ -4,6 +4,7 @@ import {
   editingActionOf,
   formatKeys,
   isLineWrapShortcut,
+  isNextMisspellingShortcut,
   isPaletteShortcut,
   isShowInPdfShortcut,
 } from "./shortcut-keys";
@@ -51,6 +52,18 @@ describe("isLineWrapShortcut", () => {
     expect(isLineWrapShortcut(press("z", {}))).toBe(false);
     expect(isLineWrapShortcut(press("z", { metaKey: true }))).toBe(false);
     expect(isLineWrapShortcut(press("z", { altKey: true, ctrlKey: true }))).toBe(false);
+  });
+});
+
+describe("isNextMisspellingShortcut", () => {
+  it("is Ctrl or Command and the quote, never typing one", () => {
+    expect(isNextMisspellingShortcut(press("'", { ctrlKey: true }), false)).toBe(true);
+    expect(isNextMisspellingShortcut(press("'", { metaKey: true }), true)).toBe(true);
+    expect(isNextMisspellingShortcut(press("'", { ctrlKey: true }), true)).toBe(false);
+    expect(isNextMisspellingShortcut(press("'", {}), false)).toBe(false);
+    expect(isNextMisspellingShortcut(press("'", { ctrlKey: true, altKey: true }), false)).toBe(
+      false,
+    );
   });
 });
 

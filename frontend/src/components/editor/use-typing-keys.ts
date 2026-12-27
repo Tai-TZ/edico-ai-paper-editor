@@ -123,5 +123,5 @@ export function useTypingKeys({
     return () => ta?.removeEventListener("beforeinput", onBeforeInput);
   }, [textareaRef, onBeforeInput]);
 
-  return { copy, hintId, run, onKeyDown };
+  return { copy, hintId, run, write, onKeyDown };
 }

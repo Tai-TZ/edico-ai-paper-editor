@@ -6,6 +6,7 @@ import { figuresCopy } from "@/lib/figures-i18n";
 import { tableCopy } from "@/lib/table-i18n";
 import { projectSearchCopy } from "@/lib/project-search-i18n";
 import type { CompletionSource } from "@/lib/latex-completion";
+import type { Spelling } from "@/lib/spelling/lines";
 import { useLocale } from "@/components/locale-context";
 import { ChatOverlay, type ChatMessage } from "@/components/chat-overlay";
 import { PanelErrorBoundary } from "@/components/panel-error-boundary";
@@ -92,6 +93,7 @@ export const CenterPanel = memo(function CenterPanel({
   onOpenSearch,
   searchPanel,
   getCompletionSource,
+  spelling,
   onRedo,
   canUndo = false,
   canRedo = false,
@@ -173,6 +175,7 @@ export const CenterPanel = memo(function CenterPanel({
   /** Find and replace, docked over the editor. */
   searchPanel?: React.ReactNode;
   getCompletionSource?: () => CompletionSource;
+  spelling?: Spelling | null;
   onRedo?: () => void;
   canUndo?: boolean;
   canRedo?: boolean;
@@ -298,6 +301,7 @@ export const CenterPanel = memo(function CenterPanel({
                 readOnly={Boolean(readOnlyRole)}
                 marks={editorMarks}
                 getCompletionSource={getCompletionSource}
+                spelling={spelling}
                 fileTarget={fileTarget}
               />
               {readOnlyRole ? (

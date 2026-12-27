@@ -2,7 +2,12 @@ import { paletteToolText, type PaletteToolId } from "@/lib/palette-tools-i18n";
 import type { FileRoutesByTo } from "@/routeTree.gen";
 import type { ToolsTab } from "../types";
 import { buildSearchIndex, type SearchIndex } from "./search";
-import { EDITING_KEYS, LINE_WRAP_KEYS, SHOW_IN_PDF_KEYS } from "@/lib/shortcut-keys";
+import {
+  EDITING_KEYS,
+  LINE_WRAP_KEYS,
+  NEXT_MISSPELLING_KEYS,
+  SHOW_IN_PDF_KEYS,
+} from "@/lib/shortcut-keys";
 
 /** What one wants to do; also the order of the groups in the palette. */
 export const TOOL_GROUPS = ["write", "check", "find", "submit", "learn"] as const;
@@ -122,6 +127,13 @@ const CATALOGUE = [
   { id: "logic", group: "check", target: { tab: "logic" }, map: true },
   { id: "verifyCitations", group: "check", target: { tab: "citations" }, map: true },
   {
+    id: "nextMisspelling",
+    group: "check",
+    target: { place: "editor" },
+    needs: ["edit", "source"],
+    keys: NEXT_MISSPELLING_KEYS,
+  },
+  {
     id: "structureCommand",
     group: "check",
     target: { chat: "structure" },
@@ -237,6 +249,7 @@ const CATALOGUE = [
   { id: "theme", group: "learn", target: { place: "header" } },
   { id: "language", group: "learn", target: { place: "header" } },
   { id: "lineWrap", group: "learn", target: { place: "editor" }, keys: LINE_WRAP_KEYS },
+  { id: "spelling", group: "learn", target: { place: "editor" } },
   { id: "autoCompile", group: "learn", target: { place: "project" } },
   { id: "profile", group: "learn", target: { page: "/profile" } },
   { id: "plan", group: "learn", target: { page: "/plan" } },

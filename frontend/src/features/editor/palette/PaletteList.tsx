@@ -13,6 +13,7 @@ import { useLocale } from "@/components/locale-context";
 import { useTheme } from "@/components/theme-context";
 import { toggleLineWrap } from "@/lib/line-wrap";
 import { paletteListCopy } from "@/lib/palette-tools-i18n";
+import { toggleSpelling } from "@/lib/spelling/preferences";
 import { cn } from "@/lib/utils";
 import { availableNow, runRow, selectionIn } from "./actions";
 import { indexPaper, mapBlocks, resultBlocks, type PaletteBlock, type PaletteRow } from "./blocks";
@@ -127,6 +128,7 @@ export function PaletteList({
         openPage: ({ page, hash }) => void navigate({ to: page, hash }),
         toggleTheme,
         toggleLineWrap,
+        toggleSpelling,
         switchLanguage: () => setLocale(locale === "vi" ? "en" : "vi"),
       }),
     );

@@ -32,6 +32,8 @@ import { loadsPackage, planPackageImport } from "@/lib/latex-packages";
 import { lineAfter } from "@/lib/line-diff";
 import { contentFingerprint } from "@/lib/pending-edit-utils";
 import { tableCopy } from "@/lib/table-i18n";
+import { spellingCopy } from "@/lib/spelling-i18n";
+import { toggleSpelling } from "@/lib/spelling/preferences";
 import { toast } from "sonner";
 import { CollabPresence } from "@/components/editor/collab-presence";
 import { ProjectFileDialogs, type FileRequest } from "@/components/editor/project-file-dialogs";
@@ -99,6 +101,8 @@ import { useEditorProviders } from "./state/useEditorProviders";
 import { useEditorTools, type EditorToolsChatBridge } from "./state/useEditorTools";
 import { useLatexWorkspace } from "./state/useLatexWorkspace";
 import { useLineWrapKeys } from "./state/useLineWrapKeys";
+import { useSpelling } from "./state/useSpelling";
+import { useSpellingKeys } from "./state/useSpellingKeys";
 import { usePdfJumps } from "./state/usePdfJumps";
 import { useProjectSearch } from "./state/useProjectSearch";
 import { useProposalKeys } from "./state/useProposalKeys";
@@ -1159,6 +1163,23 @@ export function EditorWorkspace() {
     [navigate, projectId],
   );
   useLineWrapKeys();
+  const { spelling, status: spellingStatus } = useSpelling({
+    file: currentFile,
+    latex: currentLatex,
+    files: project.projectFiles,
+    canEdit: project.canEdit && !project.viewingAsset,
+  });
+  const goToNextMisspelling = useStableCallback(() => {
+    setMobileTab("editor");
+    // On a phone the keyboard would cover the text.
+    if (latexEditorRef.current?.nextMisspelling({ focus: isDesktop })) return;
+    const reason = typeof spellingStatus === "number" ? "found" : (spellingStatus ?? "elsewhere");
+    const { nothingToShow, turnOn } = spellingCopy(locale);
+    toast.info(nothingToShow[reason], {
+      action: reason === "off" ? { label: turnOn, onClick: () => toggleSpelling() } : undefined,
+    });
+  });
+  useSpellingKeys(goToNextMisspelling);
   const { placeAsked, forgetPlaceAsked, showCaretInPdf, openClicked } = usePdfJumps({
     locale,
     compiled: latexWs.compiled,
@@ -1445,6 +1466,7 @@ export function EditorWorkspace() {
                       onOpenSearch={handleOpenSearch}
                       searchPanel={searchPanel}
                       getCompletionSource={getCompletionSource}
+                      spelling={spelling}
                       pendingEdits={pendingEdits}
                       activeEditId={activeEditId}
                       onSelectEdit={handleSelectEdit}
@@ -1551,6 +1573,7 @@ export function EditorWorkspace() {
                         inlineSuggestion={inlineSuggestion}
                         marks={editorMarks}
                         getCompletionSource={getCompletionSource}
+                        spelling={spelling}
                         fileTarget={figures.target}
                         placeRef={editorPlaceRef}
                       />
@@ -1673,6 +1696,8 @@ export function EditorWorkspace() {
               mainFile={project.mainFile}
               activeFile={project.activeFile}
               latex={project.latex}
+              spelling={spellingStatus}
+              onNextMisspelling={goToNextMisspelling}
             />
           ) : null}
           {projectId ? (
@@ -1733,6 +1758,7 @@ export function EditorWorkspace() {
               findSelected: handleOpenSearch,
               save: handleSave,
               format: handleFormat,
+              nextMisspelling: goToNextMisspelling,
               quickEdit: openQuickEditFromPick,
               insertTable: handleOpenTable,
               insertImage: handleInsertImage,

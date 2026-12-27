@@ -98,6 +98,7 @@ function fakeEditor(calls: string[]) {
     findSelected: note("findSelected"),
     save: note("save"),
     format: note("format"),
+    nextMisspelling: note("nextMisspelling"),
     quickEdit: note("quickEdit"),
     insertTable: note("insertTable"),
     insertImage: note("insertImage"),
@@ -172,6 +173,10 @@ describe("runRow", () => {
       toggleTheme: note("theme"),
       toggleLineWrap: () => {
         calls.push("lineWrap");
+        return true;
+      },
+      toggleSpelling: () => {
+        calls.push("spelling");
         return true;
       },
       switchLanguage: note("language"),

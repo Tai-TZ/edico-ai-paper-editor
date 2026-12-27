@@ -4,6 +4,7 @@ import { citeTargetFromSelection } from "@/lib/cite-insert";
 import type { EditorSelectionContext } from "@/lib/editor-selection-anchor";
 import type { UiLanguage } from "@/lib/locale-store";
 import { paletteListCopy } from "@/lib/palette-tools-i18n";
+import { spellingCopy } from "@/lib/spelling-i18n";
 import type { ToolsTab } from "../types";
 import type { PaletteRow } from "./blocks";
 import type { PaletteEditor } from "./editor";
@@ -26,6 +27,8 @@ export type ActionContext = {
   toggleTheme: () => void;
   /** Returns whether long lines wrap now. */
   toggleLineWrap: () => boolean;
+  /** Returns whether spelling is checked now. */
+  toggleSpelling: () => boolean;
   switchLanguage: () => void;
 };
 
@@ -140,6 +143,7 @@ const ACTIONS: Record<ActionToolId, (context: ActionContext) => void> = {
   bold: ({ editor }) => editor.format("bold"),
   italic: ({ editor }) => editor.format("italic"),
   commentOut: ({ editor }) => editor.format("comment"),
+  nextMisspelling: ({ editor }) => editor.nextMisspelling(),
   insertTable: ({ editor }) => editor.insertTable(),
   insertImage: ({ editor }) => editor.insertImage(),
   newFile: ({ editor }) => editor.newFile(),
@@ -182,6 +186,9 @@ const ACTIONS: Record<ActionToolId, (context: ActionContext) => void> = {
   language: ({ switchLanguage }) => switchLanguage(),
   lineWrap: ({ toggleLineWrap, locale }) => {
     toast.success(paletteListCopy(locale).lineWrap(toggleLineWrap()));
+  },
+  spelling: ({ toggleSpelling, locale }) => {
+    toast.success(spellingCopy(locale).toggled(toggleSpelling()));
   },
   autoCompile: ({ editor, locale }) => {
     const on = !editor.project.autoCompile;

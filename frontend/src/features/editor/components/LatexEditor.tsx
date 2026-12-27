@@ -9,6 +9,7 @@ import type { EditorSelectionContext, SelectionAnchor } from "@/lib/editor-selec
 import type { SynctexWordHighlight } from "@/lib/synctex-highlight";
 import type { InlineSuggestionInput } from "@/lib/inline-suggestion";
 import type { EditorMark } from "@/lib/editor-marks";
+import type { Spelling } from "@/lib/spelling/lines";
 import type { CompletionSource } from "@/lib/latex-completion";
 import type { FileTarget } from "@/components/editor/use-file-drop";
 
@@ -26,6 +27,7 @@ export const LatexEditor = memo(function LatexEditor({
   editorRef,
   readOnly = false,
   marks,
+  spelling,
   getCompletionSource,
   fileTarget,
   placeRef,
@@ -50,6 +52,7 @@ export const LatexEditor = memo(function LatexEditor({
   readOnly?: boolean;
   /** Other people's carets and selections, commented passages. */
   marks?: EditorMark[];
+  spelling?: Spelling | null;
   getCompletionSource?: () => CompletionSource;
   fileTarget?: FileTarget;
   placeRef?: React.RefObject<EditorPlace | null>;
@@ -66,6 +69,7 @@ export const LatexEditor = memo(function LatexEditor({
       fullHeight={fullHeight}
       readOnly={readOnly}
       marks={marks}
+      spelling={spelling}
       getCompletionSource={getCompletionSource}
       fileTarget={fileTarget}
       placeRef={placeRef}

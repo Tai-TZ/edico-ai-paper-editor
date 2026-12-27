@@ -8,6 +8,8 @@ import { paperStats } from "../lib/paper-stats";
 import { LINE_WRAP_KEYS, formatKeys, isMac } from "@/lib/shortcut-keys";
 import type { SaveState } from "../state/useContentSaves";
 import { SaveStatus } from "./SaveStatus";
+import { SpellingMenu } from "./SpellingMenu";
+import type { SpellingStatus } from "@/lib/spelling/messages";
 
 /** Counting waits for a pause in typing. */
 const COUNT_AFTER_MS = 400;
@@ -19,6 +21,8 @@ export const StatusBar = memo(function StatusBar({
   mainFile,
   activeFile,
   latex,
+  spelling,
+  onNextMisspelling,
 }: {
   saveState: SaveState;
   onSave: () => void;
@@ -27,6 +31,9 @@ export const StatusBar = memo(function StatusBar({
   activeFile: string;
   /** Text of the open file. */
   latex: string;
+  /** Null where spelling is not checked. */
+  spelling: SpellingStatus | null;
+  onNextMisspelling: () => void;
 }) {
   const { locale } = useLocale();
   const t = editorCopy(locale).statusBar;
@@ -45,6 +52,7 @@ export const StatusBar = memo(function StatusBar({
     <footer className="flex h-7 shrink-0 items-center justify-between border-t border-border bg-card px-4 text-xs tabular-nums text-muted-foreground">
       <SaveStatus state={saveState} onSave={onSave} />
       <div className="flex items-center gap-4">
+        {spelling === null ? null : <SpellingMenu status={spelling} onNext={onNextMisspelling} />}
         <button
           type="button"
           onClick={toggleLineWrap}

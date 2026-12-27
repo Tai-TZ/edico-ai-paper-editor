@@ -11,8 +11,8 @@ export const HighlightedLatexLine = memo(function HighlightedLatexLine({
   markClass,
 }: {
   text: string;
-  /** Stretches of the line to mark, in order. */
-  marks?: readonly TextSpan[];
+  /** Stretches of the line to mark, in order. Each can have a class of its own. */
+  marks?: readonly (TextSpan & { className?: string })[];
   markClass?: string;
 }) {
   const tokens = tokenizeLatexLine(text);
@@ -29,8 +29,8 @@ export const HighlightedLatexLine = memo(function HighlightedLatexLine({
             {token.text}
           </span>
         ));
-        return part.inSpan ? (
-          <mark key={index} className={markClass}>
+        return part.span ? (
+          <mark key={index} className={part.span.className ?? markClass}>
             {code}
           </mark>
         ) : (

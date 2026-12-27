@@ -53,7 +53,7 @@ copyleft license (weak or strong); see the next section for how each one is used
 <!-- END:license-summary -->
 
 Bundled assets add: OFL-1.1 (interface fonts; KaTeX fonts, vendored and from the `katex` package), GUST Font License
-(Latin Modern fonts), LPPL 1.3 / 1.3c (IEEEtran, tikz-cd).
+(Latin Modern fonts), LPPL 1.3 / 1.3c (IEEEtran, tikz-cd), SCOWL (English word list).
 
 ## Copyleft and items for owner review
 
@@ -564,6 +564,7 @@ font `name` table read with fontTools) and were cross-checked against the upstre
 | Latin Modern fonts — LM Roman 10 (Regular, Bold, Italic, Bold Italic), LM Mono 10 (Regular, Italic), font version 1.106, WOFF | `frontend/public/fonts/lm/` | GUST Font License (`LICENSES/LicenseRef-GUST-Font-License.txt`; legally LPPL 1.3c or later, plus a non-binding request to rename modified fonts) | © 2003, 2008 B. Jackowski and J. M. Nowacki (on behalf of TeX users groups). Upstream: <https://ctan.org/pkg/lm>, <https://www.gust.org.pl/projects/e-foundry/latin-modern>. |
 | KaTeX fonts — KaTeX_Main (Regular, Bold), KaTeX_Typewriter (Regular), WOFF2 | `frontend/public/fonts/cm/` | OFL-1.1, Reserved Font Names "KaTeX_Main" and "KaTeX_Typewriter" | © 2009–2010 Design Science, Inc.; © 2014–2018 Khan Academy. Byte-identical to `dist/fonts/` of the KaTeX releases checked (0.16.0, 0.16.9, 0.16.11, 0.16.22, 0.19.0): <https://github.com/KaTeX/KaTeX>. `styles.css` exposes them under the CSS family names "Computer Modern" / "Computer Modern Typewriter"; the font files are unchanged. |
 | Interface fonts: Inter 4.001, JetBrains Mono 2.211, WOFF2 | `frontend/assets/fonts/` (rules in `frontend/src/fonts.css`) | OFL-1.1; the copyright lines and the license ship with the site as `/fonts/OFL-1.1.txt` | © 2016 The Inter Project Authors; © 2020 The JetBrains Mono Project Authors. Unchanged copies of the subset files Google Fonts served on 2026-12-24: <https://fonts.google.com>, sources in <https://github.com/google/fonts>. |
+| English word list for the spelling check | `frontend/assets/spelling/english.txt` | SCOWL (`LICENSES/LicenseRef-SCOWL.txt`; permissive, the notice must be kept) | © 2000–2018 Kevin Atkinson and the authors named in the notice. Packed by `scripts/build_dictionary.py` from the npm packages `wordlist-english` 1.2.1 (sizes 10 to 60, American and British) and, for names, `dictionary-en` 4.0.0 and `dictionary-en-gb` 3.0.0 (their word lists only, not the affix rules): <http://wordlist.aspell.net>. The terms in `scripts/science_terms.txt` and the Vietnamese rules and lists are the project's own. |
 | `IEEEtran.cls` v1.8b (2015/08/26) | `frontend/public/latex-stubs/` | LPPL 1.3 (`LICENSES/LicenseRef-LPPL-1.3.txt`) | © 1993–2000 Gerry Murray, Silvano Balemi, Jon Dixon, Peter Nüchter, Juergen von Hagen; © 2001–2015 Michael Shell. Complete Work: <https://ctan.org/pkg/ieeetran>. |
 | `IEEEtran.bst` v1.14 (2015/08/26) | `frontend/public/latex-stubs/` | LPPL 1.3 (`LICENSES/LicenseRef-LPPL-1.3.txt`) | © 2003–2015 Michael Shell. Complete Work: <https://ctan.org/pkg/ieeetran>. |
 | `tikz-cd.sty` v1.0 (2021/05/04) | `frontend/public/latex-stubs/` | LPPL 1.3 or later (`LICENSES/LPPL-1.3c.txt`) | © 2011, 2012, 2014, 2018, 2021 Augusto Stoffel. Complete Work: <https://ctan.org/pkg/tikz-cd>. |

@@ -37,6 +37,10 @@ import { useFileDrop, type FileTarget } from "@/components/editor/use-file-drop"
 import { useLatexCompletion } from "@/components/editor/use-latex-completion";
 import { useTextGeometry } from "@/components/editor/use-text-geometry";
 import { useTypingKeys } from "@/components/editor/use-typing-keys";
+import { LatexSpellingList } from "@/components/editor/latex-spelling-list";
+import { useSpellingFixes } from "@/components/editor/use-spelling-fixes";
+import type { Misspelling } from "@/lib/spelling/check";
+import { followText, type Spelling, type SpellingMarks } from "@/lib/spelling/lines";
 import { editField } from "@/lib/edit-field";
 import type { TextState } from "@/lib/latex-typing";
 import type { EditingAction } from "@/lib/shortcut-keys";
@@ -66,6 +70,8 @@ export type LatexCodeEditorHandle = {
   moveCaret: (offset: number, options?: { focus?: boolean }) => void;
   /** Bold, italic or a comment, for the selected text or at the caret. */
   format: (action: EditingAction) => void;
+  /** Shows the corrections of the next misspelled word; false when there is none. */
+  nextMisspelling: (options?: { focus?: boolean }) => boolean;
 };
 
 /** What to find again when the editor is mounted anew: in the other layout, or back on its tab. */
@@ -115,6 +121,8 @@ type LatexCodeEditorProps = {
   inlineSuggestion?: InlineSuggestionInput | null;
   /** Other people's carets and selections, commented passages. */
   marks?: EditorMark[];
+  /** The misspelled words, to be underlined and corrected. */
+  spelling?: Spelling | null;
   /** The project's names to complete from (citation keys, labels, files); omit to turn it off. */
   getCompletionSource?: () => CompletionSource;
   /** Takes files dropped on the text and images pasted into it. */
@@ -167,6 +175,8 @@ const LatexGutterLines = memo(function LatexGutterLines({
   return rows;
 });
 
+const NOTHING_MISSPELLED: SpellingMarks["byLine"] = new Map();
+
 /** One highlighted source row; memoized so typing re-renders only the rows whose text changed. */
 const LatexCodeRow = memo(function LatexCodeRow({
   text,
@@ -174,6 +184,7 @@ const LatexCodeRow = memo(function LatexCodeRow({
   words,
   highlightStart,
   highlightEnd,
+  misspelled = [],
 }: {
   text: string;
   /** In the preview of a change: whether the line is old or new, and which of its words. */
@@ -181,6 +192,7 @@ const LatexCodeRow = memo(function LatexCodeRow({
   words: WordDiffLine["words"];
   highlightStart: number | null;
   highlightEnd: number | null;
+  misspelled: readonly Misspelling[] | undefined;
 }) {
   if (kind !== "same") {
     return (
@@ -193,13 +205,17 @@ const LatexCodeRow = memo(function LatexCodeRow({
       </div>
     );
   }
-  const jumpedTo =
+  const marks =
     highlightStart !== null && highlightEnd !== null
-      ? [{ start: highlightStart, end: highlightEnd }]
-      : undefined;
+      ? [
+          ...misspelled.filter(({ end }) => end <= highlightStart),
+          { start: highlightStart, end: highlightEnd, className: "latex-synctex-word-hit" },
+          ...misspelled.filter(({ start }) => start >= highlightEnd),
+        ]
+      : misspelled;
   return (
     <div className="latex-code-row">
-      <HighlightedLatexLine text={text} marks={jumpedTo} markClass="latex-synctex-word-hit" />
+      <HighlightedLatexLine text={text} marks={marks} markClass="latex-misspelled" />
     </div>
   );
 });
@@ -219,6 +235,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
       synctexHighlight = null,
       inlineSuggestion = null,
       marks,
+      spelling = null,
       getCompletionSource,
       fileTarget,
       placeRef,
@@ -299,6 +316,19 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
       },
     });
 
+    const misspelled = useMemo(
+      () => (spelling && !readOnly ? followText(spelling, lines) : NOTHING_MISSPELLED),
+      [spelling, readOnly, lines],
+    );
+    const spellingFixes = useSpellingFixes({
+      textareaRef,
+      latex: displayLatex,
+      getGeometry,
+      spelling,
+      marks: misspelled,
+      write: typing.write,
+    });
+
     const fileDrop = useFileDrop({
       textareaRef,
       getGeometry,
@@ -359,6 +389,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
       if (rewrapped && document.activeElement === ta) {
         publishSelection();
         completion.reposition();
+        spellingFixes.reposition();
       }
     });
     useLayoutEffect(layOut, [lines, wrap, layOut]);
@@ -449,23 +480,27 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
 
     const scrollToLineRef = useLatestRef(scrollToLineInternal);
 
+    const moveCaret = (offset: number, focus: boolean) => {
+      const ta = textareaRef.current;
+      if (!ta) return;
+      selectOnly(ta, offset, offset, "none");
+      if (focus) ta.focus({ preventScroll: true });
+      const { top, bottom, left } = getSelectionAnchor(ta, offset, getGeometry());
+      if (top < 0 || bottom > ta.clientHeight) ta.scrollTop += top - ta.clientHeight / 2;
+      if (left < 0 || left > ta.clientWidth) ta.scrollLeft += left - ta.clientWidth / 2;
+    };
+
     useImperativeHandle(ref, () => ({
       scrollToLine(line: number, start?: number, end?: number) {
         scrollToLineInternal(line, start, end);
       },
-      moveCaret(offset: number, { focus = false } = {}) {
-        const ta = textareaRef.current;
-        if (!ta) return;
-        selectOnly(ta, offset, offset, "none");
-        if (focus) ta.focus({ preventScroll: true });
-        const { top, bottom, left } = getSelectionAnchor(ta, offset, getGeometry());
-        if (top < 0 || bottom > ta.clientHeight) ta.scrollTop += top - ta.clientHeight / 2;
-        if (left < 0 || left > ta.clientWidth) ta.scrollLeft += left - ta.clientWidth / 2;
-      },
+      moveCaret: (offset: number, { focus = false } = {}) => moveCaret(offset, focus),
       format(action: EditingAction) {
         textareaRef.current?.focus({ preventScroll: true });
         typing.run(action);
       },
+      nextMisspelling: ({ focus = false } = {}) =>
+        spellingFixes.showNext((offset) => moveCaret(offset, focus)),
     }));
 
     const suggestionStartLine = suggestionView ? suggestionView.changeStartLine : null;
@@ -615,6 +650,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
                     words={suggestionView?.lines[i]?.words}
                     highlightStart={highlighted ? synctexHighlight.start : null}
                     highlightEnd={highlighted ? synctexHighlight.end : null}
+                    misspelled={misspelled.get(i)}
                   />
                 );
               })}
@@ -671,16 +707,29 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
               else completion.refresh();
             }}
             onMouseUp={publishSelection}
+            onClick={spellingFixes.onClick}
             onKeyUp={publishSelection}
             aria-label={typing.copy.field}
             aria-describedby={readOnly ? undefined : typing.hintId}
             aria-autocomplete={getCompletionSource && !readOnly ? "list" : undefined}
-            aria-controls={completion.open ? completion.listId : undefined}
+            aria-controls={
+              completion.open
+                ? completion.listId
+                : spellingFixes.open
+                  ? spellingFixes.listId
+                  : undefined
+            }
             aria-activedescendant={
-              completion.open ? `${completion.listId}-${completion.open.active}` : undefined
+              completion.open
+                ? `${completion.listId}-${completion.open.active}`
+                : spellingFixes.open && spellingFixes.open.active !== null
+                  ? `${spellingFixes.listId}-${spellingFixes.open.active}`
+                  : undefined
             }
             onKeyDown={(e) => {
-              if (completion.onKeyDown(e) || typing.onKeyDown(e)) return;
+              if (completion.onKeyDown(e) || spellingFixes.onKeyDown(e) || typing.onKeyDown(e)) {
+                return;
+              }
               if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "k" || readOnly) return;
               const ta = textareaRef.current;
               if (!ta || !onQuickEditRequest) return;
@@ -699,9 +748,11 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
               }
               publishSelection();
               completion.onCaretMove();
+              spellingFixes.onCaretMove();
             }}
             onBlur={() => {
               completion.close();
+              spellingFixes.close();
               window.setTimeout(() => onSelectionContextChange?.(null), 180);
             }}
             onScroll={() => {
@@ -710,6 +761,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
               flushSync(layOut);
               publishSelection();
               completion.reposition();
+              spellingFixes.reposition();
             }}
             {...fileDrop.handlers}
             spellCheck={false}
@@ -724,6 +776,8 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
           {fileDrop.lineTop !== null ? <LatexDropLine top={fileDrop.lineTop} /> : null}
           {completion.open ? (
             <LatexCompletionList completion={completion} textarea={textareaRef} />
+          ) : spellingFixes.open ? (
+            <LatexSpellingList fixes={spellingFixes} textarea={textareaRef} />
           ) : null}
         </div>
       </div>
