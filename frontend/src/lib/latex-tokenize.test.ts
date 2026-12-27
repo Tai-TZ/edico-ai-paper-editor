@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { tokenizeLatex, tokenizeLatexLine, type LatexToken } from "./latex-tokenize";
 
-// ── Reference: the previous (quadratic) tokenizer from latex-syntax.tsx. One change: it replaced the
-// last character of a line with "}" when a brace was still open. ─────────────────────────────────
+// ── Reference: the previous (quadratic) tokenizer from latex-syntax.tsx. Two changes: it replaced
+// the last character of a line with "}" when a brace was still open, and it took the percent sign,
+// bracket or brace of `\%`, `\[` and `\{` for the start of a comment, option or group. ───────────
 
 function referencePushTextTokens(tokens: LatexToken[], text: string) {
   let i = 0;
@@ -40,7 +41,7 @@ function referenceParseLatexTokens(text: string): LatexToken[] {
     }
 
     if (text[i] === "\\") {
-      const match = text.slice(i).match(/^\\[a-zA-Z@]+/);
+      const match = text.slice(i).match(/^\\(?:[a-zA-Z@]+|[ -~])/);
       if (match) {
         tokens.push({ type: "cmd", text: match[0] });
         i += match[0].length;
@@ -52,6 +53,10 @@ function referenceParseLatexTokens(text: string): LatexToken[] {
       let depth = 1;
       let j = i + 1;
       while (j < text.length && depth > 0) {
+        if (text[j] === "\\") {
+          j = Math.min(j + 2, text.length);
+          continue;
+        }
         if (text[j] === "[") depth += 1;
         if (text[j] === "]") depth -= 1;
         j += 1;
@@ -65,6 +70,10 @@ function referenceParseLatexTokens(text: string): LatexToken[] {
       let depth = 1;
       let j = i + 1;
       while (j < text.length && depth > 0) {
+        if (text[j] === "\\") {
+          j = Math.min(j + 2, text.length);
+          continue;
+        }
         if (text[j] === "{") depth += 1;
         if (text[j] === "}") depth -= 1;
         j += 1;
@@ -249,6 +258,34 @@ describe("tokenizeLatex", () => {
       { type: "cmd", text: "\\emph" },
       { type: "brace", text: "{" },
       { type: "text", text: "b" },
+    ]);
+  });
+
+  it("takes an escaped percent sign for text, not for the start of a comment", () => {
+    expect(tokenizeLatex("rose 70\\% in 2020 % check")).toEqual([
+      { type: "text", text: "rose 70" },
+      { type: "cmd", text: "\\%" },
+      { type: "text", text: " in 2020 " },
+      { type: "comment", text: "% check" },
+    ]);
+  });
+
+  it("does not see a command in the letters after a line break", () => {
+    expect(tokenizeLatex("one\\\\two")).toEqual([
+      { type: "text", text: "one" },
+      { type: "cmd", text: "\\\\" },
+      { type: "text", text: "two" },
+    ]);
+  });
+
+  it("does not open or close a group at an escaped brace", () => {
+    expect(tokenizeLatex("\\emph{a \\} b}")).toEqual([
+      { type: "cmd", text: "\\emph" },
+      { type: "brace", text: "{" },
+      { type: "text", text: "a " },
+      { type: "cmd", text: "\\}" },
+      { type: "text", text: " b" },
+      { type: "brace", text: "}" },
     ]);
   });
 

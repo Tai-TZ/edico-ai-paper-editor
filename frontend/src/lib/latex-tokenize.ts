@@ -11,6 +11,8 @@ const RBRACKET = 93; // ]
 const LBRACE = 123; // {
 const RBRACE = 125; // }
 const EQUALS = 61; // =
+const SPACE = 32;
+const TILDE = 126; // ~, the last printable ASCII character
 
 function isLetter(code: number): boolean {
   return (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
@@ -18,6 +20,19 @@ function isLetter(code: number): boolean {
 
 function isDigit(code: number): boolean {
   return code >= 48 && code <= 57;
+}
+
+/**
+ * End (exclusive) of the command whose backslash is at `start`: a word (`\cite`), or a single sign
+ * (`\%`, `\{`, `\\`), which then does not start a comment, group or option. Just the backslash
+ * when neither follows.
+ */
+function commandEnd(text: string, start: number, end: number): number {
+  let i = start + 1;
+  while (i < end && (isLetter(text.charCodeAt(i)) || text.charCodeAt(i) === AT)) i += 1;
+  if (i > start + 1 || i >= end) return i;
+  const sign = text.charCodeAt(i);
+  return sign >= SPACE && sign <= TILDE ? i + 1 : i;
 }
 
 /** End (exclusive) of a `[a-zA-Z@][a-zA-Z0-9]*` run starting at `start`, or -1 when none starts there. */
@@ -77,6 +92,10 @@ function matchingCloseEnd(
   let j = start + 1;
   while (j < to && depth > 0) {
     const code = text.charCodeAt(j);
+    if (code === BACKSLASH) {
+      j = commandEnd(text, j, to);
+      continue;
+    }
     if (code === open) depth += 1;
     if (code === close) depth -= 1;
     j += 1;
@@ -95,12 +114,7 @@ function tokenizeRange(tokens: LatexToken[], text: string, from: number, to: num
     }
 
     if (code === BACKSLASH) {
-      let j = i + 1;
-      while (j < to) {
-        const next = text.charCodeAt(j);
-        if (!isLetter(next) && next !== AT) break;
-        j += 1;
-      }
+      const j = commandEnd(text, i, to);
       if (j > i + 1) {
         tokens.push({ type: "cmd", text: text.slice(i, j) });
         i = j;
