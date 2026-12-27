@@ -847,7 +847,7 @@ export const ChatInput = forwardRef<
             }
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
-              if (!loading && !disabled) onSend();
+              if (!loading) onSend();
             }
           }}
           placeholder={placeholder}

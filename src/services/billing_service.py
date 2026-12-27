@@ -174,7 +174,7 @@ def create_checkout_session(user: User) -> str:
         "expires_at": datetime.now(UTC) + timedelta(minutes=CHECKOUT_TTL_MINUTES),
         "used": False,
     }
-    logger.info("Checkout session created for user %s (id=%s)", user.email, checkout_id[:8])
+    logger.info("Checkout session created for user %s", user_id_str)
     return checkout_id
 
 
@@ -194,7 +194,7 @@ def confirm_checkout(db: Session, checkout_id: str) -> dict | None:
         return {"already_confirmed": True}
     if datetime.now(UTC) > session_data["expires_at"]:
         del _pending_checkouts[checkout_id]
-        logger.info("Checkout session %s expired", checkout_id[:8])
+        logger.info("Checkout session of user %s expired", session_data["user_id"])
         return None
 
     # Stored as str; a UUID object binds on every dialect (SQLite rejects the str form).
@@ -206,7 +206,7 @@ def confirm_checkout(db: Session, checkout_id: str) -> dict | None:
     billing_data = upgrade_to_pro(db, user)
     db.commit()
     session_data["used"] = True
-    logger.info("User %s upgraded to Pro via QR checkout", user.email)
+    logger.info("User %s upgraded to Pro via QR checkout", session_data["user_id"])
     return billing_data
 
 

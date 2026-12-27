@@ -84,7 +84,6 @@ export type ApplyToProjectParams = {
   activeFile: string;
   mainFile: string;
   latex: string;
-  mainLatexSource: string;
   projectFiles: ProjectFile[];
 };
 
@@ -95,7 +94,7 @@ export type ApplyToProjectResult = {
 
 /** Apply an edit/suggestion to the correct project file (active or auxiliary .tex). */
 export function applyEditToProjectFiles(params: ApplyToProjectParams): ApplyToProjectResult {
-  const { edit, activeFile, mainFile, latex, mainLatexSource, projectFiles } = params;
+  const { edit, activeFile, mainFile, latex, projectFiles } = params;
   const targetPath = edit.file || mainFile;
 
   if (targetPath === activeFile) {

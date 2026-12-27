@@ -156,7 +156,7 @@ async function expandNestedZipEntries(
 
   for (const [zipPath, bytes] of nested) {
     const folder = zipPath.replace(/\.zip$/i, "");
-    await new Promise<void>((resolve, reject) => {
+    await new Promise<void>((resolve) => {
       unzip(bytes, (error, inner) => {
         if (error) {
           resolve();

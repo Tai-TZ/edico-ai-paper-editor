@@ -10,7 +10,12 @@ from urllib.parse import quote
 import httpx
 from cachetools import TTLCache
 
-from src.services.citations.openalex import fetch_openalex_by_doi, http_client, search_openalex_by_title
+from src.services.citations.openalex import (
+    fetch_openalex_by_doi,
+    http_client,
+    log_failed_lookup,
+    search_openalex_by_title,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -51,8 +56,8 @@ async def _check_arxiv(arxiv_id: str, *, client: httpx.AsyncClient | None = None
                 if title.lower() == "error":
                     return {"found": False}
                 return {"found": True, "source": "arxiv", "title": title}
-    except Exception:
-        pass
+    except Exception as exc:
+        log_failed_lookup("arXiv", exc)
     return {"found": False}
 
 
@@ -76,8 +81,8 @@ async def _check_datacite(doi: str, *, client: httpx.AsyncClient | None = None) 
                 "doi": attributes.get("doi") or doi,
                 "year": str(year) if year else "",
             }
-    except Exception:
-        pass
+    except Exception as exc:
+        log_failed_lookup("DataCite", exc)
     return {"found": False}
 
 
@@ -101,8 +106,8 @@ async def _check_crossref(doi: str, *, client: httpx.AsyncClient | None = None) 
                     (data.get("published-print") or data.get("published-online") or {}).get("date-parts", [[""]])[0][0]
                 ),
             }
-    except Exception:
-        pass
+    except Exception as exc:
+        log_failed_lookup("CrossRef", exc)
     return {"found": False}
 
 
@@ -139,8 +144,8 @@ async def _check_semantic_scholar(
                     "year": str(paper.get("year", "")),
                     "external_ids": paper.get("externalIds", {}),
                 }
-    except Exception:
-        pass
+    except Exception as exc:
+        log_failed_lookup("Semantic Scholar", exc)
     return {"found": False}
 
 
@@ -164,8 +169,8 @@ async def _check_openalex(
                     return candidate
             if candidates:
                 return candidates[0]
-    except Exception:
-        pass
+    except Exception as exc:
+        log_failed_lookup("OpenAlex", exc)
     return {"found": False}
 
 

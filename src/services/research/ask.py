@@ -71,7 +71,11 @@ def reset_ask_limits() -> None:
 
 
 class AskError(Exception):
-    """The question could not be answered; the message is already in the reader's language."""
+    """The question could not be answered; ``message`` is already in the reader's language."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.message = message
 
 
 class StoppedError(Exception):

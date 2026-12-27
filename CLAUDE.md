@@ -46,6 +46,8 @@ Core invariant: AI output never applies itself — every edit goes through the I
 
 - Python: ruff (line length 120, rules in `ruff.toml`), formatted with `ruff format`; CI fails on lint or format drift.
 - Frontend: Prettier (`frontend/.prettierrc`, width 100) + ESLint; CI runs `npm run lint -- --max-warnings 0`.
+- ESLint refuses unused names in the frontend (`@typescript-eslint/no-unused-vars`); start a name with `_` to keep it on purpose.
+- Log user ids, not e-mails (only `email_service` names the recipient) and no text from a paper; `citations/openalex.log_failed_lookup` is the pattern for a registry that is down.
 - Effects that must call a fresh callback without re-running use `useLatestRef` (`frontend/src/lib/use-latest-ref.ts`); don't silence `exhaustive-deps`.
 - `.tsx` component files export only components (Fast Refresh); contexts/hooks live in sibling `.ts` files (e.g. `locale-context.ts`).
 - `frontend/vite.config.ts` uses `@lovable.dev/vite-tanstack-config`, which already registers TanStack Start, React, Tailwind and path aliases — do not add those plugins again.

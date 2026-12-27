@@ -48,7 +48,7 @@ from src.models.schemas import (
     StyleEditResponse,
 )
 from src.services.auth_service import decode_access_token
-from src.services.chat_stream import AGENT_NAME, flush_sse_stream, stream_chat
+from src.services.chat_stream import AGENT_NAME, stream_chat
 from src.services.citations.formatter import BIBTEX_STYLE_HINT, format_references, thebibliography_block
 from src.services.citations.lookup import find_duplicate, lookup_reference, make_cite_key, to_bibtex
 from src.services.citations.relevance import run_citation_relevance
@@ -70,6 +70,7 @@ from src.services.quota_policy import QuotaExceededError, enforce_llm_quota_for_
 from src.services.rate_window import RateLimitedError, SlidingWindow
 from src.services.research.reference_gate import retracted_dois
 from src.services.sessions import session_store
+from src.services.sse import flush_sse_stream
 
 logger = logging.getLogger(__name__)
 router = APIRouter()

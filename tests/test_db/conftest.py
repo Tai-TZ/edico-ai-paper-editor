@@ -3,7 +3,7 @@ import os
 import pytest
 
 from src.db.engine import init_db, reset_db_state
-from src.services.sessions import refresh_session_store
+from src.services import sessions as sessions_mod
 
 
 @pytest.fixture(autouse=True)
@@ -22,12 +22,10 @@ def sqlite_test_db(monkeypatch):
     get_settings.cache_clear()
     reset_db_state()
     init_db()
-    refresh_session_store()
+    sessions_mod.refresh_session_store()
     yield
     reset_db_state()
     get_settings.cache_clear()
-    import src.services.sessions as sessions_mod
-
     sessions_mod._store = None
     if os.path.exists(db_path):
         os.remove(db_path)

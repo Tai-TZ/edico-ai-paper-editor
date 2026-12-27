@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Mail, Lock } from "lucide-react";
+import { Mail, Lock } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   AuthAlert,

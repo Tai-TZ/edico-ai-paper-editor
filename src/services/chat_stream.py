@@ -66,7 +66,6 @@ from src.services.research.deep import research_topic
 from src.services.sessions import session_store
 from src.services.slash_commands import parse_slash_command
 from src.services.sse import KEEPALIVE_SSE, chunk_text, sse_event
-from src.services.sse import flush_sse_stream as flush_sse_stream  # re-exported for src/api/routes.py
 from src.services.stream_i18n import (
     UiLocale,
     localize_scope_label,
@@ -688,9 +687,8 @@ async def stream_chat(
                         done_payload["research_topic"] = event.topic
                         done_payload["_provider_tokens"] = event.tokens
             except AskError as exc:
-                message = str(exc)
-                await tracker.fail(message)
-                yield _sse("error", {"message": message})
+                await tracker.fail(exc.message)
+                yield _sse("error", {"message": exc.message})
                 return
             if _cancelled():
                 return
@@ -1195,7 +1193,6 @@ async def stream_chat(
                 logic_result = logic_result or {}
                 if persist_pending_report and request.session_id:
                     await _persist_logic_report(persist_pending_report)
-                    persist_pending_report = None
                 conflict_count = sum(
                     len(sec.get("conflicts") or [])
                     for sec in (logic_result.get("logic_audit_report") or {}).get("sections") or []

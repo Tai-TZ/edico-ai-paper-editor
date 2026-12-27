@@ -1,3 +1,4 @@
+import contextlib
 import os
 
 import pytest
@@ -27,11 +28,8 @@ def profile_db(monkeypatch):
     yield
     reset_db_state()
     get_settings.cache_clear()
-    if os.path.exists(db_path):
-        try:
-            os.remove(db_path)
-        except OSError:
-            pass
+    with contextlib.suppress(OSError):
+        os.remove(db_path)
 
 
 @pytest.mark.asyncio

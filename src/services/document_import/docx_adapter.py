@@ -368,7 +368,7 @@ class _DocxConverter:
                 if inches > 0:
                     width = round(min(1.0, inches / TEXT_WIDTH_INCHES), 2)
             except ValueError:
-                pass
+                pass  # not a number: keep the default width
         found: list[tuple[str, float]] = []
         rel_ids = [blip.get(R_EMBED) for blip in graphic.iter(A_BLIP)]
         rel_ids += [data.get(R_ID) for data in graphic.iter(V_IMAGEDATA)]

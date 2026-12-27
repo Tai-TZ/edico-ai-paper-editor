@@ -17,6 +17,7 @@ import httpx
 from src.services.citations.openalex import (
     MAX_ABSTRACT_CHARS,
     fetch_openalex_by_doi,
+    log_failed_lookup,
     search_openalex_by_title,
 )
 from src.services.citations.verifier import _title_match, entry_identifiers
@@ -85,8 +86,8 @@ async def _semantic_scholar_abstract(*, doi: str, arxiv_id: str, title: str, api
                             continue
                         if _title_match(title, str(paper.get("title") or "")):
                             return SourceText(_clip(paper["title"]), _clip(paper["abstract"]), "semantic_scholar")
-    except Exception:
-        return None
+    except Exception as exc:
+        log_failed_lookup("Semantic Scholar", exc)
     return None
 
 
@@ -124,6 +125,6 @@ async def fetch_source_text(
         )
         if s2:
             return s2
-    except Exception:
-        pass
+    except Exception as exc:
+        log_failed_lookup("OpenAlex or Semantic Scholar", exc)
     return SourceText(title=known_title or title)

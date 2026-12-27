@@ -8,7 +8,6 @@ import type {
   PreflightProfileInput,
   PreflightReport,
   PreflightSeverity,
-  ReportingGuideline,
 } from "@/lib/api/preflight-api";
 import { assessManuscriptMaturity } from "@/lib/paper-score";
 import { preflightCopy, type RequiredStatementId } from "@/lib/preflight-i18n";

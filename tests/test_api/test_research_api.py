@@ -6,6 +6,7 @@ is never contacted: ``query_works`` is replaced in the service module.
 
 from __future__ import annotations
 
+import contextlib
 import os
 
 import pytest
@@ -41,11 +42,8 @@ def research_db(monkeypatch):
     import src.services.sessions as sessions_mod
 
     sessions_mod._store = None
-    if os.path.exists(db_path):
-        try:
-            os.remove(db_path)
-        except OSError:
-            pass
+    with contextlib.suppress(OSError):
+        os.remove(db_path)
 
 
 async def _headers(client) -> dict[str, str]:

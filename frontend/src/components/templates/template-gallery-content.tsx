@@ -1,6 +1,5 @@
-import { EdicoWordmark } from "@/components/edico-wordmark";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Loader2, Search } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { useLocale } from "@/components/locale-context";

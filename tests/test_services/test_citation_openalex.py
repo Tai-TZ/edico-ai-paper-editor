@@ -296,3 +296,16 @@ async def test_verifier_insufficient_metadata_makes_no_requests(monkeypatch):
     assert result["status"] == "not_found"
     assert result["message"] == "Insufficient metadata to verify."
     assert seen == []
+
+
+@pytest.mark.asyncio
+async def test_a_registry_that_is_down_is_logged_without_the_readers_title(monkeypatch, caplog):
+    _install_transport(monkeypatch, lambda request: httpx.Response(503))
+    with caplog.at_level("INFO"):
+        assert await fetch_openalex_by_doi("10.1234/unpublished-idea") == {"found": False}
+        assert await verifier._check_semantic_scholar("My unpublished idea") == {"found": False}
+    ours = [r.getMessage() for r in caplog.records if r.name == openalex.logger.name]
+    assert ours == [
+        "lookup at OpenAlex failed: HTTPStatusError 503",
+        "lookup at Semantic Scholar failed: HTTPStatusError 503",
+    ]

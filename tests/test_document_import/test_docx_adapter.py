@@ -356,8 +356,9 @@ def test_generated_latex_compiles_with_pdflatex(tmp_path: Path):
         )
     except subprocess.TimeoutExpired:
         pytest.skip("pdflatex timed out")
-    log = result.stdout.decode("utf-8", errors="replace")
-    if re.search(r"File `[^']+\.sty' not found", log):
-        pytest.skip("TeX installation lacks a required package")
-    assert result.returncode == 0, log[-3000:]
+    else:
+        log = result.stdout.decode("utf-8", errors="replace")
+        if re.search(r"File `[^']+\.sty' not found", log):
+            pytest.skip("TeX installation lacks a required package")
+        assert result.returncode == 0, log[-3000:]
     assert (tmp_path / "main.pdf").exists()

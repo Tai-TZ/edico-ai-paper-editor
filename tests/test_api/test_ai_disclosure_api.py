@@ -1,3 +1,4 @@
+import contextlib
 import os
 import uuid
 
@@ -32,11 +33,8 @@ def disclosure_db(monkeypatch):
     import src.services.sessions as sessions_mod
 
     sessions_mod._store = None
-    if os.path.exists(db_path):
-        try:
-            os.remove(db_path)
-        except OSError:
-            pass
+    with contextlib.suppress(OSError):
+        os.remove(db_path)
 
 
 async def _register(client, email: str, name: str) -> dict[str, str]:
