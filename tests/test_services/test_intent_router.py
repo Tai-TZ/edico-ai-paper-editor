@@ -4,18 +4,18 @@ import pytest
 from langchain_core.messages import AIMessage
 
 from src.services.chat_stream import _preview_edit_scope
-from src.services.intent_router import _fallback_intent, classify_intent
-from src.services.intent_rules import infer_followup_intent
+from src.services.intent_router import classify_intent
+from src.services.intent_rules import fallback_intent, infer_followup_intent
 
 
 def test_fallback_intent_vietnamese_edit():
-    result = _fallback_intent("Chỉnh sửa THUAN HO HAI thành NGUYEN THANH TAI", True, False)
+    result = fallback_intent("Chỉnh sửa THUAN HO HAI thành NGUYEN THANH TAI", True, False)
     assert result.action == "edit"
     assert result.scope == "document"
 
 
 def test_fallback_intent_doi_tu_sang():
-    result = _fallback_intent(
+    result = fallback_intent(
         "Đổi đề tài từ EfficientNetV2 sang V3 giúp tôi nhé",
         True,
         False,
@@ -25,7 +25,7 @@ def test_fallback_intent_doi_tu_sang():
 
 
 def test_fallback_intent_title_edit():
-    result = _fallback_intent(
+    result = fallback_intent(
         "Sửa tiêu đề bài báo thành model EfficietNetV3 nhé",
         True,
         False,
@@ -36,12 +36,12 @@ def test_fallback_intent_title_edit():
 
 def test_fallback_style_beats_edit_for_abstract_polish():
     query = "Chỉnh sửa lại phần Abstract để cho văn phong học thuật hơn nữa nhé"
-    result = _fallback_intent(query, True, False)
+    result = fallback_intent(query, True, False)
     assert result.action == "style"
 
 
 def test_fallback_intent_shorten_introduction_section():
-    result = _fallback_intent(
+    result = fallback_intent(
         "giúp tôi rút gọn phần introduction nhé, trông nó khá dài",
         True,
         False,
@@ -51,7 +51,7 @@ def test_fallback_intent_shorten_introduction_section():
 
 
 def test_fallback_intent_help_me_shorten_english():
-    result = _fallback_intent("help me shorten the introduction section", True, False)
+    result = fallback_intent("help me shorten the introduction section", True, False)
     assert result.action == "edit"
     assert result.scope == "document"
 
@@ -103,7 +103,7 @@ def test_a_question_is_answered_and_edits_nothing(question):
     after_an_edit = [{"role": "user", "content": "/edit the introduction"}, {"role": "assistant", "content": "Done"}]
 
     assert infer_followup_intent(question, after_an_edit, has_selection=False) is None
-    assert _fallback_intent(question, True, False).action == "chat"
+    assert fallback_intent(question, True, False).action == "chat"
 
 
 @pytest.mark.parametrize(
@@ -117,7 +117,7 @@ def test_a_question_is_answered_and_edits_nothing(question):
     ],
 )
 def test_a_question_that_asks_for_work_still_gets_it(message, action):
-    assert _fallback_intent(message, True, False).action == action
+    assert fallback_intent(message, True, False).action == action
 
 
 @pytest.fixture

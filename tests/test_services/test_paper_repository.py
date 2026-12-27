@@ -17,7 +17,7 @@ from src.db.engine import get_db, init_db, reset_db_state
 from src.db.models import AiSession, Paper, PaperAsset, Suggestion, TaskType, User
 from src.db.paper_repository import DatabaseSessionStore, _citation_to_registry_row, _status_to_action
 from src.services.paper_access import current_actor
-from src.services.sessions import PaperSession, RevisionRecord
+from src.services.session_records import PaperSession, RevisionRecord
 from src.services.usage_tracking import record_ai_usage
 
 _REPO = Path(__file__).resolve().parents[2]

@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import time
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -209,7 +210,7 @@ async def test_query_works_caches_and_sends_key(monkeypatch):
         return httpx.Response(200, json={"meta": {"count": 7}, "results": [_work("W1", "T")]})
 
     monkeypatch.setattr(
-        openalex_api, "get_settings", lambda: type("S", (), {"openalex_mailto": "", "openalex_api_key": "k1"})()
+        openalex_api, "get_settings", lambda: SimpleNamespace(openalex_mailto="", openalex_api_key="k1")
     )
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
         first = await query_works({"search": "x"}, client=client)

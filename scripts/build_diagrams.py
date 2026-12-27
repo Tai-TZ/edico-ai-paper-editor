@@ -197,12 +197,18 @@ class Diagram:
     def _header(self, title, deck, desk, fig, kicker, source) -> None:
         w, h = self.w, self.h
         self.defs += [
-            '<pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse">'
-            '<path d="M1 3h1v1H1zM3 1h1v1H3z" class="i" fill-opacity=".05"/></pattern>',
-            '<pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse">'
-            '<path d="M1 0V4" class="ln" stroke-width=".8" stroke-opacity=".26"/></pattern>',
-            '<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" '
-            'markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="i"/></marker>',
+            (
+                '<pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse">'
+                '<path d="M1 3h1v1H1zM3 1h1v1H3z" class="i" fill-opacity=".05"/></pattern>'
+            ),
+            (
+                '<pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse">'
+                '<path d="M1 0V4" class="ln" stroke-width=".8" stroke-opacity=".26"/></pattern>'
+            ),
+            (
+                '<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" '
+                'markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="i"/></marker>'
+            ),
         ]
         self.add(
             "bg",

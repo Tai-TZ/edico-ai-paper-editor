@@ -1,3 +1,4 @@
+import contextlib
 import os
 
 import pytest
@@ -32,11 +33,8 @@ def key_store_db(monkeypatch):
     reset_db_state()
     invalidate_provider_key_cache()
     get_settings.cache_clear()
-    if os.path.exists(db_path):
-        try:
-            os.remove(db_path)
-        except OSError:
-            pass
+    with contextlib.suppress(OSError):
+        os.remove(db_path)
 
 
 def test_secret_crypto_roundtrip():

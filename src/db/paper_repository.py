@@ -19,7 +19,7 @@ from src.db.models import (
 )
 from src.services.paper_access import current_actor
 from src.services.paper_assets import ASSETS_KEY, load_assets, merge_metadata
-from src.services.sessions import PaperSession, RevisionRecord
+from src.services.session_records import PaperSession, RevisionRecord
 
 
 def _utcnow() -> datetime:

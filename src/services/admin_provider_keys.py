@@ -15,7 +15,7 @@ from src.models.admin_schemas import (
     ProviderKeyUpsertRequest,
 )
 from src.services.llm import list_provider_catalog
-from src.services.llm_failover import test_provider_api_key
+from src.services.provider_key_check import test_provider_api_key
 from src.services.provider_key_store import (
     ADMIN_LLM_PROVIDERS,
     _env_api_key,

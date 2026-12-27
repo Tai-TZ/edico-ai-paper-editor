@@ -1,6 +1,6 @@
 import pytest
 
-from src.services.intent_router import _fallback_intent
+from src.services.intent_rules import fallback_intent
 from src.services.logic_audit.debate import _strip_thinking_markup, load_debate_roles
 from src.services.logic_audit.runner import (
     _cap_section_payload,
@@ -20,12 +20,12 @@ from src.services.logic_audit.schemas import (
 
 
 def test_fallback_intent_logic_vietnamese():
-    result = _fallback_intent("Kiểm tra logic bài báo này", True, False)
+    result = fallback_intent("Kiểm tra logic bài báo này", True, False)
     assert result.action == "logic"
 
 
 def test_fallback_intent_logic_english():
-    result = _fallback_intent("Run a logic audit on consistency", True, False)
+    result = fallback_intent("Run a logic audit on consistency", True, False)
     assert result.action == "logic"
 
 

@@ -2,7 +2,7 @@ import pytest
 
 from src.services.chat_context import build_chat_llm_messages, build_chat_prompt, task_needs_manuscript
 from src.services.guardrails.prompt_injection import wrap_untrusted_user_text
-from src.services.intent_router import _fallback_intent, _is_casual_chat
+from src.services.intent_rules import fallback_intent, is_casual_chat
 
 
 def test_task_needs_manuscript():
@@ -70,21 +70,21 @@ def test_earlier_answers_lose_their_source_numbers():
 
 
 def test_is_casual_chat_greetings():
-    assert _is_casual_chat("hello")
-    assert _is_casual_chat("hú")
-    assert _is_casual_chat("chào")
-    assert _is_casual_chat("chào bạn")
-    assert _is_casual_chat("rất tốt")
-    assert _is_casual_chat("bạn là ai")
-    assert not _is_casual_chat("chỉnh sửa abstract cho học thuật hơn")
+    assert is_casual_chat("hello")
+    assert is_casual_chat("hú")
+    assert is_casual_chat("chào")
+    assert is_casual_chat("chào bạn")
+    assert is_casual_chat("rất tốt")
+    assert is_casual_chat("bạn là ai")
+    assert not is_casual_chat("chỉnh sửa abstract cho học thuật hơn")
 
 
 def test_fallback_intent_greeting_with_manuscript_open():
-    result = _fallback_intent("hello", True, False)
+    result = fallback_intent("hello", True, False)
     assert result.action == "chat"
 
-    result = _fallback_intent("hú", True, False)
+    result = fallback_intent("hú", True, False)
     assert result.action == "chat"
 
-    result = _fallback_intent("bạn là ai", True, False)
+    result = fallback_intent("bạn là ai", True, False)
     assert result.action == "chat"

@@ -9,7 +9,6 @@ from src.services.intent_rules import (
     IntentResult,
     fallback_intent,
     infer_followup_intent,
-    is_casual_chat,
     rule_intent,
 )
 from src.services.llm_json import extract_llm_json
@@ -25,10 +24,6 @@ _VALID_ACTIONS: frozenset[str] = frozenset({"edit", "style", "structure", "logic
 _VALID_SCOPES: frozenset[str] = frozenset({"document", "selection"})
 
 ROUTER_LLM_TIMEOUT_SEC = 20.0
-
-# Backward-compatible alias for tests and internal callers
-_fallback_intent = fallback_intent
-_is_casual_chat = is_casual_chat
 
 
 def parse_intent_payload(raw: str) -> IntentResult | None:

@@ -1,34 +1,9 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass, field
-from datetime import UTC, datetime
 
 from src.db.engine import db_is_ready, is_db_enabled
-
-
-def _utcnow() -> datetime:
-    return datetime.now(UTC)
-
-
-@dataclass
-class RevisionRecord:
-    id: str
-    section: str
-    original: str
-    suggestion: str
-    action: str = "pending"
-    created_at: datetime = field(default_factory=_utcnow)
-
-
-@dataclass
-class PaperSession:
-    id: str
-    name: str
-    latex_content: str = ""
-    metadata: dict = field(default_factory=dict)
-    created_at: datetime = field(default_factory=_utcnow)
-    updated_at: datetime = field(default_factory=_utcnow)
+from src.services.session_records import PaperSession, RevisionRecord, utcnow
 
 
 class InMemorySessionStore:
@@ -98,7 +73,7 @@ class InMemorySessionStore:
         if metadata is not None:
             merged = {**(session.metadata or {}), **metadata}
             session.metadata = merged
-        session.updated_at = _utcnow()
+        session.updated_at = utcnow()
         return True
 
     def add_revision(
@@ -118,7 +93,7 @@ class InMemorySessionStore:
             suggestion=suggestion,
         )
         self._revisions[session_id].append(record)
-        session.updated_at = _utcnow()
+        session.updated_at = utcnow()
         return record
 
     def set_revision_action(self, session_id: str, revision_id: str, action: str) -> RevisionRecord | None:
@@ -128,7 +103,7 @@ class InMemorySessionStore:
         for record in self._revisions[session_id]:
             if record.id == revision_id:
                 record.action = action
-                session.updated_at = _utcnow()
+                session.updated_at = utcnow()
                 return record
         return None
 
@@ -136,7 +111,7 @@ class InMemorySessionStore:
         session = self.get(session_id)
         if session:
             self._citations[session_id] = registry
-            session.updated_at = _utcnow()
+            session.updated_at = utcnow()
 
     def set_logic_audit_report(
         self,
@@ -153,7 +128,7 @@ class InMemorySessionStore:
         if audit_mode == "gate" and latex_fingerprint:
             meta["logic_gate_audit_fingerprint"] = latex_fingerprint
         session.metadata = meta
-        session.updated_at = _utcnow()
+        session.updated_at = utcnow()
 
 
 def _build_store():

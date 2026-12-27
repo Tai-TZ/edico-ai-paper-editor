@@ -13,9 +13,7 @@ def test_resolve_cors_origins_merges_frontend_and_backend():
         backend_base_url="https://api.edico.example",
     )
     origins = resolve_cors_origins(settings)
-    assert "http://localhost:8080" in origins
-    assert "https://app.edico.example" in origins
-    assert "https://api.edico.example" in origins
+    assert set(origins) >= {"http://localhost:8080", "https://app.edico.example", "https://api.edico.example"}
 
 
 def test_production_allows_configured_origin_regex():
@@ -37,7 +35,7 @@ def test_production_without_origin_regex_only_allows_listed_origins():
     settings = Settings(app_env="production", frontend_base_url="https://app.edico.example")
     kwargs = build_cors_middleware_kwargs(settings)
     assert "allow_origin_regex" not in kwargs
-    assert "https://app.edico.example" in kwargs["allow_origins"]
+    assert set(kwargs["allow_origins"]) >= {"https://app.edico.example"}
 
 
 def test_development_allows_localhost_ports():

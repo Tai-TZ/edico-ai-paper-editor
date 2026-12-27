@@ -1,16 +1,11 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_openai import ChatOpenAI
 
 from src.config import ENABLED_LLM_PROVIDERS, LLMProvider, Settings, get_settings, normalize_llm_provider
 from src.services.llm_failover import FailoverChatModel
 from src.services.provider_key_store import get_provider_api_keys, provider_has_api_key
-
-if TYPE_CHECKING:
-    pass
 
 # OpenRouter — NVIDIA Nemotron 3 Ultra (free tier).
 OPENROUTER_NEMOTRON_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free"

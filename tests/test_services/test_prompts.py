@@ -1,4 +1,4 @@
-from src.services.intent_router import _fallback_intent
+from src.services.intent_rules import fallback_intent
 from src.services.parser.latex import find_section_for_query, parse_latex_sections
 from src.services.prompts import build_system_prompt, get_prompt
 
@@ -17,7 +17,7 @@ def test_build_system_prompt_composes_core_and_task():
 
 def test_fallback_intent_style_abstract():
     query = "Viết lại văn phong theo hướng học thuật hơn cho phần Abstract"
-    result = _fallback_intent(query, True, False)
+    result = fallback_intent(query, True, False)
     assert result.action == "style"
 
 

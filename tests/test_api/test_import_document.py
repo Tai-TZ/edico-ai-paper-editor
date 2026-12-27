@@ -1,3 +1,4 @@
+import contextlib
 import io
 import os
 
@@ -33,11 +34,8 @@ def import_db(monkeypatch):
     yield
     reset_db_state()
     get_settings.cache_clear()
-    if os.path.exists(db_path):
-        try:
-            os.remove(db_path)
-        except OSError:
-            pass
+    with contextlib.suppress(OSError):
+        os.remove(db_path)
 
 
 async def _auth_headers(client, email: str = "importer@uni.edu") -> dict[str, str]:
