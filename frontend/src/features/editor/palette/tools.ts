@@ -2,7 +2,7 @@ import { paletteToolText, type PaletteToolId } from "@/lib/palette-tools-i18n";
 import type { FileRoutesByTo } from "@/routeTree.gen";
 import type { ToolsTab } from "../types";
 import { buildSearchIndex, type SearchIndex } from "./search";
-import { LINE_WRAP_KEYS, SHOW_IN_PDF_KEYS } from "./shortcut";
+import { EDITING_KEYS, LINE_WRAP_KEYS, SHOW_IN_PDF_KEYS } from "@/lib/shortcut-keys";
 
 /** What one wants to do; also the order of the groups in the palette. */
 export const TOOL_GROUPS = ["write", "check", "find", "submit", "learn"] as const;
@@ -75,6 +75,27 @@ const CATALOGUE = [
     group: "write",
     target: { tab: "versions", heading: "history-title" },
     map: true,
+  },
+  {
+    id: "bold",
+    group: "write",
+    target: { place: "editor" },
+    needs: ["edit", "source", "caret"],
+    keys: EDITING_KEYS.bold,
+  },
+  {
+    id: "italic",
+    group: "write",
+    target: { place: "editor" },
+    needs: ["edit", "source", "caret"],
+    keys: EDITING_KEYS.italic,
+  },
+  {
+    id: "commentOut",
+    group: "write",
+    target: { place: "editor" },
+    needs: ["edit", "source"],
+    keys: EDITING_KEYS.comment,
   },
   { id: "newFile", group: "write", target: { place: "files" }, needs: ["edit"] },
   { id: "uploadFiles", group: "write", target: { place: "files" }, needs: ["edit"] },

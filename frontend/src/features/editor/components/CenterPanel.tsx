@@ -21,6 +21,7 @@ import type { ProjectAsset } from "@/lib/project-store";
 import type { SynctexWordHighlight } from "@/lib/synctex-highlight";
 import type { EditorMark } from "@/lib/editor-marks";
 import { controlsCopy } from "@/lib/controls-i18n";
+import type { EditingAction } from "@/lib/shortcut-keys";
 import type { PendingEdit, PendingSuggestion } from "../types";
 import { toInlineSuggestion } from "../lib/editor-inline-suggestion";
 import { LatexEditor } from "./LatexEditor";
@@ -44,6 +45,7 @@ export const CenterPanel = memo(function CenterPanel({
   selectionPick,
   onAddSelectionToChat,
   onQuickEditSelection,
+  onFormatSelection,
   onCiteSelection,
   onCommentSelection,
   commentLabel,
@@ -114,6 +116,7 @@ export const CenterPanel = memo(function CenterPanel({
   selectionPick?: { context: EditorSelectionContext; anchor: SelectionAnchor } | null;
   onAddSelectionToChat?: () => void;
   onQuickEditSelection?: () => void;
+  onFormatSelection?: (action: EditingAction) => void;
   onCiteSelection?: () => void;
   /** Comment on the selected passage (shared papers, commenter and up). */
   onCommentSelection?: () => void;
@@ -316,6 +319,7 @@ export const CenterPanel = memo(function CenterPanel({
                     copy={t.selectionToolbar}
                     onAskSelection={readOnlyRole ? undefined : onAddSelectionToChat}
                     onEditSelection={readOnlyRole ? undefined : onQuickEditSelection}
+                    onFormat={readOnlyRole ? undefined : onFormatSelection}
                     onCiteSelection={readOnlyRole ? undefined : onCiteSelection}
                     onCommentSelection={onCommentSelection}
                     commentLabel={commentLabel}

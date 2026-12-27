@@ -97,6 +97,7 @@ function fakeEditor(calls: string[]) {
     find: note("find"),
     findSelected: note("findSelected"),
     save: note("save"),
+    format: note("format"),
     quickEdit: note("quickEdit"),
     insertTable: note("insertTable"),
     insertImage: note("insertImage"),

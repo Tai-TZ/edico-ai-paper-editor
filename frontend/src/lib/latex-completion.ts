@@ -339,6 +339,25 @@ function countOf(text: string, needle: string): number {
   return text.split(needle).length - 1;
 }
 
+/**
+ * What follows the `\begin{name}` just written in `text`: a first line of its content, where the
+ * caret goes, and its end. Null when an `\end{name}` is already waiting for it.
+ */
+export function newEnvironmentRest(
+  text: string,
+  name: string,
+  indent: string,
+): { insert: string; caret: number } | null {
+  if (countOf(text, `\\begin{${name}}`) <= countOf(text, `\\end{${name}}`)) return null;
+  const body = (LATEX_ENVIRONMENTS.find((env) => env.name === name)?.body ?? "$0")
+    .split("\n")
+    .map((line) => `${indent}  ${line}`)
+    .join("\n");
+  const snippet = `\n${body}\n${indent}\\end{${name}}`;
+  const caret = snippet.indexOf("$0");
+  return { insert: snippet.slice(0, caret) + snippet.slice(caret + 2), caret };
+}
+
 /** The text with `item` put in place of what was typed, and where the caret goes. */
 export function applyCompletion(
   text: string,
@@ -356,20 +375,24 @@ export function applyCompletion(
 
   const closed = text[end] === "}";
   if (kind === "environment") {
-    const name = item.value;
-    const restOfLine = text.slice(end + (closed ? 1 : 0)).split("\n", 1)[0]!;
-    const known = LATEX_ENVIRONMENTS.find((env) => env.name === name);
-    const others = text.slice(0, start) + text.slice(end);
-    const alreadyClosed = countOf(others, `\\end{${name}}`) > countOf(others, `\\begin{${name}}`);
-    if (!restOfLine.trim() && !alreadyClosed) {
+    const after = end + (closed ? 1 : 0);
+    const restOfLine = text.slice(after).split("\n", 1)[0]!;
+    if (!restOfLine.trim()) {
+      const name = item.value;
       const lineStart = text.lastIndexOf("\n", start - 1) + 1;
       const indent = /^[ \t]*/.exec(text.slice(lineStart, start))![0];
-      const body = (known?.body ?? "$0")
-        .split("\n")
-        .map((line) => `${indent}  ${line}`)
-        .join("\n");
-      const snippet = `${name}}${known?.options ?? ""}\n${body}\n${indent}\\end{${name}}`;
-      return splice(text, start, end + (closed ? 1 : 0), snippet);
+      const options = LATEX_ENVIRONMENTS.find((env) => env.name === name)?.options ?? "";
+      const begin = `${name}}${options}`;
+      const written = text.slice(0, start) + begin + text.slice(after);
+      const rest = newEnvironmentRest(written, name, indent);
+      if (rest) {
+        const at = start + begin.length;
+        return {
+          text: written.slice(0, at) + rest.insert + written.slice(at),
+          caret: at + rest.caret,
+          reopen: false,
+        };
+      }
     }
   }
   // Leave the caret after the closing brace; in `{a,|b}` stay before the comma.

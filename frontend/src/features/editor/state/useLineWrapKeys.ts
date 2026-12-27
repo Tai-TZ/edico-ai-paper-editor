@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 import { isOtherEditableTarget } from "@/lib/editable-target";
 import { toggleLineWrap } from "@/lib/line-wrap";
-import { isLineWrapShortcut } from "../palette/shortcut";
+import { isLineWrapShortcut } from "@/lib/shortcut-keys";
 
 /** Alt+Z turns the wrapping of long lines on and off. */
 export function useLineWrapKeys() {

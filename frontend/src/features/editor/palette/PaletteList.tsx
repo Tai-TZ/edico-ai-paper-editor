@@ -19,7 +19,7 @@ import { indexPaper, mapBlocks, resultBlocks, type PaletteBlock, type PaletteRow
 import type { PaletteEditor } from "./editor";
 import { readRecentTools, rememberTool } from "./recent";
 import { rowText, type RowText } from "./row-text";
-import { isMac } from "./shortcut";
+import { isMac } from "@/lib/shortcut-keys";
 import { nextSteps, paperStage } from "./suggestions";
 import { TOOL_GROUPS, paletteTool } from "./tools";
 

@@ -1,8 +1,9 @@
-import { MessageCircle, MessageSquarePlus, PencilLine, Quote, X } from "lucide-react";
+import { Bold, Italic, MessageCircle, MessageSquarePlus, PencilLine, Quote, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import type { EditorSelectionContext, SelectionAnchor } from "@/lib/editor-selection-anchor";
 import type { editorCopy } from "@/lib/editor-i18n";
+import { EDITING_KEYS, formatKeys, isMac, type EditingAction } from "@/lib/shortcut-keys";
 
 type SelectionToolbarCopy = ReturnType<typeof editorCopy>["selectionToolbar"];
 
@@ -10,17 +11,17 @@ function preventBlur(e: React.MouseEvent) {
   e.preventDefault();
 }
 
-function editShortcutLabel(): string {
-  if (typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform)) {
-    return "⌘K";
-  }
-  return "Ctrl+K";
-}
+const STYLE_BUTTONS = [
+  { action: "bold", Icon: Bold },
+  { action: "italic", Icon: Italic },
+] as const;
 
 type EditorSelectionToolbarProps = {
   context: EditorSelectionContext;
   anchor: SelectionAnchor;
   copy: SelectionToolbarCopy;
+  /** Absent for a read-only role, and in files that are not LaTeX. */
+  onFormat?: (action: EditingAction) => void;
   /** Absent for a role that cannot use Dico on the paper. */
   onAskSelection?: () => void;
   /** Absent for a read-only role. */
@@ -38,6 +39,7 @@ export function EditorSelectionToolbar({
   context,
   anchor,
   copy,
+  onFormat,
   onAskSelection,
   onEditSelection,
   onCiteSelection,
@@ -79,7 +81,8 @@ export function EditorSelectionToolbar({
     setCoords({ top, left });
   }, [anchor.bottom, anchor.top, anchor.left, lineLabel]);
 
-  const shortcut = editShortcutLabel();
+  const mac = isMac();
+  const shortcut = formatKeys("mod+K", mac);
 
   return (
     <div
@@ -98,6 +101,24 @@ export function EditorSelectionToolbar({
         {lineLabel}
       </span>
       <span className="editor-selection-toolbar-divider" aria-hidden />
+      {onFormat ? (
+        <>
+          {STYLE_BUTTONS.map(({ action, Icon }) => (
+            <button
+              key={action}
+              type="button"
+              className="editor-selection-toolbar-icon"
+              onMouseDown={preventBlur}
+              onClick={() => onFormat(action)}
+              aria-label={copy[action]}
+              title={`${copy[action]} (${formatKeys(EDITING_KEYS[action], mac)})`}
+            >
+              <Icon className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          ))}
+          <span className="editor-selection-toolbar-divider" aria-hidden />
+        </>
+      ) : null}
       {onAskSelection ? (
         <button
           type="button"

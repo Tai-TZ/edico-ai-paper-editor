@@ -17,7 +17,7 @@ import { getSession } from "@/lib/auth-store";
 import { editorCopy } from "@/lib/editor-i18n";
 import { paletteCopy } from "@/lib/palette-i18n";
 import type { ResearcherProfile } from "@/lib/researcher-profile";
-import { PALETTE_KEYS, formatKeys, isMac } from "../palette/shortcut";
+import { PALETTE_KEYS, formatKeys, isMac } from "@/lib/shortcut-keys";
 
 /** What belongs to the whole paper: its name, who is here, scoring, sharing, rehearsing. */
 export function EdicoMasthead({

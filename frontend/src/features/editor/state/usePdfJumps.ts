@@ -9,7 +9,7 @@ import type { PdfPlace } from "@/lib/pdf-layout";
 import type { ProjectFile } from "@/lib/project-store";
 import type { SynctexWordHighlight } from "@/lib/synctex-highlight";
 import { useStableCallback } from "@/lib/use-stable-callback";
-import { isShowInPdfShortcut } from "../palette/shortcut";
+import { isShowInPdfShortcut } from "@/lib/shortcut-keys";
 
 type PdfJumpOptions = {
   locale: UiLanguage;

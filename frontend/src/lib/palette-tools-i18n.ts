@@ -31,6 +31,21 @@ const EN = {
     words:
       "figure, insert picture, insert figure, add image, photo, paste image, screenshot, chart, diagram, logo, png, jpg, svg, includegraphics",
   },
+  bold: {
+    title: "Bold",
+    text: "For the selected words, the word at the cursor, or what you type next.",
+    words: "bold text, textbf, strong, make bold, formatting",
+  },
+  italic: {
+    title: "Italic",
+    text: "For the selected words, the word at the cursor, or what you type next.",
+    words: "italic text, italics, textit, emph, emphasis, slanted, formatting",
+  },
+  commentOut: {
+    title: "Leave these lines out, or put them back",
+    text: "Puts % before the lines, so they stay in the file but not in the PDF.",
+    words: "comment out, uncomment, percent sign, hide lines, disable, skip lines",
+  },
   newFile: {
     title: "New file",
     text: "Add an empty .tex or .bib file, for example one for each chapter.",
@@ -339,6 +354,21 @@ const VI: Record<PaletteToolId, ToolText> = {
     title: "Chèn hình",
     text: "Chọn một hình. Edico thêm hình vào dự án và viết phần LaTeX tại con trỏ.",
     words: "ảnh, chèn ảnh, thêm ảnh, thêm hình, hình ảnh, dán ảnh, chụp màn hình, biểu đồ, sơ đồ",
+  },
+  bold: {
+    title: "In đậm",
+    text: "Cho chữ đang bôi đen, từ ở con trỏ, hoặc chữ bạn sắp gõ.",
+    words: "chữ đậm, tô đậm, bôi đậm, làm đậm, textbf, định dạng chữ",
+  },
+  italic: {
+    title: "In nghiêng",
+    text: "Cho chữ đang bôi đen, từ ở con trỏ, hoặc chữ bạn sắp gõ.",
+    words: "chữ nghiêng, làm nghiêng, textit, emph, nhấn mạnh, định dạng chữ",
+  },
+  commentOut: {
+    title: "Tạm bỏ các dòng này, hoặc lấy lại",
+    text: "Thêm % ở đầu dòng: dòng còn trong file nhưng không in ra PDF.",
+    words: "ẩn dòng, chú thích dòng, bỏ dòng, tắt dòng, dấu phần trăm, comment out, uncomment",
   },
   newFile: {
     title: "Tạo tệp mới",
