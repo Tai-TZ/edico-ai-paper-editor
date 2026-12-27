@@ -747,10 +747,9 @@ export const PdfPreviewPanel = memo(function PdfPreviewPanel({
                   <button
                     type="button"
                     onClick={onCompile}
-                    disabled={isCompiling}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium transition hover:bg-secondary disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium transition hover:bg-secondary"
                   >
-                    <RefreshCw className={`h-3.5 w-3.5 ${isCompiling ? "animate-spin" : ""}`} />
+                    <RefreshCw className="h-3.5 w-3.5" />
                     {t.pdf.compile}
                   </button>
                 )}

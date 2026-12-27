@@ -13,7 +13,7 @@ import type { NavigateOptions } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 import { addPaperAssets, fetchPaper, updatePaper, type ContentPatch } from "@/lib/api/papers-api";
-import { fetchDedupe, invalidateFetchKey } from "@/lib/api/fetch-dedupe";
+import { invalidateFetchKey } from "@/lib/api/fetch-dedupe";
 import { editorCopy } from "@/lib/editor-i18n";
 import { importErrorsCopy } from "@/lib/import-errors-i18n";
 import { importOverleafZip } from "@/lib/overleaf-import";

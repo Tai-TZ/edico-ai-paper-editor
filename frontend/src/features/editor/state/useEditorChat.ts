@@ -625,7 +625,6 @@ export function useEditorChat(options: UseEditorChatOptions) {
         : askLaunch
           ? { task: "ask" as const, message: askLaunch, command: "ask" as const }
           : parseChatSlashCommand(raw, locale);
-    const isLogicAuditTask = Boolean(logicLaunch) || parsedPreview.task === "logic";
 
     const tCopy = editorCopy(locale);
     if (!activeChatIdRef.current) {
@@ -697,7 +696,7 @@ export function useEditorChat(options: UseEditorChatOptions) {
       );
       chatThreadsRef.current = updated;
       setChatThreads(updated);
-      if (projectId) persistChatThreads(projectId, updated, onChatPersistError);
+      persistChatThreads(projectId, updated, onChatPersistError);
     }
 
     flushSync(() => {
@@ -1185,14 +1184,13 @@ export function useEditorChat(options: UseEditorChatOptions) {
         activeFile,
         mainFile,
         latex,
-        mainLatexSource,
         projectFiles,
       });
       if (nextProjectFiles) setProjectFiles(nextProjectFiles);
       if (nextActiveLatex) recordNow(nextActiveLatex);
       return { nextActiveLatex, nextProjectFiles };
     },
-    [activeFile, mainFile, latex, mainLatexSource, projectFiles, setProjectFiles, recordNow],
+    [activeFile, mainFile, latex, projectFiles, setProjectFiles, recordNow],
   );
 
   const runLogicAuditFromPanel = useCallback(
@@ -1318,7 +1316,6 @@ export function useEditorChat(options: UseEditorChatOptions) {
       activeFile,
       mainFile,
       latex,
-      mainLatexSource,
       projectFiles,
     });
     if (!nextActiveLatex && !nextProjectFiles) return;
@@ -1350,7 +1347,6 @@ export function useEditorChat(options: UseEditorChatOptions) {
     mainFile,
     activeFile,
     latex,
-    mainLatexSource,
     projectFiles,
     setProjectFiles,
     recordNow,

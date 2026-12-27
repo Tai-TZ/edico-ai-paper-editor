@@ -10,7 +10,6 @@ import {
   logicAuditTargetSectionCount,
   resolveLogicIssueLine,
 } from "@/lib/logic-audit";
-import type { LatexOutlineItem } from "@/lib/latex-outline";
 
 describe("findExcerptLine", () => {
   it("finds a line containing a long excerpt", () => {

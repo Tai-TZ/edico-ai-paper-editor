@@ -1,6 +1,5 @@
 import type { UiLanguage } from "@/lib/researcher-profile";
-import { localeBcp47 } from "@/lib/date-i18n";
-import type { LogicAuditMode, LogicAuditScope } from "@/lib/logic-audit";
+import type { LogicAuditScope } from "@/lib/logic-audit";
 import type { SaveState } from "@/features/editor/state/useContentSaves";
 
 export type EditorCopy = {

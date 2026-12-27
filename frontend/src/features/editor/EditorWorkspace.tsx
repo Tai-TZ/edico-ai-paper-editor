@@ -350,7 +350,6 @@ export function EditorWorkspace() {
     logicAuditScopeHint,
     chatStreamProgress,
     setChatSelectionContext,
-    chatComposerMode,
     setChatComposerMode,
     pendingEdits,
     pendingSuggestion,

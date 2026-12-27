@@ -603,9 +603,6 @@ function DefensePage() {
     persistOpts,
   ]);
 
-  const completedCouncilTurns = countCompletedCouncilTurns(messages);
-  const displayUsed = quota ? Math.max(quota.used, completedCouncilTurns) : completedCouncilTurns;
-
   const handleStop = useCallback(() => {
     streamGenRef.current += 1; // invalidate any in-flight callbacks before aborting
     abortRef.current?.abort();

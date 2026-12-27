@@ -45,7 +45,6 @@ describe("editor-edit-apply", () => {
       activeFile: "main.tex",
       mainFile: "main.tex",
       latex: "\\documentclass{article}",
-      mainLatexSource: "\\documentclass{article}",
       projectFiles: [
         { path: "main.tex", content: "\\documentclass{article}" },
         { path: "chapter.tex", content: "old text" },
@@ -61,7 +60,6 @@ describe("editor-edit-apply", () => {
       activeFile: "main.tex",
       mainFile: "main.tex",
       latex: "old body",
-      mainLatexSource: "old body",
       projectFiles: [{ path: "main.tex", content: "old body" }],
     });
     expect(nextActiveLatex).toBe("new body");
