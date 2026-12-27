@@ -526,6 +526,14 @@
   letter-spacing: inherit;
 }
 
+.editor-shell .latex-misspelled {
+  background: none;
+  color: inherit;
+  text-decoration: underline wavy var(--destructive) 1px;
+  text-underline-offset: 3px;
+  text-decoration-skip-ink: none;
+}
+
 .editor-shell .latex-synctex-word-hit {
   background: rgba(255, 196, 0, 0.5);
   color: inherit;

@@ -13,7 +13,7 @@ const EN = {
     title: "Edit the selected text with AI",
     text: "Make a passage shorter, clearer or better written, then accept or reject it.",
     words:
-      "rewrite, rephrase, paraphrase, polish, improve, grammar, spelling, spell check, proofread, shorten, translate a passage, academic tone, quick edit",
+      "rewrite, rephrase, paraphrase, polish, improve, grammar, proofread, shorten, translate a passage, academic tone, quick edit",
   },
   editCommand: {
     title: "Ask Dico to edit the paper",
@@ -309,6 +309,16 @@ const EN = {
     words:
       "word wrap, soft wrap, line wrap, wrapping, long lines, scroll sideways, horizontal scroll",
   },
+  nextMisspelling: {
+    title: "Go to the next misspelled word",
+    text: "Shows what it may have been meant to be. English and Vietnamese.",
+    words: "spelling, spell check, spellcheck, typo, misspelling, spelling mistake, orthography",
+  },
+  spelling: {
+    title: "Turn the spelling check on or off",
+    text: "Underlines misspelled English and Vietnamese words as you write.",
+    words: "red underline, squiggle, dictionary, autocorrect, typos",
+  },
   autoCompile: {
     title: "Turn auto-compile on or off",
     text: "Compiles by itself when you save or accept a change.",
@@ -338,7 +348,7 @@ const VI: Record<PaletteToolId, ToolText> = {
   quickEdit: {
     title: "Sửa đoạn đang chọn bằng AI",
     text: "Viết gọn hơn, rõ hơn, đúng ngữ pháp hơn, rồi bạn chấp nhận hoặc từ chối.",
-    words: "viết lại, diễn đạt lại, ngữ pháp, chính tả, rút gọn, văn phong, sửa câu, dịch đoạn văn",
+    words: "viết lại, diễn đạt lại, ngữ pháp, rút gọn, văn phong, sửa câu, dịch đoạn văn",
   },
   editCommand: {
     title: "Nhờ Dico sửa bài",
@@ -628,6 +638,16 @@ const VI: Record<PaletteToolId, ToolText> = {
     title: "Bật hoặc tắt tự xuống dòng",
     text: "Khi bật, dòng dài nối tiếp ở hàng dưới, không phải cuộn ngang để đọc.",
     words: "ngắt dòng, xuống hàng, dòng dài, tràn dòng, cuộn ngang, word wrap",
+  },
+  nextMisspelling: {
+    title: "Đến từ sai chính tả kế tiếp",
+    text: "Kèm gợi ý từ đúng, cho cả tiếng Anh và tiếng Việt.",
+    words: "chính tả, soát lỗi, kiểm tra chính tả, lỗi gõ, gõ sai, viết sai",
+  },
+  spelling: {
+    title: "Bật hoặc tắt kiểm tra chính tả",
+    text: "Gạch chân từ tiếng Anh và tiếng Việt viết sai trong lúc bạn viết.",
+    words: "gạch đỏ, gạch chân đỏ, từ điển, tự sửa",
   },
   autoCompile: {
     title: "Bật hoặc tắt tự biên dịch",

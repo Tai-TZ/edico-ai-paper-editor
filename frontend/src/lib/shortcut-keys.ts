@@ -10,6 +10,9 @@ export const SHOW_IN_PDF_KEYS = "alt+.";
 /** As in VS Code: long lines of the source wrap, or run off the side. */
 export const LINE_WRAP_KEYS = "alt+Z";
 
+/** To the next misspelled word, as in Google Docs. */
+export const NEXT_MISSPELLING_KEYS = "mod+'";
+
 /** What an editing key or button does to the selected text. */
 export type EditingAction = "bold" | "italic" | "comment";
 
@@ -31,12 +34,20 @@ export const isShowInPdfShortcut = (event: KeyPress) => isAltAnd(event, ".", "â‰
 export const isLineWrapShortcut = (event: KeyPress) => isAltAnd(event, "z", "Î©");
 
 /** On a Mac, Control with a letter moves the caret, so only Command counts there. */
+function isModAlone(event: KeyPress, mac: boolean): boolean {
+  const [mod, other] = mac ? [event.metaKey, event.ctrlKey] : [event.ctrlKey, event.metaKey];
+  return mod && !other && !event.altKey;
+}
+
+// Some keyboards type the quote with Shift.
+export const isNextMisspellingShortcut = (event: KeyPress, mac: boolean) =>
+  isModAlone(event, mac) && event.key === "'";
+
 export function editingActionOf(
   event: KeyPress & Pick<KeyboardEvent, "shiftKey">,
   mac: boolean,
 ): EditingAction | null {
-  const [mod, other] = mac ? [event.metaKey, event.ctrlKey] : [event.ctrlKey, event.metaKey];
-  if (!mod || other || event.altKey) return null;
+  if (!isModAlone(event, mac)) return null;
   // Some keyboards type the slash with Shift.
   if (event.key === "/") return "comment";
   if (event.shiftKey) return null;
