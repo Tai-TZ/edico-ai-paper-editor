@@ -2,7 +2,7 @@ import { paletteToolText, type PaletteToolId } from "@/lib/palette-tools-i18n";
 import type { FileRoutesByTo } from "@/routeTree.gen";
 import type { ToolsTab } from "../types";
 import { buildSearchIndex, type SearchIndex } from "./search";
-import { SHOW_IN_PDF_KEYS } from "./shortcut";
+import { LINE_WRAP_KEYS, SHOW_IN_PDF_KEYS } from "./shortcut";
 
 /** What one wants to do; also the order of the groups in the palette. */
 export const TOOL_GROUPS = ["write", "check", "find", "submit", "learn"] as const;
@@ -215,6 +215,7 @@ const CATALOGUE = [
   { id: "tour", group: "learn", target: { place: "editor" } },
   { id: "theme", group: "learn", target: { place: "header" } },
   { id: "language", group: "learn", target: { place: "header" } },
+  { id: "lineWrap", group: "learn", target: { place: "editor" }, keys: LINE_WRAP_KEYS },
   { id: "autoCompile", group: "learn", target: { place: "project" } },
   { id: "profile", group: "learn", target: { page: "/profile" } },
   { id: "plan", group: "learn", target: { page: "/plan" } },

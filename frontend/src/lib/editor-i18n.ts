@@ -53,6 +53,8 @@ export type EditorCopy = {
     wordsHelp: string;
     lines: (n: number) => string;
     linesHelp: string;
+    lineWrap: (on: boolean) => string;
+    lineWrapHelp: (on: boolean) => string;
   };
   pdf: {
     compile: string;
@@ -413,6 +415,11 @@ const EN: EditorCopy = {
       "Text, headings and captions of the whole paper, included files too. Formulas and references are not counted.",
     lines: (n) => `${n.toLocaleString("en")} ${n === 1 ? "line" : "lines"}`,
     linesHelp: "Lines in the open file",
+    lineWrap: (on) => (on ? "Line wrap: on" : "Line wrap: off"),
+    lineWrapHelp: (on) =>
+      on
+        ? "Long lines continue on the next row. Turn this off to keep each line on one row."
+        : "Long lines run off the side. Turn this on to continue them on the next row.",
   },
   pdf: {
     compile: "Compile",
@@ -805,6 +812,11 @@ const VI: EditorCopy = {
       "Nội dung, tiêu đề và chú thích của cả bài, kể cả các tệp được nạp vào. Không tính công thức và trích dẫn.",
     lines: (n) => `${n.toLocaleString("vi")} dòng`,
     linesHelp: "Số dòng của tệp đang mở",
+    lineWrap: (on) => (on ? "Tự xuống dòng: bật" : "Tự xuống dòng: tắt"),
+    lineWrapHelp: (on) =>
+      on
+        ? "Dòng dài nối tiếp ở hàng dưới. Tắt đi nếu muốn mỗi dòng nằm trên đúng một hàng."
+        : "Dòng dài chạy ra ngoài khung. Bật lên để dòng nối tiếp ở hàng dưới.",
   },
   pdf: {
     compile: "Biên dịch",

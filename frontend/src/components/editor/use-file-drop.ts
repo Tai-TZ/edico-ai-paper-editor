@@ -2,6 +2,8 @@ import { useState, type ClipboardEvent, type DragEvent, type RefObject } from "r
 
 import { carriesFiles, pastedFigures } from "@/lib/figure-files";
 import { figurePlace } from "@/lib/figure-insert";
+import { firstRowOf, lineOfRow } from "@/lib/line-rows";
+import { topOfRow, type TextGeometry } from "@/lib/text-geometry";
 
 /** Files put into the text: dropped ones, at the line they were dropped on, and pasted images. */
 export type FileTarget = {
@@ -15,12 +17,11 @@ export type FileTarget = {
  */
 export function useFileDrop({
   textareaRef,
-  lineHeight,
+  getGeometry,
   target,
 }: {
   textareaRef: RefObject<HTMLTextAreaElement | null>;
-  /** Laid-out height of one line. */
-  lineHeight: number;
+  getGeometry: () => TextGeometry;
   /** Omit where nothing can be added. */
   target: FileTarget | undefined;
 }) {
@@ -28,9 +29,9 @@ export function useFileDrop({
 
   /** The end of the line under the pointer. */
   const offsetUnder = (ta: HTMLTextAreaElement, clientY: number): number => {
-    const padding = parseFloat(getComputedStyle(ta).paddingTop) || 0;
-    const y = clientY - ta.getBoundingClientRect().top - padding + ta.scrollTop;
-    const line = Math.max(0, Math.floor(y / lineHeight));
+    const { paddingTop, rowHeight, rows } = getGeometry();
+    const y = clientY - ta.getBoundingClientRect().top - paddingTop + ta.scrollTop;
+    const line = lineOfRow(rows, Math.floor(y / rowHeight));
     let end = -1;
     for (let i = 0; i <= line; i += 1) {
       end = ta.value.indexOf("\n", end + 1);
@@ -43,11 +44,11 @@ export function useFileDrop({
     const place = figurePlace(ta.value, offset);
     if (!place) return setLineTop(null);
     const at = place.kind === "name" ? place.end : place.at;
-    const line = ta.value.slice(0, at).split("\n").length;
-    const padding = parseFloat(getComputedStyle(ta).paddingTop) || 0;
+    const geometry = getGeometry();
+    const below = firstRowOf(geometry.rows, ta.value.slice(0, at).split("\n").length);
     // Below a long list the place can be out of view: then the mark stays at the edge.
     setLineTop(
-      Math.max(0, Math.min(padding + line * lineHeight - ta.scrollTop, ta.clientHeight - 2)),
+      Math.max(0, Math.min(topOfRow(geometry, below) - ta.scrollTop, ta.clientHeight - 2)),
     );
   };
 

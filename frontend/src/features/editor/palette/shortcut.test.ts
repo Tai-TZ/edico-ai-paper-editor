@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatKeys, isPaletteShortcut, isShowInPdfShortcut } from "./shortcut";
+import { formatKeys, isLineWrapShortcut, isPaletteShortcut, isShowInPdfShortcut } from "./shortcut";
 
 const press = (key: string, held: Partial<Record<"altKey" | "ctrlKey" | "metaKey", boolean>>) => ({
   key,
@@ -35,6 +35,16 @@ describe("isShowInPdfShortcut", () => {
   });
 });
 
+describe("isLineWrapShortcut", () => {
+  it("is Alt and Z, also as a Mac types it, and never undo", () => {
+    expect(isLineWrapShortcut(press("z", { altKey: true }))).toBe(true);
+    expect(isLineWrapShortcut(press("Ω", { altKey: true }))).toBe(true);
+    expect(isLineWrapShortcut(press("z", {}))).toBe(false);
+    expect(isLineWrapShortcut(press("z", { metaKey: true }))).toBe(false);
+    expect(isLineWrapShortcut(press("z", { altKey: true, ctrlKey: true }))).toBe(false);
+  });
+});
+
 describe("formatKeys", () => {
   it("writes them as each system does", () => {
     expect(formatKeys("mod+shift+Z", false)).toBe("Ctrl+Shift+Z");
@@ -43,5 +53,6 @@ describe("formatKeys", () => {
     expect(formatKeys("mod+K", true)).toBe("⌘K");
     expect(formatKeys("alt+/", false)).toBe("Alt+/");
     expect(formatKeys("alt+/", true)).toBe("⌥/");
+    expect(formatKeys("alt+Z", true)).toBe("⌥Z");
   });
 });

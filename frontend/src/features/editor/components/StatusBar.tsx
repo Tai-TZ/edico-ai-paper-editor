@@ -1,9 +1,11 @@
 import { memo, useEffect, useState } from "react";
 import { useLocale } from "@/components/locale-context";
 import { editorCopy } from "@/lib/editor-i18n";
+import { toggleLineWrap, useLineWrap } from "@/lib/line-wrap";
 import type { ProjectFile } from "@/lib/project-store";
 import { withOpenFile } from "../lib/open-file";
 import { paperStats } from "../lib/paper-stats";
+import { LINE_WRAP_KEYS, formatKeys, isMac } from "../palette/shortcut";
 import type { SaveState } from "../state/useContentSaves";
 import { SaveStatus } from "./SaveStatus";
 
@@ -28,6 +30,7 @@ export const StatusBar = memo(function StatusBar({
 }) {
   const { locale } = useLocale();
   const t = editorCopy(locale).statusBar;
+  const wrap = useLineWrap();
   const [counts, setCounts] = useState<{ words: number; lines: number } | null>(null);
 
   useEffect(() => {
@@ -41,14 +44,24 @@ export const StatusBar = memo(function StatusBar({
   return (
     <footer className="flex h-7 shrink-0 items-center justify-between border-t border-border bg-card px-4 text-xs tabular-nums text-muted-foreground">
       <SaveStatus state={saveState} onSave={onSave} />
-      {counts ? (
-        <div className="flex items-center gap-4">
-          <span title={t.linesHelp}>{t.lines(counts.lines)}</span>
-          <span title={t.wordsHelp} className="text-foreground">
-            {t.words(counts.words)}
-          </span>
-        </div>
-      ) : null}
+      <div className="flex items-center gap-4">
+        <button
+          type="button"
+          onClick={toggleLineWrap}
+          title={`${t.lineWrapHelp(wrap)} (${formatKeys(LINE_WRAP_KEYS, isMac())})`}
+          className="rounded-sm px-1 hover:text-foreground"
+        >
+          {t.lineWrap(wrap)}
+        </button>
+        {counts ? (
+          <>
+            <span title={t.linesHelp}>{t.lines(counts.lines)}</span>
+            <span title={t.wordsHelp} className="text-foreground">
+              {t.words(counts.words)}
+            </span>
+          </>
+        ) : null}
+      </div>
     </footer>
   );
 });

@@ -11,6 +11,7 @@ import {
 
 import { useLocale } from "@/components/locale-context";
 import { useTheme } from "@/components/theme-context";
+import { toggleLineWrap } from "@/lib/line-wrap";
 import { paletteListCopy } from "@/lib/palette-tools-i18n";
 import { cn } from "@/lib/utils";
 import { availableNow, runRow, selectionIn } from "./actions";
@@ -125,6 +126,7 @@ export function PaletteList({
         locale,
         openPage: ({ page, hash }) => void navigate({ to: page, hash }),
         toggleTheme,
+        toggleLineWrap,
         switchLanguage: () => setLocale(locale === "vi" ? "en" : "vi"),
       }),
     );

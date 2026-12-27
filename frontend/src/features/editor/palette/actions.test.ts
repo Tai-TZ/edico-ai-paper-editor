@@ -169,6 +169,10 @@ describe("runRow", () => {
       locale: "en",
       openPage: note("page"),
       toggleTheme: note("theme"),
+      toggleLineWrap: () => {
+        calls.push("lineWrap");
+        return true;
+      },
       switchLanguage: note("language"),
     };
     onPhone(false);

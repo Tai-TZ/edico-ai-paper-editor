@@ -24,6 +24,8 @@ export type ActionContext = {
   locale: UiLanguage;
   openPage: (page: Extract<PaletteTool["target"], { page: string }>) => void;
   toggleTheme: () => void;
+  /** Returns whether long lines wrap now. */
+  toggleLineWrap: () => boolean;
   switchLanguage: () => void;
 };
 
@@ -175,6 +177,9 @@ const ACTIONS: Record<ActionToolId, (context: ActionContext) => void> = {
   tour: ({ editor }) => editor.showTour(),
   theme: ({ toggleTheme }) => toggleTheme(),
   language: ({ switchLanguage }) => switchLanguage(),
+  lineWrap: ({ toggleLineWrap, locale }) => {
+    toast.success(paletteListCopy(locale).lineWrap(toggleLineWrap()));
+  },
   autoCompile: ({ editor, locale }) => {
     const on = !editor.project.autoCompile;
     editor.project.setAutoCompile(on);

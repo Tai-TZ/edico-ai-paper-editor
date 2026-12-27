@@ -87,6 +87,8 @@ describe("finding a tool", () => {
   it.each([
     // By name, or the start of it
     ["compile", "compile"],
+    ["word wrap", "lineWrap"],
+    ["long lines", "lineWrap"],
     ["comp", "compile"],
     ["save", "save"],
     ["undo", "undo"],

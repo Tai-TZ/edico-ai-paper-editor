@@ -1,3 +1,6 @@
+import { firstRowOf } from "./line-rows";
+import { topOfRow, type TextGeometry } from "./text-geometry";
+
 export type EditorSelectionContext = {
   text: string;
   start: number;
@@ -7,80 +10,58 @@ export type EditorSelectionContext = {
 };
 
 export type SelectionAnchor = {
-  /** Top of the line containing the selection end (px, textarea-local). */
+  /** Top of the row the selection ends on (px, textarea-local). */
   top: number;
-  /** Bottom of the line containing the selection end (px, textarea-local). */
+  /** Bottom of that row (px, textarea-local). */
   bottom: number;
   left: number;
   lineHeight: number;
 };
 
-function lineColAtOffset(value: string, offset: number): { line: number; col: number } {
-  const before = value.slice(0, offset);
-  const line = before.split(/\r?\n/).length;
-  const lastNl = before.lastIndexOf("\n");
-  const col = offset - (lastNl >= 0 ? lastNl + 1 : 0);
-  return { line, col };
+type Field = Pick<HTMLTextAreaElement, "value" | "scrollTop" | "scrollLeft">;
+
+/** The line an offset is on, from 1. */
+function lineAt(value: string, offset: number): number {
+  let line = 1;
+  for (let at = value.indexOf("\n"); at >= 0 && at < offset; at = value.indexOf("\n", at + 1)) {
+    line += 1;
+  }
+  return line;
 }
 
-function measurePrefixWidth(textarea: HTMLTextAreaElement, prefix: string): number {
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return prefix.length * 7.8;
-  const style = getComputedStyle(textarea);
-  ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  return ctx.measureText(prefix.replace(/\t/g, "    ")).width;
-}
-
-/**
- * Caret anchor at end of selection, relative to textarea padding box (scroll-adjusted).
- * `lineHeight` is the laid-out height of a line (see `LineView` in the code editor).
- */
+/** Caret anchor at `offset`, relative to the textarea's padding box (scroll-adjusted). */
 export function getSelectionAnchor(
-  textarea: HTMLTextAreaElement,
-  selectionEnd: number,
-  lineHeight: number,
+  { value, scrollTop, scrollLeft }: Field,
+  offset: number,
+  geometry: TextGeometry,
 ): SelectionAnchor {
-  const value = textarea.value;
-  const { line, col } = lineColAtOffset(value, selectionEnd);
-  const lines = value.split(/\r?\n/);
-  const lineText = (lines[line - 1] ?? "").slice(0, col);
+  const start = offset > 0 ? value.lastIndexOf("\n", offset - 1) + 1 : 0;
+  const end = value.indexOf("\n", offset);
+  const text = value.slice(start, end < 0 ? value.length : end);
+  const [caret] = geometry.partsOf(text, offset - start, offset - start);
+  const row = firstRowOf(geometry.rows, lineAt(value, offset) - 1) + caret.row;
 
-  const style = getComputedStyle(textarea);
-  const paddingTop = parseFloat(style.paddingTop) || 0;
-  const paddingLeft = parseFloat(style.paddingLeft) || 0;
-
-  const top = paddingTop + (line - 1) * lineHeight - textarea.scrollTop;
+  const top = topOfRow(geometry, row) - scrollTop;
   return {
     top,
-    bottom: top + lineHeight,
-    left: paddingLeft + measurePrefixWidth(textarea, lineText) - textarea.scrollLeft,
-    lineHeight,
+    bottom: top + geometry.rowHeight,
+    left: geometry.paddingLeft + caret.left - scrollLeft,
+    lineHeight: geometry.rowHeight,
   };
 }
 
 export function readEditorSelection(
   textarea: HTMLTextAreaElement,
-  lineHeight: number,
+  geometry: TextGeometry,
 ): { context: EditorSelectionContext; anchor: SelectionAnchor } | null {
-  const start = textarea.selectionStart ?? 0;
-  const end = textarea.selectionEnd ?? 0;
+  const { value, selectionStart: start, selectionEnd: end } = textarea;
   if (start === end) return null;
 
-  const text = textarea.value.slice(start, end);
+  const text = value.slice(start, end);
   if (!text.trim()) return null;
 
-  const startPos = lineColAtOffset(textarea.value, start);
-  const endPos = lineColAtOffset(textarea.value, end);
-
   return {
-    context: {
-      text,
-      start,
-      end,
-      lineStart: startPos.line,
-      lineEnd: endPos.line,
-    },
-    anchor: getSelectionAnchor(textarea, end, lineHeight),
+    context: { text, start, end, lineStart: lineAt(value, start), lineEnd: lineAt(value, end) },
+    anchor: getSelectionAnchor(textarea, end, geometry),
   };
 }

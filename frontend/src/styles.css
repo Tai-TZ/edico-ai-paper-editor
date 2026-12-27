@@ -450,6 +450,33 @@
   }
 }
 
+/* Long lines continue on the next row. The width leaves out the scrollbar, whose place is kept free,
+   so that the text does not wrap anew when it appears. */
+.editor-shell .latex-wraps .latex-editor-canvas {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.editor-shell .latex-wraps .latex-highlight-layer .latex-editor-canvas {
+  padding-inline: 0;
+}
+
+.editor-shell .latex-wraps .latex-input {
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+
+/* Laid out like the text field, to measure lines in. */
+.editor-shell .latex-editor-canvas.latex-mirror {
+  position: absolute;
+  inset: 0 auto auto 0;
+  contain: strict;
+  height: 0;
+  padding: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .editor-shell .latex-highlight-layer {
   scrollbar-width: none;
 }
@@ -534,6 +561,8 @@
   color: inherit;
   font-weight: 700;
   border-radius: 2px;
+  /* Wider than the word without moving the text beside it, which lies under the caret. */
+  margin: 0 -1px;
   padding: 0 1px;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
