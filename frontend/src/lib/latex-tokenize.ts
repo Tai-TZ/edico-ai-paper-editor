@@ -1,3 +1,5 @@
+import type { TextSpan } from "./word-diff";
+
 export type LatexToken = {
   type: "comment" | "cmd" | "opt" | "brace" | "key" | "text";
   text: string;
@@ -180,4 +182,31 @@ export function tokenizeLatexLine(text: string): readonly LatexToken[] {
   }
   lineTokenCache.set(text, tokens);
   return tokens;
+}
+
+/** The tokens of a line in the parts that spans of it (in order) cut it into, those in a span and the rest. */
+export function cutAtSpans(
+  tokens: readonly LatexToken[],
+  spans: readonly TextSpan[],
+): { inSpan: boolean; tokens: LatexToken[] }[] {
+  const parts: { inSpan: boolean; tokens: LatexToken[] }[] = [];
+  let at = 0;
+  let next = 0;
+  for (const token of tokens) {
+    const end = at + token.text.length;
+    while (at < end) {
+      while (next < spans.length && spans[next]!.end <= at) next += 1;
+      const span = spans[next];
+      const inSpan = span !== undefined && span.start <= at;
+      const cut = Math.min(end, inSpan ? span.end : (span?.start ?? end));
+      const text = token.text.slice(
+        token.text.length - (end - at),
+        token.text.length - (end - cut),
+      );
+      if (parts.at(-1)?.inSpan !== inSpan) parts.push({ inSpan, tokens: [] });
+      parts.at(-1)!.tokens.push({ type: token.type, text });
+      at = cut;
+    }
+  }
+  return parts;
 }

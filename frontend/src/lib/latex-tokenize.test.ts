@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { tokenizeLatex, tokenizeLatexLine, type LatexToken } from "./latex-tokenize";
+import { cutAtSpans, tokenizeLatex, tokenizeLatexLine, type LatexToken } from "./latex-tokenize";
 
 // ── Reference: the previous (quadratic) tokenizer from latex-syntax.tsx. Two changes: it replaced
 // the last character of a line with "}" when a brace was still open, and it took the percent sign,
@@ -308,5 +308,47 @@ describe("tokenizeLatexLine", () => {
     const first = tokenizeLatexLine(line);
     expect(tokenizeLatexLine(line)).toBe(first);
     expect(first).toEqual(referenceParseLatexTokens(line));
+  });
+});
+
+describe("cutAtSpans", () => {
+  const cut = (line: string, ...spans: [start: number, end: number][]) =>
+    cutAtSpans(
+      tokenizeLatex(line),
+      spans.map(([start, end]) => ({ start, end })),
+    ).map(({ inSpan, tokens }) => [inSpan, ...tokens.map(({ type, text }) => `${type} ${text}`)]);
+
+  it("keeps the colours on both sides of a cut", () => {
+    expect(cut("a \\emph{big tree} % old tree", [8, 11], [20, 23])).toEqual([
+      [false, "text a ", "cmd \\emph", "brace {"],
+      [true, "text big"],
+      [false, "text  tree", "brace }", "text  ", "comment % "],
+      [true, "comment old"],
+      [false, "comment  tree"],
+    ]);
+  });
+
+  it("puts all of a stretch over several tokens in one part", () => {
+    expect(cut("see \\cite{k}.", [4, 12])).toEqual([
+      [false, "text see "],
+      [true, "cmd \\cite", "brace {", "text k", "brace }"],
+      [false, "text ."],
+    ]);
+  });
+
+  it("gives the line as it is without spans, and all of it in one", () => {
+    expect(cut("a \\b")).toEqual([[false, "text a ", "cmd \\b"]]);
+    expect(cut("a \\b", [0, 4])).toEqual([[true, "text a ", "cmd \\b"]]);
+  });
+
+  it("never changes the text", () => {
+    for (const line of CORPUS) {
+      const middle = Math.floor(line.length / 2);
+      const parts = cutAtSpans(tokenizeLatex(line), [
+        { start: 1, end: middle },
+        { start: middle + 1, end: line.length },
+      ]);
+      expect(parts.flatMap(({ tokens }) => tokens.map(({ text }) => text)).join("")).toBe(line);
+    }
   });
 });

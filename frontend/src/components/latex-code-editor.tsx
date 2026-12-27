@@ -13,13 +13,10 @@ import { flushSync } from "react-dom";
 
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { useStableCallback } from "@/lib/use-stable-callback";
-import { offsetAfter } from "@/lib/line-diff";
+import { offsetAfter, type DiffLine } from "@/lib/line-diff";
+import type { WordDiffLine } from "@/lib/word-diff";
 import { HighlightedLatexLine } from "@/lib/latex-syntax";
-import {
-  buildInlineSuggestionView,
-  type DiffLineKind,
-  type InlineSuggestionInput,
-} from "@/lib/inline-suggestion";
+import { buildInlineSuggestionView, type InlineSuggestionInput } from "@/lib/inline-suggestion";
 import { firstRowOf, rowsOf, toLines, toRows, type LineRows } from "@/lib/line-rows";
 import { linesToDraw, type LineWindow } from "@/lib/line-window";
 import { nextLineKeys, type LineKeyState } from "@/lib/stable-line-keys";
@@ -120,42 +117,44 @@ type LatexCodeEditorProps = {
   placeRef?: RefObject<EditorPlace | null>;
 };
 
+/** In the preview of a change, the lines keep the number they have in the file. */
+const COMPARED_NUMBER: Record<DiffLine["kind"], (line: DiffLine) => number | string | undefined> = {
+  same: (line) => line.oldNo,
+  del: () => "\u2212",
+  ins: () => "+",
+};
+
 /** Numbers of the drawn lines; only re-renders when those or a highlighted range change. */
 const LatexGutterLines = memo(function LatexGutterLines({
   start,
   end,
   highlightLine,
-  changeStartLine,
-  changeEndLine,
+  comparison,
   rows: lineRows,
   rowHeight,
 }: LineWindow & {
   highlightLine: number | null;
-  changeStartLine: number | null;
-  changeEndLine: number | null;
+  /** When a change is shown: its lines, old and new. */
+  comparison: readonly WordDiffLine[] | undefined;
   rows: LineRows;
   rowHeight: number;
 }) {
   const rows = [];
   for (let lineNo = start + 1; lineNo <= end; lineNo += 1) {
-    const inChange =
-      changeStartLine !== null &&
-      changeEndLine !== null &&
-      lineNo >= changeStartLine &&
-      lineNo <= changeEndLine;
+    const line = comparison?.[lineNo - 1];
+    const state =
+      highlightLine === lineNo
+        ? "bg-primary/15 text-primary font-semibold"
+        : line && line.kind !== "same"
+          ? `diff-${line.kind}`
+          : "";
     rows.push(
       <div
         key={lineNo}
-        className={`latex-line-num ${
-          highlightLine === lineNo
-            ? "bg-primary/15 text-primary font-semibold"
-            : inChange
-              ? "latex-line-num-change"
-              : ""
-        }`}
+        className={`latex-line-num ${state}`}
         style={lineRows ? { height: rowsOf(lineRows, lineNo - 1) * rowHeight } : undefined}
       >
-        {lineNo}
+        {line ? COMPARED_NUMBER[line.kind](line) : lineNo}
       </div>,
     );
   }
@@ -165,37 +164,36 @@ const LatexGutterLines = memo(function LatexGutterLines({
 /** One highlighted source row; memoized so typing re-renders only the rows whose text changed. */
 const LatexCodeRow = memo(function LatexCodeRow({
   text,
-  kind,
-  inChange,
+  kind = "same",
+  words,
   highlightStart,
   highlightEnd,
 }: {
   text: string;
-  kind: DiffLineKind | undefined;
-  inChange: boolean;
+  /** In the preview of a change: whether the line is old or new, and which of its words. */
+  kind: DiffLine["kind"] | undefined;
+  words: WordDiffLine["words"];
   highlightStart: number | null;
   highlightEnd: number | null;
 }) {
-  return (
-    <div className={`latex-code-row ${inChange ? "latex-code-row-change" : ""}`}>
-      {kind === "del" ? (
-        <span className="latex-code-line diff-del">
-          <HighlightedLatexLine text={text} />
-        </span>
-      ) : kind === "ins" ? (
-        <span className="latex-code-line diff-ins">
-          <HighlightedLatexLine text={text} />
-        </span>
-      ) : (
+  if (kind !== "same") {
+    return (
+      <div className={`latex-code-row diff-${kind}`}>
         <HighlightedLatexLine
           text={text}
-          highlightRange={
-            highlightStart !== null && highlightEnd !== null
-              ? { start: highlightStart, end: highlightEnd }
-              : null
-          }
+          marks={words ?? [{ start: 0, end: text.length }]}
+          markClass="diff-word"
         />
-      )}
+      </div>
+    );
+  }
+  const jumpedTo =
+    highlightStart !== null && highlightEnd !== null
+      ? [{ start: highlightStart, end: highlightEnd }]
+      : undefined;
+  return (
+    <div className="latex-code-row">
+      <HighlightedLatexLine text={text} marks={jumpedTo} markClass="latex-synctex-word-hit" />
     </div>
   );
 });
@@ -553,8 +551,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
               start={drawnStart}
               end={drawnEnd}
               highlightLine={highlightLine}
-              changeStartLine={suggestionView ? suggestionView.changeStartLine : null}
-              changeEndLine={suggestionView ? suggestionView.changeEndLine : null}
+              comparison={suggestionView?.lines}
               rows={rows}
               rowHeight={rowHeight}
             />
@@ -581,7 +578,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
                     key={lineKeys[i]}
                     text={line}
                     kind={suggestionView?.lines[i]?.kind}
-                    inChange={suggestionView !== null && suggestionView.lines[i]?.kind !== "normal"}
+                    words={suggestionView?.lines[i]?.words}
                     highlightStart={highlighted ? synctexHighlight.start : null}
                     highlightEnd={highlighted ? synctexHighlight.end : null}
                   />

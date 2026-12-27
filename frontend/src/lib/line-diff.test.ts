@@ -29,6 +29,38 @@ describe("diffLines", () => {
     const tail = diffLines("a\nz\n", "a\nb\nc\nz\n").at(-1);
     expect(tail).toEqual({ kind: "same", text: "z", oldNo: 2, newNo: 4 });
   });
+
+  it("finds the changes of a Replace all in a paper of thousands of lines", () => {
+    const lines = Array.from({ length: 6000 }, (_, i) => (i % 4 ? `line ${i} on heat` : ""));
+    const before = lines.join("\n");
+    const after = lines
+      .map((line, i) => (i % 9 ? line : line.replace("heat", "warmth")))
+      .join("\n");
+    const started = performance.now();
+    const diff = diffLines(before, after);
+    expect(performance.now() - started).toBeLessThan(1000);
+    const changed = lines.filter((line, i) => line && i % 9 === 0).length;
+    expect(diff.filter((line) => line.kind === "del")).toHaveLength(changed);
+    expect(diff.filter((line) => line.kind === "ins")).toHaveLength(changed);
+    for (const [side, no] of [
+      [before, "oldNo"],
+      [after, "newNo"],
+    ] as const) {
+      const kept = diff.filter((line) => line[no]);
+      expect(kept.map((line) => line.text).join("\n")).toBe(side);
+      expect(kept.every((line, i) => line[no] === i + 1)).toBe(true);
+    }
+  });
+
+  it("shows texts of thousands of lines with nothing in common one after the other", () => {
+    const lines = (word: string) => Array.from({ length: 2500 }, (_, i) => `${word} ${i}`);
+    const kinds = diffLines(lines("old").join("\n"), lines("new").join("\n")).map(
+      ({ kind }) => kind,
+    );
+    expect(kinds.lastIndexOf("del")).toBe(2499);
+    expect(kinds.indexOf("ins")).toBe(2500);
+    expect(kinds).toHaveLength(5000);
+  });
 });
 
 describe("diffFile", () => {

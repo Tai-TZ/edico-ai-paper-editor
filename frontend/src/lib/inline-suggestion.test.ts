@@ -9,16 +9,25 @@ describe("buildInlineSuggestionView", () => {
   it("marks only the lines a whole-file edit changes", () => {
     const result = view("a\nold one\nb\nold two\nc\n", "a\nnew one\nb\nnew two\nc\n", "document");
     expect(result.lines.map((line) => [line.kind, line.text])).toEqual([
-      ["normal", "a"],
+      ["same", "a"],
       ["del", "old one"],
       ["ins", "new one"],
-      ["normal", "b"],
+      ["same", "b"],
       ["del", "old two"],
       ["ins", "new two"],
-      ["normal", "c"],
+      ["same", "c"],
     ]);
-    expect([result.changeStartLine, result.changeEndLine]).toEqual([2, 6]);
+    expect(result.changeStartLine).toBe(2);
+    expect(result.lines.map((line) => line.oldNo)).toEqual([1, 2, undefined, 3, 4, undefined, 5]);
     expect(result.displayLatex.split("\n")).toHaveLength(result.lines.length);
+  });
+
+  it("points at the words that changed in a long line", () => {
+    const result = view("Shade reduce the heat.", "Shade reduces the heat.", "selection");
+    expect(result.lines.map((line) => line.words)).toEqual([
+      [{ start: 6, end: 12 }],
+      [{ start: 6, end: 13 }],
+    ]);
   });
 
   it("shows text inserted at a position, which replaces nothing", () => {
@@ -32,11 +41,11 @@ describe("buildInlineSuggestionView", () => {
         exact: true,
       })!.lines.map((line) => [line.kind, line.text]);
     expect(insert("a\n\nb", 1, "\n\nnew")).toEqual([
-      ["normal", "a"],
-      ["normal", ""],
+      ["same", "a"],
+      ["same", ""],
       ["ins", "new"],
       ["ins", ""],
-      ["normal", "b"],
+      ["same", "b"],
     ]);
     expect(insert("See this.", 8, "~\\cite{k}")).toEqual([
       ["del", "See this."],
@@ -46,7 +55,7 @@ describe("buildInlineSuggestionView", () => {
 
   it("still shows a passage edit as removed then added", () => {
     const result = view("a\nold\nb", "new", "selection", "old");
-    expect(result.lines.map((line) => line.kind)).toEqual(["normal", "del", "ins", "normal"]);
+    expect(result.lines.map((line) => line.kind)).toEqual(["same", "del", "ins", "same"]);
   });
 
   it("keeps the rest of the line when the passage starts in the middle of it", () => {
@@ -61,7 +70,7 @@ describe("buildInlineSuggestionView", () => {
     expect(result.lines.map((line) => `${line.kind} ${line.text}`)).toEqual([
       "del One stays. Two goes.",
       "ins One stays. Two came.",
-      "normal End",
+      "same End",
     ]);
   });
 
@@ -77,14 +86,14 @@ describe("buildInlineSuggestionView", () => {
         exact: true,
       })!.lines.map((line) => `${line.kind} ${line.text}`);
     expect(show(2, 3, "one\ntwo\nthree\nfour")).toEqual([
-      "normal a",
+      "same a",
       "del b",
       "ins one",
       "ins two",
       "ins three",
       "ins four",
-      "normal c",
+      "same c",
     ]);
-    expect(show(3, 3, "\nnew")).toEqual(["normal a", "normal b", "ins new", "normal c"]);
+    expect(show(3, 3, "\nnew")).toEqual(["same a", "same b", "ins new", "same c"]);
   });
 });

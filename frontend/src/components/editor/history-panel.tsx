@@ -15,7 +15,9 @@ import {
 } from "@/lib/api/snapshots-api";
 import { collabCopy } from "@/lib/collab-i18n";
 import { historyCopy, type HistoryCopy } from "@/lib/history-i18n";
-import { diffFile, type FileDiff } from "@/lib/line-diff";
+import { HighlightedLatexLine } from "@/lib/latex-syntax";
+import { diffFile } from "@/lib/line-diff";
+import { withChangedWords, type WordDiffLine } from "@/lib/word-diff";
 
 type ProjectText = { path: string; content: string };
 
@@ -52,7 +54,13 @@ function versionLabel(version: SnapshotSummary, copy: HistoryCopy, locale: strin
 }
 
 type FileChange =
-  | { path: string; status: "changed"; diff: FileDiff }
+  | {
+      path: string;
+      status: "changed";
+      added: number;
+      removed: number;
+      hunks: WordDiffLine[][];
+    }
   | { path: string; status: "onlyThen" | "onlyNow" };
 
 function compareFiles(then: ProjectText[], now: ProjectText[]): FileChange[] {
@@ -63,13 +71,42 @@ function compareFiles(then: ProjectText[], now: ProjectText[]): FileChange[] {
     const current = nowByPath.get(file.path);
     if (current === undefined) out.push({ path: file.path, status: "onlyThen" });
     else if (current !== file.content) {
-      out.push({ path: file.path, status: "changed", diff: diffFile(file.content, current) });
+      const { hunks, ...counts } = diffFile(file.content, current);
+      out.push({
+        path: file.path,
+        status: "changed",
+        ...counts,
+        hunks: hunks.map(({ lines }) => withChangedWords(lines)),
+      });
     }
   }
   for (const file of now) {
     if (!thenPaths.has(file.path)) out.push({ path: file.path, status: "onlyNow" });
   }
   return out;
+}
+
+const SIGN = { same: "", del: "\u2212", ins: "+" };
+
+function DiffRow({ line: { kind, text, words, oldNo, newNo } }: { line: WordDiffLine }) {
+  const whole = [{ start: 0, end: text.length }];
+  return (
+    <div
+      className={`flex gap-2 px-2 ${kind === "same" ? "text-muted-foreground" : `diff-${kind}`}`}
+    >
+      <span className="flex w-10 shrink-0 select-none justify-between text-muted-foreground">
+        <span>{SIGN[kind]}</span>
+        {kind === "del" ? oldNo : newNo}
+      </span>
+      <span className="min-w-0 whitespace-pre-wrap break-words">
+        <HighlightedLatexLine
+          text={text}
+          marks={kind === "same" ? undefined : (words ?? whole)}
+          markClass="diff-word"
+        />
+      </span>
+    </div>
+  );
 }
 
 function DiffView({ changes, copy }: { changes: FileChange[]; copy: HistoryCopy }) {
@@ -82,7 +119,7 @@ function DiffView({ changes, copy }: { changes: FileChange[]; copy: HistoryCopy 
             <span className="truncate">{change.path}</span>
             <span className="shrink-0 text-muted-foreground">
               {change.status === "changed"
-                ? copy.lines(change.diff.added, change.diff.removed)
+                ? copy.lines(change.added, change.removed)
                 : change.status === "onlyThen"
                   ? copy.onlyInVersion
                   : copy.onlyNow}
@@ -90,24 +127,10 @@ function DiffView({ changes, copy }: { changes: FileChange[]; copy: HistoryCopy 
           </p>
           {change.status === "changed" ? (
             <div className="max-h-72 overflow-auto font-mono text-xs leading-relaxed">
-              {change.diff.hunks.map((hunk, h) => (
+              {change.hunks.map((lines, h) => (
                 <div key={h} className={h ? "border-t border-dashed border-border/60" : ""}>
-                  {hunk.lines.map((line, i) => (
-                    <div
-                      key={i}
-                      className={`whitespace-pre-wrap break-words px-2 ${
-                        line.kind === "del"
-                          ? "bg-red-500/10 text-red-800 line-through decoration-red-400/60 dark:text-red-300"
-                          : line.kind === "ins"
-                            ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
-                            : "text-muted-foreground"
-                      }`}
-                    >
-                      <span className="mr-2 inline-block w-8 select-none text-right opacity-50">
-                        {line.kind === "del" ? line.oldNo : line.newNo}
-                      </span>
-                      {line.text || " "}
-                    </div>
+                  {lines.map((line, i) => (
+                    <DiffRow key={i} line={line} />
                   ))}
                 </div>
               ))}

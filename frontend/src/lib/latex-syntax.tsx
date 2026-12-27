@@ -1,27 +1,20 @@
 import { memo } from "react";
 
-import { tokenizeLatexLine } from "@/lib/latex-tokenize";
+import { cutAtSpans, tokenizeLatexLine } from "@/lib/latex-tokenize";
+import type { TextSpan } from "@/lib/word-diff";
 
 export type { LatexToken } from "@/lib/latex-tokenize";
 
 export const HighlightedLatexLine = memo(function HighlightedLatexLine({
   text,
-  highlightRange = null,
+  marks = [],
+  markClass,
 }: {
   text: string;
-  highlightRange?: { start: number; end: number } | null;
+  /** Stretches of the line to mark, in order. */
+  marks?: readonly TextSpan[];
+  markClass?: string;
 }) {
-  if (highlightRange && highlightRange.start < highlightRange.end) {
-    const { start, end } = highlightRange;
-    return (
-      <span className="latex-code-line">
-        {start > 0 ? <HighlightedLatexLine text={text.slice(0, start)} /> : null}
-        <mark className="latex-synctex-word-hit">{text.slice(start, end)}</mark>
-        {end < text.length ? <HighlightedLatexLine text={text.slice(end)} /> : null}
-      </span>
-    );
-  }
-
   const tokens = tokenizeLatexLine(text);
 
   if (tokens.length === 0) {
@@ -30,11 +23,20 @@ export const HighlightedLatexLine = memo(function HighlightedLatexLine({
 
   return (
     <span className="latex-code-line">
-      {tokens.map((token, index) => (
-        <span key={index} className={`latex-tok-${token.type}`}>
-          {token.text}
-        </span>
-      ))}
+      {cutAtSpans(tokens, marks).map((part, index) => {
+        const code = part.tokens.map((token, i) => (
+          <span key={i} className={`latex-tok-${token.type}`}>
+            {token.text}
+          </span>
+        ));
+        return part.inSpan ? (
+          <mark key={index} className={markClass}>
+            {code}
+          </mark>
+        ) : (
+          code
+        );
+      })}
     </span>
   );
 });
