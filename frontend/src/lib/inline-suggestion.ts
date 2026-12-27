@@ -1,6 +1,5 @@
 import { diffLines } from "@/lib/line-diff";
-
-export type DiffLineKind = "normal" | "del" | "ins";
+import { withChangedWords, type WordDiffLine } from "@/lib/word-diff";
 
 export type InlineSuggestionInput = {
   originalText: string;
@@ -12,13 +11,12 @@ export type InlineSuggestionInput = {
   exact?: boolean;
 };
 
-export type SuggestionViewLine = { kind: DiffLineKind; text: string; lineNo: number };
-
 export type InlineSuggestionView = {
   displayLatex: string;
-  lines: SuggestionViewLine[];
+  /** The lines of `displayLatex`. */
+  lines: WordDiffLine[];
+  /** The first of them that differs, from 1. */
   changeStartLine: number;
-  changeEndLine: number;
 };
 
 function findOriginalRange(
@@ -116,17 +114,15 @@ export function clampSelectionReplacement(original: string, suggestion: string):
 
 /** The file before and after: only the lines that differ are marked, each next to its replacement. */
 function documentView(latex: string, suggestion: string): InlineSuggestionView {
-  const lines = diffLines(latex, suggestion).map(({ kind, text }, i): SuggestionViewLine => ({
-    kind: kind === "same" ? "normal" : kind,
-    text,
-    lineNo: i + 1,
-  }));
-  const changed = lines.filter((line) => line.kind !== "normal");
+  const lines = withChangedWords(diffLines(latex, suggestion));
   return {
     displayLatex: lines.map((line) => line.text).join("\n"),
     lines,
-    changeStartLine: changed[0]?.lineNo ?? 1,
-    changeEndLine: changed[changed.length - 1]?.lineNo ?? 1,
+    changeStartLine:
+      Math.max(
+        0,
+        lines.findIndex((line) => line.kind !== "same"),
+      ) + 1,
   };
 }
 

@@ -285,18 +285,12 @@
   --editor-chat-banner-bg: oklch(0.96 0.035 85 / 90%);
   --editor-chat-banner-text: oklch(0.42 0.07 70);
   --editor-surface-hover: var(--secondary);
-  --editor-latex-diff-bg: var(--card);
-  --editor-latex-diff-text: var(--foreground);
-  --editor-diff-del-bg: oklch(0.935 0.045 22);
-  --editor-diff-del-text: var(--foreground);
-  --editor-diff-ins-bg: oklch(0.945 0.055 155);
-  --editor-diff-ins-text: var(--foreground);
+  --editor-diff-del-bg: oklch(0.975 0.014 25);
+  --editor-diff-del-word: oklch(0.905 0.062 25);
   --editor-diff-del-num: oklch(0.5 0.19 27);
+  --editor-diff-ins-bg: oklch(0.975 0.022 155);
+  --editor-diff-ins-word: oklch(0.905 0.085 155);
   --editor-diff-ins-num: oklch(0.47 0.12 155);
-  --editor-diff-inline-del-bg: oklch(0.94 0.04 25);
-  --editor-diff-inline-del-text: oklch(0.42 0.12 25);
-  --editor-diff-inline-ins-bg: oklch(0.95 0.05 145);
-  --editor-diff-inline-ins-text: oklch(0.38 0.1 145);
 }
 
 .dark .editor-shell {
@@ -307,16 +301,12 @@
   --editor-pdf-viewport: oklch(0.17 0.012 264);
   --editor-chat-banner-bg: oklch(0.3 0.04 75 / 90%);
   --editor-chat-banner-text: oklch(0.84 0.07 78);
-  --editor-diff-del-bg: oklch(0.32 0.06 25);
-  --editor-diff-del-text: oklch(0.92 0.03 25);
-  --editor-diff-ins-bg: oklch(0.32 0.055 155);
-  --editor-diff-ins-text: oklch(0.92 0.04 155);
+  --editor-diff-del-bg: oklch(0.255 0.03 25);
+  --editor-diff-del-word: oklch(0.37 0.085 25);
   --editor-diff-del-num: oklch(0.76 0.12 25);
+  --editor-diff-ins-bg: oklch(0.255 0.028 155);
+  --editor-diff-ins-word: oklch(0.37 0.07 155);
   --editor-diff-ins-num: oklch(0.76 0.12 155);
-  --editor-diff-inline-del-bg: oklch(0.32 0.06 25 / 88%);
-  --editor-diff-inline-del-text: oklch(0.88 0.06 25);
-  --editor-diff-inline-ins-bg: oklch(0.32 0.06 155 / 88%);
-  --editor-diff-inline-ins-text: oklch(0.88 0.06 155);
   --chat-assistant-bg: var(--secondary);
   --chat-assistant-border: transparent;
   --chat-assistant-shadow: transparent;
@@ -355,26 +345,6 @@
   border-color: var(--border);
 }
 
-.dark .editor-shell .diff-del {
-  background: var(--editor-diff-inline-del-bg);
-  color: var(--editor-diff-inline-del-text);
-  text-decoration-color: oklch(0.65 0.1 25 / 75%);
-}
-
-.dark .editor-shell .diff-ins {
-  background: var(--editor-diff-inline-ins-bg);
-  color: var(--editor-diff-inline-ins-text);
-}
-
-.dark .editor-shell .latex-line-num-change {
-  color: oklch(0.72 0.1 250);
-  background: oklch(0.28 0.04 250 / 55%);
-}
-
-.dark .editor-shell .latex-code-row-change {
-  background: oklch(0.24 0.03 250 / 45%);
-}
-
 .editor-shell .font-mono {
   font-family: var(--font-mono-data);
 }
@@ -393,18 +363,18 @@
 }
 
 /* LaTeX code editor */
-.editor-shell .latex-editor-shell:not(.latex-diff-shell) {
+.editor-shell .latex-editor-shell {
   background: var(--editor-latex-bg);
   font-family: var(--font-mono-data);
   border-color: var(--editor-latex-border);
 }
 
-.editor-shell .latex-editor-shell:not(.latex-diff-shell) .latex-gutter {
+.editor-shell .latex-editor-shell .latex-gutter {
   border-right: 1px solid var(--editor-latex-border);
   background: var(--editor-latex-gutter);
 }
 
-.editor-shell .latex-editor-shell:not(.latex-diff-shell) .latex-line-num {
+.editor-shell .latex-editor-shell .latex-line-num {
   color: var(--editor-latex-line-num);
   height: calc(13px * 1.65);
   line-height: calc(13px * 1.65);
@@ -412,7 +382,7 @@
 }
 
 @media (max-width: 767px) {
-  .editor-shell .latex-editor-shell:not(.latex-diff-shell) .latex-line-num {
+  .editor-shell .latex-editor-shell .latex-line-num {
     height: calc(12px * 1.65);
     line-height: calc(12px * 1.65);
   }
@@ -569,24 +539,24 @@
 }
 
 /* Syntax tokens */
-.editor-shell .latex-editor-shell:not(.latex-diff-shell) .latex-tok-comment {
+.editor-shell .latex-tok-comment {
   color: var(--editor-latex-tok-comment);
 }
 
-.editor-shell .latex-editor-shell:not(.latex-diff-shell) .latex-tok-cmd {
+.editor-shell .latex-tok-cmd {
   color: var(--editor-latex-tok-cmd);
 }
 
-.editor-shell .latex-editor-shell:not(.latex-diff-shell) .latex-tok-opt {
+.editor-shell .latex-tok-opt {
   color: var(--editor-latex-tok-cmd);
 }
 
-.editor-shell .latex-editor-shell:not(.latex-diff-shell) .latex-tok-key {
+.editor-shell .latex-tok-key {
   color: var(--editor-latex-tok-key);
 }
 
-.editor-shell .latex-editor-shell:not(.latex-diff-shell) .latex-tok-text,
-.editor-shell .latex-editor-shell:not(.latex-diff-shell) .latex-tok-brace {
+.editor-shell .latex-editor-shell .latex-tok-text,
+.editor-shell .latex-editor-shell .latex-tok-brace {
   color: var(--editor-latex-tok-text);
 }
 
@@ -5160,26 +5130,48 @@
   padding: 0 0.15rem;
 }
 
+/* A line before and after a change; the words that differ stand out in it. */
 .editor-shell .diff-del {
-  background: var(--editor-diff-inline-del-bg);
-  color: var(--editor-diff-inline-del-text);
-  text-decoration: line-through;
-  text-decoration-color: oklch(0.55 0.14 25 / 70%);
+  background: var(--editor-diff-del-bg);
 }
 
 .editor-shell .diff-ins {
-  background: var(--editor-diff-inline-ins-bg);
-  color: var(--editor-diff-inline-ins-text);
+  background: var(--editor-diff-ins-bg);
 }
 
-.editor-shell .latex-line-num-change {
-  color: oklch(0.45 0.12 250);
+.editor-shell .diff-word {
+  border-radius: 2px;
+  background: var(--editor-diff-ins-word);
+  color: inherit;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.editor-shell .diff-del .diff-word {
+  background: var(--editor-diff-del-word);
+  text-decoration: line-through;
+  text-decoration-color: var(--editor-diff-del-num);
+}
+
+/* Its own colour is too faint on the darker background. */
+.editor-shell .diff-word .latex-tok-comment {
+  color: inherit;
+}
+
+/* A line that runs off the side has its background all along. */
+.editor-shell .latex-editor-shell:not(.latex-wraps) .latex-code-row:is(.diff-del, .diff-ins) {
+  width: max-content;
+  min-width: 100%;
+}
+
+.editor-shell .latex-line-num.diff-del {
+  color: var(--editor-diff-del-num);
   font-weight: 600;
-  background: oklch(0.96 0.03 250 / 60%);
 }
 
-.editor-shell .latex-code-row-change {
-  background: oklch(0.98 0.02 250 / 45%);
+.editor-shell .latex-line-num.diff-ins {
+  color: var(--editor-diff-ins-num);
+  font-weight: 600;
 }
 
 .editor-shell .latex-input-readonly {
