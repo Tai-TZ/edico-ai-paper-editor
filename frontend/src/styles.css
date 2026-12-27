@@ -338,7 +338,7 @@
 
 .dark .editor-shell .chat-dock-resize-handle--top {
   border-bottom-color: var(--editor-chat-border);
-  background: color-mix(in oklch, var(--card) 96%, transparent);
+  background: color-mix(in oklab, var(--card) 96%, transparent);
 }
 
 .dark .editor-shell .chat-dock-panel {
@@ -896,7 +896,7 @@
   padding: 0.25rem 1rem;
   font-size: 0.75rem;
   border-bottom: 1px solid var(--border);
-  background: color-mix(in oklch, var(--card) 92%, transparent);
+  background: color-mix(in oklab, var(--card) 92%, transparent);
   flex-shrink: 0;
 }
 
@@ -908,7 +908,7 @@
 }
 
 .editor-shell .defense-pdf-status--ready .defense-pdf-status-label {
-  color: color-mix(in oklch, var(--foreground) 75%, #16a34a);
+  color: color-mix(in oklab, var(--foreground) 75%, #16a34a);
 }
 
 .editor-shell .defense-pdf-status--error .defense-pdf-status-label {
@@ -1008,7 +1008,7 @@
   justify-content: center;
   border: none;
   background: transparent;
-  color: color-mix(in oklch, var(--defense-muted) 90%, transparent);
+  color: color-mix(in oklab, var(--defense-muted) 90%, transparent);
   transition:
     color 0.15s ease,
     background 0.15s ease;
@@ -1016,7 +1016,7 @@
 
 .editor-shell .defense-panel-head-btn:hover:not(:disabled) {
   color: var(--foreground);
-  background: color-mix(in oklch, var(--foreground) 6%, transparent);
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
 }
 
 .editor-shell .defense-panel-head-btn:disabled {
@@ -1167,7 +1167,7 @@
 .editor-shell .defense-empty-meta {
   margin: 0.875rem 0 0;
   font-size: 0.75rem;
-  color: color-mix(in oklch, var(--defense-muted) 85%, transparent);
+  color: color-mix(in oklab, var(--defense-muted) 85%, transparent);
 }
 
 .editor-shell .defense-empty-cta {
@@ -1291,7 +1291,7 @@
   margin: 1.25rem 0 0;
   font-size: 0.75rem;
   line-height: 1.6;
-  color: color-mix(in oklch, var(--defense-muted) 90%, transparent);
+  color: color-mix(in oklab, var(--defense-muted) 90%, transparent);
   text-align: center;
 }
 
@@ -1394,7 +1394,7 @@
 }
 
 .editor-shell .defense-setup-start-secondary:hover:not(:disabled) {
-  border-color: color-mix(in oklch, var(--foreground) 40%, var(--defense-border));
+  border-color: color-mix(in oklab, var(--foreground) 40%, var(--defense-border));
   color: var(--foreground);
 }
 
@@ -1437,7 +1437,7 @@
   font-family: var(--font-sans-ui);
   font-size: 0.75rem;
   font-weight: 500;
-  color: color-mix(in oklch, var(--defense-muted) 88%, transparent);
+  color: color-mix(in oklab, var(--defense-muted) 88%, transparent);
 }
 
 .editor-shell .defense-msg-user {
@@ -1453,7 +1453,7 @@
 }
 
 .dark .editor-shell .defense-msg-user {
-  background: color-mix(in oklch, var(--foreground) 92%, white);
+  background: color-mix(in oklab, var(--foreground) 92%, white);
   color: var(--primary-foreground);
 }
 
@@ -1464,7 +1464,7 @@
 
 .editor-shell .defense-msg--cancelled {
   opacity: 0.65;
-  border-left-color: color-mix(in oklch, var(--foreground) 25%, transparent);
+  border-left-color: color-mix(in oklab, var(--foreground) 25%, transparent);
 }
 
 .editor-shell .defense-msg--error {
@@ -1477,9 +1477,9 @@
   gap: 0.5rem;
   padding: 0.75rem 1rem;
   border-radius: 0.5rem;
-  background: color-mix(in oklch, var(--destructive) 8%, var(--background));
-  border: 1px solid color-mix(in oklch, var(--destructive) 25%, transparent);
-  color: color-mix(in oklch, var(--destructive) 85%, var(--foreground));
+  background: color-mix(in oklab, var(--destructive) 8%, var(--background));
+  border: 1px solid color-mix(in oklab, var(--destructive) 25%, transparent);
+  color: color-mix(in oklab, var(--destructive) 85%, var(--foreground));
   font-size: 0.8125rem;
   line-height: 1.55;
 }
@@ -1506,9 +1506,9 @@
   padding: 0.375rem 1rem;
   font-size: 0.75rem;
   letter-spacing: 0.04em;
-  background: color-mix(in oklch, var(--destructive) 8%, var(--background));
+  background: color-mix(in oklab, var(--destructive) 8%, var(--background));
   color: var(--destructive);
-  border-bottom: 1px solid color-mix(in oklch, var(--destructive) 25%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--destructive) 25%, transparent);
 }
 
 .editor-shell .defense-quota-error-retry {
@@ -1517,7 +1517,7 @@
   gap: 0.25rem;
   margin-left: auto;
   padding: 0.1875rem 0.5rem;
-  border: 1px solid color-mix(in oklch, var(--destructive) 40%, transparent);
+  border: 1px solid color-mix(in oklab, var(--destructive) 40%, transparent);
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--destructive);
@@ -1528,7 +1528,7 @@
 }
 
 .editor-shell .defense-quota-error-retry:hover {
-  background: color-mix(in oklch, var(--destructive) 12%, transparent);
+  background: color-mix(in oklab, var(--destructive) 12%, transparent);
 }
 
 .editor-shell .defense-msg-council-head {
@@ -1570,12 +1570,12 @@
   color: var(--editorial-accent);
   text-decoration: underline;
   text-underline-offset: 2px;
-  text-decoration-color: color-mix(in oklch, var(--editorial-accent) 70%, transparent);
+  text-decoration-color: color-mix(in oklab, var(--editorial-accent) 70%, transparent);
   cursor: pointer;
 }
 
 .editor-shell .defense-pdf-cite:hover {
-  background: color-mix(in oklch, var(--editorial-accent) 12%, transparent);
+  background: color-mix(in oklab, var(--editorial-accent) 12%, transparent);
   border-radius: 2px;
 }
 
@@ -1678,8 +1678,8 @@
 }
 
 .editor-shell .defense-compose-row:focus-within {
-  border-color: color-mix(in oklch, var(--foreground) 28%, var(--defense-border));
-  box-shadow: 0 0 0 2px color-mix(in oklch, var(--foreground) 6%, transparent);
+  border-color: color-mix(in oklab, var(--foreground) 28%, var(--defense-border));
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--foreground) 6%, transparent);
 }
 
 .editor-shell .defense-compose-input {
@@ -1699,7 +1699,7 @@
 }
 
 .editor-shell .defense-compose-input::placeholder {
-  color: color-mix(in oklch, var(--defense-muted) 75%, transparent);
+  color: color-mix(in oklab, var(--defense-muted) 75%, transparent);
 }
 
 .editor-shell .defense-compose-send {
@@ -1722,7 +1722,7 @@
 
 .editor-shell .defense-compose-send:hover:not(:disabled) {
   transform: scale(1.04);
-  background: color-mix(in oklch, var(--foreground) 88%, transparent);
+  background: color-mix(in oklab, var(--foreground) 88%, transparent);
   color: var(--foreground);
 }
 
@@ -1734,7 +1734,7 @@
 }
 
 .editor-shell .defense-compose-send.is-stop:hover:not(:disabled) {
-  background: color-mix(in oklch, var(--foreground) 6%, transparent);
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
   transform: none;
 }
 
@@ -1746,7 +1746,7 @@
 .editor-shell .defense-compose-hint {
   margin: 0.375rem 0 0;
   font-size: 0.75rem;
-  color: color-mix(in oklch, var(--defense-muted) 85%, transparent);
+  color: color-mix(in oklab, var(--defense-muted) 85%, transparent);
 }
 
 /* Reserve composer height on proactive welcome so mode switch doesn't jerk layout */
@@ -1940,7 +1940,7 @@
 .workspace-lang-btn.is-active {
   background: var(--card);
   color: var(--foreground);
-  box-shadow: 0 1px 2px color-mix(in oklch, var(--foreground) 12%, transparent);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 12%, transparent);
 }
 
 .workspace-theme-btn {
@@ -1974,7 +1974,7 @@
   inset: 0;
   z-index: 35;
   border: none;
-  background: color-mix(in oklch, var(--foreground) 35%, transparent);
+  background: color-mix(in oklab, var(--foreground) 35%, transparent);
   cursor: pointer;
 }
 
@@ -1991,7 +1991,7 @@
 
   .workspace-sidebar.workspace-sidebar-open {
     transform: translateX(0);
-    box-shadow: 8px 0 32px color-mix(in oklch, var(--foreground) 18%, transparent);
+    box-shadow: 8px 0 32px color-mix(in oklab, var(--foreground) 18%, transparent);
   }
 
   .workspace-topbar {
@@ -2280,7 +2280,7 @@
 
 .projects-header-search input:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 16%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 16%, transparent);
 }
 
 .projects-header-search svg {
@@ -2382,7 +2382,7 @@
 }
 
 .projects-header-btn-primary:hover:not(:disabled) {
-  background: color-mix(in oklch, var(--primary) 88%, var(--foreground));
+  background: color-mix(in oklab, var(--primary) 88%, var(--foreground));
   color: var(--primary-foreground);
 }
 
@@ -2507,9 +2507,9 @@
   border-radius: 1px;
   background: linear-gradient(
     90deg,
-    color-mix(in oklch, var(--foreground) 7%, transparent) 0%,
-    color-mix(in oklch, var(--foreground) 12%, transparent) 45%,
-    color-mix(in oklch, var(--foreground) 7%, transparent) 100%
+    color-mix(in oklab, var(--foreground) 7%, transparent) 0%,
+    color-mix(in oklab, var(--foreground) 12%, transparent) 45%,
+    color-mix(in oklab, var(--foreground) 7%, transparent) 100%
   );
   background-size: 200% 100%;
   animation: workspace-skeleton-shimmer 1.35s ease-in-out infinite;
@@ -2546,7 +2546,7 @@
   gap: 0.75rem;
   align-items: center;
   padding: 0.875rem 0.75rem;
-  border-bottom: 1px solid color-mix(in oklch, var(--foreground) 10%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent);
 }
 
 @media (min-width: 768px) {
@@ -2578,7 +2578,7 @@
   align-items: center;
   margin-bottom: 2rem;
   padding: 1.25rem;
-  border: 1px solid color-mix(in oklch, var(--foreground) 12%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
   background: var(--secondary);
 }
 
@@ -2586,8 +2586,8 @@
   width: 5rem;
   height: 5rem;
   flex-shrink: 0;
-  border: 1px solid color-mix(in oklch, var(--foreground) 14%, transparent);
-  background: color-mix(in oklch, var(--foreground) 6%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 14%, transparent);
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
   animation: workspace-skeleton-shimmer 1.35s ease-in-out infinite;
 }
 
@@ -2598,7 +2598,7 @@
 
 .profile-skeleton-section {
   padding-bottom: 0.5rem;
-  border-bottom: 1px solid color-mix(in oklch, var(--foreground) 8%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--foreground) 8%, transparent);
 }
 
 .workspace-panel-skeleton-rows {
@@ -2618,7 +2618,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.875rem 0;
-  border-bottom: 1px solid color-mix(in oklch, var(--foreground) 8%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--foreground) 8%, transparent);
 }
 
 @keyframes workspace-skeleton-shimmer {
@@ -2681,7 +2681,7 @@
   font-weight: 600;
   line-height: 1.25;
   outline: none;
-  box-shadow: 0 0 0 2px color-mix(in oklch, var(--foreground) 12%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--foreground) 12%, transparent);
 }
 
 @media (min-width: 768px) {
@@ -2876,8 +2876,8 @@
 }
 
 .projects-grid-card:hover {
-  border-color: color-mix(in oklch, var(--primary) 25%, var(--border));
-  box-shadow: 0 4px 12px -6px color-mix(in oklch, var(--foreground) 8%, transparent);
+  border-color: color-mix(in oklab, var(--primary) 25%, var(--border));
+  box-shadow: 0 4px 12px -6px color-mix(in oklab, var(--foreground) 8%, transparent);
 }
 
 .projects-menu {
@@ -2886,7 +2886,7 @@
   border: 1px solid var(--border);
   background: var(--popover);
   color: var(--popover-foreground);
-  box-shadow: 0 8px 24px -8px color-mix(in oklch, var(--foreground) 18%, transparent);
+  box-shadow: 0 8px 24px -8px color-mix(in oklab, var(--foreground) 18%, transparent);
 }
 
 .projects-menu-item {
@@ -2942,7 +2942,7 @@
   justify-content: center;
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
-  background: color-mix(in oklch, var(--editorial-accent) 8%, var(--muted));
+  background: color-mix(in oklab, var(--editorial-accent) 8%, var(--muted));
   color: var(--editorial-accent);
 }
 
@@ -3001,7 +3001,7 @@
   gap: 0.5rem;
   padding: 0.875rem 1.25rem;
   border-bottom: 1px solid var(--border);
-  background: color-mix(in oklch, var(--muted) 35%, transparent);
+  background: color-mix(in oklab, var(--muted) 35%, transparent);
 }
 
 .profile-section-body {
@@ -3048,8 +3048,8 @@
 }
 
 .profile-input:focus {
-  border-color: color-mix(in oklch, var(--primary) 45%, var(--border));
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 12%, transparent);
+  border-color: color-mix(in oklab, var(--primary) 45%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 12%, transparent);
 }
 
 .profile-input-readonly {
@@ -3372,7 +3372,7 @@
 }
 
 .editor-shell .pdf-preview-compile-btn:hover:not(:disabled) {
-  background: color-mix(in oklch, var(--primary) 88%, var(--foreground));
+  background: color-mix(in oklab, var(--primary) 88%, var(--foreground));
 }
 
 /* Before the first compile: an empty sheet where the paper will be. */
@@ -3607,7 +3607,7 @@
 
 /* Chat dock — fixed bottom panel inside editor column (does not overlay code) */
 .editor-shell .chat-dock {
-  --chat-bg: color-mix(in oklch, var(--card) 98%, transparent);
+  --chat-bg: color-mix(in oklab, var(--card) 98%, transparent);
   --chat-input-bg: var(--editor-chat-input-bg);
   --chat-border: var(--editor-chat-border);
   --chat-text: var(--foreground);
@@ -3764,7 +3764,7 @@
 
 .editor-shell .chat-dock-resize-handle--top {
   border-bottom: 1px solid oklch(0.9 0.01 258 / 70%);
-  background: color-mix(in oklch, var(--card) 96%, transparent);
+  background: color-mix(in oklab, var(--card) 96%, transparent);
 }
 
 .editor-shell .chat-dock-resize-handle--top:hover,
@@ -3851,12 +3851,12 @@
 }
 
 .editor-shell .editor-selection-toolbar-btn-primary {
-  background: color-mix(in oklch, var(--primary) 88%, oklch(0.2 0.02 255));
+  background: color-mix(in oklab, var(--primary) 88%, oklch(0.2 0.02 255));
   color: var(--primary-foreground);
 }
 
 .editor-shell .editor-selection-toolbar-btn-primary:hover {
-  background: color-mix(in oklch, var(--primary) 95%, oklch(0.2 0.02 255));
+  background: color-mix(in oklab, var(--primary) 95%, oklch(0.2 0.02 255));
 }
 
 .editor-shell .editor-selection-kbd {
@@ -3894,8 +3894,8 @@
   gap: 0.375rem;
   margin-bottom: 0.5rem;
   border-radius: 0.5rem;
-  border: 1px solid color-mix(in oklch, var(--primary) 25%, transparent);
-  background: color-mix(in oklch, var(--primary) 8%, oklch(1 0 0));
+  border: 1px solid color-mix(in oklab, var(--primary) 25%, transparent);
+  background: color-mix(in oklab, var(--primary) 8%, oklch(1 0 0));
   padding: 0.4375rem 0.625rem;
   font-size: 0.75rem;
   font-weight: 500;
@@ -3963,7 +3963,7 @@
   max-width: 100%;
   border: none;
   border-radius: 0;
-  border-left: 2px solid color-mix(in oklch, var(--chat-accent) 42%, transparent);
+  border-left: 2px solid color-mix(in oklab, var(--chat-accent) 42%, transparent);
   background: transparent;
   padding: 0.375rem 0.25rem 0.375rem 0.75rem;
 }
@@ -4020,7 +4020,7 @@
 
 .editor-shell .ai-loading-track {
   fill: none;
-  stroke: color-mix(in oklch, var(--chat-accent) 16%, transparent);
+  stroke: color-mix(in oklab, var(--chat-accent) 16%, transparent);
   stroke-width: 3;
 }
 
@@ -4102,7 +4102,7 @@
 }
 
 .editor-shell .chat-dock-expand-btn:hover {
-  color: color-mix(in oklch, var(--chat-accent) 82%, var(--foreground));
+  color: color-mix(in oklab, var(--chat-accent) 82%, var(--foreground));
 }
 
 .editor-shell .chat-dock-llm-hint {
@@ -4229,7 +4229,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   border-radius: 999px;
-  background: color-mix(in oklch, var(--muted) 22%, transparent);
+  background: color-mix(in oklab, var(--muted) 22%, transparent);
   padding: 0.125rem 0.45rem;
   font-size: 0.6875rem;
   font-weight: 500;
@@ -4238,7 +4238,7 @@
 }
 
 .editor-shell .llm-selector-tier-free {
-  background: color-mix(in oklch, oklch(0.72 0.14 155) 14%, transparent);
+  background: color-mix(in oklab, oklch(0.72 0.14 155) 14%, transparent);
   color: oklch(0.48 0.12 155);
 }
 
@@ -4247,7 +4247,7 @@
 }
 
 .editor-shell .llm-selector-tier-paid {
-  background: color-mix(in oklch, oklch(0.72 0.14 55) 16%, transparent);
+  background: color-mix(in oklab, oklch(0.72 0.14 55) 16%, transparent);
   color: oklch(0.52 0.14 55);
 }
 
@@ -4317,52 +4317,52 @@
 
 .llm-selector-dot[data-provider="openrouter"] {
   background: oklch(0.58 0.18 285);
-  box-shadow: 0 0 0 2px color-mix(in oklch, oklch(0.58 0.18 285) 25%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, oklch(0.58 0.18 285) 25%, transparent);
 }
 
 .llm-selector-dot[data-provider="zai"] {
   background: oklch(0.62 0.16 155);
-  box-shadow: 0 0 0 2px color-mix(in oklch, oklch(0.62 0.16 155) 25%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, oklch(0.62 0.16 155) 25%, transparent);
 }
 
 .llm-selector-dot[data-provider="openai"] {
   background: oklch(0.55 0.12 195);
-  box-shadow: 0 0 0 2px color-mix(in oklch, oklch(0.55 0.12 195) 25%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, oklch(0.55 0.12 195) 25%, transparent);
 }
 
 .llm-selector-dot[data-provider="anthropic"] {
   background: oklch(0.62 0.14 55);
-  box-shadow: 0 0 0 2px color-mix(in oklch, oklch(0.62 0.14 55) 25%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, oklch(0.62 0.14 55) 25%, transparent);
 }
 
 .llm-selector-dot[data-provider="google"] {
   background: oklch(0.58 0.16 250);
-  box-shadow: 0 0 0 2px color-mix(in oklch, oklch(0.58 0.16 250) 25%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, oklch(0.58 0.16 250) 25%, transparent);
 }
 
 .editor-shell .llm-selector-dot[data-provider="openrouter"] {
   background: oklch(0.58 0.18 285);
-  box-shadow: 0 0 0 2px color-mix(in oklch, oklch(0.58 0.18 285) 25%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, oklch(0.58 0.18 285) 25%, transparent);
 }
 
 .editor-shell .llm-selector-dot[data-provider="zai"] {
   background: oklch(0.62 0.16 155);
-  box-shadow: 0 0 0 2px color-mix(in oklch, oklch(0.62 0.16 155) 25%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, oklch(0.62 0.16 155) 25%, transparent);
 }
 
 .editor-shell .llm-selector-dot[data-provider="openai"] {
   background: oklch(0.55 0.12 195);
-  box-shadow: 0 0 0 2px color-mix(in oklch, oklch(0.55 0.12 195) 25%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, oklch(0.55 0.12 195) 25%, transparent);
 }
 
 .editor-shell .llm-selector-dot[data-provider="anthropic"] {
   background: oklch(0.62 0.14 55);
-  box-shadow: 0 0 0 2px color-mix(in oklch, oklch(0.62 0.14 55) 25%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, oklch(0.62 0.14 55) 25%, transparent);
 }
 
 .editor-shell .llm-selector-dot[data-provider="google"] {
   background: oklch(0.58 0.16 250);
-  box-shadow: 0 0 0 2px color-mix(in oklch, oklch(0.58 0.16 250) 25%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, oklch(0.58 0.16 250) 25%, transparent);
 }
 
 .editor-shell .llm-selector-chevron {
@@ -4597,9 +4597,9 @@
 }
 
 .editor-shell .chat-reasoning-panel {
-  border: 1px solid color-mix(in oklch, var(--primary) 18%, transparent);
+  border: 1px solid color-mix(in oklab, var(--primary) 18%, transparent);
   border-radius: 0.5rem;
-  background: color-mix(in oklch, var(--primary) 6%, transparent);
+  background: color-mix(in oklab, var(--primary) 6%, transparent);
   padding: 0.5rem 0.625rem;
 }
 
@@ -4611,7 +4611,7 @@
 }
 
 .editor-shell .chat-reasoning-block {
-  border-left: 2px solid color-mix(in oklch, var(--primary) 35%, transparent);
+  border-left: 2px solid color-mix(in oklab, var(--primary) 35%, transparent);
   padding-left: 0.5rem;
 }
 
@@ -4627,8 +4627,8 @@
 
 .editor-shell .chat-assistant-text-error {
   border-radius: 0.75rem;
-  border: 1px solid color-mix(in oklch, oklch(0.62 0.16 35) 28%, var(--border));
-  background: color-mix(in oklch, oklch(0.62 0.16 35) 6%, var(--muted));
+  border: 1px solid color-mix(in oklab, oklch(0.62 0.16 35) 28%, var(--border));
+  background: color-mix(in oklab, oklch(0.62 0.16 35) 6%, var(--muted));
   padding: 0.625rem 0.75rem;
   font-size: 0.8125rem;
   line-height: 1.5;
@@ -5266,7 +5266,7 @@
   margin-top: 0.15rem;
   font-size: 0.75rem;
   line-height: 1.35;
-  color: color-mix(in oklch, var(--muted-foreground) 88%, var(--primary) 12%);
+  color: color-mix(in oklab, var(--muted-foreground) 88%, var(--primary) 12%);
 }
 
 .editor-shell .chat-input-shell {
@@ -5284,7 +5284,7 @@
 
 .editor-shell .chat-input-shell:focus-within {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 16%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 16%, transparent);
 }
 
 .editor-shell .chat-input-actions {
@@ -5332,12 +5332,12 @@
 }
 
 .editor-shell .chat-send-btn:hover:not(:disabled) {
-  background: color-mix(in oklch, var(--primary) 90%, white);
+  background: color-mix(in oklab, var(--primary) 90%, white);
   transform: scale(1.04);
 }
 
 .editor-shell .chat-send-btn-loading {
-  background: color-mix(in oklch, var(--primary) 55%, transparent);
+  background: color-mix(in oklab, var(--primary) 55%, transparent);
   color: var(--primary-foreground);
 }
 
@@ -5398,7 +5398,7 @@
   height: 0.25rem;
   margin: 0.5rem auto 0;
   border-radius: 999px;
-  background: color-mix(in oklch, var(--foreground) 18%, transparent);
+  background: color-mix(in oklab, var(--foreground) 18%, transparent);
   flex-shrink: 0;
 }
 
@@ -5522,7 +5522,7 @@
   gap: 1rem;
   padding: 0.875rem 1rem;
   border-radius: 0.625rem;
-  border: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
+  border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
   background: var(--card);
   box-shadow: 0 1px 2px oklch(0.2 0.02 255 / 4%);
 }
@@ -5638,7 +5638,7 @@
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: color-mix(in oklch, var(--background) 92%, transparent);
+  background: color-mix(in oklab, var(--background) 92%, transparent);
   animation: app-loading-fade-in 0.2s ease both;
 }
 
@@ -5656,7 +5656,7 @@
   height: 3px;
   border-radius: 999px;
   overflow: hidden;
-  background: color-mix(in oklch, var(--foreground) 10%, transparent);
+  background: color-mix(in oklab, var(--foreground) 10%, transparent);
 }
 
 .app-loading-progress-fill {
@@ -5710,12 +5710,7 @@
 
 /* About page — interactive editorial board figure */
 
-/* â”€â”€â”€ Admin console (ops-style shell — ~40% Edico editorial DNA) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-
-.admin-shell,
-.admin-shell * {
-  border-radius: revert;
-}
+/* Admin console */
 
 .admin-shell {
   --admin-accent: var(--editorial-accent);
@@ -5786,14 +5781,14 @@
 }
 
 .admin-brand:hover {
-  color: color-mix(in oklch, var(--admin-accent) 55%, white);
+  color: color-mix(in oklab, var(--admin-accent) 55%, white);
 }
 
 .admin-sidebar-identity {
   padding: 0.875rem;
   border: 1px solid var(--admin-sidebar-border);
   border-radius: var(--admin-radius-sm);
-  background: color-mix(in oklch, var(--admin-sidebar-hover) 55%, transparent);
+  background: color-mix(in oklab, var(--admin-sidebar-hover) 55%, transparent);
 }
 
 .admin-sidebar-role-badge {
@@ -5803,15 +5798,15 @@
   margin-top: 0.625rem;
   padding: 0.2rem 0.55rem;
   border-radius: 999px;
-  border: 1px solid color-mix(in oklch, var(--admin-accent) 45%, var(--admin-sidebar-border));
-  background: color-mix(in oklch, var(--admin-accent) 12%, transparent);
+  border: 1px solid color-mix(in oklab, var(--admin-accent) 45%, var(--admin-sidebar-border));
+  background: color-mix(in oklab, var(--admin-accent) 12%, transparent);
   font-family: var(--font-sans-ui);
   font-size: 0.75rem;
-  color: color-mix(in oklch, var(--admin-accent) 85%, white);
+  color: var(--admin-sidebar-fg);
 }
 
 .admin-avatar-fallback {
-  background: color-mix(in oklch, var(--admin-accent) 18%, var(--admin-sidebar-hover));
+  background: color-mix(in oklab, var(--admin-accent) 18%, var(--admin-sidebar-hover));
   color: var(--admin-sidebar-fg);
   font-family: var(--font-mono-data);
   font-size: 0.6875rem;
@@ -5874,8 +5869,8 @@
 }
 
 .admin-signout:hover {
-  background: color-mix(in oklch, var(--admin-accent) 14%, transparent);
-  border-color: color-mix(in oklch, var(--admin-accent) 35%, var(--admin-sidebar-border));
+  background: color-mix(in oklab, var(--admin-accent) 14%, transparent);
+  border-color: color-mix(in oklab, var(--admin-accent) 35%, var(--admin-sidebar-border));
   color: var(--admin-sidebar-fg);
 }
 
@@ -5964,11 +5959,9 @@
   color: var(--admin-text);
 }
 
-.admin-eyebrow {
-  font-family: var(--font-sans-ui);
+.admin-sidebar-role {
   font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--admin-accent);
+  color: var(--admin-sidebar-muted);
 }
 
 .admin-scroll {
@@ -6003,15 +5996,6 @@
   overflow: hidden;
 }
 
-.admin-stat-card-accent {
-  border-color: color-mix(in oklch, var(--admin-accent) 28%, var(--admin-border));
-  background: linear-gradient(
-    145deg,
-    color-mix(in oklch, var(--admin-accent) 5%, var(--admin-surface)) 0%,
-    var(--admin-surface) 65%
-  );
-}
-
 .admin-stat-icon {
   display: inline-flex;
   align-items: center;
@@ -6022,11 +6006,6 @@
   border-radius: var(--admin-radius-sm);
   background: var(--admin-surface-muted);
   color: var(--admin-text);
-}
-
-.admin-stat-card-accent .admin-stat-icon {
-  background: color-mix(in oklch, var(--admin-accent) 12%, var(--admin-surface-muted));
-  color: var(--admin-accent);
 }
 
 .admin-stat-label {
@@ -6149,7 +6128,7 @@
 }
 
 .admin-llm-provider-card.is-configured {
-  border-color: color-mix(in oklch, var(--admin-accent) 22%, var(--admin-border));
+  border-color: color-mix(in oklab, var(--admin-accent) 22%, var(--admin-border));
 }
 
 .admin-llm-provider-head {
@@ -6198,7 +6177,7 @@
 }
 
 .admin-model-item.is-default {
-  background: color-mix(in oklch, var(--admin-accent) 6%, var(--admin-canvas));
+  background: color-mix(in oklab, var(--admin-accent) 6%, var(--admin-canvas));
 }
 
 .admin-model-id {
@@ -6217,8 +6196,8 @@
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--admin-accent);
-  background: color-mix(in oklch, var(--admin-accent) 10%, transparent);
+  color: var(--admin-text);
+  background: color-mix(in oklab, var(--admin-accent) 10%, transparent);
 }
 
 .admin-overview .admin-provider-list {
@@ -6340,7 +6319,7 @@
 .admin-shell .profile-input:focus {
   border-color: var(--admin-accent);
   outline: none;
-  box-shadow: 0 0 0 2px color-mix(in oklch, var(--admin-accent) 20%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--admin-accent) 20%, transparent);
 }
 
 .admin-table-wrap {
@@ -6372,7 +6351,7 @@
 }
 
 .admin-table-row:hover td {
-  background: color-mix(in oklch, var(--admin-accent) 3%, var(--admin-surface));
+  background: color-mix(in oklab, var(--admin-accent) 3%, var(--admin-surface));
 }
 
 .admin-table-row:last-child td {
@@ -6392,8 +6371,8 @@
 
 .admin-badge-god,
 .admin-badge-admin {
-  border-color: color-mix(in oklch, var(--admin-accent) 40%, var(--admin-border));
-  background: color-mix(in oklch, var(--admin-accent) 8%, var(--admin-canvas));
+  border-color: color-mix(in oklab, var(--admin-accent) 40%, var(--admin-border));
+  background: color-mix(in oklab, var(--admin-accent) 8%, var(--admin-canvas));
   color: var(--admin-accent);
 }
 
@@ -6402,8 +6381,12 @@
 }
 
 .admin-badge-active {
-  border-color: color-mix(in oklch, oklch(0.55 0.14 155) 35%, var(--admin-border));
+  border-color: color-mix(in oklab, oklch(0.55 0.14 155) 35%, var(--admin-border));
   color: oklch(0.45 0.12 155);
+}
+
+.dark .admin-badge-active {
+  color: oklch(0.8 0.12 155);
 }
 
 .admin-badge-inactive {
@@ -6412,7 +6395,7 @@
 }
 
 .admin-badge-warn {
-  border-color: color-mix(in oklch, #d97706 40%, var(--admin-border));
+  border-color: color-mix(in oklab, #d97706 40%, var(--admin-border));
   color: #d97706;
 }
 
@@ -6455,8 +6438,8 @@
 }
 
 .admin-primary-btn:hover:not(:disabled) {
-  background: color-mix(in oklch, var(--admin-sidebar-active-bg) 88%, black);
-  border-color: color-mix(in oklch, var(--admin-sidebar-active-bg) 88%, black);
+  background: color-mix(in oklab, var(--admin-sidebar-active-bg) 88%, black);
+  border-color: color-mix(in oklab, var(--admin-sidebar-active-bg) 88%, black);
 }
 
 .admin-secondary-btn {
@@ -6564,9 +6547,9 @@
 
 .admin-data-note {
   padding: 0.75rem 1rem;
-  border: 1px solid color-mix(in oklch, var(--admin-accent) 25%, var(--admin-border));
+  border: 1px solid color-mix(in oklab, var(--admin-accent) 25%, var(--admin-border));
   border-radius: var(--admin-radius-sm);
-  background: color-mix(in oklch, var(--admin-accent) 6%, var(--admin-surface));
+  background: color-mix(in oklab, var(--admin-accent) 6%, var(--admin-surface));
   font-size: 0.8125rem;
   color: var(--admin-text-muted);
 }
@@ -6694,7 +6677,7 @@
 .admin-cap-meter-fill {
   height: 100%;
   border-radius: inherit;
-  background: color-mix(in oklch, var(--admin-accent) 70%, var(--admin-text));
+  background: color-mix(in oklab, var(--admin-accent) 70%, var(--admin-text));
 }
 
 .admin-cap-meter-fill.is-high {
@@ -6742,7 +6725,7 @@
 
 .admin-search:focus-within {
   border-color: var(--admin-accent);
-  box-shadow: 0 0 0 2px color-mix(in oklch, var(--admin-accent) 18%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--admin-accent) 18%, transparent);
 }
 
 .admin-search-icon {
@@ -6815,7 +6798,7 @@
 }
 
 .admin-action-chip.is-danger {
-  border-color: color-mix(in oklch, var(--admin-accent) 35%, var(--admin-border));
+  border-color: color-mix(in oklab, var(--admin-accent) 35%, var(--admin-border));
   color: var(--admin-accent);
 }
 
@@ -7072,7 +7055,7 @@
 }
 
 .admin-template-asset.is-ready {
-  border-color: color-mix(in oklch, oklch(0.55 0.14 155) 35%, var(--admin-border));
+  border-color: color-mix(in oklab, oklch(0.55 0.14 155) 35%, var(--admin-border));
   color: oklch(0.45 0.12 155);
 }
 
@@ -7116,7 +7099,7 @@
   align-items: center;
   border-bottom: 1px solid var(--border);
   padding: 0.5rem 0.875rem;
-  background: color-mix(in oklch, var(--foreground) 4%, var(--card));
+  background: color-mix(in oklab, var(--foreground) 4%, var(--card));
 }
 
 .guide-demo-body {
@@ -7130,7 +7113,7 @@
   background: linear-gradient(
     90deg,
     var(--secondary) 0%,
-    color-mix(in oklch, var(--foreground) 8%, var(--secondary)) 50%,
+    color-mix(in oklab, var(--foreground) 8%, var(--secondary)) 50%,
     var(--secondary) 100%
   );
   background-size: 200% 100%;
@@ -7164,7 +7147,7 @@
     box-shadow: none;
   }
   50% {
-    box-shadow: 0 0 0 2px color-mix(in oklch, var(--editorial-accent) 35%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--editorial-accent) 35%, transparent);
   }
 }
 
@@ -7179,7 +7162,7 @@
   flex-direction: column;
   gap: 0.375rem;
   padding: 0.625rem;
-  border: 1px solid color-mix(in oklch, var(--foreground) 12%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
   border-radius: var(--radius-control);
   margin-bottom: 0.375rem;
   transition: background 0.4s ease;
@@ -7187,7 +7170,7 @@
 
 .guide-demo-row-active {
   animation: guide-demo-row-highlight 3.5s ease-in-out infinite;
-  border-color: color-mix(in oklch, var(--editorial-accent) 40%, var(--foreground));
+  border-color: color-mix(in oklab, var(--editorial-accent) 40%, var(--foreground));
 }
 
 @keyframes guide-demo-row-highlight {
@@ -7197,7 +7180,7 @@
   }
   40%,
   60% {
-    background: color-mix(in oklch, var(--editorial-accent) 7%, var(--card));
+    background: color-mix(in oklab, var(--editorial-accent) 7%, var(--card));
   }
 }
 
@@ -7230,7 +7213,7 @@
   flex-direction: column;
   gap: 0.375rem;
   min-width: 0;
-  border: 1px solid color-mix(in oklch, var(--foreground) 15%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 15%, transparent);
   border-radius: var(--radius-card);
   padding: 0.5rem;
   background: var(--secondary);
@@ -7257,7 +7240,7 @@
   width: 60%;
 }
 .guide-demo-skel-line-active {
-  background: color-mix(in oklch, var(--editorial-accent) 12%, var(--secondary));
+  background: color-mix(in oklab, var(--editorial-accent) 12%, var(--secondary));
   animation: guide-demo-line-glow 2s ease-in-out infinite;
 }
 
@@ -7291,7 +7274,7 @@
   flex-direction: column;
   gap: 0.3rem;
   padding: 0.375rem;
-  border: 1px solid color-mix(in oklch, var(--foreground) 20%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 20%, transparent);
   background: var(--card);
 }
 
@@ -7308,7 +7291,7 @@
   width: 75%;
 }
 .guide-demo-skel-highlight {
-  background: color-mix(in oklch, var(--editorial-accent) 18%, var(--secondary));
+  background: color-mix(in oklab, var(--editorial-accent) 18%, var(--secondary));
 }
 
 .guide-demo-compile-toolbar {
@@ -7342,7 +7325,7 @@
 
 .guide-demo-compile-progress {
   height: 2px;
-  background: color-mix(in oklch, var(--foreground) 10%, transparent);
+  background: color-mix(in oklab, var(--foreground) 10%, transparent);
   margin-bottom: 0.75rem;
   overflow: hidden;
 }
@@ -7392,7 +7375,7 @@
 
 .guide-demo-bubble {
   padding: 0.375rem 0.5rem;
-  border: 1px solid color-mix(in oklch, var(--foreground) 15%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 15%, transparent);
   border-radius: var(--radius-control);
   margin-bottom: 0.375rem;
   opacity: 0;
@@ -7404,7 +7387,7 @@
 }
 
 .guide-demo-bubble-a {
-  background: color-mix(in oklch, var(--foreground) 5%, var(--card));
+  background: color-mix(in oklab, var(--foreground) 5%, var(--card));
   margin-left: 1rem;
 }
 
@@ -7481,7 +7464,7 @@
   align-items: center;
   justify-content: space-between;
   padding-top: 0.5rem;
-  border-top: 1px solid color-mix(in oklch, var(--foreground) 12%, transparent);
+  border-top: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
   font-family: var(--font-sans-ui);
   font-size: 0.75rem;
   color: var(--muted-foreground);
@@ -7504,7 +7487,7 @@
 .guide-demo-skel-nav-row {
   height: 1.5rem;
   margin-bottom: 0.25rem;
-  border: 1px solid color-mix(in oklch, var(--foreground) 10%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent);
   background: var(--secondary);
   display: flex;
   align-items: center;
@@ -7538,7 +7521,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  border: 1px solid color-mix(in oklch, var(--foreground) 25%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 25%, transparent);
   border-radius: var(--radius-control);
   padding: 0.5rem 0.625rem;
   background: var(--secondary);
@@ -7559,7 +7542,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  border: 1px solid color-mix(in oklch, var(--foreground) 20%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 20%, transparent);
   border-radius: var(--radius-card);
   padding: 0.375rem;
   background: var(--card);
@@ -7581,8 +7564,8 @@
 
 .guide-demo-slash-item-active {
   opacity: 1;
-  border-color: color-mix(in oklch, var(--editorial-accent) 45%, var(--foreground));
-  background: color-mix(in oklch, var(--editorial-accent) 6%, var(--card));
+  border-color: color-mix(in oklab, var(--editorial-accent) 45%, var(--foreground));
+  background: color-mix(in oklab, var(--editorial-accent) 6%, var(--card));
   animation: guide-demo-slash-highlight 3.2s ease-in-out infinite;
 }
 
@@ -7615,8 +7598,8 @@
   33%,
   61% {
     opacity: 1;
-    border-color: color-mix(in oklch, var(--editorial-accent) 45%, var(--foreground));
-    background: color-mix(in oklch, var(--editorial-accent) 6%, var(--card));
+    border-color: color-mix(in oklab, var(--editorial-accent) 45%, var(--foreground));
+    background: color-mix(in oklab, var(--editorial-accent) 6%, var(--card));
   }
 }
 
@@ -7629,8 +7612,8 @@
   66%,
   94% {
     opacity: 1;
-    border-color: color-mix(in oklch, var(--editorial-accent) 45%, var(--foreground));
-    background: color-mix(in oklch, var(--editorial-accent) 6%, var(--card));
+    border-color: color-mix(in oklab, var(--editorial-accent) 45%, var(--foreground));
+    background: color-mix(in oklab, var(--editorial-accent) 6%, var(--card));
   }
 }
 
@@ -7657,7 +7640,7 @@
 
 .guide-demo-tools-tab {
   padding: 0.2rem 0.4rem;
-  border: 1px solid color-mix(in oklch, var(--foreground) 18%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 18%, transparent);
   border-radius: var(--radius-control);
   font-family: var(--font-sans-ui);
   font-size: 0.75rem;
@@ -7669,9 +7652,9 @@
 }
 
 .guide-demo-tools-tab-active {
-  border-color: color-mix(in oklch, var(--editorial-accent) 40%, var(--foreground));
+  border-color: color-mix(in oklab, var(--editorial-accent) 40%, var(--foreground));
   color: var(--foreground);
-  background: color-mix(in oklch, var(--editorial-accent) 7%, var(--card));
+  background: color-mix(in oklab, var(--editorial-accent) 7%, var(--card));
   animation: guide-demo-tools-tab-pulse 3.5s ease-in-out infinite;
 }
 
@@ -7681,7 +7664,7 @@
     box-shadow: none;
   }
   50% {
-    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--editorial-accent) 25%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--editorial-accent) 25%, transparent);
   }
 }
 
@@ -7691,7 +7674,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.375rem 0;
-  border-bottom: 1px solid color-mix(in oklch, var(--foreground) 10%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent);
   margin-bottom: 0.5rem;
 }
 
@@ -7706,7 +7689,7 @@
   height: 0.875rem;
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: color-mix(in oklch, var(--editorial-accent) 35%, var(--secondary));
+  background: color-mix(in oklab, var(--editorial-accent) 35%, var(--secondary));
   position: relative;
 }
 
@@ -7732,7 +7715,7 @@
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.375rem;
-  border: 1px solid color-mix(in oklch, var(--foreground) 12%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
   border-radius: var(--radius-control);
   background: var(--secondary);
 }
@@ -7740,7 +7723,7 @@
 .guide-demo-tools-stat-flag {
   grid-column: span 3;
   gap: 0.375rem;
-  border-color: color-mix(in oklch, var(--destructive) 30%, var(--foreground));
+  border-color: color-mix(in oklab, var(--destructive) 30%, var(--foreground));
   animation: guide-demo-row-highlight 3.5s ease-in-out infinite;
 }
 
@@ -7772,10 +7755,10 @@
   width: 4.5rem;
   height: 4.5rem;
   border-radius: 50%;
-  border: 1px solid color-mix(in oklch, var(--editorial-amber) 70%, var(--foreground));
+  border: 1px solid color-mix(in oklab, var(--editorial-amber) 70%, var(--foreground));
   background: radial-gradient(
     circle at 30% 30%,
-    color-mix(in oklch, var(--editorial-amber) 12%, transparent),
+    color-mix(in oklab, var(--editorial-amber) 12%, transparent),
     transparent 65%
   );
   animation: guide-demo-score-ring-pulse 2.8s ease-in-out infinite;
@@ -7784,10 +7767,10 @@
 @keyframes guide-demo-score-ring-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 color-mix(in oklch, var(--editorial-amber) 0%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--editorial-amber) 0%, transparent);
   }
   50% {
-    box-shadow: 0 0 0 3px color-mix(in oklch, var(--editorial-amber) 18%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--editorial-amber) 18%, transparent);
   }
 }
 
@@ -7821,13 +7804,13 @@
 
 .guide-demo-score-bar {
   height: 0.25rem;
-  background: color-mix(in oklch, var(--foreground) 8%, var(--secondary));
+  background: color-mix(in oklab, var(--foreground) 8%, var(--secondary));
   overflow: hidden;
 }
 
 .guide-demo-score-bar-fill {
   height: 100%;
-  background: color-mix(in oklch, var(--editorial-amber) 75%, var(--foreground));
+  background: color-mix(in oklab, var(--editorial-amber) 75%, var(--foreground));
   animation: guide-demo-score-bar-grow 2.8s ease-in-out infinite;
   transform-origin: left center;
 }
@@ -7893,7 +7876,7 @@
 
 .workspace-nav-item-guide {
   margin-top: 0.25rem;
-  border-top: 1px solid color-mix(in oklch, var(--foreground) 8%, transparent);
+  border-top: 1px solid color-mix(in oklab, var(--foreground) 8%, transparent);
   padding-top: 0.75rem;
 }
 
@@ -7910,7 +7893,7 @@
 }
 
 .template-catalog-masthead {
-  border-bottom: 1px solid color-mix(in oklch, var(--foreground) 20%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--foreground) 20%, transparent);
 }
 
 .template-catalog-masthead-inner {
@@ -8031,7 +8014,7 @@
 
 .template-catalog-search input:focus {
   border-color: var(--border);
-  box-shadow: 0 0 0 2px color-mix(in oklch, var(--foreground) 8%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--foreground) 8%, transparent);
 }
 
 .template-catalog-filters {
@@ -8041,7 +8024,7 @@
 }
 
 .template-catalog-filter {
-  border: 1px solid color-mix(in oklch, var(--foreground) 18%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 18%, transparent);
   border-radius: var(--radius-control);
   background: transparent;
   padding: 0.35rem 0.65rem;
@@ -8071,7 +8054,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid color-mix(in oklch, var(--foreground) 18%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--foreground) 18%, transparent);
 }
 
 .template-catalog-state {
@@ -8109,6 +8092,7 @@
 .template-catalog-featured {
   display: grid;
   gap: 0;
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--card);
@@ -8235,6 +8219,7 @@
   display: flex;
   height: 100%;
   flex-direction: column;
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--card);
@@ -8256,7 +8241,7 @@
   position: relative;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  border-bottom: 1px solid color-mix(in oklch, var(--foreground) 18%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--foreground) 18%, transparent);
   background: var(--secondary);
 }
 
@@ -8352,7 +8337,7 @@
 }
 
 .template-tag {
-  border: 1px solid color-mix(in oklch, var(--foreground) 18%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 18%, transparent);
   border-radius: 999px;
   padding: 0.2rem 0.55rem;
   font-family: var(--font-sans-ui);

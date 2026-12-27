@@ -69,7 +69,7 @@ export function AdminSidebar({
         <Link to="/" className="admin-brand">
           Edico
         </Link>
-        <p className="admin-eyebrow mt-1">{t.consoleEyebrow}</p>
+        <p className="admin-sidebar-role">{t.consoleEyebrow}</p>
       </div>
 
       <div className="px-3 pt-3">

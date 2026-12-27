@@ -2,7 +2,6 @@ import type { UiLanguage } from "@/lib/researcher-profile";
 
 export type AdminCopy = {
   consoleEyebrow: string;
-  platformControl: string;
   signOut: string;
   godAdmin: string;
   platformOperator: string;
@@ -242,7 +241,6 @@ export type AdminCopy = {
 
 const EN: AdminCopy = {
   consoleEyebrow: "Admin Console",
-  platformControl: "Platform Control",
   signOut: "Sign out",
   godAdmin: "God Admin",
   platformOperator: "Platform operator",
@@ -275,7 +273,7 @@ const EN: AdminCopy = {
     totalUsersHint: (active, admins) => `${active} active, ${admins} admins`,
     tokensToday: "Tokens today",
     tokensTodayHint: (total, sessions) =>
-      `All-time: ${total.toLocaleString()} tok, ${sessions.toLocaleString()} sessions`,
+      `All-time: ${total.toLocaleString()} tokens, ${sessions.toLocaleString()} sessions`,
     monthCost: "Cost this month",
     monthCostHint: (total) => `All-time: ${total}`,
     quotaWarnings: "Quota warnings",
@@ -360,7 +358,7 @@ const EN: AdminCopy = {
     rateLabel: "Rate",
     colResearcher: "Researcher",
     colSessions: "Sessions",
-    colTokens: "Tokens",
+    colTokens: "Token",
     colCost: "Est. cost",
     colMonthlyCap: "Monthly cap",
     colPctCap: "% of cap",
@@ -496,7 +494,6 @@ const EN: AdminCopy = {
 
 const VI: AdminCopy = {
   consoleEyebrow: "Bảng quản trị",
-  platformControl: "Điều khiển nền tảng",
   signOut: "Đăng xuất",
   godAdmin: "God Admin",
   platformOperator: "Quản trị viên",
@@ -523,24 +520,25 @@ const VI: AdminCopy = {
     templates: "Mẫu LaTeX",
   },
   overview: {
-    noSessionsTitle: "Chưa có AI session nào",
-    noSessionsHint: "Usage và cost sẽ xuất hiện sau khi researcher dùng chat trong editor.",
-    totalUsers: "Tổng users",
+    noSessionsTitle: "Chưa có phiên AI nào",
+    noSessionsHint:
+      "Lượng dùng và chi phí hiện ra sau khi có người dùng chat trong trình soạn thảo.",
+    totalUsers: "Tổng người dùng",
     totalUsersHint: (active, admins) => `${active} hoạt động, ${admins} quản trị`,
-    tokensToday: "Tokens hôm nay",
+    tokensToday: "Token hôm nay",
     tokensTodayHint: (total, sessions) =>
-      `Tổng: ${total.toLocaleString("vi-VN")} tok, ${sessions.toLocaleString("vi-VN")} phiên`,
+      `Tổng: ${total.toLocaleString("vi-VN")} token, ${sessions.toLocaleString("vi-VN")} phiên`,
     monthCost: "Chi phí tháng này",
     monthCostHint: (total) => `Tổng: ${total}`,
     quotaWarnings: "Cảnh báo hạn mức",
     quotaWarningsHint: (overDaily, overMonthly) =>
       `${overDaily} vượt token/ngày, ${overMonthly} vượt chi phí/tháng`,
-    newUsersTitle: "User mới",
+    newUsersTitle: "Người dùng mới",
     newUsersRecent: "Gần đây",
     newUsers7d: "7 ngày qua",
     newUsers30d: "30 ngày qua",
     recentUsersTitle: "Đăng ký gần đây",
-    noRecentUsers: "Chưa có user",
+    noRecentUsers: "Chưa có người dùng",
     colUser: "Người dùng",
     colProvider: "Đăng nhập",
     colRole: "Vai trò",
@@ -609,12 +607,12 @@ const VI: AdminCopy = {
     emptyHintFiltered: "Bỏ chọn “Chỉ hiện user đã dùng” để xem toàn bộ danh sách.",
     emptyHintNoUsage: "Researcher chưa dùng chat trong tháng đã chọn.",
     totalCost: "Tổng chi phí",
-    totalTokens: "Tổng tokens",
+    totalTokens: "Tổng token",
     activeUsers: "User có usage",
     rateLabel: "Đơn giá",
     colResearcher: "Người dùng",
     colSessions: "Phiên",
-    colTokens: "Tokens",
+    colTokens: "Token",
     colCost: "Chi phí ước tính",
     colMonthlyCap: "Hạn tháng",
     colPctCap: "% hạn mức",

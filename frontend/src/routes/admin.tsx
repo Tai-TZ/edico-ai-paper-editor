@@ -124,16 +124,14 @@ function StatCard({
   value,
   hint,
   icon: Icon,
-  accent,
 }: {
   label: string;
   value: string;
   hint?: string;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-  accent?: boolean;
 }) {
   return (
-    <article className={`admin-stat-card${accent ? " admin-stat-card-accent" : ""}`}>
+    <article className="admin-stat-card">
       <div className="admin-stat-icon">
         <Icon className="h-4 w-4" strokeWidth={1.5} />
       </div>
@@ -368,7 +366,6 @@ function AdminPage() {
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <header className="admin-page-header flex shrink-0 items-center justify-between gap-3 px-4 md:px-8">
           <div className="min-w-0">
-            <p className="admin-eyebrow">{t.platformControl}</p>
             <h1 className="admin-page-title truncate">{t.tabs[tab]}</h1>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -423,7 +420,6 @@ function AdminPage() {
                     value={fmtNum(summary.today_tokens)}
                     hint={t.overview.tokensTodayHint(summary.total_tokens, summary.total_sessions)}
                     icon={Zap}
-                    accent
                   />
                   <StatCard
                     label={t.overview.monthCost}

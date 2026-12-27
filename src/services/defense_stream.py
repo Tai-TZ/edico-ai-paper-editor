@@ -209,6 +209,18 @@ async def stream_defense(
       done      → {"response": "<full assembled text>"}
       error     → {"message": "..."}
     """
+    # Before the turn is counted: a server without a key for this model must not use up a turn.
+    try:
+        settings = get_settings()
+        llm = get_llm(
+            provider=request.llm_provider or settings.defense_llm_provider,
+            model=request.llm_model or settings.defense_llm_model,
+            temperature=0.7,
+        )
+    except Exception as exc:
+        yield _sse("error", {"message": friendly_llm_error(exc, request.locale)})
+        return
+
     if user_id is not None and db_is_ready():
         try:
             with get_db() as db:
@@ -223,17 +235,6 @@ async def stream_defense(
         except QuotaExceededError as exc:
             yield _sse("error", {"message": exc.text(request.locale)})
             return
-
-    try:
-        settings = get_settings()
-        llm = get_llm(
-            provider=request.llm_provider or settings.defense_llm_provider,
-            model=request.llm_model or settings.defense_llm_model,
-            temperature=0.7,
-        )
-    except Exception as exc:
-        yield _sse("error", {"message": friendly_llm_error(exc, request.locale)})
-        return
 
     # Build conversation messages
     turn_count = len(request.conversation_history)

@@ -92,7 +92,7 @@ const VI: AskCopy = {
     stop: "Dừng",
     stopped: "Đã dừng. Chưa có gì được đề xuất.",
     proposed: (skipped) =>
-      `Đã đưa bản nháp vào trình soạn thảo để bạn duyệt. Hãy đối chiếu với các bài báo rồi Accept hoặc Reject.${
+      `Đã đưa bản nháp vào trình soạn thảo để bạn duyệt. Hãy đối chiếu với các bài báo rồi chấp nhận hoặc từ chối.${
         skipped ? ` Đã bỏ ${skipped} bài vì không lấy được bản ghi DOI hoặc arXiv.` : ""
       }`,
     noPlace:
@@ -100,7 +100,7 @@ const VI: AskCopy = {
     section: "Related Work",
     description: (papers) => `Bản nháp Related Work từ ${papers} bài báo`,
     newNumbers: (numbers) =>
-      `Không có trong phần tóm tắt của bài nào: ${numbers}. Hãy kiểm tra trước khi Accept.`,
+      `Không có trong phần tóm tắt của bài nào: ${numbers}. Hãy kiểm tra trước khi chấp nhận.`,
   },
 };
 
