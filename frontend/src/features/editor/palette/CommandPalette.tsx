@@ -9,7 +9,7 @@ import { isInDialog } from "@/lib/editable-target";
 import { paletteCopy } from "@/lib/palette-i18n";
 import type { PaletteEditor } from "./editor";
 import type { PaletteListHandle } from "./PaletteList";
-import { isPaletteShortcut } from "./shortcut";
+import { isPaletteShortcut } from "@/lib/shortcut-keys";
 
 const PaletteList = lazy(() => import("./PaletteList").then((m) => ({ default: m.PaletteList })));
 

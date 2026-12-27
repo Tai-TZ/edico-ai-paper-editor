@@ -36,6 +36,10 @@ import { LatexDropLine } from "@/components/editor/latex-drop-line";
 import { useFileDrop, type FileTarget } from "@/components/editor/use-file-drop";
 import { useLatexCompletion } from "@/components/editor/use-latex-completion";
 import { useTextGeometry } from "@/components/editor/use-text-geometry";
+import { useTypingKeys } from "@/components/editor/use-typing-keys";
+import { editField } from "@/lib/edit-field";
+import type { TextState } from "@/lib/latex-typing";
+import type { EditingAction } from "@/lib/shortcut-keys";
 
 type MarkRect = {
   key: string;
@@ -60,6 +64,8 @@ export type LatexCodeEditorHandle = {
   scrollToLine: (line: number, start?: number, end?: number) => void;
   /** Put the caret at `offset`, scrolling only when that is out of view. */
   moveCaret: (offset: number, options?: { focus?: boolean }) => void;
+  /** Bold, italic or a comment, for the selected text or at the caret. */
+  format: (action: EditingAction) => void;
 };
 
 /** What to find again when the editor is mounted anew: in the other layout, or back on its tab. */
@@ -269,6 +275,30 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
       getSource: readOnly ? undefined : getCompletionSource,
     });
 
+    const typing = useTypingKeys({
+      textareaRef,
+      file,
+      readOnly,
+      write({ text, start, end }: TextState) {
+        const ta = textareaRef.current;
+        if (!ta) return;
+        const { scrollTop, scrollLeft } = ta;
+        // The selection can only be set once React knows the text.
+        flushSync(() => editField(ta, text, onLatexChange));
+        ta.setSelectionRange(start, end);
+        ta.scrollTop = scrollTop;
+        ta.scrollLeft = scrollLeft;
+        if (start === end) {
+          // Scroll no more than it takes to see the caret.
+          const { top, bottom, left } = getSelectionAnchor(ta, end, getGeometry());
+          if (top < 0) ta.scrollTop += top;
+          else if (bottom > ta.clientHeight) ta.scrollTop += bottom - ta.clientHeight;
+          if (left < 0 || left > ta.clientWidth) ta.scrollLeft += left - ta.clientWidth / 2;
+        }
+        completion.refresh();
+      },
+    });
+
     const fileDrop = useFileDrop({
       textareaRef,
       getGeometry,
@@ -431,6 +461,10 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
         const { top, bottom, left } = getSelectionAnchor(ta, offset, getGeometry());
         if (top < 0 || bottom > ta.clientHeight) ta.scrollTop += top - ta.clientHeight / 2;
         if (left < 0 || left > ta.clientWidth) ta.scrollLeft += left - ta.clientWidth / 2;
+      },
+      format(action: EditingAction) {
+        textareaRef.current?.focus({ preventScroll: true });
+        typing.run(action);
       },
     }));
 
@@ -638,13 +672,15 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
             }}
             onMouseUp={publishSelection}
             onKeyUp={publishSelection}
+            aria-label={typing.copy.field}
+            aria-describedby={readOnly ? undefined : typing.hintId}
             aria-autocomplete={getCompletionSource && !readOnly ? "list" : undefined}
             aria-controls={completion.open ? completion.listId : undefined}
             aria-activedescendant={
               completion.open ? `${completion.listId}-${completion.open.active}` : undefined
             }
             onKeyDown={(e) => {
-              if (completion.onKeyDown(e)) return;
+              if (completion.onKeyDown(e) || typing.onKeyDown(e)) return;
               if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "k" || readOnly) return;
               const ta = textareaRef.current;
               if (!ta || !onQuickEditRequest) return;
@@ -681,6 +717,9 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
               readOnly ? "latex-input-readonly cursor-default" : ""
             }`}
           />
+          <p id={typing.hintId} className="sr-only">
+            {typing.copy.leaveField}
+          </p>
           <div ref={mirrorRef} aria-hidden className="latex-editor-canvas latex-mirror" />
           {fileDrop.lineTop !== null ? <LatexDropLine top={fileDrop.lineTop} /> : null}
           {completion.open ? (

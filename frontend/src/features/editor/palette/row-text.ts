@@ -7,7 +7,7 @@ import { preflightCopy } from "@/lib/preflight-i18n";
 import { researchCopy } from "@/lib/research-i18n";
 import type { ToolsTab } from "../types";
 import type { PaletteRow } from "./blocks";
-import { formatKeys } from "./shortcut";
+import { formatKeys } from "@/lib/shortcut-keys";
 import { PALETTE_TOOLS, paletteTool, unmetNeed, type Available } from "./tools";
 
 export type RowText = {

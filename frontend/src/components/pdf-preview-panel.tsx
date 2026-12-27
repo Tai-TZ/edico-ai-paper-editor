@@ -38,7 +38,7 @@ import { useStableCallback } from "@/lib/use-stable-callback";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useLocale } from "@/components/locale-context";
 import { PdfPageView } from "@/components/pdf-page-view";
-import { SHOW_IN_PDF_KEYS, formatKeys, isMac } from "@/features/editor/palette/shortcut";
+import { SHOW_IN_PDF_KEYS, formatKeys, isMac } from "@/lib/shortcut-keys";
 import { editorCopy } from "@/lib/editor-i18n";
 import type { DefensePdfCitationFocus } from "@/lib/defense-pdf-links";
 import { isValidPdfCitationSearch } from "@/lib/defense-pdf-stopwords";

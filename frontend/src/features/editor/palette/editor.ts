@@ -1,4 +1,5 @@
 import type { EditorSelectionContext } from "@/lib/editor-selection-anchor";
+import type { EditingAction } from "@/lib/shortcut-keys";
 import type { useComments } from "../state/useComments";
 import type { useEditorChat } from "../state/useEditorChat";
 import type { useEditorProject } from "../state/useEditorProject";
@@ -40,6 +41,7 @@ export type PaletteEditor = {
   find: (text: string) => void;
   findSelected: () => void;
   save: () => void;
+  format: (action: EditingAction) => void;
   quickEdit: (pick: { context: EditorSelectionContext }) => void;
   insertTable: () => void;
   insertImage: () => void;

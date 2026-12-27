@@ -46,6 +46,12 @@ export type EditorCopy = {
     exportPdf: string;
     compileBeforeExport: string;
   };
+  typing: {
+    field: string;
+    /** Read out by a screen reader. */
+    leaveField: string;
+    cannotStyle: string;
+  };
   statusBar: {
     saveState: Record<SaveState, string>;
     saveNow: string;
@@ -271,6 +277,8 @@ export type EditorCopy = {
     ariaLabel: string;
     line: (line: number) => string;
     lineRange: (start: number, end: number) => string;
+    bold: string;
+    italic: string;
     askSelection: string;
     askSelectionTitle: string;
     editSelection: string;
@@ -400,6 +408,11 @@ const EN: EditorCopy = {
     tools: "Tools",
     exportPdf: "Export PDF",
     compileBeforeExport: "Compile before exporting",
+  },
+  typing: {
+    field: "LaTeX source",
+    leaveField: "Tab indents the line. Press Esc, then Tab, to leave the text.",
+    cannotStyle: "Select words inside one paragraph, without cutting a command in half.",
   },
   statusBar: {
     saveState: {
@@ -665,6 +678,8 @@ const EN: EditorCopy = {
     ariaLabel: "Selection actions",
     line: (line) => `L${line}`,
     lineRange: (start, end) => `L${start}–${end}`,
+    bold: "Bold",
+    italic: "Italic",
     askSelection: "Ask",
     askSelectionTitle: "Ask about this passage (explain, review, chat)",
     editSelection: "Edit",
@@ -797,6 +812,11 @@ const VI: EditorCopy = {
     tools: "Công cụ",
     exportPdf: "Xuất PDF",
     compileBeforeExport: "Biên dịch trước khi xuất",
+  },
+  typing: {
+    field: "Mã nguồn LaTeX",
+    leaveField: "Tab thụt dòng. Muốn rời ô này, bấm Esc rồi bấm Tab.",
+    cannotStyle: "Hãy bôi đen trọn chữ trong đoạn văn, đừng cắt ngang một lệnh LaTeX.",
   },
   statusBar: {
     saveState: {
@@ -1061,6 +1081,8 @@ const VI: EditorCopy = {
     ariaLabel: "Thao tác vùng chọn",
     line: (line) => `D${line}`,
     lineRange: (start, end) => `D${start}–${end}`,
+    bold: "In đậm",
+    italic: "In nghiêng",
     askSelection: "Hỏi",
     askSelectionTitle: "Hỏi về đoạn này (giải thích, nhận xét, trò chuyện)",
     editSelection: "Sửa",

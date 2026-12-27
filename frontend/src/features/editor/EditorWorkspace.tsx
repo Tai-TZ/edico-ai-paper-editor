@@ -42,7 +42,13 @@ import { editorCopy } from "@/lib/editor-i18n";
 import { editorShellCopy } from "@/lib/editor-shell-i18n";
 import { formatLogicAuditProgress } from "@/lib/logic-audit";
 import type { EditorSelectionContext, SelectionAnchor } from "@/lib/editor-selection-anchor";
-import { isImageAssetFile, type LatexCompiler, type ProjectFile } from "@/lib/project-store";
+import {
+  isImageAssetFile,
+  isTexFile,
+  type LatexCompiler,
+  type ProjectFile,
+} from "@/lib/project-store";
+import type { EditingAction } from "@/lib/shortcut-keys";
 import { projectPaths, type FileChange } from "@/lib/project-file-changes";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { caretAfterStep } from "@/lib/use-latex-history";
@@ -550,6 +556,10 @@ export function EditorWorkspace() {
     },
     [openChatPanel, setChatSelectionContext, setChatComposerMode],
   );
+
+  const handleFormat = useCallback((action: EditingAction) => {
+    latexEditorRef.current?.format(action);
+  }, []);
 
   const handleAddSelectionToChat = useCallback(() => {
     if (!selectionPick) return;
@@ -1417,6 +1427,7 @@ export function EditorWorkspace() {
                       selectionPick={selectionPick}
                       onAddSelectionToChat={handleAddSelectionToChat}
                       onQuickEditSelection={handleQuickEditSelection}
+                      onFormatSelection={isTexFile(project.activeFile) ? handleFormat : undefined}
                       onCiteSelection={project.canEdit ? handleCiteSelection : undefined}
                       onCommentSelection={canCommentSelection ? handleCommentSelection : undefined}
                       commentLabel={collabText.comments.toolbar}
@@ -1556,6 +1567,11 @@ export function EditorWorkspace() {
                           context={selectionPick.context}
                           anchor={selectionPick.anchor}
                           copy={t.selectionToolbar}
+                          onFormat={
+                            readOnlyRole || !isTexFile(project.activeFile)
+                              ? undefined
+                              : handleFormat
+                          }
                           onAskSelection={readOnlyRole ? undefined : handleAddSelectionToChat}
                           onEditSelection={readOnlyRole ? undefined : handleQuickEditSelection}
                           onCommentSelection={
@@ -1716,6 +1732,7 @@ export function EditorWorkspace() {
               find: showSearch,
               findSelected: handleOpenSearch,
               save: handleSave,
+              format: handleFormat,
               quickEdit: openQuickEditFromPick,
               insertTable: handleOpenTable,
               insertImage: handleInsertImage,

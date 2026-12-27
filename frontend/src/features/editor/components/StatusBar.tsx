@@ -5,7 +5,7 @@ import { toggleLineWrap, useLineWrap } from "@/lib/line-wrap";
 import type { ProjectFile } from "@/lib/project-store";
 import { withOpenFile } from "../lib/open-file";
 import { paperStats } from "../lib/paper-stats";
-import { LINE_WRAP_KEYS, formatKeys, isMac } from "../palette/shortcut";
+import { LINE_WRAP_KEYS, formatKeys, isMac } from "@/lib/shortcut-keys";
 import type { SaveState } from "../state/useContentSaves";
 import { SaveStatus } from "./SaveStatus";
 

@@ -10,6 +10,16 @@ export const SHOW_IN_PDF_KEYS = "alt+.";
 /** As in VS Code: long lines of the source wrap, or run off the side. */
 export const LINE_WRAP_KEYS = "alt+Z";
 
+/** What an editing key or button does to the selected text. */
+export type EditingAction = "bold" | "italic" | "comment";
+
+/** As in Overleaf, and for the first two in Word. */
+export const EDITING_KEYS: Record<EditingAction, string> = {
+  bold: "mod+B",
+  italic: "mod+I",
+  comment: "mod+/",
+};
+
 type KeyPress = Pick<KeyboardEvent, "key" | "altKey" | "ctrlKey" | "metaKey">;
 
 /** Alt and a key, or the character that Option and the key type on a Mac. */
@@ -19,6 +29,20 @@ const isAltAnd = (event: KeyPress, ...keys: string[]) =>
 export const isPaletteShortcut = (event: KeyPress) => isAltAnd(event, "/", "÷");
 export const isShowInPdfShortcut = (event: KeyPress) => isAltAnd(event, ".", "≥");
 export const isLineWrapShortcut = (event: KeyPress) => isAltAnd(event, "z", "Ω");
+
+/** On a Mac, Control with a letter moves the caret, so only Command counts there. */
+export function editingActionOf(
+  event: KeyPress & Pick<KeyboardEvent, "shiftKey">,
+  mac: boolean,
+): EditingAction | null {
+  const [mod, other] = mac ? [event.metaKey, event.ctrlKey] : [event.ctrlKey, event.metaKey];
+  if (!mod || other || event.altKey) return null;
+  // Some keyboards type the slash with Shift.
+  if (event.key === "/") return "comment";
+  if (event.shiftKey) return null;
+  const key = event.key.toLowerCase();
+  return key === "b" ? "bold" : key === "i" ? "italic" : null;
+}
 
 export const isMac = () => /mac|iphone|ipad/i.test(navigator.platform);
 

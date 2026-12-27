@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { formatKeys, isLineWrapShortcut, isPaletteShortcut, isShowInPdfShortcut } from "./shortcut";
+import {
+  editingActionOf,
+  formatKeys,
+  isLineWrapShortcut,
+  isPaletteShortcut,
+  isShowInPdfShortcut,
+} from "./shortcut-keys";
 
-const press = (key: string, held: Partial<Record<"altKey" | "ctrlKey" | "metaKey", boolean>>) => ({
+type Held = Partial<Record<"altKey" | "ctrlKey" | "metaKey" | "shiftKey", boolean>>;
+
+const press = (key: string, held: Held) => ({
   key,
+  shiftKey: false,
   altKey: false,
   ctrlKey: false,
   metaKey: false,
@@ -42,6 +51,27 @@ describe("isLineWrapShortcut", () => {
     expect(isLineWrapShortcut(press("z", {}))).toBe(false);
     expect(isLineWrapShortcut(press("z", { metaKey: true }))).toBe(false);
     expect(isLineWrapShortcut(press("z", { altKey: true, ctrlKey: true }))).toBe(false);
+  });
+});
+
+describe("editingActionOf", () => {
+  it("goes by Ctrl, or by Command on a Mac", () => {
+    expect(editingActionOf(press("b", { ctrlKey: true }), false)).toBe("bold");
+    expect(editingActionOf(press("I", { ctrlKey: true }), false)).toBe("italic");
+    expect(editingActionOf(press("/", { metaKey: true }), true)).toBe("comment");
+    expect(editingActionOf(press("/", { ctrlKey: true, shiftKey: true }), false)).toBe("comment");
+  });
+
+  it("leaves other keys alone", () => {
+    expect(editingActionOf(press("b", {}), false)).toBeNull();
+    // Moves the caret back on a Mac
+    expect(editingActionOf(press("b", { ctrlKey: true }), true)).toBeNull();
+    expect(editingActionOf(press("b", { metaKey: true }), false)).toBeNull();
+    // Opens the bookmarks bar or the developer tools
+    expect(editingActionOf(press("B", { ctrlKey: true, shiftKey: true }), false)).toBeNull();
+    expect(editingActionOf(press("I", { ctrlKey: true, shiftKey: true }), false)).toBeNull();
+    // AltGr
+    expect(editingActionOf(press("/", { ctrlKey: true, altKey: true }), false)).toBeNull();
   });
 });
 
