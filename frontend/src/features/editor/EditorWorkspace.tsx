@@ -92,6 +92,7 @@ import { visibleLatexTextarea } from "./lib/visible-textarea";
 import { useEditorProviders } from "./state/useEditorProviders";
 import { useEditorTools, type EditorToolsChatBridge } from "./state/useEditorTools";
 import { useLatexWorkspace } from "./state/useLatexWorkspace";
+import { useLineWrapKeys } from "./state/useLineWrapKeys";
 import { usePdfJumps } from "./state/usePdfJumps";
 import { useProjectSearch } from "./state/useProjectSearch";
 import { useProposalKeys } from "./state/useProposalKeys";
@@ -1147,6 +1148,7 @@ export function EditorWorkspace() {
     () => (projectId ? () => void navigate({ to: "/defense", search: { projectId } }) : undefined),
     [navigate, projectId],
   );
+  useLineWrapKeys();
   const { placeAsked, forgetPlaceAsked, showCaretInPdf, openClicked } = usePdfJumps({
     locale,
     compiled: latexWs.compiled,

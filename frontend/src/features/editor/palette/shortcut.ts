@@ -7,6 +7,9 @@ export const PALETTE_KEYS = "alt+/";
 /** The key beside it: the line being written, in the PDF. */
 export const SHOW_IN_PDF_KEYS = "alt+.";
 
+/** As in VS Code: long lines of the source wrap, or run off the side. */
+export const LINE_WRAP_KEYS = "alt+Z";
+
 type KeyPress = Pick<KeyboardEvent, "key" | "altKey" | "ctrlKey" | "metaKey">;
 
 /** Alt and a key, or the character that Option and the key type on a Mac. */
@@ -15,6 +18,7 @@ const isAltAnd = (event: KeyPress, ...keys: string[]) =>
 
 export const isPaletteShortcut = (event: KeyPress) => isAltAnd(event, "/", "÷");
 export const isShowInPdfShortcut = (event: KeyPress) => isAltAnd(event, ".", "≥");
+export const isLineWrapShortcut = (event: KeyPress) => isAltAnd(event, "z", "Ω");
 
 export const isMac = () => /mac|iphone|ipad/i.test(navigator.platform);
 

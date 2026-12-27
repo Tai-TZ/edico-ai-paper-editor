@@ -20,6 +20,7 @@ import {
   type DiffLineKind,
   type InlineSuggestionInput,
 } from "@/lib/inline-suggestion";
+import { firstRowOf, rowsOf, toLines, toRows, type LineRows } from "@/lib/line-rows";
 import { linesToDraw, type LineWindow } from "@/lib/line-window";
 import { nextLineKeys, type LineKeyState } from "@/lib/stable-line-keys";
 import {
@@ -30,11 +31,14 @@ import {
 } from "@/lib/editor-selection-anchor";
 import type { SynctexWordHighlight } from "@/lib/synctex-highlight";
 import { markSegments, type EditorMark } from "@/lib/editor-marks";
+import { topOfRow } from "@/lib/text-geometry";
+import { useLineWrap } from "@/lib/line-wrap";
 import type { CompletionSource } from "@/lib/latex-completion";
 import { LatexCompletionList } from "@/components/editor/latex-completion-list";
 import { LatexDropLine } from "@/components/editor/latex-drop-line";
 import { useFileDrop, type FileTarget } from "@/components/editor/use-file-drop";
 import { useLatexCompletion } from "@/components/editor/use-latex-completion";
+import { useTextGeometry } from "@/components/editor/use-text-geometry";
 
 type MarkRect = {
   key: string;
@@ -52,11 +56,8 @@ function withAlpha(color: string, alpha: string): string {
   return /^#[0-9a-f]{6}$/i.test(color) ? `${color}${alpha}` : color;
 }
 
-/** The lines that are drawn, and the height the browser gave each of them. */
-type LineView = LineWindow & { lineHeight: number };
-
 /** Before the editor is measured: enough lines for a first screen. */
-const FIRST_VIEW: LineView = { start: 0, end: 60, lineHeight: 21.45 };
+const FIRST_VIEW: LineWindow = { start: 0, end: 60 };
 
 export type LatexCodeEditorHandle = {
   scrollToLine: (line: number, start?: number, end?: number) => void;
@@ -70,7 +71,7 @@ export type EditorPlace = {
   file: string | undefined;
   selection: [start: number, end: number, direction: HTMLTextAreaElement["selectionDirection"]];
   focused: boolean;
-  /** In lines, not pixels: a line is less tall on a phone. */
+  /** In lines, not pixels: they are less tall on a phone, and wrap at another place. */
   topLine: number;
   scrollLeft: number;
   /** The line the editor had last been asked to show. */
@@ -126,10 +127,14 @@ const LatexGutterLines = memo(function LatexGutterLines({
   highlightLine,
   changeStartLine,
   changeEndLine,
+  rows: lineRows,
+  rowHeight,
 }: LineWindow & {
   highlightLine: number | null;
   changeStartLine: number | null;
   changeEndLine: number | null;
+  rows: LineRows;
+  rowHeight: number;
 }) {
   const rows = [];
   for (let lineNo = start + 1; lineNo <= end; lineNo += 1) {
@@ -148,6 +153,7 @@ const LatexGutterLines = memo(function LatexGutterLines({
               ? "latex-line-num-change"
               : ""
         }`}
+        style={lineRows ? { height: rowsOf(lineRows, lineNo - 1) * rowHeight } : undefined}
       >
         {lineNo}
       </div>,
@@ -233,7 +239,6 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
     const codeRef = useRef<HTMLDivElement>(null);
     const numbersRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
-    const measureProbeRef = useRef<HTMLSpanElement | null>(null);
     const scrolledRef = useRef({ topLine: 0, scrollLeft: 0 });
     /** The last selection in the text itself, not in a preview of a change. */
     const selectionRef = useRef<{ file?: string; selection: EditorPlace["selection"] } | null>(
@@ -250,17 +255,25 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
     const drawnStart = Math.min(view.start, lines.length - 1);
     const drawnEnd = Math.min(view.end, lines.length);
 
+    const wrap = useLineWrap();
+    const { mirrorRef, geometry, getGeometry, measure, forgetMeasured } = useTextGeometry({
+      textareaRef,
+      lines,
+      wrap,
+    });
+    const { rowHeight, rows } = geometry;
+
     const completion = useLatexCompletion({
       textareaRef,
       text: latex,
-      lineHeight: view.lineHeight,
+      getGeometry,
       onChange: onLatexChange,
       getSource: readOnly ? undefined : getCompletionSource,
     });
 
     const fileDrop = useFileDrop({
       textareaRef,
-      lineHeight: view.lineHeight,
+      getGeometry,
       target: readOnly ? undefined : fileTarget,
     });
 
@@ -272,7 +285,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
         onSelectionContextChange?.(null);
         return;
       }
-      const picked = readEditorSelection(ta, view.lineHeight);
+      const picked = readEditorSelection(ta, getGeometry());
       if (picked) {
         onSelectionChange?.(picked.context.text);
         onSelectionContextChange?.(picked);
@@ -280,24 +293,18 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
       }
       onSelectionChange?.("");
       onSelectionContextChange?.(null);
-    }, [showingSuggestion, onSelectionChange, onSelectionContextChange, view.lineHeight]);
-
-    /**
-     * Height of a line as laid out. Browsers round it, so the computed `line-height` is not it:
-     * 21.45px becomes 21.4375px, which is two and a half lines less by line 4500.
-     */
-    const measureLineHeight = useCallback(() => {
-      const row = codeRef.current?.querySelector(".latex-code-row");
-      return row ? parseFloat(getComputedStyle(row).height) || 0 : 0;
-    }, []);
+    }, [showingSuggestion, onSelectionChange, onSelectionContextChange, getGeometry]);
 
     /** Move the drawn lines to where the textarea is scrolled, and draw those coming into view. */
     const syncView = useCallback(() => {
       const ta = textareaRef.current;
-      const lineHeight = measureLineHeight();
-      if (!ta || !lineHeight) return; // not on screen
+      if (!ta?.clientWidth) return; // not on screen
       const { scrollTop, scrollLeft } = ta;
-      scrolledRef.current = { topLine: scrollTop / lineHeight, scrollLeft };
+      const laidOut = getGeometry();
+      scrolledRef.current = {
+        topLine: toLines(laidOut.rows, scrollTop / laidOut.rowHeight),
+        scrollLeft,
+      };
       // A transform, not a scroll offset: without scrollbars of their own these layers cannot scroll
       // as far as the textarea, and the widest line, which sets how far right, may not be drawn.
       codeRef.current?.style.setProperty(
@@ -305,57 +312,55 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
         `translate(${-scrollLeft}px, ${-scrollTop}px)`,
       );
       numbersRef.current?.style.setProperty("transform", `translateY(${-scrollTop}px)`);
-      const { start, end } = linesToDraw(scrollTop, ta.clientHeight, lineHeight);
-      setView((prev) =>
-        prev.start === start && prev.end === end && prev.lineHeight === lineHeight
-          ? prev
-          : { start, end, lineHeight },
-      );
-    }, [measureLineHeight]);
+      const { start, end } = linesToDraw(scrollTop, ta.clientHeight, laidOut);
+      setView((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
+    }, [getGeometry]);
 
-    // Shorter text can leave the textarea scrolled less far than it was.
-    useLayoutEffect(syncView, [lines.length, syncView]);
+    const scrollToTopLine = (ta: HTMLTextAreaElement, topLine: number) => {
+      const laidOut = getGeometry();
+      ta.scrollTop = toRows(laidOut.rows, topLine) * laidOut.rowHeight;
+    };
+
+    const layOut = useStableCallback(() => {
+      const ta = textareaRef.current;
+      const rewrapped = measure();
+      // Lines that wrap at another place keep the text that was at the top there.
+      if (rewrapped && ta) scrollToTopLine(ta, scrolledRef.current.topLine);
+      // Shorter text can leave the textarea scrolled less far than it was.
+      syncView();
+      if (rewrapped && document.activeElement === ta) {
+        publishSelection();
+        completion.reposition();
+      }
+    });
+    useLayoutEffect(layOut, [lines, wrap, layOut]);
 
     useLayoutEffect(() => {
       const ta = textareaRef.current;
       if (!ta) return;
-      const observer = new ResizeObserver(() => flushSync(syncView));
+      const observer = new ResizeObserver(() => flushSync(layOut));
       observer.observe(ta);
-      return () => observer.disconnect();
-    }, [syncView]);
+      const onFonts = () => {
+        forgetMeasured();
+        layOut();
+      };
+      document.fonts.addEventListener("loadingdone", onFonts);
+      return () => {
+        observer.disconnect();
+        document.fonts.removeEventListener("loadingdone", onFonts);
+      };
+    }, [layOut, forgetMeasured]);
 
-    const measurePrefixWidth = (prefix: string, reference: HTMLElement): number => {
-      const host = reference.parentElement;
-      if (!host) return prefix.length * 7.8;
-
-      let probe = measureProbeRef.current;
-      if (!probe) {
-        probe = document.createElement("span");
-        probe.setAttribute("aria-hidden", "true");
-        probe.className = "latex-editor-canvas latex-measure-probe";
-        probe.style.cssText =
-          "position:absolute;visibility:hidden;white-space:pre;pointer-events:none;top:-9999px;left:0;height:auto;width:auto;overflow:visible;padding:0;border:0;margin:0;";
-        host.appendChild(probe);
-        measureProbeRef.current = probe;
-      }
-
-      const style = getComputedStyle(reference);
-      probe.style.font = style.font;
-      probe.style.fontSize = style.fontSize;
-      probe.style.fontFamily = style.fontFamily;
-      probe.style.fontWeight = style.fontWeight;
-      probe.style.letterSpacing = style.letterSpacing;
-      probe.style.tabSize = style.tabSize;
-      probe.style.fontKerning = style.fontKerning;
-      probe.style.fontFeatureSettings = style.fontFeatureSettings;
-      probe.textContent = prefix.replace(/\t/g, "    ");
-      return probe.getBoundingClientRect().width;
+    /** Columns can lie past the end of a line that has been edited since they were found. */
+    const partsOfLine = (line: number, from: number, to: number) => {
+      const text = lines[line - 1] ?? "";
+      return getGeometry().partsOf(text, Math.min(from, text.length), Math.min(to, text.length));
     };
 
     const scrollHorizontally = (line: number, start?: number, end?: number) => {
       const ta = textareaRef.current;
       const layer = highlightRef.current;
-      if (!ta) return;
+      if (!ta || wrap) return; // wrapped lines have nothing beside them
 
       void ta.scrollWidth;
 
@@ -385,13 +390,10 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
 
       if (start == null || start < 0) return;
 
-      const lineText = (ta.value.split(/\r?\n/)[line - 1] ?? "").replace(/\t/g, "    ");
-      const wordEnd = end != null && end > start ? end : start + 1;
-      const beforeWidth = measurePrefixWidth(lineText.slice(0, start), ta);
-      const wordWidth = measurePrefixWidth(lineText.slice(start, wordEnd), ta);
+      const [word] = partsOfLine(line, start, end != null && end > start ? end : start + 1);
 
-      let scrollLeft = beforeWidth + wordWidth + margin - viewport;
-      scrollLeft = Math.max(scrollLeft, beforeWidth - margin);
+      let scrollLeft = word.left + word.width + margin - viewport;
+      scrollLeft = Math.max(scrollLeft, word.left - margin);
       scrollLeft = Math.max(0, Math.min(scrollLeft, maxScroll));
       ta.scrollLeft = scrollLeft;
       syncView();
@@ -400,7 +402,11 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
     const scrollToLineInternal = (line: number, start?: number, end?: number) => {
       const ta = textareaRef.current;
       if (!ta || line < 1) return;
-      ta.scrollTop = Math.max(0, (line - 3) * (measureLineHeight() || view.lineHeight));
+      const laidOut = getGeometry();
+      // In a long paragraph the word can be many rows below the start of its line.
+      const [place] = start != null && start >= 0 ? partsOfLine(line, start, start) : [{ row: 0 }];
+      const row = firstRowOf(laidOut.rows, line - 1) + place.row;
+      ta.scrollTop = Math.max(0, (row - 2) * laidOut.rowHeight);
 
       const runHorizontal = () => scrollHorizontally(line, start, end);
       runHorizontal();
@@ -424,7 +430,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
         if (!ta) return;
         selectOnly(ta, offset, offset, "none");
         if (focus) ta.focus({ preventScroll: true });
-        const { top, bottom, left } = getSelectionAnchor(ta, offset, measureLineHeight());
+        const { top, bottom, left } = getSelectionAnchor(ta, offset, getGeometry());
         if (top < 0 || bottom > ta.clientHeight) ta.scrollTop += top - ta.clientHeight / 2;
         if (left < 0 || left > ta.clientWidth) ta.scrollLeft += left - ta.clientWidth / 2;
       },
@@ -481,7 +487,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
       if (place.focused) ta.focus({ preventScroll: true });
       // Asked to show another line since: the effects above have scrolled there.
       if (place.askedLine !== askedLine) return;
-      ta.scrollTop = place.topLine * measureLineHeight();
+      scrollToTopLine(ta, place.topLine);
       ta.scrollLeft = place.scrollLeft;
       syncView();
     });
@@ -505,39 +511,32 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
         setMarkRects((prev) => (prev.length ? [] : prev));
         return;
       }
-      const style = getComputedStyle(ta);
-      const lineHeight = view.lineHeight;
-      const padTop = parseFloat(style.paddingTop) || 0;
-      const padLeft = parseFloat(style.paddingLeft) || 0;
-      const eolWidth = measurePrefixWidth(" ", ta) || 7;
-      const next: MarkRect[] = segments.map((seg) => {
-        const lineText = lines[seg.line] ?? "";
-        const left = padLeft + measurePrefixWidth(lineText.slice(0, seg.colStart), ta);
-        const width =
-          seg.kind === "caret"
-            ? 2
-            : Math.max(
-                2,
-                measurePrefixWidth(lineText.slice(seg.colStart, seg.colEnd), ta) +
-                  (seg.throughEol ? eolWidth : 0),
-              );
-        return {
-          key: seg.key,
-          kind: seg.kind,
-          top: padTop + seg.line * lineHeight,
-          left,
-          width,
-          height: lineHeight,
-          color: seg.color,
-          label: seg.label,
-        };
+      const [{ width: lineBreak }] = geometry.partsOf(" ", 0, 1);
+      const next = segments.flatMap((seg): MarkRect[] => {
+        const parts = geometry.partsOf(lines[seg.line] ?? "", seg.colStart, seg.colEnd);
+        const firstRow = firstRowOf(geometry.rows, seg.line);
+        return parts.map((part, index) => {
+          const throughEol = seg.throughEol && index === parts.length - 1;
+          return {
+            key: `${seg.key}:${index}`,
+            kind: seg.kind,
+            top: topOfRow(geometry, firstRow + part.row),
+            left: geometry.paddingLeft + part.left,
+            width: Math.max(2, part.width + (throughEol ? lineBreak : 0)),
+            height: geometry.rowHeight,
+            color: seg.color,
+            label: seg.label,
+          };
+        });
       });
       setMarkRects(next);
-    }, [segments, lines, view.lineHeight]);
+    }, [segments, lines, geometry]);
 
     return (
       <div
         className={`latex-editor-shell flex min-h-0 w-full min-w-0 overflow-hidden ${
+          wrap ? "latex-wraps" : ""
+        } ${
           fullHeight
             ? "h-full flex-1 rounded-none border-0 shadow-none"
             : "flex-1 rounded-xl border border-border/50 shadow-[0_4px_24px_-8px_rgba(15,23,42,0.12)]"
@@ -549,13 +548,15 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
             <div className="latex-line-num" style={{ height: 0, visibility: "hidden" }}>
               {lines.length}
             </div>
-            <div style={{ height: drawnStart * view.lineHeight }} />
+            <div style={{ height: firstRowOf(rows, drawnStart) * rowHeight }} />
             <LatexGutterLines
               start={drawnStart}
               end={drawnEnd}
               highlightLine={highlightLine}
               changeStartLine={suggestionView ? suggestionView.changeStartLine : null}
               changeEndLine={suggestionView ? suggestionView.changeEndLine : null}
+              rows={rows}
+              rowHeight={rowHeight}
             />
           </div>
         </div>
@@ -566,8 +567,12 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
             aria-hidden
             className="latex-highlight-layer pointer-events-none absolute inset-0 overflow-hidden"
           >
-            <div ref={codeRef} className="latex-editor-canvas absolute inset-x-0 top-0">
-              <div style={{ height: drawnStart * view.lineHeight }} />
+            <div
+              ref={codeRef}
+              className="latex-editor-canvas absolute inset-x-0 top-0"
+              style={{ width: geometry.wrapWidth ?? undefined }}
+            >
+              <div style={{ height: firstRowOf(rows, drawnStart) * rowHeight }} />
               {lines.slice(drawnStart, drawnEnd).map((line, offset) => {
                 const i = drawnStart + offset;
                 const highlighted = synctexHighlight?.line === i + 1;
@@ -627,7 +632,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
             ref={textareaRef}
             value={displayLatex}
             readOnly={readOnly}
-            wrap="off"
+            wrap={wrap ? "soft" : "off"}
             onChange={(e) => {
               if (readOnly) return;
               onLatexChange(e.target.value);
@@ -646,7 +651,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
               if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "k" || readOnly) return;
               const ta = textareaRef.current;
               if (!ta || !onQuickEditRequest) return;
-              const picked = readEditorSelection(ta, view.lineHeight);
+              const picked = readEditorSelection(ta, getGeometry());
               if (!picked?.context.text.trim()) return;
               e.preventDefault();
               onQuickEditRequest(picked);
@@ -667,8 +672,9 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
               window.setTimeout(() => onSelectionContextChange?.(null), 180);
             }}
             onScroll={() => {
-              // Drawn at once, or a fast scroll would show the frame without the new lines.
-              flushSync(syncView);
+              // Drawn at once, or a fast scroll would show the frame without the new lines. The
+              // browser also scrolls when the width changes, and may tell of that first.
+              flushSync(layOut);
               publishSelection();
               completion.reposition();
             }}
@@ -678,6 +684,7 @@ export const LatexCodeEditor = forwardRef<LatexCodeEditorHandle, LatexCodeEditor
               readOnly ? "latex-input-readonly cursor-default" : ""
             }`}
           />
+          <div ref={mirrorRef} aria-hidden className="latex-editor-canvas latex-mirror" />
           {fileDrop.lineTop !== null ? <LatexDropLine top={fileDrop.lineTop} /> : null}
           {completion.open ? (
             <LatexCompletionList completion={completion} textarea={textareaRef} />

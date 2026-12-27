@@ -288,6 +288,12 @@ const EN = {
     text: "Changes the language of the app, not of your paper.",
     words: "language, english, translate the interface",
   },
+  lineWrap: {
+    title: "Wrap long lines, or stop",
+    text: "Wrapped lines continue on the next row instead of running off the side.",
+    words:
+      "word wrap, soft wrap, line wrap, wrapping, long lines, scroll sideways, horizontal scroll",
+  },
   autoCompile: {
     title: "Turn auto-compile on or off",
     text: "Compiles by itself when you save or accept a change.",
@@ -588,6 +594,11 @@ const VI: Record<PaletteToolId, ToolText> = {
     text: "Đổi ngôn ngữ của ứng dụng, không đổi ngôn ngữ của bài.",
     words: "ngôn ngữ, giao diện tiếng anh, tiếng việt",
   },
+  lineWrap: {
+    title: "Bật hoặc tắt tự xuống dòng",
+    text: "Khi bật, dòng dài nối tiếp ở hàng dưới, không phải cuộn ngang để đọc.",
+    words: "ngắt dòng, xuống hàng, dòng dài, tràn dòng, cuộn ngang, word wrap",
+  },
   autoCompile: {
     title: "Bật hoặc tắt tự biên dịch",
     text: "Tự biên dịch khi bạn lưu hoặc chấp nhận một thay đổi.",
@@ -671,6 +682,7 @@ const LIST_EN = {
   askDico: (query: string) => `Ask Dico about “${query}”`,
   askDicoText: "Writes it in the chat box. You send it.",
   results: (count: number) => (count === 1 ? "1 result" : `${count} results`),
+  lineWrap: (on: boolean): string => (on ? "Long lines wrap." : "Long lines no longer wrap."),
   autoCompile: (on: boolean): string => (on ? "Auto compile is on." : "Auto compile is off."),
 };
 
@@ -730,6 +742,7 @@ const LIST_VI: PaletteListCopy = {
   askDico: (query) => `Hỏi Dico về “${query}”`,
   askDicoText: "Ghi sẵn vào ô chat, bạn tự bấm gửi.",
   results: (count) => `${count} kết quả`,
+  lineWrap: (on) => (on ? "Đã bật tự xuống dòng." : "Đã tắt tự xuống dòng."),
   autoCompile: (on) => (on ? "Đã bật tự biên dịch." : "Đã tắt tự biên dịch."),
 };
 

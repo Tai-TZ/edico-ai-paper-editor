@@ -1,3 +1,5 @@
+import { sharedEnds } from "./line-rows";
+
 export type LineKeyState = {
   lines: readonly string[];
   keys: number[];
@@ -17,16 +19,7 @@ export function nextLineKeys(prev: LineKeyState | null, lines: readonly string[]
   }
 
   const prevLines = prev.lines;
-  const shared = Math.min(prevLines.length, lines.length);
-  let prefix = 0;
-  while (prefix < shared && prevLines[prefix] === lines[prefix]) prefix += 1;
-  let suffix = 0;
-  while (
-    suffix < shared - prefix &&
-    prevLines[prevLines.length - 1 - suffix] === lines[lines.length - 1 - suffix]
-  ) {
-    suffix += 1;
-  }
+  const { prefix, suffix } = sharedEnds(prevLines, lines);
 
   const keys = new Array<number>(lines.length);
   for (let i = 0; i < prefix; i += 1) keys[i] = prev.keys[i];

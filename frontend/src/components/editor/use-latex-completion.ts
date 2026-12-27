@@ -18,6 +18,7 @@ import {
   type CompletionItem,
   type CompletionSource,
 } from "@/lib/latex-completion";
+import type { TextGeometry } from "@/lib/text-geometry";
 
 type OpenList = {
   context: CompletionContext;
@@ -35,14 +36,14 @@ type OpenList = {
 export function useLatexCompletion({
   textareaRef,
   text,
-  lineHeight,
+  getGeometry,
   onChange,
   getSource,
 }: {
   textareaRef: RefObject<HTMLTextAreaElement | null>;
   text: string;
-  /** Laid-out height of one line, to place the list under its line. */
-  lineHeight: number;
+  /** To place the list under what is being typed. */
+  getGeometry: () => TextGeometry;
   onChange: (next: string) => void;
   getSource: (() => CompletionSource) | undefined;
 }) {
@@ -68,11 +69,11 @@ export function useLatexCompletion({
             items,
             active: 0,
             caret,
-            anchor: getSelectionAnchor(ta, context.start, lineHeight),
+            anchor: getSelectionAnchor(ta, context.start, getGeometry()),
           }
         : null,
     );
-  }, [textareaRef, getSource, index, lineHeight]);
+  }, [textareaRef, getSource, index, getGeometry]);
 
   // The caret can only be placed once React has written the completed text into the textarea.
   useLayoutEffect(() => {
@@ -135,7 +136,7 @@ export function useLatexCompletion({
   const reposition = () => {
     const ta = textareaRef.current;
     if (open && ta) {
-      setOpen({ ...open, anchor: getSelectionAnchor(ta, open.context.start, lineHeight) });
+      setOpen({ ...open, anchor: getSelectionAnchor(ta, open.context.start, getGeometry()) });
     }
   };
 
