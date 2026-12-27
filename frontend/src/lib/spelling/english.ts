@@ -88,6 +88,9 @@ function unpack(block: string): string[] {
     });
 }
 
+/** A word this much further away than the nearest one is not worth showing. */
+const MUCH_LESS_LIKELY = 0.5;
+
 export function readEnglishWords(packed: string): EnglishWords {
   const [commonBlock = "", otherBlock = "", nameBlock = ""] = packed.trim().split("\n\n");
   const commonWords = unpack(commonBlock);
@@ -132,7 +135,9 @@ export function readEnglishWords(packed: string): EnglishWords {
         });
       }
     }
-    return found.sort((a, b) => a.cost - b.cost).map((one) => one.word);
+    found.sort((a, b) => a.cost - b.cost);
+    const most = (found[0]?.cost ?? 0) + MUCH_LESS_LIKELY;
+    return found.filter(({ cost }) => cost <= most).map((one) => one.word);
   };
 
   return { has, isName: (word) => names.has(word), near, isSlip };

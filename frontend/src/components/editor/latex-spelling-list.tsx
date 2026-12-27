@@ -6,7 +6,7 @@ import { spellingCopy } from "@/lib/spelling-i18n";
 import { LatexPopupList } from "./latex-popup-list";
 import type { SpellingFixes } from "./use-spelling-fixes";
 
-const LIST_WIDTH = 256;
+const LIST_WIDTH = 288;
 
 /** What a misspelled word was meant to be, and the word itself for those who know better. */
 export function LatexSpellingList({
@@ -33,7 +33,7 @@ export function LatexSpellingList({
     role: "option",
     "aria-selected": i === active,
     onClick: () => pick(i),
-    className: `flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm pointer-coarse:py-2.5 ${
+    className: `flex cursor-pointer items-center gap-2 px-3 font-sans-ui py-1.5 text-sm pointer-coarse:py-2.5 ${
       i === active ? "bg-accent text-accent-foreground" : "hover:bg-accent/50"
     }`,
   });
@@ -47,18 +47,18 @@ export function LatexSpellingList({
     >
       {words.map((one, i) => (
         <li key={one} {...option(i)}>
-          <span className="truncate font-medium">{one}</span>
+          <span className="min-w-0 break-words font-medium">{one}</span>
         </li>
       ))}
       {words.length ? null : (
-        <li role="presentation" className="px-3 py-1.5 text-sm text-muted-foreground">
+        <li role="presentation" className="px-3 py-1.5 font-sans-ui text-sm text-muted-foreground">
           {t.noFixes}
         </li>
       )}
       <li role="presentation" className="my-1 border-t border-border" />
       <li {...option(words.length)}>
         <BookCheck aria-hidden className="size-4 shrink-0 opacity-70" />
-        <span className="truncate">{t.accept(word)}</span>
+        <span className="min-w-0 break-words">{t.accept(word)}</span>
       </li>
     </LatexPopupList>
   );
