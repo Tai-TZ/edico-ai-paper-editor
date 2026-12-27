@@ -6,6 +6,7 @@ result — an OpenAlex outage must never break citation verification.
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -13,6 +14,8 @@ from typing import Any
 from urllib.parse import quote
 
 import httpx
+
+logger = logging.getLogger(__name__)
 
 OPENALEX_API_BASE = "https://api.openalex.org"
 OPENALEX_TIMEOUT_SEC = 10.0
@@ -24,6 +27,14 @@ _MAX_ABSTRACT_POSITION = 20_000
 _SELECT_FIELDS = "id,doi,title,display_name,publication_year,abstract_inverted_index"
 _DOI_PREFIX_RE = re.compile(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", re.IGNORECASE)
 _LATEX_COMMAND_RE = re.compile(r"\\[a-zA-Z]+\*?")
+
+
+def log_failed_lookup(registry: str, exc: Exception) -> None:
+    """A registry that is down must not fail a check, but the log says which one and why.
+
+    Never the message: httpx puts the URL in it, and with it the title or DOI from the reader's paper."""
+    status = f" {exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError) else ""
+    logger.info("lookup at %s failed: %s%s", registry, type(exc).__name__, status)
 
 
 def normalize_doi(doi: str) -> str:
@@ -121,8 +132,8 @@ async def fetch_openalex_by_doi(
             parsed = parse_openalex_work(resp.json())
             if parsed:
                 return parsed
-    except Exception:
-        pass
+    except Exception as exc:
+        log_failed_lookup("OpenAlex", exc)
     return {"found": False}
 
 
@@ -146,7 +157,8 @@ async def search_openalex_by_title(
             if resp.status_code != 200:
                 return []
             results = resp.json().get("results") or []
-    except Exception:
+    except Exception as exc:
+        log_failed_lookup("OpenAlex", exc)
         return []
     if not isinstance(results, list):
         return []

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 
 import pytest
@@ -41,11 +42,8 @@ def billing_db(monkeypatch):
     billing_service._pending_checkouts.clear()
     reset_db_state()
     get_settings.cache_clear()
-    if os.path.exists(db_path):
-        try:
-            os.remove(db_path)
-        except OSError:
-            pass
+    with contextlib.suppress(OSError):
+        os.remove(db_path)
 
 
 def _set_flag(monkeypatch, *, app_env: str = "test", flag: str | None = None) -> None:
@@ -75,9 +73,10 @@ async def _tier(client, headers) -> str:
 
 
 @pytest.mark.asyncio
-async def test_demo_checkout_works_outside_production(client, billing_db):
+async def test_demo_checkout_works_outside_production(client, billing_db, caplog):
     headers = await _register(client, "demo@uni.edu")
 
+    caplog.set_level("INFO", logger=billing_service.logger.name)
     checkout = await client.post("/api/v1/billing/checkout", headers=headers, json={})
     assert checkout.status_code == 200, checkout.text
     checkout_id = checkout.json()["checkout_id"]
@@ -87,6 +86,9 @@ async def test_demo_checkout_works_outside_production(client, billing_db):
     assert confirm.headers["content-type"].startswith("text/html")
     assert "Content-Security-Policy" not in confirm.headers  # inline styles/script must keep working
     assert await _tier(client, headers) == "pro"
+    logged = " ".join(r.getMessage() for r in caplog.records if r.name == billing_service.logger.name)
+    assert "upgraded to Pro" in logged
+    assert "demo@uni.edu" not in logged and checkout_id[:8] not in logged
 
 
 @pytest.mark.asyncio

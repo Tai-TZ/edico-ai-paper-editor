@@ -136,7 +136,7 @@ async def judge_citation(
     try:
         response = await asyncio.wait_for(llm.ainvoke(messages), timeout=timeout_sec)
     except Exception as exc:  # provider error, auth/quota at provider, timeout
-        logger.warning("citation relevance LLM call failed for %s: %s", key, exc)
+        logger.warning("citation relevance LLM call failed: %s", exc)
         return _item(key, claim_snippets, reason="llm_error", source=source)
 
     raw = extract_llm_text(response)

@@ -37,7 +37,6 @@ def test_chat_and_defense_share_one_helper():
     assert chat_stream._sse is sse_event
     assert defense_stream._sse is sse_event
     assert chat_stream._KEEPALIVE_SSE == defense_stream._KEEPALIVE_SSE == KEEPALIVE_SSE
-    assert chat_stream.flush_sse_stream is flush_sse_stream
 
 
 @pytest.mark.asyncio

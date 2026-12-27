@@ -108,6 +108,6 @@ async def relay_share_websocket(websocket: WebSocket, token: str) -> None:
                 for client in dead:
                     room.clients.discard(client)
     except WebSocketDisconnect:
-        pass
+        pass  # the reader closed the tab; `finally` gives up the place in the room
     finally:
         _release(token, room, websocket)
